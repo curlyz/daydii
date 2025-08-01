@@ -34,7 +34,6 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   onValueChange,
   size = 'medium',
   variant = 'default',
-  depth = 2,
   disabled = false,
   error = false,
   errorMessage,

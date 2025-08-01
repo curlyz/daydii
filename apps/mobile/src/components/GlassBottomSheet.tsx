@@ -15,7 +15,7 @@ import {
   LayoutChangeEvent,
 } from 'react-native';
 // import * as Haptics from 'expo-haptics'; // Currently unused
-import GlassCard from './GlassCard';
+import GlassCard, { GlassVariant } from './GlassCard';
 import { GLASS_ANIMATIONS } from './utils/glassUtils';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -31,7 +31,7 @@ export interface GlassBottomSheetProps {
   maxHeight?: number;
   style?: ViewStyle;
   contentStyle?: ViewStyle;
-  variant?: 'default' | 'lighter' | 'darker' | 'subtle';
+  variant?: Exclude<GlassVariant, 'primary'>;
   showHandle?: boolean;
   closeOnBackdropPress?: boolean;
   swipeToClose?: boolean;
@@ -372,9 +372,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
           {...(panResponder.current?.panHandlers || {})}
         >
           <GlassCard
-            variant={variant as any}
+            variant={variant}
             depth={4}
-            style={[styles.sheetContent, contentStyle] as any}
+            style={[styles.sheetContent, contentStyle] as ViewStyle[]}
           >
             {showHandle && (
               <View style={styles.handleContainer}>

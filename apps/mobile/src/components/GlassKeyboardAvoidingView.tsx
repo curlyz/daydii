@@ -8,13 +8,10 @@ import {
   StyleSheet,
   ViewStyle,
   KeyboardAvoidingViewProps,
-  LayoutChangeEvent,
   Animated,
   EmitterSubscription,
 } from 'react-native';
 import { GlassVariant } from './GlassCard';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassKeyboardAvoidingViewProps
   extends Omit<KeyboardAvoidingViewProps, 'behavior'> {
@@ -40,7 +37,6 @@ export interface GlassKeyboardAvoidingViewProps
 
 const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
   children,
-  variant = 'default',
   style,
   behavior = 'smart',
   repositionStrategy = 'resize',

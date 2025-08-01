@@ -86,7 +86,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   showLabel = false,
   label,
   strokeWidth,
-  depth = 2,
+
   animated = true,
   animationDuration = 1000,
   style,

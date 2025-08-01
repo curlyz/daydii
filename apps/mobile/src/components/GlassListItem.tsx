@@ -9,7 +9,6 @@ import {
   TextStyle,
   GestureResponderEvent,
   PanResponder,
-  PanResponderGestureState,
 } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
@@ -144,7 +143,7 @@ const SwipeActionComponent: React.FC<{
 export const GlassListItem: React.FC<GlassListItemProps> = ({
   children,
   variant = 'default',
-  depth = 1,
+
   size = 'md',
   style,
   onPress,

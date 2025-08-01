@@ -38,7 +38,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   position = 'right',
   size = 'medium',
   variant = 'default',
-  depth = 3,
+
   style,
   backdropOpacity = 0.4,
   gestureEnabled = true,

@@ -360,7 +360,6 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
               width: sizeConfig.size,
               height: sizeConfig.size,
               borderRadius,
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
             },
           ]}
         >
@@ -370,8 +369,8 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
               {
                 fontSize: sizeConfig.fontSize,
                 lineHeight: sizeConfig.fontSize + 2,
-                color: 'rgba(255, 255, 255, 0.9)',
               },
+              styles.fallbackInitials,
               textStyle,
             ]}
           >
@@ -390,7 +389,6 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
               width: sizeConfig.size,
               height: sizeConfig.size,
               borderRadius,
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
             },
           ]}
         >
@@ -410,7 +408,6 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
             width: sizeConfig.size,
             height: sizeConfig.size,
             borderRadius,
-            backgroundColor: 'rgba(255, 255, 255, 0.1)',
           },
         ]}
       >
@@ -420,8 +417,8 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
             {
               fontSize: sizeConfig.fontSize,
               lineHeight: sizeConfig.fontSize + 2,
-              color: 'rgba(255, 255, 255, 0.7)',
             },
+            styles.placeholderInitials,
             textStyle,
           ]}
         >
@@ -515,11 +512,7 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
     <View
       style={[
         styles.group,
-        {
-          flexDirection: direction,
-          marginLeft: direction === 'row' ? -spacing : 0,
-          marginTop: direction === 'column' ? -spacing : 0,
-        },
+        avatarStyles.groupDirection(direction, spacing),
         style,
       ]}
     >
@@ -528,11 +521,11 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
           key={index}
           style={[
             styles.groupItem,
-            {
-              marginLeft: direction === 'row' ? spacing : 0,
-              marginTop: direction === 'column' ? spacing : 0,
-              zIndex: visibleAvatars.length - index,
-            },
+            avatarStyles.groupItemSpacing(
+              direction,
+              spacing,
+              visibleAvatars.length - index
+            ),
           ]}
         >
           <GlassAvatar
@@ -548,11 +541,7 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
         <View
           style={[
             styles.groupItem,
-            {
-              marginLeft: direction === 'row' ? spacing : 0,
-              marginTop: direction === 'column' ? spacing : 0,
-              zIndex: 0,
-            },
+            avatarStyles.groupItemSpacing(direction, spacing, 0),
           ]}
         >
           {renderMore ? (
@@ -628,6 +617,13 @@ const styles = StyleSheet.create({
   fallback: {
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  fallbackInitials: {
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  placeholderInitials: {
+    color: 'rgba(255, 255, 255, 0.7)',
   },
   initials: {
     fontWeight: '600',

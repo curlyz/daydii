@@ -5,13 +5,15 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
-  PanGestureHandler,
-  PanGestureHandlerGestureEvent,
   Dimensions,
   ViewStyle,
   TextStyle,
   ScrollView,
 } from 'react-native';
+import {
+  PanGestureHandler,
+  PanGestureHandlerGestureEvent,
+} from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { State, GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -47,7 +49,7 @@ export interface GlassDrawerProps {
   variant?: 'default' | 'prominent' | 'minimal';
 }
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 const GlassDrawer: React.FC<GlassDrawerProps> = ({
   isVisible,

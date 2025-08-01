@@ -18,7 +18,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "type-check": "tsc --noEmit",
-    "test": "echo 'No tests configured'"
+    "type-check:watch": "tsc --noEmit --watch",
+    "test": "echo 'No tests configured'",
+    "quality-check": "npm run lint:check && npm run format:check && npm run type-check"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "^8.4.3",
@@ -49,6 +51,10 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-native": "^5.0.0",
     "prettier": "^3.6.2",
+    "react-devtools": "^6.0.0",
+    "flipper": "^0.212.0",
+    "@react-native-community/flipper": "^0.164.0",
+    "react-native-flipper": "^0.164.0",
     "typescript": "^5.8.3"
   },
   "type": "module",

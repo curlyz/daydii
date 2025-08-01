@@ -3,21 +3,19 @@
 
 // Form Types and Utilities
 export type {
-  BaseGlassFormProps,
-  GlassInputProps,
-  GlassTextAreaProps,
-  GlassSearchInputProps,
-  GlassSwitchProps,
+  BaseGlassProps,
+  GlassInputBaseProps,
+  GlassSearchProps,
+  GlassToggleProps,
   GlassSliderProps,
   GlassCheckboxProps,
   GlassRadioProps,
-  GlassRadioOption,
-  ValidationState,
-  GlassFormAnimations,
-  GlassFormStyles,
+  GlassPickerOption,
+  ValidationRule,
+  FormField,
+  FormData,
+  FormErrors,
 } from './GlassFormTypes';
-
-export { defaultGlassFormStyles, getGlassFormStyles } from './GlassFormTypes';
 
 // Core Form Components
 export { default as GlassTextInput } from './GlassTextInput';

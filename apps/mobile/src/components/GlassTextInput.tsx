@@ -15,7 +15,7 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
   errorMessage,
   disabled = false,
   variant = 'default',
-  depth = 2,
+
   floatingLabel = true,
   showClearButton = true,
   leftIcon,

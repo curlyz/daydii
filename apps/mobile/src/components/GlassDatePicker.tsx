@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import {
-  AccessibilityInfo,
   View,
   Text,
   TouchableOpacity,
@@ -9,8 +8,6 @@ import {
   Pressable,
   ViewStyle,
   Animated,
-  AccessibilityState,
-  AccessibilityRole,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';

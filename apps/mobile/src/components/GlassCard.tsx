@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ColorValue } from 'react-native';
 
 export type GlassVariant = 'default' | 'darker' | 'lighter' | 'primary';
 export type GlassDepth = 1 | 2 | 3 | 4 | 5;
@@ -29,7 +30,7 @@ export interface GlassCardProps {
 const GlassCard: React.FC<GlassCardProps> = ({
   children,
   variant = 'default',
-  depth = 2,
+
   style,
 }) => {
   const getGlassStyles = () => {
@@ -346,11 +347,17 @@ export const GlassStatusIndicator: React.FC<{
 // Higher-order component for glass background
 export const withGlassBackground = <P extends object>(
   Component: React.ComponentType<P>
-): React.FC<P & { backgroundGradient?: string[] }> => {
+): React.FC<
+  P & {
+    backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
+  }
+> => {
   return ({ backgroundGradient, ...props }) => (
     <View style={styles.container}>
       <LinearGradient
-        colors={backgroundGradient || ['#87CEEB', '#98D8E8', '#FFE4B5']}
+        colors={
+          backgroundGradient || (['#87CEEB', '#98D8E8', '#FFE4B5'] as const)
+        }
         style={styles.background}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}

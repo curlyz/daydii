@@ -19,20 +19,16 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
     return point ? ({ x: point.x, y: point.y } as LinearGradientPoint) : null;
   };
 
-  // Helper function to safely convert string[] to required color array type
+  // Helper function to safely convert color array to required type
   const convertToColorArray = (
-    colors: string[]
+    colors: readonly [ColorValue, ColorValue, ...ColorValue[]] | undefined
   ): readonly [ColorValue, ColorValue, ...ColorValue[]] => {
-    if (colors.length < 2) {
+    if (!colors || colors.length < 2) {
       // Ensure at least 2 colors
-      return [colors[0] || '#000000', colors[1] || '#000000'] as const;
+      return [colors?.[0] || '#000000', colors?.[1] || '#000000'] as const;
     }
-    // Use proper type conversion through unknown for complex type assertion
-    return colors as unknown as readonly [
-      ColorValue,
-      ColorValue,
-      ...ColorValue[],
-    ];
+    // Colors are already the correct type, just return them
+    return colors;
   };
 
   // Create animated style that transitions opacity between two gradient layers
@@ -51,14 +47,16 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
 
   // If no animation in progress, render single gradient
   if (!gradient.animationProgress || !gradient.previousColors) {
-    return (
-      <LinearGradient
-        colors={convertToColorArray(gradient.colors)}
-        start={convertToGradientPoint(gradient.start)}
-        end={convertToGradientPoint(gradient.end)}
-        style={style}
-      />
-    );
+    const gradientProps: any = {
+      colors: convertToColorArray(gradient.colors),
+      style,
+    };
+    const startPoint = convertToGradientPoint(gradient.start);
+    const endPoint = convertToGradientPoint(gradient.end);
+    if (startPoint) gradientProps.start = startPoint;
+    if (endPoint) gradientProps.end = endPoint;
+
+    return <LinearGradient {...gradientProps} />;
   }
 
   // Render two gradients with animated opacity for smooth transition
@@ -67,16 +65,24 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
       {/* Previous gradient (background layer) */}
       <LinearGradient
         colors={convertToColorArray(gradient.previousColors)}
-        start={convertToGradientPoint(gradient.start)}
-        end={convertToGradientPoint(gradient.end)}
+        {...(convertToGradientPoint(gradient.start) && {
+          start: convertToGradientPoint(gradient.start)!,
+        })}
+        {...(convertToGradientPoint(gradient.end) && {
+          end: convertToGradientPoint(gradient.end)!,
+        })}
         style={styles.absoluteFill}
       />
       {/* New gradient (animated overlay) */}
       <Animated.View style={[animatedStyle, styles.flex]}>
         <LinearGradient
           colors={convertToColorArray(gradient.colors)}
-          start={convertToGradientPoint(gradient.start)}
-          end={convertToGradientPoint(gradient.end)}
+          {...(convertToGradientPoint(gradient.start) && {
+            start: convertToGradientPoint(gradient.start)!,
+          })}
+          {...(convertToGradientPoint(gradient.end) && {
+            end: convertToGradientPoint(gradient.end)!,
+          })}
           style={styles.flex}
         />
       </Animated.View>

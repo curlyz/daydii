@@ -43,7 +43,7 @@ const GlassRadio: React.FC<GlassRadioProps> = ({
   direction = 'column',
   size = 'medium',
   variant = 'default',
-  depth = 2,
+
   disabled = false,
   error = false,
   errorMessage,

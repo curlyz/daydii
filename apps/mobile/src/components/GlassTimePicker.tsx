@@ -16,8 +16,9 @@ import {
   ViewStyle,
   Animated,
   Dimensions,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import GlassCard from './GlassCard';
@@ -42,7 +43,6 @@ export interface GlassTimePickerProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   // Enhanced features
-  enableHapticFeedback?: boolean;
   showSeconds?: boolean;
   allowClear?: boolean;
   onClear?: () => void;
@@ -65,7 +65,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   maxTime,
   accessibilityLabel,
   accessibilityHint,
-  enableHapticFeedback = true,
   showSeconds = false,
   allowClear = false,
   onClear,
@@ -127,17 +126,10 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
     }
   }, [allowClear, onClear]);
 
-  const triggerHapticFeedback = useCallback(async () => {
-    if (enableHapticFeedback) {
-      try {
-        await Haptics.selectionAsync();
-      } catch {
-        // Haptics not available on this device
-      }
-    }
-  }, [enableHapticFeedback]);
-
-  const periods = format === '12h' ? ['AM', 'PM'] : [];
+  const periods = useMemo(
+    () => (format === '12h' ? ['AM', 'PM'] : []),
+    [format]
+  );
 
   const openModal = useCallback(() => {
     if (disabled) return;
@@ -268,11 +260,13 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
     (
       items: (number | string)[],
       selectedValue: number | string,
-      onSelect: (value: any) => void,
+      onSelect: (value: number | string) => void,
       scrollRef: React.RefObject<ScrollView>,
       formatter?: (value: number | string) => string
     ) => {
-      const handleScrollEnd = (event: any) => {
+      const handleScrollEnd = (
+        event: NativeSyntheticEvent<NativeScrollEvent>
+      ) => {
         const y = event.nativeEvent.contentOffset.y;
         const index = Math.round(y / ITEM_HEIGHT);
         const clampedIndex = Math.max(0, Math.min(items.length - 1, index));

@@ -15,7 +15,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 export interface GlassImageProps {
   source: { uri: string } | number;
@@ -46,27 +46,24 @@ const GlassImage: React.FC<GlassImageProps> = ({
   style,
   imageStyle,
   variant = 'default',
-  depth = 2,
+
   aspectRatio = 16 / 9,
   resizeMode = 'cover',
   enableZoom = false,
   enablePan = false,
-  maxZoom = 3,
-  minZoom = 1,
   showLoadingOverlay = true,
   showErrorOverlay = true,
   overlayText,
   onPress,
   onLongPress,
   onZoom,
-  onPan,
   onLoad,
   onError,
   children,
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [imageDimensions, setImageDimensions] = useState({
+  const [, setImageDimensions] = useState({
     width: 0,
     height: 0,
   });

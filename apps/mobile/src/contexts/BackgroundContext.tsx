@@ -7,7 +7,7 @@ import {
   ReactNode,
   useRef,
 } from 'react';
-import { Animated } from 'react-native';
+import { Animated, ColorValue } from 'react-native';
 
 // Color brightness calculation utilities
 const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
@@ -48,7 +48,7 @@ export type BackgroundType =
   | 'default';
 
 export interface BackgroundGradient {
-  colors: string[];
+  colors: readonly [ColorValue, ColorValue, ...ColorValue[]];
   start?: { x: number; y: number };
   end?: { x: number; y: number };
   isLiving?: boolean; // Enable continuous organic animation
@@ -57,7 +57,7 @@ export interface BackgroundGradient {
 
 export interface AnimatedBackgroundGradient extends BackgroundGradient {
   animationProgress?: Animated.Value;
-  previousColors?: string[];
+  previousColors?: readonly [ColorValue, ColorValue, ...ColorValue[]];
 }
 
 export interface BackgroundContextType {
@@ -172,49 +172,49 @@ const GRADIENT_DIRECTIONS = [
 const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
   // Morning sunrise - warm oranges and golds
   morning: {
-    colors: ['#F16529', '#F89541', '#FFE4B5'],
+    colors: ['#F16529', '#F89541', '#FFE4B5'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Alarm - energizing dawn colors
   alarm: {
-    colors: ['#FF6B35', '#F16529', '#FF8C42'],
+    colors: ['#FF6B35', '#F16529', '#FF8C42'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Habit - growth greens
   habit: {
-    colors: ['#059669', '#0891b2', '#10B981'],
+    colors: ['#059669', '#0891b2', '#10B981'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Healing - calming purples and blues
   healing: {
-    colors: ['#7c3aed', '#2563eb', '#4f46e5'],
+    colors: ['#7c3aed', '#2563eb', '#4f46e5'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Progress - motivational blues
   progress: {
-    colors: ['#2563eb', '#1d4ed8', '#1e40af'],
+    colors: ['#2563eb', '#1d4ed8', '#1e40af'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Celebration - vibrant celebration colors
   celebration: {
-    colors: ['#dc2626', '#ea580c', '#f97316'],
+    colors: ['#dc2626', '#ea580c', '#f97316'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Default - gentle morning theme
   default: {
-    colors: ['#87CEEB', '#98D8E8', '#FFE4B5'],
+    colors: ['#87CEEB', '#98D8E8', '#FFE4B5'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
@@ -241,9 +241,9 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
   const [isTransitioning, setIsTransitioning] = useState(false);
   const lastUsedColors = useRef<Set<string>>(new Set());
   const animationProgress = useRef(new Animated.Value(0));
-  const currentColors = useRef<string[]>(
-    BACKGROUND_PRESETS[initialBackground].colors
-  );
+  const currentColors = useRef<
+    readonly [ColorValue, ColorValue, ...ColorValue[]]
+  >(BACKGROUND_PRESETS[initialBackground].colors);
 
   // Generate random gradient with smart color selection and brightness validation
   const generateRandomGradient = useCallback((): BackgroundGradient => {

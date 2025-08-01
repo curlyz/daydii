@@ -44,6 +44,9 @@ class DatabaseService {
       // Run migrations
       await this.runMigrations();
 
+      // Seed demo data for development
+      await this.seedDemoData();
+
       this.isInitialized = true;
       console.log('Database initialized successfully');
     } catch (error) {
@@ -300,6 +303,42 @@ class DatabaseService {
     }
 
     console.log('Database tables and indexes created successfully');
+  }
+
+  private async seedDemoData(): Promise<void> {
+    try {
+      if (!this.database) {
+        throw new Error('Database not initialized');
+      }
+
+      console.log('Seeding demo data...');
+
+      // Check if demo user already exists
+      const existingUser = await this.database.getAllAsync(
+        'SELECT id FROM users WHERE id = ?',
+        ['demo-user-1']
+      );
+
+      if (existingUser.length === 0) {
+        // Create demo user
+        await this.database.runAsync(
+          `INSERT INTO users (id, name, email, timezone, created_at, updated_at) 
+           VALUES (?, ?, ?, ?, datetime('now', 'localtime'), datetime('now', 'localtime'))`,
+          [
+            'demo-user-1',
+            'Demo User',
+            'demo@example.com',
+            Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          ]
+        );
+        console.log('Demo user created successfully');
+      } else {
+        console.log('Demo user already exists, skipping creation');
+      }
+    } catch (error) {
+      console.error('Failed to seed demo data:', error);
+      // Don't throw error here - app should still work without demo data
+    }
   }
 
   getDb(): ReturnType<typeof drizzle> {

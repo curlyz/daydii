@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useCallback,
-  useMemo,
-  useRef,
-  useEffect,
-} from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -366,7 +360,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   );
 
   const renderOptionItem: ListRenderItem<DropdownOption> = useCallback(
-    ({ item, index }) => {
+    ({ item }) => {
       const isSelected = isOptionSelected(item);
 
       return (

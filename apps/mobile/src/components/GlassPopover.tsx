@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
   Modal,
@@ -15,7 +14,6 @@ import { BlurView } from 'expo-blur';
 import GlassCard from './GlassCard';
 import {
   calculateOptimalPosition,
-  getGlassStyle,
   GLASS_ANIMATIONS,
   Position,
   Size,

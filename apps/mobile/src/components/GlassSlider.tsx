@@ -19,7 +19,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
   maximumValue = 100,
   step = 1,
   variant = 'default',
-  depth = 2,
+
   disabled = false,
   error = false,
   errorMessage,

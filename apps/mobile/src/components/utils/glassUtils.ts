@@ -146,9 +146,7 @@ export const calculateBlurIntensity = (
 /**
  * Creates backdrop blur styles for modal/overlay components
  */
-export const createBackdropStyle = (
-  opacity: number = 0.4
-): ViewStyle => ({
+export const createBackdropStyle = (opacity: number = 0.4): ViewStyle => ({
   backgroundColor: `rgba(0, 0, 0, ${opacity})`,
   // Note: backdropFilter is web-only and not supported in React Native
   // In React Native, use blur components from react-native-blur or similar
@@ -608,16 +606,37 @@ export const isDateInRange = (
 };
 
 // Time utility functions for GlassTimePicker
-export const formatTime = (
+export function formatTime(date: Date, format: '12h' | '24h'): string;
+export function formatTime(
   hours: number,
   minutes: number,
-  format: '12h' | '24h' = '24h'
-): string => {
-  if (format === '12h') {
+  format: '12h' | '24h'
+): string;
+
+export function formatTime(
+  dateOrHours: Date | number,
+  minutesOrFormat: number | '12h' | '24h',
+  format?: '12h' | '24h'
+): string {
+  let hours: number;
+  let minutes: number;
+  let timeFormat: '12h' | '24h';
+
+  if (dateOrHours instanceof Date) {
+    hours = dateOrHours.getHours();
+    minutes = dateOrHours.getMinutes();
+    timeFormat = minutesOrFormat as '12h' | '24h';
+  } else {
+    hours = dateOrHours;
+    minutes = minutesOrFormat as number;
+    timeFormat = format || '24h';
+  }
+
+  if (timeFormat === '12h') {
     const period = hours >= 12 ? 'PM' : 'AM';
     const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
     return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`;
   }
 
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-};
+}

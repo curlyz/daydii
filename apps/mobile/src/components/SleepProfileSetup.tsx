@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Platform } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import GlassCard, { GlassButton } from './GlassCard';
 import { SmartAlarmService } from '../db/services/SmartAlarmService';
 import { NewSleepProfile } from '../db/schema';
@@ -72,14 +74,20 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
     return date.toTimeString().slice(0, 5); // HH:MM format
   };
 
-  const handleWeekdayTimeChange = (_: any, selectedDate?: Date) => {
+  const handleWeekdayTimeChange = (
+    _: DateTimePickerEvent,
+    selectedDate?: Date
+  ) => {
     setShowWeekdayPicker(Platform.OS === 'ios');
     if (selectedDate) {
       setWeekdayWakeTime(formatTimeString(selectedDate));
     }
   };
 
-  const handleWeekendTimeChange = (_: any, selectedDate?: Date) => {
+  const handleWeekendTimeChange = (
+    _: DateTimePickerEvent,
+    selectedDate?: Date
+  ) => {
     setShowWeekendPicker(Platform.OS === 'ios');
     if (selectedDate) {
       setWeekendWakeTime(formatTimeString(selectedDate));

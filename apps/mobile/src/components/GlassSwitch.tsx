@@ -15,7 +15,7 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
   onValueChange,
   size = 'medium',
   variant = 'default',
-  depth = 2,
+
   disabled = false,
   error = false,
   errorMessage,

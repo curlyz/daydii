@@ -28,7 +28,7 @@ const GlassStack: React.FC<GlassStackProps> = ({
   direction = 'column',
   spacing = 16,
   variant = 'default',
-  depth = 1,
+
   style,
   alignItems = 'stretch',
   justifyContent = 'flex-start',

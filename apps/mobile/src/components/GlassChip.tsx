@@ -167,7 +167,7 @@ const DismissIcon: React.FC<{
 export const GlassChip: React.FC<GlassChipProps> = ({
   children,
   variant = 'default',
-  depth = 2,
+
   size = 'md',
   style,
   textStyle,
@@ -188,7 +188,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
   accessibilityHint,
   accessibilityRole = 'button',
 }) => {
-  const [isPressed, setIsPressed] = useState(false);
+  const [, setIsPressed] = useState(false);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const opacityAnim = useRef(new Animated.Value(1)).current;
 

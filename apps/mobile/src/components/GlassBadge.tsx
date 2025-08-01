@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ColorValue } from 'react-native';
 
 export type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info';
 export type BadgeSize = 'small' | 'medium' | 'large';
@@ -23,33 +24,41 @@ export interface GlassBadgeProps {
   children?: React.ReactNode;
 }
 
-const VARIANT_CONFIG = {
+const VARIANT_CONFIG: Record<
+  BadgeVariant,
+  {
+    colors: readonly [ColorValue, ColorValue];
+    backgroundColor: string;
+    borderColor: string;
+    textColor: string;
+  }
+> = {
   default: {
-    colors: ['#8E8E93', '#6D6D70'],
+    colors: ['#8E8E93', '#6D6D70'] as const,
     backgroundColor: 'rgba(142, 142, 147, 0.15)',
     borderColor: 'rgba(142, 142, 147, 0.3)',
     textColor: '#FFFFFF',
   },
   success: {
-    colors: ['#30D158', '#10B981'],
+    colors: ['#30D158', '#10B981'] as const,
     backgroundColor: 'rgba(48, 209, 88, 0.15)',
     borderColor: 'rgba(48, 209, 88, 0.4)',
     textColor: '#FFFFFF',
   },
   warning: {
-    colors: ['#FF9F0A', '#FF8C00'],
+    colors: ['#FF9F0A', '#FF8C00'] as const,
     backgroundColor: 'rgba(255, 159, 10, 0.15)',
     borderColor: 'rgba(255, 159, 10, 0.4)',
     textColor: '#FFFFFF',
   },
   error: {
-    colors: ['#FF3B30', '#DC2626'],
+    colors: ['#FF3B30', '#DC2626'] as const,
     backgroundColor: 'rgba(255, 59, 48, 0.15)',
     borderColor: 'rgba(255, 59, 48, 0.4)',
     textColor: '#FFFFFF',
   },
   info: {
-    colors: ['#007AFF', '#34AADC'],
+    colors: ['#007AFF', '#34AADC'] as const,
     backgroundColor: 'rgba(0, 122, 255, 0.15)',
     borderColor: 'rgba(0, 122, 255, 0.4)',
     textColor: '#FFFFFF',
@@ -172,7 +181,7 @@ const GlassBadge: React.FC<GlassBadgeProps> = ({
     >
       {/* Gradient background */}
       <LinearGradient
-        colors={variantConfig.colors as any}
+        colors={variantConfig.colors}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFillObject}

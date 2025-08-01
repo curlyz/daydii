@@ -9,11 +9,27 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
+    "format": "turbo run format",
+    "type-check": "turbo run type-check",
     "test": "turbo run test",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "prepare": "husky install",
+    "pre-commit": "lint-staged"
   },
   "devDependencies": {
+    "husky": "^9.0.0",
+    "lint-staged": "^15.0.0",
     "turbo": "^2.0.0"
   },
-  "packageManager": "npm@10.0.0"
+  "packageManager": "npm@10.0.0",
+  "lint-staged": {
+    "apps/mobile/**/*.{ts,tsx}": [
+      "turbo run lint --filter=mobile",
+      "turbo run format --filter=mobile",
+      "turbo run type-check --filter=mobile"
+    ],
+    "apps/mobile/**/*.{js,jsx,ts,tsx,json,md}": [
+      "prettier --write"
+    ]
+  }
 }

@@ -443,7 +443,6 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
               {
                 fontSize: sizeConfig.fontSize,
                 marginTop: sizeConfig.spacing,
-                color: 'rgba(255, 255, 255, 0.9)',
               },
               labelStyle,
             ]}
@@ -522,6 +521,7 @@ const styles = StyleSheet.create({
   label: {
     textAlign: 'center',
     fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.9)',
   },
 });
 
