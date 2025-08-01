@@ -4,6 +4,7 @@ import React, {
   useState,
   useCallback,
   ReactNode,
+  useRef,
 } from 'react';
 
 export type BackgroundType =
@@ -26,7 +27,44 @@ export interface BackgroundContextType {
   currentGradient: BackgroundGradient;
   setBackground: (type: BackgroundType) => void;
   setCustomGradient: (gradient: BackgroundGradient) => void;
+  generateRandomGradient: () => void;
 }
+
+// Comprehensive color palette for random generation
+const COLOR_PALETTES = {
+  warm: [
+    '#FF6B35', '#F16529', '#F89541', '#FFE4B5', '#FF8C42', 
+    '#DC2626', '#EA580C', '#F97316', '#FB923C', '#FED7AA'
+  ],
+  cool: [
+    '#2563EB', '#1D4ED8', '#1E40AF', '#3B82F6', '#60A5FA',
+    '#059669', '#0891B2', '#10B981', '#34D399', '#6EE7B7'
+  ],
+  vibrant: [
+    '#7C3AED', '#2563EB', '#4F46E5', '#8B5CF6', '#A78BFA',
+    '#EC4899', '#F472B6', '#F97316', '#06B6D4', '#0EA5E9'
+  ],
+  sunset: [
+    '#F59E0B', '#F97316', '#EF4444', '#EC4899', '#8B5CF6',
+    '#FB7185', '#FBBF24', '#FCD34D', '#FDE047', '#FACC15'
+  ],
+  nature: [
+    '#059669', '#0D9488', '#0891B2', '#0284C7', '#2563EB',
+    '#65A30D', '#84CC16', '#A3E635', '#16A34A', '#22C55E'
+  ],
+  cosmic: [
+    '#1E1B4B', '#312E81', '#3730A3', '#4338CA', '#4F46E5',
+    '#5B21B6', '#7C2D12', '#92400E', '#B45309', '#D97706'
+  ]
+};
+
+const GRADIENT_DIRECTIONS = [
+  { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } }, // top to bottom
+  { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } }, // left to right
+  { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }, // top-left to bottom-right
+  { start: { x: 1, y: 0 }, end: { x: 0, y: 1 } }, // top-right to bottom-left
+  { start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } }, // center top to bottom
+];
 
 const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
   // Morning sunrise - warm oranges and golds
@@ -96,19 +134,69 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     useState<BackgroundType>(initialBackground);
   const [customGradient, setCustomGradient] =
     useState<BackgroundGradient | null>(null);
+  const lastUsedColors = useRef<Set<string>>(new Set());
+
+  // Generate random gradient with smart color selection
+  const generateRandomGradient = useCallback((): BackgroundGradient => {
+    // Select random palette
+    const paletteNames = Object.keys(COLOR_PALETTES) as (keyof typeof COLOR_PALETTES)[];
+    const randomPalette = COLOR_PALETTES[paletteNames[Math.floor(Math.random() * paletteNames.length)]];
+    
+    // Avoid recently used colors
+    const availableColors = randomPalette.filter(color => !lastUsedColors.current.has(color));
+    const colorsToUse = availableColors.length >= 3 ? availableColors : randomPalette;
+    
+    // Select 2-4 colors for gradient
+    const colorCount = Math.floor(Math.random() * 3) + 2; // 2-4 colors
+    const selectedColors: string[] = [];
+    const usedIndices = new Set<number>();
+    
+    for (let i = 0; i < colorCount; i++) {
+      let randomIndex;
+      do {
+        randomIndex = Math.floor(Math.random() * colorsToUse.length);
+      } while (usedIndices.has(randomIndex));
+      
+      usedIndices.add(randomIndex);
+      selectedColors.push(colorsToUse[randomIndex]);
+    }
+    
+    // Update last used colors (keep only last 5)
+    selectedColors.forEach(color => lastUsedColors.current.add(color));
+    if (lastUsedColors.current.size > 5) {
+      const colorsArray = Array.from(lastUsedColors.current);
+      lastUsedColors.current = new Set(colorsArray.slice(-5));
+    }
+    
+    // Select random gradient direction
+    const direction = GRADIENT_DIRECTIONS[Math.floor(Math.random() * GRADIENT_DIRECTIONS.length)];
+    
+    return {
+      colors: selectedColors,
+      start: direction.start,
+      end: direction.end,
+    };
+  }, []);
 
   const setBackground = useCallback((type: BackgroundType) => {
     setCurrentBackground(type);
-    setCustomGradient(null); // Clear custom gradient when setting preset
-  }, []);
+    // Generate random gradient on each tab switch
+    const randomGradient = generateRandomGradient();
+    setCustomGradient(randomGradient);
+  }, [generateRandomGradient]);
 
   const setCustomGradientCallback = useCallback(
     (gradient: BackgroundGradient) => {
       setCustomGradient(gradient);
-      setCurrentBackground('default'); // Set to default when using custom
+      setCurrentBackground('default');
     },
     []
   );
+
+  const generateRandomGradientCallback = useCallback(() => {
+    const randomGradient = generateRandomGradient();
+    setCustomGradient(randomGradient);
+  }, [generateRandomGradient]);
 
   const currentGradient =
     customGradient || BACKGROUND_PRESETS[currentBackground];
@@ -118,6 +206,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     currentGradient,
     setBackground,
     setCustomGradient: setCustomGradientCallback,
+    generateRandomGradient: generateRandomGradientCallback,
   };
 
   return (
