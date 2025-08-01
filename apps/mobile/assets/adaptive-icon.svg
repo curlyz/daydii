@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Android Adaptive Icon - Foreground Only -->
+  <!-- Background will be #1E1B4B as set in app.json -->
+  
+  <defs>
+    <radialGradient id="adaptiveGradient" cx="0.35" cy="0.35" r="0.6">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="20%" stop-color="#E0E7FF" stop-opacity="0.8"/>
+      <stop offset="45%" stop-color="#C7D2FE" stop-opacity="0.6"/>
+      <stop offset="70%" stop-color="#A5B4FC" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.2"/>
+    </radialGradient>
+    <filter id="adaptiveGlow">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Main sun circle -->
+  <circle cx="512" cy="512" r="280" fill="url(#adaptiveGradient)" filter="url(#adaptiveGlow)"/>
+  
+  <!-- Inner bright core -->
+  <circle cx="450" cy="450" r="60" fill="#FFFFFF" opacity="0.9" filter="url(#adaptiveGlow)"/>
+  <circle cx="450" cy="450" r="35" fill="#FFFFFF" opacity="0.7"/>
+</svg>

@@ -606,14 +606,13 @@ export const isDateInRange = (
 };
 
 // Time utility functions for GlassTimePicker
-export function formatTime(date: Date, format: '12h' | '24h'): string;
-export function formatTime(
+function formatTimeInternal(date: Date, format: '12h' | '24h'): string;
+function formatTimeInternal(
   hours: number,
   minutes: number,
   format: '12h' | '24h'
 ): string;
-
-export function formatTime(
+function formatTimeInternal(
   dateOrHours: Date | number,
   minutesOrFormat: number | '12h' | '24h',
   format?: '12h' | '24h'
@@ -640,3 +639,6 @@ export function formatTime(
 
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
+
+// Export the overloaded function with the expected name
+export const formatTime = formatTimeInternal;

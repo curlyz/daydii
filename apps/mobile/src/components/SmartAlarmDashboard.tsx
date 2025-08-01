@@ -148,14 +148,13 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
     return (
       <View style={styles.container}>
         <GlassCard variant="primary" style={styles.setupCard}>
-          <Text style={styles.setupTitle}>🌙 Welcome to Smart Alarms</Text>
+          <Text style={styles.setupTitle}>Your Chronotype Analysis Awaits</Text>
           <Text style={styles.setupText}>
-            Set up your sleep profile to get personalized bedtime
-            recommendations and adaptive wake times that work with your
-            schedule.
+            Map your circadian rhythm to unlock precision bedtime calculations
+            and wake windows aligned with your biology.
           </Text>
           <GlassButton
-            title="🚀 Setup Sleep Profile"
+            title="Discover My Chronotype"
             variant="primary"
             size="large"
             onPress={onSetupProfile || (() => {})}
@@ -179,7 +178,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
     >
       {/* Next Wake Time Card */}
       <GlassCard variant="primary" style={styles.wakeTimeCard}>
-        <Text style={styles.cardTitle}>🌅 Next Wake Up</Text>
+        <Text style={styles.cardTitle}>Circadian Wake Point</Text>
         {wakeDisplay ? (
           <>
             <Text style={styles.wakeTime}>{wakeDisplay.time}</Text>
@@ -191,8 +190,6 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
                 wakeDisplay.isYolo && styles.yoloTextHighlight,
               ]}
             >
-              {wakeDisplay.isYolo && '🎉 '}
-              {wakeDisplay.isCompromise && '⚠️ '}
               {wakeDisplay.reason}
             </Text>
           </>
@@ -200,14 +197,14 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
           <Text style={styles.noAlarm}>No alarm scheduled</Text>
         )}
         <Text style={styles.sleepGoal}>
-          Goal: {sleepProfile.sleepDurationGoal}h sleep
+          Target: {sleepProfile.sleepDurationGoal}h recovery architecture
         </Text>
       </GlassCard>
 
       {/* Bedtime Recommendation */}
       <GlassCard variant="lighter" style={styles.bedtimeCard}>
         <View style={styles.bedtimeHeader}>
-          <Text style={styles.cardTitle}>💤 Optimal Bedtime</Text>
+          <Text style={styles.cardTitle}>Sleep Onset Window</Text>
           {bedtimeRecommendation && (
             <Text style={styles.bedtimeTime}>
               {formatTime(bedtimeRecommendation)}
@@ -218,19 +215,15 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
         {bedtimeRecommendation && (
           <>
             <Text style={styles.bedtimeHint}>
-              {timeUntilBedtime} • Get {sleepProfile.sleepDurationGoal}h sleep
-              and wake by{' '}
+              {timeUntilBedtime} to get {sleepProfile.sleepDurationGoal}h of
+              sleep and wake by{' '}
               {new Date().getDay() === 0 || new Date().getDay() === 6
                 ? sleepProfile.latestWakeTimeWeekend
                 : sleepProfile.latestWakeTimeWeekday}
             </Text>
 
             <GlassButton
-              title={
-                nextAlarm?.actualBedtime
-                  ? '😴 Already in bed'
-                  : '😴 Going to Bed'
-              }
+              title={nextAlarm?.actualBedtime ? 'In bed' : 'Going to bed'}
               variant={nextAlarm?.actualBedtime ? 'ghost' : 'primary'}
               size="large"
               onPress={handleGoingToBed}
@@ -245,9 +238,10 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
       {/* Sleep Debt Tracker */}
       {sleepProfile.sleepDebt > 0.5 && (
         <GlassCard variant="darker" style={styles.sleepDebtCard}>
-          <Text style={styles.cardTitle}>⚠️ Sleep Debt</Text>
+          <Text style={styles.cardTitle}>Recovery Deficit</Text>
           <Text style={styles.sleepDebtText}>
-            You owe yourself {sleepProfile.sleepDebt.toFixed(1)} hours of sleep
+            Sleep pressure: {sleepProfile.sleepDebt.toFixed(1)}h homeostatic
+            imbalance
           </Text>
           <GlassProgressBar
             progress={getSleepDebtProgress()}
@@ -255,8 +249,8 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
           />
           <Text style={styles.sleepDebtHint}>
             {sleepProfile.yoloWeekendMode
-              ? 'YOLO Weekend mode will help you catch up!'
-              : 'Consider sleeping early this weekend to recover'}
+              ? 'Homeostatic recovery mode will extend weekend sleep windows'
+              : 'Consider advancing sleep onset or extending recovery windows'}
           </Text>
         </GlassCard>
       )}
@@ -264,41 +258,41 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
       {/* Weekend YOLO Status */}
       {sleepProfile.yoloWeekendMode && (
         <GlassCard variant="primary" style={styles.yoloCard}>
-          <Text style={styles.yoloTitle}>🎉 YOLO Weekend Mode Active</Text>
+          <Text style={styles.yoloTitle}>Homeostatic Recovery Mode</Text>
           <Text style={styles.yoloText}>
-            Flexible sleep schedule on weekends - prioritizing rest over
-            deadlines
+            Weekend wake constraints removed when sleep pressure accumulates -
+            biology overrides social scheduling
           </Text>
         </GlassCard>
       )}
 
       {/* Profile Summary */}
       <GlassCard variant="lighter" style={styles.profileCard}>
-        <Text style={styles.profileTitle}>📊 Sleep Profile</Text>
+        <Text style={styles.profileTitle}>Chronotype Analysis</Text>
         <View style={styles.profileStats}>
           <View style={styles.stat}>
             <Text style={styles.statValue}>
               {sleepProfile.sleepDurationGoal}h
             </Text>
-            <Text style={styles.statLabel}>Sleep Goal</Text>
+            <Text style={styles.statLabel}>Recovery Need</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statValue}>
               {sleepProfile.latestWakeTimeWeekday}
             </Text>
-            <Text style={styles.statLabel}>Weekday Limit</Text>
+            <Text style={styles.statLabel}>Social Wake</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statValue}>
               {sleepProfile.latestWakeTimeWeekend}
             </Text>
-            <Text style={styles.statLabel}>Weekend Limit</Text>
+            <Text style={styles.statLabel}>Natural Wake</Text>
           </View>
           <View style={styles.stat}>
             <Text style={styles.statValue}>
               {Math.round(sleepProfile.avgSleepOnset)}m
             </Text>
-            <Text style={styles.statLabel}>Sleep Onset</Text>
+            <Text style={styles.statLabel}>Sleep Latency</Text>
           </View>
         </View>
       </GlassCard>
@@ -306,7 +300,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
       {/* Quick Actions */}
       <View style={styles.quickActions}>
         <GlassButton
-          title="📊 Sleep Analytics"
+          title="Sleep Architecture"
           variant="ghost"
           size="medium"
           onPress={() => {
@@ -314,7 +308,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
           }}
         />
         <GlassButton
-          title="⚙️ Adjust Profile"
+          title="Calibrate Chronotype"
           variant="ghost"
           size="medium"
           onPress={onSetupProfile || (() => {})}

@@ -143,7 +143,7 @@ const SwipeActionComponent: React.FC<{
 export const GlassListItem: React.FC<GlassListItemProps> = ({
   children,
   variant = 'default',
-
+  depth = 2,
   size = 'md',
   style,
   onPress,
@@ -184,15 +184,17 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
   // PanResponder for swipe gestures
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
+      onMoveShouldSetPanResponder: (_, gestureState) => {
         const { dx, dy } = gestureState;
         return Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10;
       },
       onPanResponderGrant: () => {
-        translateX.setOffset(translateX._value);
+        // Store current value before starting gesture
+        const currentValue = (translateX as any)._value || 0;
+        translateX.setOffset(currentValue);
         translateX.setValue(0);
       },
-      onPanResponderMove: (evt, gestureState) => {
+      onPanResponderMove: (_, gestureState) => {
         const { dx } = gestureState;
         const hasLeftActions = leftActions.length > 0;
         const hasRightActions = rightActions.length > 0;
@@ -208,7 +210,7 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
 
         translateX.setValue(clampedDx);
       },
-      onPanResponderRelease: (evt, gestureState) => {
+      onPanResponderRelease: (_, gestureState) => {
         const { dx, vx } = gestureState;
         const hasLeftActions = leftActions.length > 0;
         const hasRightActions = rightActions.length > 0;
@@ -281,12 +283,12 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
         <GlassCard
           variant={itemVariant}
           depth={itemDepth}
-          style={[
+          style={StyleSheet.flatten([
             styles.itemContent,
             sizeStyle,
             disabled && styles.disabled,
             style,
-          ]}
+          ])}
         >
           {children}
         </GlassCard>
@@ -315,12 +317,12 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
           <GlassCard
             variant={itemVariant}
             depth={itemDepth}
-            style={[
+            style={StyleSheet.flatten([
               styles.itemContent,
               sizeStyle,
               disabled && styles.disabled,
               style,
-            ]}
+            ])}
           >
             {children}
           </GlassCard>

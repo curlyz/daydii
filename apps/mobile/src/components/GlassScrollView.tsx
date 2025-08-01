@@ -100,7 +100,9 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
         if (snapToPoints && snapToPoints.length > 0) {
           const closestPointIndex = snapToPoints.reduce(
             (prevIndex, curr, index) => {
-              const prevDistance = Math.abs(snapToPoints[prevIndex] - y);
+              const prevPoint = snapToPoints[prevIndex];
+              if (prevPoint === undefined) return index;
+              const prevDistance = Math.abs(prevPoint - y);
               const currDistance = Math.abs(curr - y);
               return currDistance < prevDistance ? index : prevIndex;
             },
@@ -108,7 +110,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
           );
 
           const targetY = snapToPoints[closestPointIndex];
-          if (Math.abs(y - targetY) > 5) {
+          if (targetY !== undefined && Math.abs(y - targetY) > 5) {
             scrollViewRef.current?.scrollTo({ y: targetY, animated: true });
             onSnapToPoint?.(closestPointIndex);
           }

@@ -81,7 +81,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
   duration = 4000,
   showIcon = true,
   onPress,
-
+  depth = 2,
   style,
   titleStyle,
   messageStyle,

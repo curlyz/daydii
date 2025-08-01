@@ -106,7 +106,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
         );
         const newValue = getValueFromPosition(newPosition);
 
-        if (newValue !== value) {
+        if (newValue !== value && onValueChange) {
           onValueChange(newValue);
         }
       },
@@ -120,7 +120,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
           Math.max(0, Math.min(trackWidth, finalPosition))
         );
 
-        if (finalValue !== value) {
+        if (finalValue !== value && onValueChange) {
           onValueChange(finalValue);
         }
 

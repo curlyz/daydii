@@ -271,31 +271,7 @@ export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
 };
 
 // Predefined text style presets for common use cases
-export const glassTextStyles = StyleSheet.create({
-  bodyEmphasis: {
-    ...getBaseGlassTextStyle('body'),
-    fontWeight: '600',
-  },
-  calloutText: {
-    ...getBaseGlassTextStyle('callout'),
-    fontWeight: '500',
-  },
-  errorText: {
-    ...getBaseGlassTextStyle('body'),
-    color: '#FF453A',
-    textShadowColor: 'rgba(255, 69, 58, 0.3)',
-  },
-  successText: {
-    ...getBaseGlassTextStyle('body'),
-    color: '#30D158',
-    textShadowColor: 'rgba(48, 209, 88, 0.3)',
-  },
-  warningText: {
-    ...getBaseGlassTextStyle('body'),
-    color: '#FF9F0A',
-    textShadowColor: 'rgba(255, 159, 10, 0.3)',
-  },
-});
+export const glassTextStyles = StyleSheet.create({});
 
 // Component-specific styles
 const styles = StyleSheet.create({

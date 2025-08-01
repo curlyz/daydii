@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Notification Icon - Monochrome for system tray -->
+  
+  <defs>
+    <radialGradient id="notifGradient" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </radialGradient>
+  </defs>
+  
+  <!-- Main circle -->
+  <circle cx="48" cy="48" r="40" fill="url(#notifGradient)"/>
+  
+  <!-- Inner bright spot -->
+  <circle cx="42" cy="42" r="12" fill="#FFFFFF"/>
+</svg>

@@ -256,7 +256,7 @@ export function GlassTable<T extends GlassTableData>({
   columns,
   data,
   variant = 'default',
-
+  depth = 2,
   size = 'md',
   style,
   loading = false,

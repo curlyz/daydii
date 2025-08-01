@@ -421,17 +421,15 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
   return (
     <GlassCard
       depth={depth}
-      style={
-        [
-          styles.container,
-          {
-            backgroundColor: variantConfig.backgroundColor,
-            paddingHorizontal: sizeConfig.spacing * 2,
-            paddingVertical: sizeConfig.spacing * 1.5,
-          },
-          style,
-        ] as ViewStyle[]
-      }
+      style={StyleSheet.flatten([
+        styles.container,
+        {
+          backgroundColor: variantConfig.backgroundColor,
+          paddingHorizontal: sizeConfig.spacing * 2,
+          paddingVertical: sizeConfig.spacing * 1.5,
+        },
+        style,
+      ])}
     >
       <View style={styles.content}>
         {renderIndicator()}

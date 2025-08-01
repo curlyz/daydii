@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useMemo, useState } from 'react';
 import { Animated, ViewStyle, ColorValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
+import { performanceMonitor } from '../utils/performanceMonitor';
 
 interface LivingGradientProps {
   gradient: AnimatedBackgroundGradient;
@@ -9,10 +10,15 @@ interface LivingGradientProps {
 }
 
 const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
+  const animationEndRef = useRef<(() => void) | null>(null);
   // Animation values for organic movement
   const rotationAnim = useRef(new Animated.Value(0)).current;
   const offsetAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  // Value tracking refs to avoid accessing private _value
+  const rotationValueRef = useRef(0);
+  const offsetValueRef = useRef(0);
 
   // State for current gradient positions (updated by animation listeners)
   const [animatedStart, setAnimatedStart] = useState(
@@ -25,6 +31,11 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
   // Create looping animations based on type
   useEffect(() => {
     if (!gradient.isLiving || !gradient.animationType) return;
+
+    // Track animation performance
+    animationEndRef.current = performanceMonitor.trackAnimation(
+      `LivingGradient-${gradient.animationType}`
+    );
 
     const createAnimation = () => {
       switch (gradient.animationType) {
@@ -126,6 +137,11 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
       if (animation) {
         animation.stop();
       }
+      // End animation performance tracking
+      if (animationEndRef.current) {
+        animationEndRef.current();
+        animationEndRef.current = null;
+      }
     };
   }, [
     gradient.animationType,
@@ -144,8 +160,9 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
     }
 
     const updatePositions = () => {
-      const rotationValue = rotationAnim._value || 0;
-      const offsetValue = offsetAnim._value || 0;
+      // Use refs to track current values instead of accessing private _value
+      const rotationValue = rotationValueRef.current;
+      const offsetValue = offsetValueRef.current;
 
       const baseStartX = gradient.start!.x || 0;
       const baseStartY = gradient.start!.y || 0;
@@ -171,8 +188,14 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
     updatePositions();
 
     // Add listeners to update positions when animations change
-    const rotationListener = rotationAnim.addListener(updatePositions);
-    const offsetListener = offsetAnim.addListener(updatePositions);
+    const rotationListener = rotationAnim.addListener(({ value }) => {
+      rotationValueRef.current = value;
+      updatePositions();
+    });
+    const offsetListener = offsetAnim.addListener(({ value }) => {
+      offsetValueRef.current = value;
+      updatePositions();
+    });
 
     return () => {
       rotationAnim.removeListener(rotationListener);

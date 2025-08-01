@@ -12,6 +12,7 @@ import {
   Animated,
   Keyboard,
   ListRenderItem,
+  ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -20,7 +21,7 @@ import { getGlassStyle, GLASS_ANIMATIONS } from './utils/glassUtils';
 
 export interface DropdownOption {
   label: string;
-  value: any;
+  value: string | number | boolean;
   disabled?: boolean;
   icon?: React.ReactNode;
   description?: string;
@@ -28,7 +29,7 @@ export interface DropdownOption {
 
 export interface GlassDropdownProps {
   options: DropdownOption[];
-  value?: any;
+  value?: string | number | boolean | (string | number | boolean)[];
   onChange: (option: DropdownOption) => void;
   placeholder?: string;
   searchable?: boolean;
@@ -88,7 +89,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedValues, setSelectedValues] = useState<any[]>(() => {
+  const [selectedValues, setSelectedValues] = useState<
+    (string | number | boolean)[]
+  >(() => {
     if (multiSelect) {
       return Array.isArray(value) ? value : value ? [value] : [];
     }
@@ -243,7 +246,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 
       if (multiSelect) {
         const isSelected = selectedValues.includes(option.value);
-        let newSelection: any[];
+        let newSelection: (string | number | boolean)[];
 
         if (isSelected) {
           newSelection = selectedValues.filter(val => val !== option.value);
@@ -557,7 +560,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                             accessibilityLabel={`Add custom value: ${searchQuery}`}
                           >
                             <Text style={styles.customValueText}>
-                              Add "{searchQuery}"
+                              Add &quot;{searchQuery}&quot;
                             </Text>
                           </TouchableOpacity>
                         )}
@@ -583,7 +586,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                               accessibilityLabel={`Add custom value: ${searchQuery}`}
                             >
                               <Text style={styles.customValueText}>
-                                Add "{searchQuery}"
+                                Add &quot;{searchQuery}&quot;
                               </Text>
                             </TouchableOpacity>
                           )}

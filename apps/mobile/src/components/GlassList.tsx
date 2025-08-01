@@ -103,7 +103,7 @@ function GlassList<T>({
   renderItem,
   keyExtractor,
   variant = 'default',
-
+  depth = 2,
   size = 'md',
   showSeparators = true,
   separatorIndent = 16,
@@ -201,7 +201,7 @@ export function GlassHorizontalList<T>({
   renderItem,
   keyExtractor,
   variant = 'default',
-
+  depth = 2,
   style,
   contentContainerStyle,
   onRefresh,
@@ -261,7 +261,7 @@ export function GlassGridList<T>({
   renderItem,
   keyExtractor,
   variant = 'default',
-
+  depth = 2,
   numColumns = 2,
   itemSpacing = 12,
   style,
@@ -295,7 +295,7 @@ export function GlassGridList<T>({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[styles.container, style]}
+      style={StyleSheet.flatten([styles.container, style])}
     >
       <FlatList
         data={data}

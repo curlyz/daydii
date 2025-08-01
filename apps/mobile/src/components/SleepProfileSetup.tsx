@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Platform } from 'react-native';
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import Slider from '@react-native-community/slider';
 import GlassCard, { GlassButton } from './GlassCard';
 import { SmartAlarmService } from '../db/services/SmartAlarmService';
 import { NewSleepProfile } from '../db/schema';
@@ -19,11 +17,9 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
   onSkip,
 }) => {
   const [sleepDuration, setSleepDuration] = useState(8);
-  const [weekdayWakeTime, setWeekdayWakeTime] = useState('08:00');
-  const [weekendWakeTime, setWeekendWakeTime] = useState('10:00');
+  const [weekdayWakeHour, setWeekdayWakeHour] = useState(8); // 8 AM
+  const [weekendWakeHour, setWeekendWakeHour] = useState(10); // 10 AM
   const [yoloMode, setYoloMode] = useState(false);
-  const [showWeekdayPicker, setShowWeekdayPicker] = useState(false);
-  const [showWeekendPicker, setShowWeekendPicker] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleCreateProfile = async () => {
@@ -36,8 +32,8 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
       > = {
         userId,
         sleepDurationGoal: sleepDuration,
-        latestWakeTimeWeekday: weekdayWakeTime,
-        latestWakeTimeWeekend: weekendWakeTime,
+        latestWakeTimeWeekday: `${weekdayWakeHour.toString().padStart(2, '0')}:00`,
+        latestWakeTimeWeekend: `${weekendWakeHour.toString().padStart(2, '0')}:00`,
         yoloWeekendMode: yoloMode,
         avgSleepOnset: 20, // Default 20 minutes
         sleepDebt: 0,
@@ -63,35 +59,11 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
     }
   };
 
-  const parseTimeString = (timeStr: string): Date => {
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    const date = new Date();
-    date.setHours(hours, minutes, 0, 0);
-    return date;
-  };
-
-  const formatTimeString = (date: Date): string => {
-    return date.toTimeString().slice(0, 5); // HH:MM format
-  };
-
-  const handleWeekdayTimeChange = (
-    _: DateTimePickerEvent,
-    selectedDate?: Date
-  ) => {
-    setShowWeekdayPicker(Platform.OS === 'ios');
-    if (selectedDate) {
-      setWeekdayWakeTime(formatTimeString(selectedDate));
-    }
-  };
-
-  const handleWeekendTimeChange = (
-    _: DateTimePickerEvent,
-    selectedDate?: Date
-  ) => {
-    setShowWeekendPicker(Platform.OS === 'ios');
-    if (selectedDate) {
-      setWeekendWakeTime(formatTimeString(selectedDate));
-    }
+  const formatHour = (hour: number): string => {
+    if (hour === 0) return '12 AM';
+    if (hour < 12) return `${hour} AM`;
+    if (hour === 12) return '12 PM';
+    return `${hour - 12} PM`;
   };
 
   const getOptimalBedtime = () => {
@@ -99,8 +71,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
     const bufferTime = 15; // minutes
     const totalMinutes = sleepDuration * 60 + sleepOnset + bufferTime;
 
-    const [wakeHour, wakeMinute] = weekdayWakeTime.split(':').map(Number);
-    const wakeTimeMinutes = wakeHour * 60 + wakeMinute;
+    const wakeTimeMinutes = weekdayWakeHour * 60;
     const bedtimeMinutes = wakeTimeMinutes - totalMinutes;
 
     const bedtimeHour = Math.floor(bedtimeMinutes / 60);
@@ -108,19 +79,20 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
 
     const displayHour = bedtimeHour < 0 ? bedtimeHour + 24 : bedtimeHour;
 
-    return `${displayHour.toString().padStart(2, '0')}:${bedtimeMin.toString().padStart(2, '0')}`;
+    return formatHour(displayHour);
   };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <GlassCard variant="lighter" style={styles.card}>
-        <Text style={styles.title}>🌙 Sleep Profile Setup</Text>
-        <Text style={styles.subtitle}>Let's optimize your sleep schedule</Text>
+        <Text style={styles.title}>Quick Setup</Text>
+        <Text style={styles.subtitle}>
+          Help us build the perfect sleep schedule for you
+        </Text>
 
         {/* Sleep Duration Selector */}
         <View style={styles.section}>
-          <Text style={styles.label}>How many hours of sleep do you need?</Text>
-          <Text style={styles.helperText}>Most adults need 7-9 hours</Text>
+          <Text style={styles.label}>How much sleep do you need?</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -140,62 +112,61 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
           </ScrollView>
         </View>
 
-        {/* Weekday Wake Time */}
+        {/* Weekday Wake Time Slider */}
         <View style={styles.section}>
           <Text style={styles.label}>Latest wake time (weekdays)</Text>
-          <Text style={styles.helperText}>
-            When do you MUST be awake for work/school?
-          </Text>
-          <GlassButton
-            title={`⏰ ${weekdayWakeTime}`}
-            variant="secondary"
-            onPress={() => setShowWeekdayPicker(true)}
-            style={styles.timeButton}
-          />
-
-          {showWeekdayPicker && (
-            <DateTimePicker
-              value={parseTimeString(weekdayWakeTime)}
-              mode="time"
-              is24Hour={true}
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              onChange={handleWeekdayTimeChange}
+          <View style={styles.sliderContainer}>
+            <Text style={styles.sliderValue}>
+              {formatHour(weekdayWakeHour)}
+            </Text>
+            <Slider
+              style={styles.slider}
+              minimumValue={6}
+              maximumValue={11}
+              step={1}
+              value={weekdayWakeHour}
+              onValueChange={setWeekdayWakeHour}
+              minimumTrackTintColor="rgba(255, 255, 255, 0.8)"
+              maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
+              thumbStyle={styles.sliderThumb}
             />
-          )}
+            <View style={styles.sliderLabels}>
+              <Text style={styles.sliderLabel}>6 AM</Text>
+              <Text style={styles.sliderLabel}>11 AM</Text>
+            </View>
+          </View>
         </View>
 
-        {/* Weekend Wake Time */}
+        {/* Weekend Wake Time Slider */}
         <View style={styles.section}>
-          <Text style={styles.label}>Latest wake time (weekends)</Text>
-          <Text style={styles.helperText}>
-            Your weekend deadline (or sleep longer!)
-          </Text>
-          <GlassButton
-            title={`🛌 ${weekendWakeTime}`}
-            variant="secondary"
-            onPress={() => setShowWeekendPicker(true)}
-            style={styles.timeButton}
-          />
-
-          {showWeekendPicker && (
-            <DateTimePicker
-              value={parseTimeString(weekendWakeTime)}
-              mode="time"
-              is24Hour={true}
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              onChange={handleWeekendTimeChange}
+          <Text style={styles.label}>Weekend wake time</Text>
+          <View style={styles.sliderContainer}>
+            <Text style={styles.sliderValue}>
+              {formatHour(weekendWakeHour)}
+            </Text>
+            <Slider
+              style={styles.slider}
+              minimumValue={7}
+              maximumValue={12}
+              step={1}
+              value={weekendWakeHour}
+              onValueChange={setWeekendWakeHour}
+              minimumTrackTintColor="rgba(255, 255, 255, 0.8)"
+              maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
+              thumbStyle={styles.sliderThumb}
             />
-          )}
+            <View style={styles.sliderLabels}>
+              <Text style={styles.sliderLabel}>7 AM</Text>
+              <Text style={styles.sliderLabel}>12 PM</Text>
+            </View>
+          </View>
         </View>
 
-        {/* YOLO Weekend Mode */}
+        {/* Weekend Flexibility Toggle */}
         <View style={styles.section}>
-          <Text style={styles.label}>🎉 YOLO Weekend Mode</Text>
-          <Text style={styles.helperText}>
-            Prioritize sleep over deadlines on weekends. Perfect for recovery!
-          </Text>
+          <Text style={styles.label}>Weekend flexibility</Text>
           <GlassButton
-            title={yoloMode ? '🎊 YOLO Mode ON' : '😴 Normal Mode'}
+            title={yoloMode ? 'Flexible weekends' : 'Same every day'}
             variant={yoloMode ? 'primary' : 'secondary'}
             onPress={() => setYoloMode(!yoloMode)}
             style={styles.yoloButton}
@@ -204,24 +175,24 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
 
         {/* Preview Calculation */}
         <GlassCard variant="darker" style={styles.previewCard}>
-          <Text style={styles.previewTitle}>
-            📊 Your Sleep Schedule Preview
-          </Text>
+          <Text style={styles.previewTitle}>Your Schedule</Text>
           <View style={styles.previewRow}>
-            <Text style={styles.previewLabel}>Optimal bedtime:</Text>
+            <Text style={styles.previewLabel}>Bedtime:</Text>
             <Text style={styles.previewValue}>{getOptimalBedtime()}</Text>
           </View>
           <View style={styles.previewRow}>
             <Text style={styles.previewLabel}>Wake up by:</Text>
-            <Text style={styles.previewValue}>{weekdayWakeTime}</Text>
+            <Text style={styles.previewValue}>
+              {formatHour(weekdayWakeHour)}
+            </Text>
           </View>
           <View style={styles.previewRow}>
-            <Text style={styles.previewLabel}>Sleep duration:</Text>
+            <Text style={styles.previewLabel}>Sleep time:</Text>
             <Text style={styles.previewValue}>{sleepDuration}h</Text>
           </View>
           {yoloMode && (
             <Text style={styles.yoloPreview}>
-              🎉 Weekends: Flexible schedule for maximum recovery
+              Weekends: Sleep in when you need to catch up
             </Text>
           )}
         </GlassCard>
@@ -229,7 +200,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
         {/* Action Buttons */}
         <View style={styles.buttonContainer}>
           <GlassButton
-            title="🚀 Create Smart Alarm"
+            title="Start Smart Alarms"
             variant="primary"
             size="large"
             onPress={handleCreateProfile}
@@ -252,8 +223,8 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
         {/* Educational Note */}
         <View style={styles.noteContainer}>
           <Text style={styles.noteText}>
-            💡 Your smart alarm will learn from your sleep patterns and adjust
-            over time for optimal wake-up experiences.
+            We'll start with these settings and get smarter as we learn your
+            patterns.
           </Text>
         </View>
       </GlassCard>
@@ -289,13 +260,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '500',
     color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 6,
-  },
-  helperText: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.6)',
     marginBottom: 12,
-    fontStyle: 'italic',
   },
   durationScroll: {
     marginVertical: 8,
@@ -308,9 +273,33 @@ const styles = StyleSheet.create({
     minWidth: 60,
     marginHorizontal: 4,
   },
-  timeButton: {
-    alignSelf: 'flex-start',
-    minWidth: 120,
+  sliderContainer: {
+    paddingHorizontal: 8,
+  },
+  sliderValue: {
+    fontSize: 24,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.95)',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  slider: {
+    width: '100%',
+    height: 40,
+  },
+  sliderThumb: {
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    width: 24,
+    height: 24,
+  },
+  sliderLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  sliderLabel: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.6)',
   },
   yoloButton: {
     alignSelf: 'flex-start',

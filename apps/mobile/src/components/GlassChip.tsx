@@ -167,7 +167,7 @@ const DismissIcon: React.FC<{
 export const GlassChip: React.FC<GlassChipProps> = ({
   children,
   variant = 'default',
-
+  depth = 2,
   size = 'md',
   style,
   textStyle,

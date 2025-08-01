@@ -42,7 +42,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
   onClose,
   size = 'medium',
   variant = 'default',
-
+  depth = 3,
   style,
   backdropOpacity = 0.6,
   dismissible = true,

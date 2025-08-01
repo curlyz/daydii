@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Web Favicon -->
+  
+  <defs>
+    <radialGradient id="faviconGradient" cx="0.35" cy="0.35" r="0.8">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="40%" stop-color="#E0E7FF"/>
+      <stop offset="70%" stop-color="#A5B4FC"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </radialGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="32" height="32" fill="#1E1B4B" rx="6"/>
+  
+  <!-- Main sun -->
+  <circle cx="16" cy="16" r="12" fill="url(#faviconGradient)"/>
+  
+  <!-- Inner highlight -->
+  <circle cx="14" cy="14" r="4" fill="#FFFFFF" opacity="0.8"/>
+</svg>

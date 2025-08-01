@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+} from 'react';
 import {
   View,
   Text,
@@ -124,7 +130,10 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
   //   [hapticFeedbook]
   // );
 
-  const effectiveSnapPoints = snapPoints || [sheetHeight];
+  const effectiveSnapPoints = useMemo(
+    () => snapPoints || [sheetHeight],
+    [snapPoints, sheetHeight]
+  );
   const closingThreshold = sheetHeight * 0.3;
 
   const animateIn = useCallback(() => {
@@ -143,7 +152,14 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [translateY, backgroundOpacity, effectiveSnapPoints, currentSnapPoint]);
+  }, [
+    translateY,
+    backgroundOpacity,
+    effectiveSnapPoints,
+    currentSnapPoint,
+    minHeight,
+    backdropOpacity,
+  ]);
 
   const animateOut = useCallback(() => {
     Animated.parallel([
@@ -177,7 +193,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       setCurrentSnapPoint(snapPointIndex);
       onSnapPointChange?.(snapPointIndex);
     },
-    [translateY, effectiveSnapPoints, onSnapPointChange]
+    [translateY, effectiveSnapPoints, onSnapPointChange, minHeight]
   );
 
   const findNearestSnapPoint = useCallback(
@@ -198,7 +214,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
 
       return nearestIndex;
     },
-    [effectiveSnapPoints]
+    [effectiveSnapPoints, minHeight]
   );
 
   const handlePanResponderGrant = useCallback(() => {
@@ -222,7 +238,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       translateY.setValue(clampedY);
       lastGestureY.current = gestureState.dy;
     },
-    [translateY, effectiveSnapPoints, currentSnapPoint, maxHeight]
+    [translateY, effectiveSnapPoints, currentSnapPoint, maxHeight, minHeight]
   );
 
   const handlePanResponderRelease = useCallback(
@@ -273,6 +289,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       animateOut,
       findNearestSnapPoint,
       snapToPoint,
+      minHeight,
     ]
   );
 
@@ -361,11 +378,11 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
           style={[
             styles.sheet,
             {
-              height: typeof height === 'number' ? height : 'auto',
               maxHeight,
               minHeight,
               transform: [{ translateY }],
             },
+            typeof height === 'number' && { height },
             style,
           ]}
           onLayout={handleContentLayout}
@@ -374,7 +391,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
           <GlassCard
             variant={variant}
             depth={4}
-            style={[styles.sheetContent, contentStyle] as ViewStyle[]}
+            style={StyleSheet.flatten([styles.sheetContent, contentStyle])}
           >
             {showHandle && (
               <View style={styles.handleContainer}>
@@ -426,6 +443,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     overflow: 'hidden',
+    height: 'auto',
   },
   sheetContent: {
     flex: 1,
@@ -476,9 +494,6 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  keyboardAvoidingView: {
-    flex: 1,
   },
 });
 

@@ -30,7 +30,7 @@ export interface GlassCardProps {
 const GlassCard: React.FC<GlassCardProps> = ({
   children,
   variant = 'default',
-
+  depth = 2,
   style,
 }) => {
   const getGlassStyles = () => {
@@ -301,7 +301,11 @@ export const GlassProgressBar: React.FC<{
   style?: ViewStyle;
 }> = ({ progress, height = 8, style }) => {
   return (
-    <GlassCard variant="lighter" depth={1} style={[{ height }, style]}>
+    <GlassCard
+      variant="lighter"
+      depth={1}
+      style={StyleSheet.flatten([{ height }, style])}
+    >
       <LinearGradient
         colors={['#30D158', '#10B981']}
         start={{ x: 0, y: 0 }}
@@ -310,7 +314,6 @@ export const GlassProgressBar: React.FC<{
           styles.progressFill,
           {
             width: `${Math.max(0, Math.min(100, progress * 100))}%`,
-            height: '100%',
           },
         ]}
       />
@@ -352,7 +355,7 @@ export const withGlassBackground = <P extends object>(
     backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
   }
 > => {
-  return ({ backgroundGradient, ...props }) => (
+  const WithGlassBackground = ({ backgroundGradient, ...props }) => (
     <View style={styles.container}>
       <LinearGradient
         colors={
@@ -365,6 +368,10 @@ export const withGlassBackground = <P extends object>(
       <Component {...(props as P)} />
     </View>
   );
+
+  WithGlassBackground.displayName = `withGlassBackground(${Component.displayName || Component.name || 'Component'})`;
+
+  return WithGlassBackground;
 };
 
 const styles = StyleSheet.create({
@@ -383,6 +390,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     borderRadius: 6,
+    height: '100%',
   },
   statusIndicator: {
     shadowColor: '#000',

@@ -1,11 +1,24 @@
-import { InteractionManager, Performance } from 'react-native';
+import { InteractionManager } from 'react-native';
+import * as React from 'react';
 
-interface PerformanceMetrics {
-  renderTime: number;
-  interactionTime: number;
-  componentMount: number;
-  animationFrames: number;
-}
+// Type declarations for React Native globals
+declare const __DEV__: boolean;
+declare const performance:
+  | {
+      now(): number;
+    }
+  | undefined;
+declare function requestAnimationFrame(
+  callback: (time: number) => void
+): number;
+
+// Using performance.now() polyfill for React Native
+const now = (): number => {
+  if (typeof performance !== 'undefined' && performance?.now) {
+    return performance.now();
+  }
+  return Date.now();
+};
 
 interface ComponentPerformance {
   name: string;
@@ -19,7 +32,6 @@ class PerformanceMonitor {
   private static instance: PerformanceMonitor;
   private metrics: Map<string, ComponentPerformance> = new Map();
   private isEnabled = true;
-  private frameCount = 0;
 
   private constructor() {
     if (__DEV__) {
@@ -46,10 +58,10 @@ class PerformanceMonitor {
   trackComponentMount(componentName: string): () => void {
     if (!this.isEnabled || !__DEV__) return () => {};
 
-    const startTime = Performance.now();
+    const startTime = now();
 
     return () => {
-      const endTime = Performance.now();
+      const endTime = now();
       const mountTime = endTime - startTime;
 
       const existing = this.metrics.get(componentName);
@@ -80,10 +92,10 @@ class PerformanceMonitor {
   trackRender(componentName: string): () => void {
     if (!this.isEnabled || !__DEV__) return () => {};
 
-    const startTime = Performance.now();
+    const startTime = now();
 
     return () => {
-      const endTime = Performance.now();
+      const endTime = now();
       const renderTime = endTime - startTime;
 
       const existing = this.metrics.get(componentName);
@@ -107,7 +119,7 @@ class PerformanceMonitor {
   trackAnimation(animationName: string): () => void {
     if (!this.isEnabled || !__DEV__) return () => {};
 
-    const startTime = Performance.now();
+    const startTime = now();
     let frameCount = 0;
 
     const frameCallback = () => {
@@ -119,7 +131,7 @@ class PerformanceMonitor {
 
     return () => {
       clearInterval(intervalId);
-      const endTime = Performance.now();
+      const endTime = now();
       const duration = endTime - startTime;
       const fps = frameCount / (duration / 1000);
 
@@ -139,11 +151,11 @@ class PerformanceMonitor {
   trackInteraction(interactionName: string): Promise<void> {
     if (!this.isEnabled || !__DEV__) return Promise.resolve();
 
-    const startTime = Performance.now();
+    const startTime = now();
 
     return new Promise(resolve => {
       InteractionManager.runAfterInteractions(() => {
-        const endTime = Performance.now();
+        const endTime = now();
         const interactionTime = endTime - startTime;
 
         console.log(
@@ -163,11 +175,11 @@ class PerformanceMonitor {
 
   // Start monitoring frame rate
   private startFrameMonitoring(): void {
-    let lastFrameTime = Performance.now();
+    let lastFrameTime = now();
     let frameCount = 0;
 
     const monitor = () => {
-      const currentTime = Performance.now();
+      const currentTime = now();
       frameCount++;
 
       // Log FPS every 2 seconds
@@ -184,10 +196,14 @@ class PerformanceMonitor {
         lastFrameTime = currentTime;
       }
 
-      requestAnimationFrame(monitor);
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(monitor);
+      }
     };
 
-    requestAnimationFrame(monitor);
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(monitor);
+    }
   }
 
   // Get performance report
@@ -199,7 +215,7 @@ class PerformanceMonitor {
 
   // Print performance report
   printReport(): void {
-    if (!this.isEnabled || !__DEV__) return;
+    if (!this.isEnabled || typeof __DEV__ === 'undefined' || !__DEV__) return;
 
     console.group('📊 Performance Report');
 
@@ -255,7 +271,7 @@ export const withPerformanceMonitor = <T extends object>(
 
     React.useEffect(() => {
       return endMount;
-    }, []);
+    }, [endMount]);
 
     return React.createElement(Component, props);
   };

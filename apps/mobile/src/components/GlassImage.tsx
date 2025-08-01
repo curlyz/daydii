@@ -46,7 +46,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
   style,
   imageStyle,
   variant = 'default',
-
+  depth = 2,
   aspectRatio = 16 / 9,
   resizeMode = 'cover',
   enableZoom = false,
@@ -197,7 +197,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[styles.container, style]}
+      style={StyleSheet.flatten([styles.container, style])}
     >
       <TouchableOpacity
         onPress={enableZoom ? handleDoublePress : onPress}
@@ -265,7 +265,7 @@ export const GlassImageGallery: React.FC<{
   const imageWidth = (screenWidth - spacing * (columns + 1)) / columns;
 
   return (
-    <View style={[styles.gallery, { gap: spacing }, style]}>
+    <View style={StyleSheet.flatten([styles.gallery, { gap: spacing }, style])}>
       {images.map((image, index) => (
         <GlassImage
           key={image.id}
@@ -277,7 +277,7 @@ export const GlassImageGallery: React.FC<{
           aspectRatio={1}
           variant="lighter"
           depth={1}
-          overlayText={image.caption}
+          {...(image.caption && { overlayText: image.caption })}
           onPress={() => onImagePress?.(image, index)}
         />
       ))}

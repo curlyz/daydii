@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient, LinearGradientPoint } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
+import { usePerformanceMonitor } from '../utils/performanceMonitor';
 
 interface AnimatedLinearGradientProps {
   gradient: AnimatedBackgroundGradient;
@@ -12,6 +13,19 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
   gradient,
   style,
 }) => {
+  const { trackMount, trackRender } = usePerformanceMonitor(
+    'AnimatedLinearGradient'
+  );
+
+  useEffect(() => {
+    const cleanup = trackMount();
+    return cleanup;
+  }, [trackMount]);
+
+  useEffect(() => {
+    const cleanup = trackRender();
+    return cleanup;
+  });
   // Helper function to safely convert start/end to LinearGradientPoint | null
   const convertToGradientPoint = (
     point: { x: number; y: number } | undefined
@@ -47,7 +61,12 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
 
   // If no animation in progress, render single gradient
   if (!gradient.animationProgress || !gradient.previousColors) {
-    const gradientProps: any = {
+    const gradientProps: {
+      colors: readonly [ColorValue, ColorValue, ...ColorValue[]];
+      style?: ViewStyle;
+      start?: LinearGradientPoint;
+      end?: LinearGradientPoint;
+    } = {
       colors: convertToColorArray(gradient.colors),
       style,
     };

@@ -1,3 +1,4 @@
+import React from 'react';
 import { ViewStyle, TextStyle, ImageStyle } from 'react-native';
 
 // Base glass component variant types
@@ -93,11 +94,20 @@ export interface GlassToggleProps extends BaseGlassProps {
 export interface GlassCheckboxProps extends BaseGlassProps {
   checked?: boolean;
   onPress?: () => void;
+  onValueChange?: (value: boolean) => void;
   disabled?: boolean;
   color?: string;
-  size?: number;
+  size?: 'small' | 'medium' | 'large';
   label?: string;
   labelStyle?: TextStyle;
+  error?: boolean;
+  errorMessage?: string;
+  title?: string;
+  checkColor?: string;
+  uncheckedColor?: string;
+  titleStyle?: TextStyle;
+  containerStyle?: ViewStyle;
+  testID?: string;
 }
 
 export interface GlassRadioProps extends BaseGlassProps {
@@ -304,7 +314,7 @@ export interface FormField {
     | 'date'
     | 'time';
   placeholder?: string;
-  defaultValue?: any;
+  defaultValue?: unknown;
   validation?: ValidationRule;
   options?: GlassPickerOption[];
   disabled?: boolean;
@@ -312,7 +322,7 @@ export interface FormField {
 }
 
 export interface FormData {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface FormErrors {
@@ -425,18 +435,30 @@ export const getGlassFormStyles = (
     default: {
       backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier})`,
       borderColor: `rgba(255, 255, 255, ${0.2 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier})`,
+      borderWidth: 1,
+      textColor: 'rgba(255, 255, 255, 0.9)',
     },
     lighter: {
       backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.05})`,
       borderColor: `rgba(255, 255, 255, ${0.25 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.05})`,
+      borderWidth: 1,
+      textColor: 'rgba(255, 255, 255, 0.9)',
     },
     darker: {
       backgroundColor: `rgba(0, 0, 0, ${baseOpacity + depthMultiplier})`,
       borderColor: `rgba(255, 255, 255, ${0.15 + depthMultiplier})`,
+      baseBackground: `rgba(0, 0, 0, ${baseOpacity + depthMultiplier})`,
+      borderWidth: 1,
+      textColor: 'rgba(255, 255, 255, 0.9)',
     },
     subtle: {
       backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier - 0.02})`,
       borderColor: `rgba(255, 255, 255, ${0.1 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier - 0.02})`,
+      borderWidth: 1,
+      textColor: 'rgba(255, 255, 255, 0.9)',
     },
   };
 

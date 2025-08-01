@@ -257,7 +257,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       console.warn('No palette found, using fallback colors');
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3),
+        colors: fallbackColors.slice(0, 3) as readonly [
+          ColorValue,
+          ColorValue,
+          ...ColorValue[],
+        ],
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
       };
@@ -271,7 +275,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       );
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3),
+        colors: fallbackColors.slice(0, 3) as readonly [
+          ColorValue,
+          ColorValue,
+          ...ColorValue[],
+        ],
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
       };
@@ -351,7 +359,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       animationTypes[animationTypeIndex] || 'heartbeat';
 
     return {
-      colors: finalColors,
+      colors: finalColors as readonly [ColorValue, ColorValue, ...ColorValue[]],
       start: direction.start,
       end: direction.end,
       isLiving: true,

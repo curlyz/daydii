@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1080" height="1920" viewBox="0 0 1080 1920" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Splash Screen Background -->
+  <rect width="1080" height="1920" fill="#1E1B4B"/>
+  
+  <!-- Gradient Background -->
+  <defs>
+    <radialGradient id="splashBg" cx="0.5" cy="0.4" r="0.8">
+      <stop offset="0%" stop-color="#312E81" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#1E1B4B" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="splashSun" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="25%" stop-color="#E0E7FF" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#C7D2FE" stop-opacity="0.5"/>
+      <stop offset="75%" stop-color="#A5B4FC" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.1"/>
+    </radialGradient>
+    <filter id="splashGlow">
+      <feGaussianBlur stdDeviation="20" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Background gradient -->
+  <rect width="1080" height="1920" fill="url(#splashBg)"/>
+  
+  <!-- Central logo -->
+  <g transform="translate(540, 960)">
+    <!-- Outer glow -->
+    <circle cx="0" cy="0" r="200" fill="rgba(255,255,255,0.05)" filter="url(#splashGlow)"/>
+    
+    <!-- Main sun -->
+    <circle cx="0" cy="0" r="160" fill="url(#splashSun)" filter="url(#splashGlow)"/>
+    
+    <!-- Inner highlight -->
+    <circle cx="0" cy="0" r="120" fill="rgba(255,255,255,0.2)"/>
+    
+    <!-- Central core -->
+    <circle cx="-35" cy="-35" r="35" fill="#FFFFFF" opacity="0.9" filter="url(#splashGlow)"/>
+    <circle cx="-35" cy="-35" r="22" fill="#FFFFFF" opacity="0.7"/>
+  </g>
+  
+  <!-- App name -->
+  <text x="540" y="1200" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" text-anchor="middle" opacity="0.9">Rise</text>
+  <text x="540" y="1260" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="400" fill="rgba(255,255,255,0.7)" text-anchor="middle">Intelligent Sleep Companion</text>
+</svg>

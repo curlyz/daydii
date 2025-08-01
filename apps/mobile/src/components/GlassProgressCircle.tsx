@@ -82,11 +82,11 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   progress,
   size = 'medium',
   variant = 'default',
+  depth = 2,
   showPercentage = true,
   showLabel = false,
   label,
   strokeWidth,
-
   animated = true,
   animationDuration = 1000,
   style,

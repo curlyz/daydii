@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard, { GlassButton } from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
+import RiseLogo from '../components/RiseLogo';
 import { SmartAlarmDashboard } from '../components/SmartAlarmDashboard';
 import { SleepProfileSetup } from '../components/SleepProfileSetup';
 import { SmartAlarmService } from '../db/services/SmartAlarmService';
@@ -99,8 +100,13 @@ const AlarmScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <Text style={styles.title}>Smart Alarm</Text>
-            <Text style={styles.subtitle}>Sleep-focused wake up system</Text>
+            <View style={styles.brandHeader}>
+              <RiseLogo size={48} style={styles.logo} />
+              <View style={styles.brandText}>
+                <Text style={styles.title}>Rise</Text>
+                <Text style={styles.subtitle}>Intelligent Sleep Companion</Text>
+              </View>
+            </View>
           </View>
 
           {hasProfile ? (
@@ -111,43 +117,44 @@ const AlarmScreen: React.FC = () => {
           ) : (
             <View style={styles.content}>
               <GlassCard variant="primary" style={styles.welcomeCard}>
-                <Text style={styles.welcomeTitle}>Smart Alarms</Text>
+                <Text style={styles.welcomeTitle}>Smart Sleep Alarms</Text>
                 <Text style={styles.welcomeText}>
-                  Revolutionary sleep-based scheduling that adapts to your
-                  lifestyle. Set sleep goals instead of rigid wake times.
+                  Set sleep goals, not rigid wake times. Get perfectly timed
+                  alarms that adapt to your schedule.
                 </Text>
-                <View style={styles.featuresList}>
-                  <Text style={styles.featureItem}>
-                    • Adaptive bedtime recommendations
-                  </Text>
-                  <Text style={styles.featureItem}>• Sleep duration goals</Text>
-                  <Text style={styles.featureItem}>
-                    • Flexible weekend mode
-                  </Text>
-                  <Text style={styles.featureItem}>• Sleep debt tracking</Text>
+
+                <View style={styles.benefitsContainer}>
+                  <View style={styles.benefitItem}>
+                    <Text style={styles.benefitTitle}>Smart Bedtimes</Text>
+                    <Text style={styles.benefitDescription}>
+                      We calculate when to sleep so you wake up fresh
+                    </Text>
+                  </View>
+
+                  <View style={styles.benefitItem}>
+                    <Text style={styles.benefitTitle}>Flexible Weekends</Text>
+                    <Text style={styles.benefitDescription}>
+                      Sleep in when you need to catch up
+                    </Text>
+                  </View>
+
+                  <View style={styles.benefitItem}>
+                    <Text style={styles.benefitTitle}>Adapts to You</Text>
+                    <Text style={styles.benefitDescription}>
+                      Gets smarter as it learns your patterns
+                    </Text>
+                  </View>
                 </View>
+
                 <GlassButton
-                  title="Set Up Smart Alarm"
+                  title="Set Up Smart Alarms"
                   variant="primary"
                   size="large"
                   onPress={handleSetupProfile}
                   style={styles.setupButton}
                 />
-              </GlassCard>
 
-              {/* Legacy community and radio cards for now */}
-              <GlassCard variant="default" depth={2} style={styles.card}>
-                <Text style={styles.cardTitle}>Community Activities</Text>
-                <Text style={styles.cardContent}>
-                  Join morning activities in your area and wake up together
-                </Text>
-              </GlassCard>
-
-              <GlassCard variant="default" depth={2} style={styles.card}>
-                <Text style={styles.cardTitle}>Radio Stations</Text>
-                <Text style={styles.cardContent}>
-                  Customize your wake-up experience with your favorite stations
-                </Text>
+                <Text style={styles.setupHint}>Takes 30 seconds</Text>
               </GlassCard>
             </View>
           )}
@@ -192,6 +199,17 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 10,
   },
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  logo: {
+    marginRight: 16,
+  },
+  brandText: {
+    flex: 1,
+  },
   content: {
     paddingHorizontal: 24,
     paddingTop: 10,
@@ -210,38 +228,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '400',
     color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 32,
-  },
-  card: {
-    padding: 24,
-    marginBottom: 16,
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  cardSubtitle: {
-    fontSize: 15,
-    fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginTop: 4,
-  },
-  cardContent: {
-    fontSize: 16,
-    fontWeight: '400',
-    color: '#FFFFFF',
-    lineHeight: 24,
-  },
-  timeDisplay: {
-    fontSize: 48,
-    fontWeight: '300',
-    color: '#FFFFFF',
-    marginVertical: 8,
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    marginBottom: 4,
   },
   welcomeCard: {
     padding: 24,
@@ -262,19 +249,36 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 20,
   },
-  featuresList: {
+  benefitsContainer: {
     alignSelf: 'stretch',
-    marginBottom: 24,
+    marginBottom: 28,
+    gap: 20,
   },
-  featureItem: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.9)',
-    lineHeight: 20,
+  benefitItem: {
+    alignItems: 'flex-start',
+  },
+  benefitTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.95)',
     marginBottom: 4,
+  },
+  benefitDescription: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.75)',
+    lineHeight: 18,
+  },
+  setupHint: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.6)',
+    textAlign: 'center',
+    marginTop: 12,
+    fontStyle: 'italic',
   },
   setupButton: {
     alignSelf: 'center',
-    minWidth: 200,
+    minWidth: 220,
+    marginBottom: 8,
   },
 });
 

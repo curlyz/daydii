@@ -70,7 +70,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
   onDismiss,
   showIcon = true,
   dismissible = true,
-
+  depth = 2,
   style,
   titleStyle,
   messageStyle,

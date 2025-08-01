@@ -34,7 +34,7 @@ export interface GlassBreadcrumbProps {
 }
 
 const DefaultSeparator: React.FC<{ style?: ViewStyle }> = ({ style }) => (
-  <View style={[styles.defaultSeparator, style]}>
+  <View style={StyleSheet.flatten([styles.defaultSeparator, style])}>
     <View style={styles.separatorLine} />
   </View>
 );
@@ -93,15 +93,9 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   };
 
   const getContainerStyle = (): ViewStyle => {
-    const baseStyle = styles.container;
-    const variantStyle =
-      styles[
-        `container${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
-      ];
-    return [baseStyle, variantStyle, style].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
-    );
+    return [styles.container, style]
+      .filter(Boolean)
+      .reduce((acc, curr) => ({ ...acc, ...curr }), {} as ViewStyle);
   };
 
   const renderSeparator = (index: number) => {
@@ -117,7 +111,10 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
     }
 
     return (
-      <DefaultSeparator key={`separator-${index}`} style={separatorStyle} />
+      <DefaultSeparator
+        key={`separator-${index}`}
+        {...(separatorStyle && { style: separatorStyle })}
+      />
     );
   };
 
@@ -223,7 +220,9 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
       >
         {renderHomeItem()}
         {showHomeIcon && processedItems.length > 0 && renderSeparator(-1)}
-        {processedItems.map((item, index) => renderItem(item, index))}
+        {processedItems
+          .filter(Boolean)
+          .map((item, index) => renderItem(item, index))}
       </ScrollView>
     </Animated.View>
   );
@@ -236,18 +235,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     maxHeight: 60,
-  },
-  containerDefault: {
-    backgroundColor: 'rgba(30, 41, 59, 0.95)',
-  },
-  containerCompact: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
-    maxHeight: 48,
-  },
-  containerProminent: {
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    maxHeight: 72,
   },
   background: {
     position: 'absolute',

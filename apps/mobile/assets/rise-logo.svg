@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle with gradient -->
+  <defs>
+    <radialGradient id="mainGradient" cx="0.3" cy="0.3" r="0.8">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="30%" stop-color="#5B21B6"/>
+      <stop offset="60%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </radialGradient>
+    <radialGradient id="highlightGradient" cx="0.3" cy="0.3" r="0.6">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.8)"/>
+      <stop offset="70%" stop-color="rgba(255,255,255,0.2)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0.05)"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Outer glow ring -->
+  <circle cx="256" cy="256" r="240" fill="rgba(255,255,255,0.1)" filter="url(#glow)"/>
+  
+  <!-- Main gradient circle -->
+  <circle cx="256" cy="256" r="200" fill="url(#mainGradient)"/>
+  
+  <!-- Inner highlight for depth -->
+  <circle cx="256" cy="256" r="140" fill="url(#highlightGradient)"/>
+  
+  <!-- Central bright spot (sun core) -->
+  <circle cx="220" cy="220" r="40" fill="rgba(255,255,255,0.9)" filter="url(#glow)"/>
+</svg>

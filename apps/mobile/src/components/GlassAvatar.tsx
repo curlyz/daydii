@@ -275,9 +275,10 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
     ColorValue,
     ...ColorValue[],
   ] => {
-    if (gradientColors) return gradientColors;
+    if (gradientColors && gradientColors.length >= 2) return gradientColors;
     if (name || displayInitials) {
-      return generateGradientFromString(name || displayInitials);
+      const generated = generateGradientFromString(name || displayInitials);
+      if (generated && generated.length >= 2) return generated;
     }
     return DefaultGradients[0];
   }, [gradientColors, name, displayInitials]);
@@ -432,7 +433,7 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[
+      style={StyleSheet.flatten([
         styles.container,
         {
           width: sizeConfig.size,
@@ -441,7 +442,7 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
         },
         disabled && styles.disabled,
         style,
-      ]}
+      ])}
     >
       {renderContent()}
 

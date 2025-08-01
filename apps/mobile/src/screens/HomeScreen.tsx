@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
+import RiseLogo from '../components/RiseLogo';
 
 const HomeScreen: React.FC = () => {
   const { setBackground, currentGradient } = useBackground();
@@ -22,14 +23,17 @@ const HomeScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.content}>
-            <Text style={styles.title}>Good Morning!</Text>
-            <Text style={styles.subtitle}>Ready to start your day?</Text>
+            <View style={styles.header}>
+              <RiseLogo size={80} style={styles.logo} />
+              <Text style={styles.title}>Good Morning!</Text>
+              <Text style={styles.subtitle}>Ready to rise with purpose?</Text>
+            </View>
 
             <GlassCard variant="lighter" depth={3} style={styles.card}>
-              <Text style={styles.cardTitle}>Welcome to Daydii</Text>
+              <Text style={styles.cardTitle}>Welcome to Rise</Text>
               <Text style={styles.cardContent}>
-                Your personal wellness companion is here to support your journey
-                towards better habits and healing.
+                Your intelligent sleep companion is here to optimize your
+                circadian rhythm and transform your mornings.
               </Text>
             </GlassCard>
 
@@ -90,11 +94,19 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 100,
   },
+  header: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  logo: {
+    marginBottom: 20,
+  },
   title: {
     fontSize: 34,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 4,
+    textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
@@ -103,7 +115,8 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '400',
     color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 32,
+    textAlign: 'center',
+    marginBottom: 8,
   },
   card: {
     padding: 24,
