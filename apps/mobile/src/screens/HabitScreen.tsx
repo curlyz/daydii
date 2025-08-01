@@ -1,0 +1,167 @@
+import React from 'react';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+
+const HabitScreen: React.FC = () => {
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.content}>
+          <Text style={styles.title}>Habit</Text>
+          <Text style={styles.subtitle}>Build your morning routine</Text>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Today&apos;s Progress</Text>
+            <View style={styles.progressContainer}>
+              <Text style={styles.progressText}>3 of 5 habits completed</Text>
+              <View style={styles.progressBar}>
+                <View style={styles.progressFill} />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Morning Routine</Text>
+            <View style={styles.habitList}>
+              <View style={styles.habitItem}>
+                <View style={[styles.habitDot, styles.completed]} />
+                <Text style={styles.habitText}>Drink water</Text>
+              </View>
+              <View style={styles.habitItem}>
+                <View style={[styles.habitDot, styles.completed]} />
+                <Text style={styles.habitText}>Stretch for 5 minutes</Text>
+              </View>
+              <View style={styles.habitItem}>
+                <View style={[styles.habitDot, styles.completed]} />
+                <Text style={styles.habitText}>Morning meditation</Text>
+              </View>
+              <View style={styles.habitItem}>
+                <View style={styles.habitDot} />
+                <Text style={styles.habitText}>Write in journal</Text>
+              </View>
+              <View style={styles.habitItem}>
+                <View style={styles.habitDot} />
+                <Text style={styles.habitText}>Plan the day</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Streak</Text>
+            <Text style={styles.streakNumber}>7 days</Text>
+            <Text style={styles.cardSubtitle}>Keep up the great work!</Text>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F5F5F7',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 100,
+  },
+  title: {
+    fontSize: 34,
+    fontWeight: '700',
+    color: '#1A1A1A',
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 17,
+    fontWeight: '400',
+    color: '#6C6C70',
+    marginBottom: 32,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1A1A1A',
+    marginBottom: 16,
+  },
+  cardSubtitle: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#6C6C70',
+    marginTop: 4,
+  },
+  progressContainer: {
+    marginTop: 8,
+  },
+  progressText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#1A1A1A',
+    marginBottom: 12,
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: '#E5E5EA',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    width: '60%',
+    backgroundColor: '#30D158',
+    borderRadius: 4,
+  },
+  habitList: {
+    gap: 16,
+  },
+  habitItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  habitDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#E5E5EA',
+  },
+  completed: {
+    backgroundColor: '#30D158',
+  },
+  habitText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: '#1A1A1A',
+    flex: 1,
+  },
+  streakNumber: {
+    fontSize: 48,
+    fontWeight: '300',
+    color: '#30D158',
+    marginVertical: 8,
+  },
+});
+
+export default HabitScreen;

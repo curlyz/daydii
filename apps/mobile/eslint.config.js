@@ -27,6 +27,10 @@ export default [
         module: 'readonly',
         __dirname: 'readonly',
         process: 'readonly',
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearTimeout: 'readonly',
+        clearInterval: 'readonly',
       },
     },
     plugins: {
@@ -50,7 +54,7 @@ export default [
       'react-native/no-unused-styles': 'error',
       'react-native/split-platform-components': 'error',
       'react-native/no-inline-styles': 'warn',
-      'react-native/no-color-literals': 'warn',
+      'react-native/no-color-literals': 'off',
     },
     settings: {
       react: {

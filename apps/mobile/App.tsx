@@ -1,12 +1,25 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import React from 'react';
+import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import LandingScreen from './src/components/LandingScreen';
+import TabNavigator from './src/navigation/TabNavigator';
 
 export default function App(): React.JSX.Element {
+  const [showLanding, setShowLanding] = useState(true);
+
+  const handleAnimationComplete = () => {
+    setShowLanding(false);
+  };
+
   return (
     <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+      {showLanding ? (
+        <LandingScreen onAnimationComplete={handleAnimationComplete} />
+      ) : (
+        <NavigationContainer>
+          <TabNavigator />
+        </NavigationContainer>
+      )}
     </View>
   );
 }
@@ -14,8 +27,5 @@ export default function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
