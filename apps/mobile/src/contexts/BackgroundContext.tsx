@@ -5,7 +5,9 @@ import React, {
   useCallback,
   ReactNode,
   useRef,
+  useEffect,
 } from 'react';
+import { Animated } from 'react-native';
 
 export type BackgroundType =
   | 'morning'
@@ -22,12 +24,18 @@ export interface BackgroundGradient {
   end?: { x: number; y: number };
 }
 
+export interface AnimatedBackgroundGradient extends BackgroundGradient {
+  animationProgress?: Animated.Value;
+  previousColors?: string[];
+}
+
 export interface BackgroundContextType {
   currentBackground: BackgroundType;
-  currentGradient: BackgroundGradient;
+  currentGradient: AnimatedBackgroundGradient;
   setBackground: (type: BackgroundType) => void;
   setCustomGradient: (gradient: BackgroundGradient) => void;
   generateRandomGradient: () => void;
+  isTransitioning: boolean;
 }
 
 // Comprehensive color palette for random generation
@@ -133,8 +141,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
   const [currentBackground, setCurrentBackground] =
     useState<BackgroundType>(initialBackground);
   const [customGradient, setCustomGradient] =
-    useState<BackgroundGradient | null>(null);
+    useState<AnimatedBackgroundGradient | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const lastUsedColors = useRef<Set<string>>(new Set());
+  const animationProgress = useRef(new Animated.Value(0));
+  const currentColors = useRef<string[]>(BACKGROUND_PRESETS[initialBackground].colors);
 
   // Generate random gradient with smart color selection
   const generateRandomGradient = useCallback((): BackgroundGradient => {
@@ -178,12 +189,50 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     };
   }, []);
 
+  // Animate between two color arrays
+  const animateToGradient = useCallback((newGradient: BackgroundGradient) => {
+    if (isTransitioning) return; // Prevent overlapping animations
+    
+    setIsTransitioning(true);
+    const previousColors = currentColors.current;
+    
+    // Reset animation
+    animationProgress.current.setValue(0);
+    
+    // Set up animated gradient with transition data
+    const animatedGradient: AnimatedBackgroundGradient = {
+      ...newGradient,
+      animationProgress: animationProgress.current,
+      previousColors,
+    };
+    
+    setCustomGradient(animatedGradient);
+    
+    // Animate transition
+    Animated.timing(animationProgress.current, {
+      toValue: 1,
+      duration: 1500, // 1.5 second smooth transition
+      useNativeDriver: false, // Color animations need JS thread
+    }).start(() => {
+      // Update current colors and clean up
+      currentColors.current = newGradient.colors;
+      setIsTransitioning(false);
+      
+      // Clean up animation data
+      setCustomGradient({
+        ...newGradient,
+        animationProgress: undefined,
+        previousColors: undefined,
+      });
+    });
+  }, [isTransitioning]);
+
   const setBackground = useCallback((type: BackgroundType) => {
     setCurrentBackground(type);
-    // Generate random gradient on each tab switch
+    // Generate random gradient with smooth transition
     const randomGradient = generateRandomGradient();
-    setCustomGradient(randomGradient);
-  }, [generateRandomGradient]);
+    animateToGradient(randomGradient);
+  }, [generateRandomGradient, animateToGradient]);
 
   const setCustomGradientCallback = useCallback(
     (gradient: BackgroundGradient) => {
@@ -195,8 +244,8 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
   const generateRandomGradientCallback = useCallback(() => {
     const randomGradient = generateRandomGradient();
-    setCustomGradient(randomGradient);
-  }, [generateRandomGradient]);
+    animateToGradient(randomGradient);
+  }, [generateRandomGradient, animateToGradient]);
 
   const currentGradient =
     customGradient || BACKGROUND_PRESETS[currentBackground];
@@ -207,6 +256,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     setBackground,
     setCustomGradient: setCustomGradientCallback,
     generateRandomGradient: generateRandomGradientCallback,
+    isTransitioning,
   };
 
   return (

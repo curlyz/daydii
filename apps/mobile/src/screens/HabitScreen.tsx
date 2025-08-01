@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard, { GlassProgressBar } from '../components/GlassCard';
+import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
 
 const HabitScreen: React.FC = () => {
   const { setBackground, currentGradient } = useBackground();
@@ -14,11 +14,9 @@ const HabitScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={currentGradient.colors}
+      <AnimatedLinearGradient
+        gradient={currentGradient}
         style={styles.background}
-        start={currentGradient.start}
-        end={currentGradient.end}
       />
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="light" />

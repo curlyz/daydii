@@ -1,0 +1,231 @@
+import React from 'react';
+import { View, StyleSheet, ViewStyle } from 'react-native';
+import { GlassVariant, GlassDepth } from './GlassCard';
+
+export interface GlassStackProps {
+  children: React.ReactNode;
+  direction?: 'column' | 'row';
+  spacing?: number;
+  variant?: GlassVariant;
+  depth?: GlassDepth;
+  style?: ViewStyle;
+  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+  wrap?: boolean;
+  reversed?: boolean;
+  divider?: React.ReactNode;
+  distribution?: 'equal' | 'content'; // equal makes all children same size
+}
+
+const GlassStack: React.FC<GlassStackProps> = ({
+  children,
+  direction = 'column',
+  spacing = 16,
+  variant = 'default',
+  depth = 1,
+  style,
+  alignItems = 'stretch',
+  justifyContent = 'flex-start',
+  wrap = false,
+  reversed = false,
+  divider,
+  distribution = 'content',
+}) => {
+  const getGlassSpacingStyles = () => {
+    const spacingStyles = {
+      backgroundColor: 'rgba(255, 255, 255, 0.02)',
+      borderRadius: 1,
+    };
+
+    if (variant === 'darker') {
+      spacingStyles.backgroundColor = 'rgba(0, 0, 0, 0.05)';
+    } else if (variant === 'lighter') {
+      spacingStyles.backgroundColor = 'rgba(255, 255, 255, 0.05)';
+    } else if (variant === 'primary') {
+      spacingStyles.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+    }
+
+    return spacingStyles;
+  };
+
+  const childrenArray = React.Children.toArray(children);
+  const processedChildren = reversed ? childrenArray.reverse() : childrenArray;
+
+  const renderSpacer = (key: string) => (
+    <View
+      key={key}
+      style={[
+        direction === 'column' ? styles.verticalSpacer : styles.horizontalSpacer,
+        {
+          [direction === 'column' ? 'height' : 'width']: spacing,
+        },
+        getGlassSpacingStyles(),
+      ]}
+    />
+  );
+
+  const renderDivider = (key: string) => (
+    <View key={key} style={styles.dividerContainer}>
+      {divider}
+    </View>
+  );
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          flexDirection: direction,
+          alignItems,
+          justifyContent,
+          flexWrap: wrap ? 'wrap' : 'nowrap',
+        },
+        style,
+      ]}
+    >
+      {processedChildren.map((child, index) => (
+        <React.Fragment key={index}>
+          <View
+            style={[
+              distribution === 'equal' && styles.equalDistribution,
+              direction === 'row' && wrap && styles.wrapItem,
+            ]}
+          >
+            {child}
+          </View>
+          {index < processedChildren.length - 1 && (
+            <>
+              {divider ? renderDivider(`divider-${index}`) : renderSpacer(`spacer-${index}`)}
+            </>
+          )}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+};
+
+// Specialized stack components
+export const GlassVStack: React.FC<Omit<GlassStackProps, 'direction'>> = (props) => (
+  <GlassStack direction="column" {...props} />
+);
+
+export const GlassHStack: React.FC<Omit<GlassStackProps, 'direction'>> = (props) => (
+  <GlassStack direction="row" {...props} />
+);
+
+export const GlassWrapStack: React.FC<Omit<GlassStackProps, 'wrap'>> = (props) => (
+  <GlassStack wrap={true} {...props} />
+);
+
+export const GlassCenter: React.FC<{
+  children: React.ReactNode;
+  style?: ViewStyle;
+}> = ({ children, style }) => (
+  <GlassStack
+    alignItems="center"
+    justifyContent="center"
+    style={[{ flex: 1 }, style]}
+  >
+    {children}
+  </GlassStack>
+);
+
+export const GlassSpaceBetween: React.FC<{
+  children: React.ReactNode;
+  direction?: 'column' | 'row';
+  style?: ViewStyle;
+}> = ({ children, direction = 'row', style }) => (
+  <GlassStack
+    direction={direction}
+    justifyContent="space-between"
+    alignItems="center"
+    style={style}
+  >
+    {children}
+  </GlassStack>
+);
+
+export const GlassFlexRow: React.FC<{
+  children: React.ReactNode;
+  gap?: number;
+  alignItems?: GlassStackProps['alignItems'];
+  justifyContent?: GlassStackProps['justifyContent'];
+  style?: ViewStyle;
+}> = ({ children, gap = 12, alignItems = 'center', justifyContent = 'flex-start', style }) => (
+  <GlassStack
+    direction="row"
+    spacing={gap}
+    alignItems={alignItems}
+    justifyContent={justifyContent}
+    style={style}
+  >
+    {children}
+  </GlassStack>
+);
+
+export const GlassFlexColumn: React.FC<{
+  children: React.ReactNode;
+  gap?: number;
+  alignItems?: GlassStackProps['alignItems'];
+  justifyContent?: GlassStackProps['justifyContent'];
+  style?: ViewStyle;
+}> = ({ children, gap = 16, alignItems = 'stretch', justifyContent = 'flex-start', style }) => (
+  <GlassStack
+    direction="column"
+    spacing={gap}
+    alignItems={alignItems}
+    justifyContent={justifyContent}
+    style={style}
+  >
+    {children}
+  </GlassStack>
+);
+
+// Responsive stack that changes direction based on screen size
+export const GlassResponsiveStack: React.FC<
+  GlassStackProps & {
+    breakpoint?: number; // screen width to switch from column to row
+  }
+> = ({ breakpoint = 600, ...props }) => {
+  const [screenWidth, setScreenWidth] = React.useState(0);
+
+  const onLayout = (event: any) => {
+    const { width } = event.nativeEvent.layout;
+    setScreenWidth(width);
+  };
+
+  return (
+    <View onLayout={onLayout} style={{ flex: 1 }}>
+      <GlassStack
+        {...props}
+        direction={screenWidth > breakpoint ? 'row' : 'column'}
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    // Base container styles
+  },
+  verticalSpacer: {
+    alignSelf: 'stretch',
+    opacity: 0.6,
+  },
+  horizontalSpacer: {
+    alignSelf: 'stretch',
+    opacity: 0.6,
+  },
+  dividerContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  equalDistribution: {
+    flex: 1,
+  },
+  wrapItem: {
+    marginBottom: 8, // Add some margin for wrapped items
+  },
+});
+
+export default GlassStack;

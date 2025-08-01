@@ -1,9 +1,23 @@
-import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import React, { useRef } from 'react';
+import { 
+  View, 
+  StyleSheet, 
+  ViewStyle, 
+  Animated, 
+  TouchableOpacity, 
+  ActivityIndicator,
+  Text,
+  TextStyle,
+  Pressable,
+  Vibration,
+  Platform
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export type GlassVariant = 'default' | 'darker' | 'lighter' | 'primary';
 export type GlassDepth = 1 | 2 | 3 | 4 | 5;
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type ButtonSize = 'small' | 'medium' | 'large';
 
 export interface GlassCardProps {
   children: React.ReactNode;
@@ -90,20 +104,200 @@ const GlassCard: React.FC<GlassCardProps> = ({
 
 // Specialized glass components for common use cases
 
-export const GlassButton: React.FC<
-  GlassCardProps & {
-    onPress?: () => void;
-    disabled?: boolean;
-  }
-> = ({ children, onPress, disabled, variant = 'primary', ...props }) => {
+export interface GlassButtonProps {
+  children?: React.ReactNode;
+  title?: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
+  hapticEnabled?: boolean;
+  testID?: string;
+}
+
+export const GlassButton: React.FC<GlassButtonProps> = ({
+  children,
+  title,
+  onPress,
+  disabled = false,
+  loading = false,
+  variant = 'primary',
+  size = 'medium',
+  style,
+  textStyle,
+  hapticEnabled = true,
+  testID,
+}) => {
+  const scaleValue = useRef(new Animated.Value(1)).current;
+  const opacityValue = useRef(new Animated.Value(1)).current;
+
+  const getButtonStyles = () => {
+    const sizeStyles = {
+      small: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        minHeight: 36,
+        borderRadius: 12,
+      },
+      medium: {
+        paddingHorizontal: 24,
+        paddingVertical: 12,
+        minHeight: 50,
+        borderRadius: 16,
+      },
+      large: {
+        paddingHorizontal: 32,
+        paddingVertical: 16,
+        minHeight: 56,
+        borderRadius: 20,
+      },
+    };
+
+    const variantStyles = {
+      primary: {
+        backgroundColor: 'rgba(59, 130, 246, 0.3)',
+        borderColor: 'rgba(96, 165, 250, 0.5)',
+        borderWidth: 1,
+      },
+      secondary: {
+        backgroundColor: 'transparent',
+        borderColor: 'rgba(255, 255, 255, 0.5)',
+        borderWidth: 1.5,
+      },
+      danger: {
+        backgroundColor: 'rgba(239, 68, 68, 0.3)',
+        borderColor: 'rgba(248, 113, 113, 0.5)',
+        borderWidth: 1,
+      },
+      ghost: {
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+        borderColor: 'transparent',
+        borderWidth: 0,
+      },
+    };
+
+    return {
+      ...sizeStyles[size],
+      ...variantStyles[variant],
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 4,
+    };
+  };
+
+  const getTextStyles = () => {
+    const sizeTextStyles = {
+      small: { fontSize: 14, fontWeight: '600' as const },
+      medium: { fontSize: 16, fontWeight: '600' as const },
+      large: { fontSize: 18, fontWeight: '700' as const },
+    };
+
+    const variantTextStyles = {
+      primary: { color: 'rgba(255, 255, 255, 0.95)' },
+      secondary: { color: 'rgba(255, 255, 255, 0.9)' },
+      danger: { color: 'rgba(255, 255, 255, 0.95)' },
+      ghost: { color: 'rgba(255, 255, 255, 0.8)' },
+    };
+
+    return {
+      ...sizeTextStyles[size],
+      ...variantTextStyles[variant],
+    };
+  };
+
+  const handlePressIn = () => {
+    if (disabled || loading) return;
+    
+    Animated.parallel([
+      Animated.spring(scaleValue, {
+        toValue: 0.95,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 10,
+      }),
+      Animated.timing(opacityValue, {
+        toValue: 0.8,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    if (hapticEnabled && Platform.OS === 'ios') {
+      Vibration.vibrate([1]);
+    }
+  };
+
+  const handlePressOut = () => {
+    if (disabled || loading) return;
+    
+    Animated.parallel([
+      Animated.spring(scaleValue, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 10,
+      }),
+      Animated.timing(opacityValue, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const handlePress = () => {
+    if (disabled || loading || !onPress) return;
+    onPress();
+  };
+
+  const isInteractionDisabled = disabled || loading;
+
   return (
-    <GlassCard
-      variant={variant}
-      style={[styles.button, disabled && styles.buttonDisabled]}
-      {...props}
+    <Pressable
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onPress={handlePress}
+      disabled={isInteractionDisabled}
+      testID={testID}
+      style={({ pressed }) => ([
+        { opacity: pressed ? 0.8 : 1 },
+      ])}
     >
-      {children}
-    </GlassCard>
+      <Animated.View
+        style={[
+          getButtonStyles(),
+          {
+            transform: [{ scale: scaleValue }],
+            opacity: opacityValue,
+          },
+          isInteractionDisabled && styles.buttonDisabled,
+          style,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator 
+            size={size === 'small' ? 'small' : 'large'} 
+            color="rgba(255, 255, 255, 0.9)" 
+          />
+        ) : (
+          <>
+            {title && (
+              <Text style={[getTextStyles(), textStyle]}>
+                {title}
+              </Text>
+            )}
+            {children}
+          </>
+        )}
+      </Animated.View>
+    </Pressable>
   );
 };
 
@@ -184,15 +378,8 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
   },
-  button: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-  },
   buttonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   progressFill: {
     borderRadius: 6,
