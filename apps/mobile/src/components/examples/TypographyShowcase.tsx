@@ -40,22 +40,14 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Headings
             </GlassHeading>
-            
-            <GlassHeading variant="hero">
-              Hero Heading
-            </GlassHeading>
-            
-            <GlassHeading variant="title1">
-              Title 1 Heading
-            </GlassHeading>
-            
-            <GlassHeading variant="title2">
-              Title 2 Heading
-            </GlassHeading>
-            
-            <GlassHeading variant="title3">
-              Title 3 Heading
-            </GlassHeading>
+
+            <GlassHeading variant="hero">Hero Heading</GlassHeading>
+
+            <GlassHeading variant="title1">Title 1 Heading</GlassHeading>
+
+            <GlassHeading variant="title2">Title 2 Heading</GlassHeading>
+
+            <GlassHeading variant="title3">Title 3 Heading</GlassHeading>
           </GlassCard>
 
           {/* GlassText Examples */}
@@ -63,19 +55,22 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Body Text
             </GlassHeading>
-            
+
             <GlassText variant="body">
-              This is body text with proper glassmorphism styling. It includes text shadows for depth and readability against gradient backgrounds.
+              This is body text with proper glassmorphism styling. It includes
+              text shadows for depth and readability against gradient
+              backgrounds.
             </GlassText>
-            
+
             <GlassText variant="callout">
-              This is callout text - slightly smaller but still prominent for important information.
+              This is callout text - slightly smaller but still prominent for
+              important information.
             </GlassText>
-            
+
             <GlassText variant="caption">
               This is caption text for smaller details and metadata.
             </GlassText>
-            
+
             <GlassText variant="body" weight={600}>
               This is bold body text for emphasis.
             </GlassText>
@@ -86,22 +81,22 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Form Labels
             </GlassHeading>
-            
+
             <View style={styles.formGroup}>
               <GlassLabel>Normal Label</GlassLabel>
               <View style={styles.mockInput} />
             </View>
-            
+
             <View style={styles.formGroup}>
               <GlassLabel required>Required Label</GlassLabel>
               <View style={styles.mockInput} />
             </View>
-            
+
             <View style={styles.formGroup}>
               <GlassLabel error>Error Label</GlassLabel>
               <View style={[styles.mockInput, styles.mockInputError]} />
             </View>
-            
+
             <View style={styles.formGroup}>
               <GlassLabel disabled>Disabled Label</GlassLabel>
               <View style={[styles.mockInput, styles.mockInputDisabled]} />
@@ -113,11 +108,11 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Dramatic Titles
             </GlassHeading>
-            
+
             <GlassTitle variant="hero" glow>
               Hero Title with Glow
             </GlassTitle>
-            
+
             <GlassTitle variant="title1" centered={false}>
               Left Aligned Title
             </GlassTitle>
@@ -128,16 +123,16 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Custom Typography
             </GlassHeading>
-            
-            <CustomGlassText 
+
+            <CustomGlassText
               fontSize={24}
               fontWeight={500}
               shadowIntensity="strong"
             >
               Custom Text with Strong Shadow
             </CustomGlassText>
-            
-            <CustomGlassText 
+
+            <CustomGlassText
               fontSize={14}
               fontWeight={300}
               shadowIntensity="light"
@@ -152,23 +147,23 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Predefined Styles
             </GlassHeading>
-            
+
             <GlassText style={glassTextStyles.bodyEmphasis}>
               Emphasized Body Text
             </GlassText>
-            
+
             <GlassText style={glassTextStyles.calloutText}>
               Callout Style Text
             </GlassText>
-            
+
             <GlassText style={glassTextStyles.errorText}>
               Error Text Style
             </GlassText>
-            
+
             <GlassText style={glassTextStyles.successText}>
               Success Text Style
             </GlassText>
-            
+
             <GlassText style={glassTextStyles.warningText}>
               Warning Text Style
             </GlassText>
@@ -179,21 +174,18 @@ const TypographyShowcase: React.FC = () => {
             <GlassHeading variant="title2" style={styles.sectionTitle}>
               Accessibility Features
             </GlassHeading>
-            
-            <GlassText 
+
+            <GlassText
               variant="body"
               accessibilityLabel="This text supports screen readers"
               accessibilityHint="Example of accessible typography"
             >
               This text includes accessibility labels for screen readers.
             </GlassText>
-            
-            <GlassText 
-              variant="body"
-              adjustsFontSizeToFit
-              numberOfLines={2}
-            >
-              This text adjusts to fit available space and respects Dynamic Type scaling for users with vision impairments.
+
+            <GlassText variant="body" adjustsFontSizeToFit numberOfLines={2}>
+              This text adjusts to fit available space and respects Dynamic Type
+              scaling for users with vision impairments.
             </GlassText>
           </GlassCard>
         </ScrollView>

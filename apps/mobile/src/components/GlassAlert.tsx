@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -78,9 +78,16 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
 }) => {
   const animatedValue = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const translateY = useRef(new Animated.Value(visible ? 0 : -100)).current;
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const severityConfig = SEVERITY_CONFIG[severity];
+
+  const handleDismiss = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    onDismiss?.();
+  }, [onDismiss]);
 
   useEffect(() => {
     if (visible) {
@@ -100,7 +107,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
       ]).start();
 
       // Auto-dismiss timer
-      if (duration > 0 && onDismiss) {
+      if (duration > 0) {
         timeoutRef.current = setTimeout(() => {
           handleDismiss();
         }, duration);
@@ -126,14 +133,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [visible, position, duration, onDismiss]);
-
-  const handleDismiss = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    onDismiss?.();
-  };
+  }, [visible, position, duration, handleDismiss, animatedValue, translateY]);
 
   if (!visible) return null;
 
@@ -179,9 +179,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
           ]}
         >
           <View style={styles.content}>
-            {showIcon && (
-              <Text style={styles.icon}>{severityConfig.icon}</Text>
-            )}
+            {showIcon && <Text style={styles.icon}>{severityConfig.icon}</Text>}
 
             <View style={styles.textContainer}>
               {title && (
@@ -213,6 +211,8 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
     </Animated.View>
   );
 };
+
+GlassAlert.displayName = 'GlassAlert';
 
 const styles = StyleSheet.create({
   container: {

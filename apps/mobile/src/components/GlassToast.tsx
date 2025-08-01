@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,6 @@ import {
   TouchableOpacity,
   Dimensions,
   PanResponder,
-  GestureResponderEvent,
-  PanResponderGestureState,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
@@ -92,9 +90,16 @@ const GlassToast: React.FC<GlassToastProps> = ({
   const translateY = useRef(new Animated.Value(visible ? 0 : -100)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const severityConfig = SEVERITY_CONFIG[severity];
+
+  const handleDismiss = useCallback(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    onDismiss?.(id);
+  }, [onDismiss, id]);
 
   useEffect(() => {
     if (visible) {
@@ -114,7 +119,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
       ]).start();
 
       // Auto-dismiss timer
-      if (duration > 0 && onDismiss) {
+      if (duration > 0) {
         timeoutRef.current = setTimeout(() => {
           handleDismiss();
         }, duration);
@@ -140,14 +145,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [visible, position, duration, onDismiss]);
-
-  const handleDismiss = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    onDismiss?.(id);
-  };
+  }, [visible, position, duration, handleDismiss, animatedValue, translateY]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -162,20 +160,22 @@ const GlassToast: React.FC<GlassToastProps> = ({
       },
       onPanResponderMove: (evt, gestureState) => {
         const { dx } = gestureState;
-        
+
         // Update translation
         translateX.setValue(dx);
-        
+
         // Scale down slightly when swiping
-        const scaleFactor = Math.max(0.95, 1 - Math.abs(dx) / (SCREEN_WIDTH * 2));
+        const scaleFactor = Math.max(
+          0.95,
+          1 - Math.abs(dx) / (SCREEN_WIDTH * 2)
+        );
         scale.setValue(scaleFactor);
       },
       onPanResponderRelease: (evt, gestureState) => {
         const { dx, vx } = gestureState;
-        
-        const shouldDismiss = 
-          Math.abs(dx) > DISMISS_THRESHOLD || 
-          Math.abs(vx) > 0.5;
+
+        const shouldDismiss =
+          Math.abs(dx) > DISMISS_THRESHOLD || Math.abs(vx) > 0.5;
 
         if (shouldDismiss) {
           // Animate out completely
@@ -211,7 +211,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
             }),
           ]).start(() => {
             // Restart auto-dismiss timer if it was active
-            if (duration > 0 && onDismiss) {
+            if (duration > 0) {
               timeoutRef.current = setTimeout(() => {
                 handleDismiss();
               }, duration);
@@ -249,11 +249,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
         getPositionStyle(),
         {
           opacity: animatedValue,
-          transform: [
-            { translateY },
-            { translateX },
-            { scale },
-          ],
+          transform: [{ translateY }, { translateX }, { scale }],
         },
         style,
       ]}
@@ -263,71 +259,66 @@ const GlassToast: React.FC<GlassToastProps> = ({
         activeOpacity={onPress ? 0.8 : 1}
         onPress={onPress ? handlePress : undefined}
       >
-            <GlassCard depth={depth} style={styles.toastCard}>
-              {/* Accent border */}
-              <LinearGradient
-                colors={severityConfig.colors}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.accentBorder}
-              />
+        <GlassCard depth={depth} style={styles.toastCard}>
+          {/* Accent border */}
+          <LinearGradient
+            colors={severityConfig.colors}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.accentBorder}
+          />
 
-              {/* Content overlay with severity background */}
-              <View
-                style={[
-                  styles.contentOverlay,
-                  { backgroundColor: severityConfig.backgroundColor },
-                ]}
-              >
-                <View style={styles.content}>
-                  {showIcon && (
-                    <Text style={styles.icon}>{severityConfig.icon}</Text>
-                  )}
+          {/* Content overlay with severity background */}
+          <View
+            style={[
+              styles.contentOverlay,
+              { backgroundColor: severityConfig.backgroundColor },
+            ]}
+          >
+            <View style={styles.content}>
+              {showIcon && (
+                <Text style={styles.icon}>{severityConfig.icon}</Text>
+              )}
 
-                  <View style={styles.textContainer}>
-                    {title && (
-                      <Text
-                        style={[
-                          styles.title,
-                          { color: severityConfig.accentColor },
-                          titleStyle,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {title}
-                      </Text>
-                    )}
-                    <Text 
-                      style={[styles.message, messageStyle]}
-                      numberOfLines={2}
-                    >
-                      {message}
-                    </Text>
-                  </View>
-
-                  {/* Progress indicator for auto-dismiss */}
-                  {duration > 0 && (
-                    <View style={styles.progressContainer}>
-                      <Animated.View
-                        style={[
-                          styles.progressBar,
-                          { backgroundColor: severityConfig.accentColor },
-                          {
-                            width: animatedValue.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: ['0%', '100%'],
-                            }),
-                          },
-                        ]}
-                      />
-                    </View>
-                  )}
-                </View>
+              <View style={styles.textContainer}>
+                {title && (
+                  <Text
+                    style={[
+                      styles.title,
+                      { color: severityConfig.accentColor },
+                      titleStyle,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {title}
+                  </Text>
+                )}
+                <Text style={[styles.message, messageStyle]} numberOfLines={2}>
+                  {message}
+                </Text>
               </View>
-            </GlassCard>
-          </TouchableOpacity>
-        </Animated.View>
-      </PanGestureHandler>
+
+              {/* Progress indicator for auto-dismiss */}
+              {duration > 0 && (
+                <View style={styles.progressContainer}>
+                  <Animated.View
+                    style={[
+                      styles.progressBar,
+                      { backgroundColor: severityConfig.accentColor },
+                      {
+                        width: animatedValue.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: ['0%', '100%'],
+                        }),
+                      },
+                    ]}
+                  />
+                </View>
+              )}
+            </View>
+          </View>
+        </GlassCard>
+      </TouchableOpacity>
     </Animated.View>
   );
 };

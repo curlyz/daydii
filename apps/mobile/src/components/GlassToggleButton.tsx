@@ -4,7 +4,6 @@ import {
   Pressable,
   ViewStyle,
   TextStyle,
-  Text,
   Platform,
   Vibration,
   View,
@@ -41,8 +40,12 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   inactiveColor = 'rgba(255, 255, 255, 0.1)',
 }) => {
   const scaleValue = useRef(new Animated.Value(1)).current;
-  const backgroundColorValue = useRef(new Animated.Value(isToggled ? 1 : 0)).current;
-  const borderColorValue = useRef(new Animated.Value(isToggled ? 1 : 0)).current;
+  const backgroundColorValue = useRef(
+    new Animated.Value(isToggled ? 1 : 0)
+  ).current;
+  const borderColorValue = useRef(
+    new Animated.Value(isToggled ? 1 : 0)
+  ).current;
 
   const getButtonStyles = () => {
     const sizeStyles = {
@@ -124,7 +127,7 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
 
   const handlePressIn = () => {
     if (disabled) return;
-    
+
     Animated.spring(scaleValue, {
       toValue: 0.95,
       useNativeDriver: true,
@@ -139,7 +142,7 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
 
   const handlePressOut = () => {
     if (disabled) return;
-    
+
     Animated.spring(scaleValue, {
       toValue: 1,
       useNativeDriver: true,
@@ -160,18 +163,16 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
       onPress={handlePress}
       disabled={disabled}
       testID={testID}
-      style={({ pressed }) => [
-        { opacity: pressed ? 0.8 : 1 },
-      ]}
+      style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
     >
       <Animated.View
         style={[
-          getButtonStyles(),
           {
             transform: [{ scale: scaleValue }],
             backgroundColor: animatedBackgroundColor,
             borderColor: animatedBorderColor,
           },
+          getButtonStyles(),
           disabled && { opacity: 0.4 },
           style,
         ]}
@@ -179,12 +180,8 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {children}
           {title && (
-            <Animated.Text 
-              style={[
-                getTextStyles(), 
-                { color: animatedTextColor },
-                textStyle
-              ]}
+            <Animated.Text
+              style={[getTextStyles(), { color: animatedTextColor }, textStyle]}
             >
               {title}
             </Animated.Text>

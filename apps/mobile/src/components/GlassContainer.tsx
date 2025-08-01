@@ -9,7 +9,10 @@ import {
   Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useBackground, AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
+import {
+  useBackground,
+  AnimatedBackgroundGradient,
+} from '../contexts/BackgroundContext';
 
 export interface GlassContainerProps {
   children: React.ReactNode;
@@ -53,7 +56,7 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
 
   const renderGradient = () => {
     const animatedGradient = currentGradient as AnimatedBackgroundGradient;
-    
+
     // If we have animation data, render animated gradient
     if (animatedGradient.animationProgress && animatedGradient.previousColors) {
       return (

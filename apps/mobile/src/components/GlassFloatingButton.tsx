@@ -140,7 +140,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
 
   const handlePressIn = () => {
     if (disabled || loading) return;
-    
+
     Animated.spring(scaleValue, {
       toValue: 0.9,
       useNativeDriver: true,
@@ -155,7 +155,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
 
   const handlePressOut = () => {
     if (disabled || loading) return;
-    
+
     Animated.spring(scaleValue, {
       toValue: 1,
       useNativeDriver: true,
@@ -176,10 +176,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
       style={[
         getPositionStyles(),
         {
-          transform: [
-            { scale: scaleValue },
-            { translateY: translateYValue },
-          ],
+          transform: [{ scale: scaleValue }, { translateY: translateYValue }],
           opacity: opacityValue,
         },
       ]}
@@ -190,9 +187,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
         onPress={handlePress}
         disabled={isInteractionDisabled}
         testID={testID}
-        style={({ pressed }) => [
-          { opacity: pressed ? 0.8 : 1 },
-        ]}
+        style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
       >
         <View
           style={[
@@ -202,12 +197,18 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
           ]}
         >
           {loading ? (
-            <ActivityIndicator 
-              size={size === 'small' ? 'small' : 'large'} 
-              color="rgba(255, 255, 255, 0.9)" 
+            <ActivityIndicator
+              size={size === 'small' ? 'small' : 'large'}
+              color="rgba(255, 255, 255, 0.9)"
             />
           ) : (
-            <View style={extended ? { flexDirection: 'row', alignItems: 'center', gap: 8 } : {}}>
+            <View
+              style={
+                extended
+                  ? { flexDirection: 'row', alignItems: 'center', gap: 8 }
+                  : {}
+              }
+            >
               {children}
             </View>
           )}

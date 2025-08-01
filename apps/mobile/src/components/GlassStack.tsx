@@ -10,7 +10,13 @@ export interface GlassStackProps {
   depth?: GlassDepth;
   style?: ViewStyle;
   alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
-  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+  justifyContent?:
+    | 'flex-start'
+    | 'center'
+    | 'flex-end'
+    | 'space-between'
+    | 'space-around'
+    | 'space-evenly';
   wrap?: boolean;
   reversed?: boolean;
   divider?: React.ReactNode;
@@ -55,7 +61,9 @@ const GlassStack: React.FC<GlassStackProps> = ({
     <View
       key={key}
       style={[
-        direction === 'column' ? styles.verticalSpacer : styles.horizontalSpacer,
+        direction === 'column'
+          ? styles.verticalSpacer
+          : styles.horizontalSpacer,
         {
           [direction === 'column' ? 'height' : 'width']: spacing,
         },
@@ -95,7 +103,9 @@ const GlassStack: React.FC<GlassStackProps> = ({
           </View>
           {index < processedChildren.length - 1 && (
             <>
-              {divider ? renderDivider(`divider-${index}`) : renderSpacer(`spacer-${index}`)}
+              {divider
+                ? renderDivider(`divider-${index}`)
+                : renderSpacer(`spacer-${index}`)}
             </>
           )}
         </React.Fragment>
@@ -105,17 +115,17 @@ const GlassStack: React.FC<GlassStackProps> = ({
 };
 
 // Specialized stack components
-export const GlassVStack: React.FC<Omit<GlassStackProps, 'direction'>> = (props) => (
-  <GlassStack direction="column" {...props} />
-);
+export const GlassVStack: React.FC<
+  Omit<GlassStackProps, 'direction'>
+> = props => <GlassStack direction="column" {...props} />;
 
-export const GlassHStack: React.FC<Omit<GlassStackProps, 'direction'>> = (props) => (
-  <GlassStack direction="row" {...props} />
-);
+export const GlassHStack: React.FC<
+  Omit<GlassStackProps, 'direction'>
+> = props => <GlassStack direction="row" {...props} />;
 
-export const GlassWrapStack: React.FC<Omit<GlassStackProps, 'wrap'>> = (props) => (
-  <GlassStack wrap={true} {...props} />
-);
+export const GlassWrapStack: React.FC<
+  Omit<GlassStackProps, 'wrap'>
+> = props => <GlassStack wrap={true} {...props} />;
 
 export const GlassCenter: React.FC<{
   children: React.ReactNode;
@@ -151,7 +161,13 @@ export const GlassFlexRow: React.FC<{
   alignItems?: GlassStackProps['alignItems'];
   justifyContent?: GlassStackProps['justifyContent'];
   style?: ViewStyle;
-}> = ({ children, gap = 12, alignItems = 'center', justifyContent = 'flex-start', style }) => (
+}> = ({
+  children,
+  gap = 12,
+  alignItems = 'center',
+  justifyContent = 'flex-start',
+  style,
+}) => (
   <GlassStack
     direction="row"
     spacing={gap}
@@ -169,7 +185,13 @@ export const GlassFlexColumn: React.FC<{
   alignItems?: GlassStackProps['alignItems'];
   justifyContent?: GlassStackProps['justifyContent'];
   style?: ViewStyle;
-}> = ({ children, gap = 16, alignItems = 'stretch', justifyContent = 'flex-start', style }) => (
+}> = ({
+  children,
+  gap = 16,
+  alignItems = 'stretch',
+  justifyContent = 'flex-start',
+  style,
+}) => (
   <GlassStack
     direction="column"
     spacing={gap}

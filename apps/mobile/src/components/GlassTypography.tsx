@@ -2,13 +2,13 @@ import React from 'react';
 import { Text, StyleSheet, TextStyle, AccessibilityProps } from 'react-native';
 
 // Typography variant types
-export type TypographyVariant = 
-  | 'hero' 
-  | 'title1' 
-  | 'title2' 
-  | 'title3' 
-  | 'body' 
-  | 'callout' 
+export type TypographyVariant =
+  | 'hero'
+  | 'title1'
+  | 'title2'
+  | 'title3'
+  | 'body'
+  | 'callout'
   | 'caption';
 
 export type FontWeight = 300 | 400 | 500 | 600 | 700;
@@ -71,7 +71,7 @@ export const GlassText: React.FC<GlassTextProps> = ({
 }) => {
   const baseStyle = getBaseGlassTextStyle(variant);
   const customWeight = weight ? { fontWeight: weight } : {};
-  
+
   return (
     <Text
       style={[baseStyle, customWeight, style]}
@@ -104,7 +104,7 @@ export const GlassHeading: React.FC<GlassHeadingProps> = ({
   const baseStyle = getBaseGlassTextStyle(variant);
   const customWeight = weight ? { fontWeight: weight } : {};
   const alignmentStyle = centered ? { textAlign: 'center' as const } : {};
-  
+
   return (
     <Text
       style={[baseStyle, customWeight, alignmentStyle, style]}
@@ -136,13 +136,13 @@ export const GlassLabel: React.FC<GlassLabelProps> = ({
   ...props
 }) => {
   const baseStyle = getBaseGlassTextStyle('caption');
-  
+
   // Label state styles
   const stateStyles: TextStyle = {
     opacity: disabled ? 0.5 : 1,
     color: error ? '#FF453A' : '#FFFFFF', // Red for errors, white for normal
   };
-  
+
   return (
     <Text
       style={[baseStyle, stateStyles, style]}
@@ -181,7 +181,7 @@ export const GlassTitle: React.FC<GlassTitleProps> = ({
   ...props
 }) => {
   const baseStyle = getBaseGlassTextStyle(variant);
-  
+
   // Enhanced shadow for glow effect
   const glowStyle: TextStyle = glow
     ? {
@@ -190,9 +190,9 @@ export const GlassTitle: React.FC<GlassTitleProps> = ({
         textShadowColor: 'rgba(255, 255, 255, 0.3)',
       }
     : {};
-  
+
   const alignmentStyle = centered ? { textAlign: 'center' as const } : {};
-  
+
   // Note: React Native doesn't support gradient text natively
   // For gradient text, you would need to use MaskedView or similar
   const gradientStyle: TextStyle = gradient
@@ -201,7 +201,7 @@ export const GlassTitle: React.FC<GlassTitleProps> = ({
         // Would require additional libraries like react-native-masked-view
       }
     : {};
-  
+
   return (
     <Text
       style={[baseStyle, glowStyle, gradientStyle, alignmentStyle, style]}
@@ -249,7 +249,7 @@ export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
       textShadowRadius: 6,
     },
   };
-  
+
   const customStyle: TextStyle = {
     fontSize,
     fontWeight,
@@ -257,7 +257,7 @@ export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
     color,
     ...shadowIntensities[shadowIntensity],
   };
-  
+
   return (
     <Text
       style={[customStyle, style]}
@@ -272,66 +272,28 @@ export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
 
 // Predefined text style presets for common use cases
 export const glassTextStyles = StyleSheet.create({
-  // Display styles
-  heroDisplay: {
-    ...getBaseGlassTextStyle('hero'),
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  
-  // Title styles
-  screenTitle: {
-    ...getBaseGlassTextStyle('title1'),
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  
-  sectionTitle: {
-    ...getBaseGlassTextStyle('title2'),
-    marginBottom: 16,
-  },
-  
-  cardTitle: {
-    ...getBaseGlassTextStyle('title3'),
-    marginBottom: 8,
-  },
-  
-  // Body styles
-  bodyText: {
-    ...getBaseGlassTextStyle('body'),
-    marginBottom: 12,
-  },
-  
   bodyEmphasis: {
     ...getBaseGlassTextStyle('body'),
-    fontWeight: 600,
+    fontWeight: '600',
   },
-  
-  // Supporting styles
   calloutText: {
     ...getBaseGlassTextStyle('callout'),
-    fontWeight: 500,
+    fontWeight: '500',
   },
-  
-  captionText: {
-    ...getBaseGlassTextStyle('caption'),
-    opacity: 0.8,
-  },
-  
-  // Special purpose styles
   errorText: {
-    ...getBaseGlassTextStyle('caption'),
+    ...getBaseGlassTextStyle('body'),
     color: '#FF453A',
+    textShadowColor: 'rgba(255, 69, 58, 0.3)',
   },
-  
   successText: {
-    ...getBaseGlassTextStyle('caption'),
+    ...getBaseGlassTextStyle('body'),
     color: '#30D158',
+    textShadowColor: 'rgba(48, 209, 88, 0.3)',
   },
-  
   warningText: {
-    ...getBaseGlassTextStyle('caption'),
+    ...getBaseGlassTextStyle('body'),
     color: '#FF9F0A',
+    textShadowColor: 'rgba(255, 159, 10, 0.3)',
   },
 });
 

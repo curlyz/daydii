@@ -186,7 +186,10 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
       <View style={styles.bottomRow}>
         {/* Error Message */}
         {error && errorMessage && (
-          <Text style={[styles.errorText, errorStyle]} testID={`${testID}-error`}>
+          <Text
+            style={[styles.errorText, errorStyle]}
+            testID={`${testID}-error`}
+          >
             {errorMessage}
           </Text>
         )}

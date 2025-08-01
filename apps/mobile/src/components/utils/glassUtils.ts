@@ -1,7 +1,7 @@
-import { Dimensions } from 'react-native';
+import { ViewStyle, TextStyle } from 'react-native';
+import { GlassVariant, GlassDepth, BaseGlassProps } from '../GlassFormTypes';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
+// Type definitions for positioning
 export interface Position {
   x: number;
   y: number;
@@ -12,241 +12,531 @@ export interface Size {
   height: number;
 }
 
-export interface GlassAnimationConfig {
-  duration: number;
-  easing: 'ease-in-out' | 'ease-in' | 'ease-out' | 'linear';
-  delay?: number;
-}
+// Glass effect intensity mappings
+export const GLASS_VARIANTS = {
+  default: {
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowOpacity: 0.2,
+  },
+  lighter: {
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    shadowOpacity: 0.25,
+  },
+  darker: {
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    shadowOpacity: 0.15,
+  },
+  subtle: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    shadowOpacity: 0.1,
+  },
+} as const;
+
+export const GLASS_DEPTHS = {
+  1: {
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    borderWidth: 0.5,
+  },
+  2: {
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    borderWidth: 0.5,
+  },
+  3: {
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    borderWidth: 1,
+  },
+  4: {
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    borderWidth: 1,
+  },
+  5: {
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    borderWidth: 1.5,
+  },
+} as const;
+
+// Default values
+export const DEFAULT_GLASS_CONFIG = {
+  variant: 'default' as GlassVariant,
+  depth: 2 as GlassDepth,
+  borderRadius: 16,
+  blurIntensity: 20,
+  shadowColor: '#000000',
+};
 
 /**
- * Smart positioning utility for popovers and tooltips
+ * Generates glass morphism styles based on variant and depth
+ */
+export const createGlassStyle = (props: BaseGlassProps = {}): ViewStyle => {
+  const {
+    variant = DEFAULT_GLASS_CONFIG.variant,
+    depth = DEFAULT_GLASS_CONFIG.depth,
+    borderRadius = DEFAULT_GLASS_CONFIG.borderRadius,
+    shadowColor = DEFAULT_GLASS_CONFIG.shadowColor,
+    shadowOpacity,
+    shadowRadius,
+    shadowOffset,
+    style = {},
+  } = props;
+
+  const variantConfig = GLASS_VARIANTS[variant];
+  const depthConfig = GLASS_DEPTHS[depth];
+
+  return {
+    backgroundColor: variantConfig.backgroundColor,
+    borderColor: variantConfig.borderColor,
+    borderWidth: depthConfig.borderWidth,
+    borderRadius,
+    shadowColor,
+    shadowOpacity: shadowOpacity ?? variantConfig.shadowOpacity,
+    shadowRadius: shadowRadius ?? depthConfig.shadowRadius,
+    shadowOffset: shadowOffset ?? depthConfig.shadowOffset,
+    ...style,
+  };
+};
+
+/**
+ * Creates glass text styles with proper contrast and shadows
+ */
+export const createGlassTextStyle = (
+  baseStyle: TextStyle = {},
+  variant: GlassVariant = 'default'
+): TextStyle => {
+  const textShadowIntensity = variant === 'lighter' ? 0.4 : 0.3;
+
+  return {
+    color: '#FFFFFF',
+    textShadowColor: `rgba(0, 0, 0, ${textShadowIntensity})`,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+    ...baseStyle,
+  };
+};
+
+/**
+ * Calculates blur intensity based on variant and custom settings
+ */
+export const calculateBlurIntensity = (
+  variant: GlassVariant = 'default',
+  customIntensity?: number
+): number => {
+  if (customIntensity !== undefined) {
+    return customIntensity;
+  }
+
+  const intensityMap = {
+    subtle: 15,
+    default: 20,
+    lighter: 25,
+    darker: 18,
+  };
+
+  return intensityMap[variant];
+};
+
+/**
+ * Creates backdrop blur styles for modal/overlay components
+ */
+export const createBackdropStyle = (
+  opacity: number = 0.4,
+  blurIntensity: number = 20
+): ViewStyle => ({
+  backgroundColor: `rgba(0, 0, 0, ${opacity})`,
+  backdropFilter: `blur(${blurIntensity}px)`, // Web only
+});
+
+/**
+ * Interpolates opacity based on scroll position for dynamic glass effects
+ */
+export const interpolateGlassOpacity = (
+  scrollY: number,
+  minOpacity: number = 0.1,
+  maxOpacity: number = 0.35,
+  scrollThreshold: number = 100
+): number => {
+  const progress = Math.min(scrollY / scrollThreshold, 1);
+  return minOpacity + (maxOpacity - minOpacity) * progress;
+};
+
+/**
+ * Creates animated glass styles that respond to touch interactions
+ */
+export const createInteractiveGlassStyle = (
+  baseProps: BaseGlassProps,
+  isPressed: boolean = false,
+  isHovered: boolean = false
+): ViewStyle => {
+  const baseStyle = createGlassStyle(baseProps);
+
+  if (isPressed) {
+    return {
+      ...baseStyle,
+      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.4)'),
+      transform: [{ scale: 0.98 }],
+    };
+  }
+
+  if (isHovered) {
+    return {
+      ...baseStyle,
+      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.3)'),
+      borderColor: baseStyle.borderColor?.replace(/[\d.]+\)$/, '0.4)'),
+    };
+  }
+
+  return baseStyle;
+};
+
+/**
+ * Generates gradient-aware glass styles that adapt to background colors
+ */
+export const createAdaptiveGlassStyle = (
+  baseProps: BaseGlassProps,
+  backgroundType: 'light' | 'dark' | 'colorful' = 'colorful'
+): ViewStyle => {
+  const { variant = 'default', ...otherProps } = baseProps;
+
+  if (backgroundType === 'light') {
+    // Darker glass for light backgrounds
+    return createGlassStyle({
+      ...otherProps,
+      variant: 'darker',
+    });
+  }
+
+  if (backgroundType === 'dark') {
+    // Lighter glass for dark backgrounds
+    return createGlassStyle({
+      ...otherProps,
+      variant: 'lighter',
+    });
+  }
+
+  // Default for colorful gradient backgrounds
+  return createGlassStyle(baseProps);
+};
+
+/**
+ * Creates glass button styles with proper state handling
+ */
+export const createGlassButtonStyle = (
+  size: 'small' | 'medium' | 'large' = 'medium',
+  variant: GlassVariant = 'default',
+  isDisabled: boolean = false
+): ViewStyle => {
+  const sizeConfig = {
+    small: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 12 },
+    medium: { paddingVertical: 12, paddingHorizontal: 20, borderRadius: 14 },
+    large: { paddingVertical: 16, paddingHorizontal: 24, borderRadius: 16 },
+  };
+
+  const baseStyle = createGlassStyle({
+    variant,
+    borderRadius: sizeConfig[size].borderRadius,
+  });
+
+  if (isDisabled) {
+    return {
+      ...baseStyle,
+      ...sizeConfig[size],
+      opacity: 0.5,
+      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.1)'),
+    };
+  }
+
+  return {
+    ...baseStyle,
+    ...sizeConfig[size],
+  };
+};
+
+/**
+ * Creates glass input field styles with focus states
+ */
+export const createGlassInputStyle = (
+  isFocused: boolean = false,
+  hasError: boolean = false,
+  variant: GlassVariant = 'default'
+): ViewStyle => {
+  const baseStyle = createGlassStyle({ variant, borderRadius: 12 });
+
+  if (hasError) {
+    return {
+      ...baseStyle,
+      borderColor: 'rgba(255, 59, 48, 0.6)',
+      borderWidth: 1.5,
+      shadowColor: '#FF3B30',
+      shadowOpacity: 0.3,
+    };
+  }
+
+  if (isFocused) {
+    return {
+      ...baseStyle,
+      borderColor: 'rgba(255, 255, 255, 0.5)',
+      borderWidth: 1.5,
+      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.3)'),
+    };
+  }
+
+  return baseStyle;
+};
+
+/**
+ * Creates glass card styles with different elevation levels
+ */
+export const createGlassCardStyle = (
+  elevation: 'low' | 'medium' | 'high' = 'medium',
+  variant: GlassVariant = 'default'
+): ViewStyle => {
+  const elevationMap = {
+    low: { depth: 1 as GlassDepth, borderRadius: 12 },
+    medium: { depth: 2 as GlassDepth, borderRadius: 16 },
+    high: { depth: 3 as GlassDepth, borderRadius: 20 },
+  };
+
+  return createGlassStyle({
+    variant,
+    ...elevationMap[elevation],
+  });
+};
+
+/**
+ * Utility to merge glass styles with custom overrides
+ */
+export const mergeGlassStyles = (
+  baseGlassProps: BaseGlassProps,
+  customStyle: ViewStyle = {}
+): ViewStyle => {
+  const glassStyle = createGlassStyle(baseGlassProps);
+  return { ...glassStyle, ...customStyle };
+};
+
+/**
+ * Creates theme-aware glass styles
+ */
+export const createThemedGlassStyle = (
+  baseProps: BaseGlassProps,
+  isDarkMode: boolean = false
+): ViewStyle => {
+  if (isDarkMode) {
+    // Adjust for dark mode - use lighter variants
+    const { variant = 'default', ...otherProps } = baseProps;
+    const adjustedVariant: GlassVariant =
+      variant === 'darker' ? 'default' : 'lighter';
+    return createGlassStyle({ ...otherProps, variant: adjustedVariant });
+  }
+
+  return createGlassStyle(baseProps);
+};
+
+/**
+ * Utility for responsive glass styles based on screen size
+ */
+export const createResponsiveGlassStyle = (
+  baseProps: BaseGlassProps,
+  screenWidth: number
+): ViewStyle => {
+  const isTablet = screenWidth > 768;
+  const isMobile = screenWidth <= 480;
+
+  let adjustedProps = { ...baseProps };
+
+  if (isTablet) {
+    // Larger blur and border radius for tablets
+    adjustedProps.borderRadius =
+      (baseProps.borderRadius || DEFAULT_GLASS_CONFIG.borderRadius) * 1.2;
+    adjustedProps.blurIntensity =
+      (baseProps.blurIntensity || DEFAULT_GLASS_CONFIG.blurIntensity) * 1.1;
+  } else if (isMobile) {
+    // Smaller blur and border radius for small screens
+    adjustedProps.borderRadius =
+      (baseProps.borderRadius || DEFAULT_GLASS_CONFIG.borderRadius) * 0.8;
+    adjustedProps.blurIntensity =
+      (baseProps.blurIntensity || DEFAULT_GLASS_CONFIG.blurIntensity) * 0.9;
+  }
+
+  return createGlassStyle(adjustedProps);
+};
+
+/**
+ * Animation-ready glass styles for transitions
+ */
+export const createAnimatedGlassStyle = (
+  baseProps: BaseGlassProps,
+  animationProgress: number = 1
+): ViewStyle => {
+  const baseStyle = createGlassStyle(baseProps);
+
+  return {
+    ...baseStyle,
+    opacity: baseStyle.opacity
+      ? baseStyle.opacity * animationProgress
+      : animationProgress,
+    transform: [
+      { scale: 0.9 + 0.1 * animationProgress },
+      { translateY: (1 - animationProgress) * 10 },
+    ],
+  };
+};
+
+// Color utility functions
+export const hexToRgba = (hex: string, alpha: number): string => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+export const adjustOpacity = (color: string, newOpacity: number): string => {
+  return color.replace(/[\d.]+\)$/, `${newOpacity})`);
+};
+
+// Validation utilities
+export const isValidGlassVariant = (
+  variant: string
+): variant is GlassVariant => {
+  return ['default', 'lighter', 'darker', 'subtle'].includes(variant);
+};
+
+export const isValidGlassDepth = (depth: number): depth is GlassDepth => {
+  return [1, 2, 3, 4, 5].includes(depth);
+};
+
+// Constants for easy import
+export const GLASS_COLORS = {
+  WHITE_10: 'rgba(255, 255, 255, 0.1)',
+  WHITE_15: 'rgba(255, 255, 255, 0.15)',
+  WHITE_20: 'rgba(255, 255, 255, 0.2)',
+  WHITE_25: 'rgba(255, 255, 255, 0.25)',
+  WHITE_30: 'rgba(255, 255, 255, 0.3)',
+  WHITE_35: 'rgba(255, 255, 255, 0.35)',
+  WHITE_40: 'rgba(255, 255, 255, 0.4)',
+  BLACK_10: 'rgba(0, 0, 0, 0.1)',
+  BLACK_20: 'rgba(0, 0, 0, 0.2)',
+  BLACK_30: 'rgba(0, 0, 0, 0.3)',
+  BLACK_40: 'rgba(0, 0, 0, 0.4)',
+} as const;
+
+// Animation configurations
+export const GLASS_ANIMATIONS = {
+  fadeIn: {
+    duration: 200,
+  },
+  fadeOut: {
+    duration: 150,
+  },
+  slideIn: {
+    duration: 250,
+  },
+  slideOut: {
+    duration: 200,
+  },
+  scaleIn: {
+    duration: 200,
+  },
+  scaleOut: {
+    duration: 150,
+  },
+} as const;
+
+/**
+ * Calculates optimal position for tooltips and popovers
  */
 export const calculateOptimalPosition = (
   triggerPosition: Position,
   triggerSize: Size,
   contentSize: Size,
   screenMargin: number = 16
-): { position: Position; arrowPosition: 'top' | 'bottom' | 'left' | 'right' } => {
-  const spaceAbove = triggerPosition.y;
-  const spaceBelow = SCREEN_HEIGHT - (triggerPosition.y + triggerSize.height);
-  const spaceLeft = triggerPosition.x;
-  const spaceRight = SCREEN_WIDTH - (triggerPosition.x + triggerSize.width);
+): {
+  position: Position;
+  arrowPosition: 'top' | 'bottom' | 'left' | 'right';
+} => {
+  const screenWidth = 400; // Default mobile width
+  const screenHeight = 800; // Default mobile height
 
-  // Prefer showing below the trigger
-  if (spaceBelow >= contentSize.height + screenMargin) {
-    return {
+  const positions = [
+    {
+      placement: 'bottom' as const,
       position: {
-        x: Math.max(
-          screenMargin,
-          Math.min(
-            SCREEN_WIDTH - contentSize.width - screenMargin,
-            triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2
-          )
-        ),
+        x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
         y: triggerPosition.y + triggerSize.height + 8,
       },
-      arrowPosition: 'top',
-    };
-  }
-
-  // Show above if there's more space
-  if (spaceAbove >= contentSize.height + screenMargin) {
-    return {
+      arrowPosition: 'top' as const,
+    },
+    {
+      placement: 'top' as const,
       position: {
-        x: Math.max(
-          screenMargin,
-          Math.min(
-            SCREEN_WIDTH - contentSize.width - screenMargin,
-            triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2
-          )
-        ),
+        x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
         y: triggerPosition.y - contentSize.height - 8,
       },
-      arrowPosition: 'bottom',
-    };
-  }
-
-  // Show to the right if there's space
-  if (spaceRight >= contentSize.width + screenMargin) {
-    return {
+      arrowPosition: 'bottom' as const,
+    },
+    {
+      placement: 'right' as const,
       position: {
         x: triggerPosition.x + triggerSize.width + 8,
-        y: Math.max(
-          screenMargin,
-          Math.min(
-            SCREEN_HEIGHT - contentSize.height - screenMargin,
-            triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2
-          )
-        ),
+        y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
       },
-      arrowPosition: 'left',
-    };
-  }
-
-  // Show to the left as fallback
-  return {
-    position: {
-      x: triggerPosition.x - contentSize.width - 8,
-      y: Math.max(
-        screenMargin,
-        Math.min(
-          SCREEN_HEIGHT - contentSize.height - screenMargin,
-          triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2
-        )
-      ),
+      arrowPosition: 'left' as const,
     },
-    arrowPosition: 'right',
-  };
-};
+    {
+      placement: 'left' as const,
+      position: {
+        x: triggerPosition.x - contentSize.width - 8,
+        y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
+      },
+      arrowPosition: 'right' as const,
+    },
+  ];
 
-/**
- * Glass style variants for consistent theming
- */
-export const getGlassStyle = (
-  variant: 'light' | 'medium' | 'dark' | 'primary' = 'medium',
-  depth: number = 2
-) => {
-  const baseStyle = {
-    borderRadius: 12,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 8,
-    elevation: 4,
-  };
+  // Find the first position that fits within screen bounds
+  for (const { position, arrowPosition } of positions) {
+    const fitsHorizontally =
+      position.x >= screenMargin &&
+      position.x + contentSize.width <= screenWidth - screenMargin;
+    const fitsVertically =
+      position.y >= screenMargin &&
+      position.y + contentSize.height <= screenHeight - screenMargin;
 
-  const depthMultiplier = Math.max(1, Math.min(5, depth)) / 5;
-
-  switch (variant) {
-    case 'light':
-      return {
-        ...baseStyle,
-        backgroundColor: `rgba(255, 255, 255, ${0.05 + 0.15 * depthMultiplier})`,
-        borderColor: `rgba(255, 255, 255, ${0.1 + 0.2 * depthMultiplier})`,
-        shadowOpacity: 0.1 + 0.1 * depthMultiplier,
-      };
-    case 'medium':
-      return {
-        ...baseStyle,
-        backgroundColor: `rgba(255, 255, 255, ${0.1 + 0.15 * depthMultiplier})`,
-        borderColor: `rgba(255, 255, 255, ${0.2 + 0.2 * depthMultiplier})`,
-        shadowOpacity: 0.15 + 0.1 * depthMultiplier,
-      };
-    case 'dark':
-      return {
-        ...baseStyle,
-        backgroundColor: `rgba(0, 0, 0, ${0.2 + 0.2 * depthMultiplier})`,
-        borderColor: `rgba(255, 255, 255, ${0.1 + 0.1 * depthMultiplier})`,
-        shadowOpacity: 0.3 + 0.2 * depthMultiplier,
-      };
-    case 'primary':
-      return {
-        ...baseStyle,
-        backgroundColor: `rgba(59, 130, 246, ${0.2 + 0.2 * depthMultiplier})`,
-        borderColor: `rgba(96, 165, 250, ${0.3 + 0.2 * depthMultiplier})`,
-        shadowOpacity: 0.2 + 0.1 * depthMultiplier,
-      };
-    default:
-      return baseStyle;
+    if (fitsHorizontally && fitsVertically) {
+      return { position, arrowPosition };
+    }
   }
-};
 
-/**
- * Date utilities for DatePicker
- */
-export const formatDate = (date: Date, format: 'full' | 'short' | 'minimal' = 'short'): string => {
-  const options: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: format === 'full' ? 'long' : format === 'short' ? 'short' : 'numeric',
-    day: 'numeric',
-  };
-  
-  return date.toLocaleDateString(undefined, options);
-};
-
-export const formatTime = (date: Date, format: '12h' | '24h' = '12h'): string => {
-  const options: Intl.DateTimeFormatOptions = {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: format === '12h',
-  };
-  
-  return date.toLocaleTimeString(undefined, options);
-};
-
-export const getDaysInMonth = (year: number, month: number): number => {
-  return new Date(year, month + 1, 0).getDate();
-};
-
-export const getFirstDayOfMonth = (year: number, month: number): number => {
-  return new Date(year, month, 1).getDay();
-};
-
-export const isSameDay = (date1: Date, date2: Date): boolean => {
-  return (
-    date1.getFullYear() === date2.getFullYear() &&
-    date1.getMonth() === date2.getMonth() &&
-    date1.getDate() === date2.getDate()
+  // Fallback to bottom position with clamping
+  const fallbackPosition = positions[0];
+  fallbackPosition.position.x = Math.max(
+    screenMargin,
+    Math.min(
+      screenWidth - contentSize.width - screenMargin,
+      fallbackPosition.position.x
+    )
   );
-};
-
-export const isDateInRange = (date: Date, start: Date, end: Date): boolean => {
-  return date >= start && date <= end;
-};
-
-export const addDays = (date: Date, days: number): Date => {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-};
-
-/**
- * Touch handling utilities
- */
-export const isPointInBounds = (
-  point: Position,
-  bounds: { x: number; y: number; width: number; height: number }
-): boolean => {
-  return (
-    point.x >= bounds.x &&
-    point.x <= bounds.x + bounds.width &&
-    point.y >= bounds.y &&
-    point.y <= bounds.y + bounds.height
+  fallbackPosition.position.y = Math.max(
+    screenMargin,
+    Math.min(
+      screenHeight - contentSize.height - screenMargin,
+      fallbackPosition.position.y
+    )
   );
+
+  return {
+    position: fallbackPosition.position,
+    arrowPosition: fallbackPosition.arrowPosition,
+  };
 };
 
 /**
- * Animation timing functions
+ * Alias for createGlassStyle for backward compatibility
  */
-export const GLASS_ANIMATIONS = {
-  slideIn: { duration: 300, easing: 'ease-out' as const },
-  slideOut: { duration: 250, easing: 'ease-in' as const },
-  fadeIn: { duration: 200, easing: 'ease-out' as const },
-  fadeOut: { duration: 150, easing: 'ease-in' as const },
-  scale: { duration: 250, easing: 'ease-in-out' as const },
-} satisfies Record<string, GlassAnimationConfig>;
-
-/**
- * Haptic feedback patterns (requires expo-haptics)
- */
-export const HAPTIC_PATTERNS = {
-  light: 'light',
-  medium: 'medium',
-  heavy: 'heavy',
-  selection: 'selection',
-  impact: 'impact',
-  notification: 'notification',
-} as const;
-
-export type HapticPattern = keyof typeof HAPTIC_PATTERNS;
-
-/**
- * Screen dimension utilities
- */
-export const SCREEN_DIMENSIONS = {
-  width: SCREEN_WIDTH,
-  height: SCREEN_HEIGHT,
-  isSmallScreen: SCREEN_WIDTH < 375,
-  isMediumScreen: SCREEN_WIDTH >= 375 && SCREEN_WIDTH < 414,
-  isLargeScreen: SCREEN_WIDTH >= 414,
-} as const;
+export const getGlassStyle = createGlassStyle;

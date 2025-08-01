@@ -1,0 +1,491 @@
+import React, { useState, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Animated,
+  ViewStyle,
+  TextStyle,
+  ColorValue,
+} from 'react-native';
+import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
+
+export type GlassChipSize = 'xs' | 'sm' | 'md' | 'lg';
+export type GlassChipVariant =
+  | GlassVariant
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'info';
+
+export interface GlassChipProps {
+  children: React.ReactNode;
+  variant?: GlassChipVariant;
+  depth?: GlassDepth;
+  size?: GlassChipSize;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
+
+  // Interaction
+  onPress?: () => void;
+  onLongPress?: () => void;
+  disabled?: boolean;
+
+  // Dismissible
+  dismissible?: boolean;
+  onDismiss?: () => void;
+
+  // Icon/Avatar
+  leftIcon?: React.ComponentType<{ size?: number; color?: string }>;
+  rightIcon?: React.ComponentType<{ size?: number; color?: string }>;
+  avatar?: React.ReactNode;
+
+  // Visual states
+  selected?: boolean;
+  outlined?: boolean;
+
+  // Color customization
+  color?: ColorValue;
+  backgroundColor?: ColorValue;
+  borderColor?: ColorValue;
+
+  // Accessibility
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  accessibilityRole?: string;
+}
+
+export interface GlassChipGroupProps {
+  children: React.ReactNode;
+  direction?: 'row' | 'column';
+  wrap?: boolean;
+  spacing?: number;
+  style?: ViewStyle;
+  selectable?: boolean;
+  multiSelect?: boolean;
+  selectedChips?: string[];
+  onSelectionChange?: (selected: string[]) => void;
+}
+
+const SizeStyles = {
+  xs: {
+    height: 20,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    fontSize: 10,
+    iconSize: 12,
+  },
+  sm: {
+    height: 24,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    fontSize: 11,
+    iconSize: 14,
+  },
+  md: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    fontSize: 13,
+    iconSize: 16,
+  },
+  lg: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    fontSize: 15,
+    iconSize: 18,
+  },
+};
+
+const VariantStyles = {
+  default: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  darker: {
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  lighter: {
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  primary: {
+    backgroundColor: 'rgba(59, 130, 246, 0.3)',
+    borderColor: 'rgba(96, 165, 250, 0.5)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  success: {
+    backgroundColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: 'rgba(52, 211, 153, 0.5)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  warning: {
+    backgroundColor: 'rgba(245, 158, 11, 0.3)',
+    borderColor: 'rgba(251, 191, 36, 0.5)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  error: {
+    backgroundColor: 'rgba(239, 68, 68, 0.3)',
+    borderColor: 'rgba(248, 113, 113, 0.5)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  info: {
+    backgroundColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: 'rgba(125, 211, 252, 0.5)',
+    textColor: 'rgba(255, 255, 255, 0.9)',
+  },
+};
+
+const DismissIcon: React.FC<{
+  size: number;
+  color: string;
+  onPress: () => void;
+}> = ({ size, color, onPress }) => (
+  <TouchableOpacity
+    onPress={onPress}
+    style={[
+      styles.dismissButton,
+      {
+        width: size + 4,
+        height: size + 4,
+        borderRadius: (size + 4) / 2,
+        marginLeft: 4,
+      },
+    ]}
+    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+  >
+    <Text style={[styles.dismissIcon, { fontSize: size - 2, color }]}>×</Text>
+  </TouchableOpacity>
+);
+
+export const GlassChip: React.FC<GlassChipProps> = ({
+  children,
+  variant = 'default',
+  depth = 2,
+  size = 'md',
+  style,
+  textStyle,
+  onPress,
+  onLongPress,
+  disabled = false,
+  dismissible = false,
+  onDismiss,
+  leftIcon: LeftIcon,
+  rightIcon: RightIcon,
+  avatar,
+  selected = false,
+  outlined = false,
+  color,
+  backgroundColor,
+  borderColor,
+  accessibilityLabel,
+  accessibilityHint,
+  accessibilityRole = 'button',
+}) => {
+  const [isPressed, setIsPressed] = useState(false);
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const opacityAnim = useRef(new Animated.Value(1)).current;
+
+  const sizeStyle = SizeStyles[size];
+  const variantStyle = VariantStyles[variant] || VariantStyles.default;
+
+  const handlePressIn = () => {
+    setIsPressed(true);
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: 0.95,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 20,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 0.8,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const handlePressOut = () => {
+    setIsPressed(false);
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 20,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const handleDismiss = () => {
+    Animated.parallel([
+      Animated.timing(scaleAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onDismiss?.();
+    });
+  };
+
+  const chipVariant = selected ? 'primary' : variant;
+  const chipDepth = selected ? 3 : depth;
+
+  const customStyle = {
+    backgroundColor:
+      backgroundColor ||
+      (outlined ? 'transparent' : variantStyle.backgroundColor),
+    borderColor: borderColor || variantStyle.borderColor,
+    borderWidth: outlined ? 1 : 0,
+  };
+
+  const textColor = color || variantStyle.textColor;
+
+  return (
+    <Animated.View
+      style={[
+        {
+          transform: [{ scale: scaleAnim }],
+          opacity: opacityAnim,
+        },
+      ]}
+    >
+      <TouchableOpacity
+        onPress={onPress}
+        onLongPress={onLongPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        disabled={disabled || (!onPress && !onLongPress)}
+        activeOpacity={1}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        accessibilityRole={accessibilityRole}
+        accessibilityState={{ selected, disabled }}
+      >
+        <GlassCard
+          variant={outlined ? 'lighter' : chipVariant}
+          depth={chipDepth}
+          style={[
+            styles.chip,
+            {
+              height: sizeStyle.height,
+              paddingHorizontal: sizeStyle.paddingHorizontal,
+              borderRadius: sizeStyle.borderRadius,
+            },
+            customStyle,
+            disabled && styles.disabled,
+            style,
+          ]}
+        >
+          <View style={styles.content}>
+            {avatar && <View style={styles.avatar}>{avatar}</View>}
+
+            {LeftIcon && (
+              <View style={styles.leftIcon}>
+                <LeftIcon size={sizeStyle.iconSize} color={textColor} />
+              </View>
+            )}
+
+            <Text
+              style={[
+                styles.text,
+                {
+                  fontSize: sizeStyle.fontSize,
+                  color: textColor,
+                },
+                textStyle,
+              ]}
+              numberOfLines={1}
+            >
+              {children}
+            </Text>
+
+            {RightIcon && !dismissible && (
+              <View style={styles.rightIcon}>
+                <RightIcon size={sizeStyle.iconSize} color={textColor} />
+              </View>
+            )}
+
+            {dismissible && (
+              <DismissIcon
+                size={sizeStyle.iconSize}
+                color={textColor}
+                onPress={handleDismiss}
+              />
+            )}
+          </View>
+        </GlassCard>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
+export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
+  children,
+  direction = 'row',
+  wrap = true,
+  spacing = 8,
+  style,
+  selectable = false,
+  multiSelect = false,
+  selectedChips = [],
+  onSelectionChange,
+}) => {
+  const [internalSelected, setInternalSelected] =
+    useState<string[]>(selectedChips);
+
+  const handleChipPress = (chipId: string) => {
+    if (!selectable) return;
+
+    let newSelected: string[];
+
+    if (multiSelect) {
+      if (internalSelected.includes(chipId)) {
+        newSelected = internalSelected.filter(id => id !== chipId);
+      } else {
+        newSelected = [...internalSelected, chipId];
+      }
+    } else {
+      newSelected = internalSelected.includes(chipId) ? [] : [chipId];
+    }
+
+    setInternalSelected(newSelected);
+    onSelectionChange?.(newSelected);
+  };
+
+  const enhancedChildren = React.Children.map(children, (child, index) => {
+    if (React.isValidElement(child) && child.type === GlassChip) {
+      const chipId = child.props.accessibilityLabel || `chip-${index}`;
+      const isSelected = internalSelected.includes(chipId);
+
+      return React.cloneElement(child, {
+        ...child.props,
+        selected: selectable ? isSelected : child.props.selected,
+        onPress: selectable
+          ? () => handleChipPress(chipId)
+          : child.props.onPress,
+        accessibilityLabel: child.props.accessibilityLabel || chipId,
+      });
+    }
+    return child;
+  });
+
+  return (
+    <View
+      style={[
+        styles.group,
+        {
+          flexDirection: direction,
+          flexWrap: wrap ? 'wrap' : 'nowrap',
+          gap: spacing,
+        },
+        style,
+      ]}
+    >
+      {enhancedChildren}
+    </View>
+  );
+};
+
+// Predefined chip variants for common use cases
+export const GlassStatusChip: React.FC<
+  Omit<GlassChipProps, 'variant'> & {
+    status: 'success' | 'warning' | 'error' | 'info' | 'default';
+  }
+> = ({ status, ...props }) => <GlassChip variant={status} {...props} />;
+
+export const GlassFilterChip: React.FC<
+  GlassChipProps & {
+    active?: boolean;
+    count?: number;
+  }
+> = ({ active, count, children, ...props }) => (
+  <GlassChip
+    selected={active}
+    variant={active ? 'primary' : 'default'}
+    {...props}
+  >
+    {children}
+    {count !== undefined && count > 0 && ` (${count})`}
+  </GlassChip>
+);
+
+export const GlassTagChip: React.FC<
+  GlassChipProps & {
+    color?: string;
+  }
+> = ({ color, ...props }) => (
+  <GlassChip
+    dismissible
+    outlined
+    backgroundColor={color ? `${color}20` : undefined}
+    borderColor={color ? `${color}60` : undefined}
+    color={color}
+    {...props}
+  />
+);
+
+const styles = StyleSheet.create({
+  chip: {
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
+  },
+  text: {
+    fontWeight: '500',
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
+  avatar: {
+    marginRight: 6,
+  },
+  leftIcon: {
+    marginRight: 4,
+  },
+  rightIcon: {
+    marginLeft: 4,
+  },
+  dismissButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dismissIcon: {
+    fontWeight: 'bold',
+    textAlign: 'center',
+    includeFontPadding: false,
+    lineHeight: undefined,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  group: {
+    alignItems: 'flex-start',
+  },
+});
+
+export default GlassChip;

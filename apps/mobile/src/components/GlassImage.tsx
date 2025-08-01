@@ -66,7 +66,10 @@ const GlassImage: React.FC<GlassImageProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
+  const [imageDimensions, setImageDimensions] = useState({
+    width: 0,
+    height: 0,
+  });
 
   // Animation values
   const scale = useRef(new Animated.Value(1)).current;
@@ -96,16 +99,16 @@ const GlassImage: React.FC<GlassImageProps> = ({
   // Simple zoom functionality - double tap to zoom
   const handleDoublePress = useCallback(() => {
     if (!enableZoom) return;
-    
+
     const isZoomed = lastScale.current > 1;
     const toValue = isZoomed ? 1 : 2;
-    
+
     Animated.parallel([
       Animated.spring(scale, { toValue, useNativeDriver: true }),
       Animated.spring(translateX, { toValue: 0, useNativeDriver: true }),
       Animated.spring(translateY, { toValue: 0, useNativeDriver: true }),
     ]).start();
-    
+
     lastScale.current = toValue;
     lastTranslateX.current = 0;
     lastTranslateY.current = 0;
@@ -169,11 +172,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
       style={[
         styles.imageContainer,
         {
-          transform: [
-            { scale },
-            { translateX },
-            { translateY },
-          ],
+          transform: [{ scale }, { translateX }, { translateY }],
         },
       ]}
     >
@@ -198,15 +197,21 @@ const GlassImage: React.FC<GlassImageProps> = ({
   const gestureContent = imageContent;
 
   return (
-    <GlassCard variant={variant} depth={depth} style={[styles.container, style]}>
+    <GlassCard
+      variant={variant}
+      depth={depth}
+      style={[styles.container, style]}
+    >
       <TouchableOpacity
         onPress={enableZoom ? handleDoublePress : onPress}
-        onLongPress={onLongPress || (enableZoom || enablePan ? resetTransform : undefined)}
+        onLongPress={
+          onLongPress || (enableZoom || enablePan ? resetTransform : undefined)
+        }
         activeOpacity={onPress || enableZoom ? 0.8 : 1}
         style={styles.touchable}
       >
         {gestureContent}
-        
+
         {isLoading && showLoadingOverlay && renderLoadingOverlay()}
         {hasError && showErrorOverlay && renderErrorOverlay()}
       </TouchableOpacity>
@@ -235,8 +240,15 @@ export const GlassAvatar: React.FC<
       aspectRatio={1}
     >
       {initials && (
-        <View style={[styles.initialsContainer, { width: size, height: size, borderRadius: size / 2 }]}>
-          <Text style={[styles.initials, { fontSize: size * 0.4 }]}>{initials}</Text>
+        <View
+          style={[
+            styles.initialsContainer,
+            { width: size, height: size, borderRadius: size / 2 },
+          ]}
+        >
+          <Text style={[styles.initials, { fontSize: size * 0.4 }]}>
+            {initials}
+          </Text>
         </View>
       )}
     </GlassImage>
@@ -245,7 +257,10 @@ export const GlassAvatar: React.FC<
 
 export const GlassImageGallery: React.FC<{
   images: { uri: string; id: string; caption?: string }[];
-  onImagePress?: (image: { uri: string; id: string; caption?: string }, index: number) => void;
+  onImagePress?: (
+    image: { uri: string; id: string; caption?: string },
+    index: number
+  ) => void;
   columns?: number;
   spacing?: number;
   style?: ViewStyle;

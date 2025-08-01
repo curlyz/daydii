@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
 import AlarmScreen from '../screens/AlarmScreen';
 import HabitScreen from '../screens/HabitScreen';
@@ -82,11 +82,7 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
     }
   };
 
-  return (
-    <View style={styles.tabIconContainer}>
-      {getIconShape()}
-    </View>
-  );
+  return <View style={styles.tabIconContainer}>{getIconShape()}</View>;
 };
 
 const TabNavigator: React.FC = () => {

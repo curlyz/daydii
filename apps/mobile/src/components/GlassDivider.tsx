@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, Text } from 'react-native';
+import { View, StyleSheet, ViewStyle, Text, TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassVariant } from './GlassCard';
 
@@ -14,8 +14,7 @@ export interface GlassDividerProps {
   gradient?: boolean;
   label?: string;
   labelPosition?: 'start' | 'center' | 'end';
-  labelStyle?: any;
-  animated?: boolean;
+  labelStyle?: TextStyle;
   pattern?: 'solid' | 'dashed' | 'dotted' | 'fade';
 }
 
@@ -31,15 +30,15 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
   label,
   labelPosition = 'center',
   labelStyle,
-  animated = false,
+  // animated = false, // Removed unused parameter
   pattern = 'solid',
 }) => {
   const getThickness = (): number => {
     const thicknesses = {
-      'hairline': StyleSheet.hairlineWidth,
-      'thin': 1,
-      'medium': 2,
-      'thick': 3,
+      hairline: StyleSheet.hairlineWidth,
+      thin: 1,
+      medium: 2,
+      thick: 3,
       'ultra-thick': 4,
     };
     return thicknesses[thickness];
@@ -103,10 +102,11 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
   };
 
   const renderFadeDivider = () => {
-    const fadeColors = orientation === 'horizontal' 
-      ? ['transparent', getVariantColors()[0], 'transparent']
-      : ['transparent', getVariantColors()[0], 'transparent'];
-    
+    const fadeColors =
+      orientation === 'horizontal'
+        ? ['transparent', getVariantColors()[0], 'transparent']
+        : ['transparent', getVariantColors()[0], 'transparent'];
+
     return (
       <LinearGradient
         colors={fadeColors}
@@ -139,15 +139,11 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
           {labelPosition === 'start' && (
             <Text style={[styles.labelText, labelStyle]}>{label}</Text>
           )}
-          <View style={styles.flexDivider}>
-            {renderDividerContent()}
-          </View>
+          <View style={styles.flexDivider}>{renderDividerContent()}</View>
           {labelPosition === 'center' && (
             <Text style={[styles.labelText, labelStyle]}>{label}</Text>
           )}
-          <View style={styles.flexDivider}>
-            {renderDividerContent()}
-          </View>
+          <View style={styles.flexDivider}>{renderDividerContent()}</View>
           {labelPosition === 'end' && (
             <Text style={[styles.labelText, labelStyle]}>{label}</Text>
           )}
@@ -161,15 +157,13 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
         {labelPosition === 'start' && (
           <Text style={[styles.labelText, labelStyle]}>{label}</Text>
         )}
-        <View style={styles.flexDivider}>
-          {renderDividerContent()}
-        </View>
+        <View style={styles.flexDivider}>{renderDividerContent()}</View>
         {labelPosition === 'center' && (
-          <Text style={[styles.labelText, styles.centerLabel, labelStyle]}>{label}</Text>
+          <Text style={[styles.labelText, styles.centerLabel, labelStyle]}>
+            {label}
+          </Text>
         )}
-        <View style={styles.flexDivider}>
-          {renderDividerContent()}
-        </View>
+        <View style={styles.flexDivider}>{renderDividerContent()}</View>
         {labelPosition === 'end' && (
           <Text style={[styles.labelText, labelStyle]}>{label}</Text>
         )}
@@ -177,12 +171,10 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
     );
   };
 
-  return (
-    <View style={[styles.container, style]}>
-      {renderWithLabel()}
-    </View>
-  );
+  return <View style={[styles.container, style]}>{renderWithLabel()}</View>;
 };
+
+GlassDivider.displayName = 'GlassDivider';
 
 // Specialized divider components
 export const GlassSection: React.FC<{
@@ -206,30 +198,22 @@ export const GlassSection: React.FC<{
 
 export const GlassVerticalDivider: React.FC<
   Omit<GlassDividerProps, 'orientation'>
-> = (props) => (
-  <GlassDivider orientation="vertical" {...props} />
-);
+> = props => <GlassDivider orientation="vertical" {...props} />;
 
 export const GlassHorizontalDivider: React.FC<
   Omit<GlassDividerProps, 'orientation'>
-> = (props) => (
-  <GlassDivider orientation="horizontal" {...props} />
-);
+> = props => <GlassDivider orientation="horizontal" {...props} />;
 
 export const GlassGradientDivider: React.FC<
   Omit<GlassDividerProps, 'gradient'>
-> = (props) => (
-  <GlassDivider gradient={true} {...props} />
-);
+> = props => <GlassDivider gradient={true} {...props} />;
 
 export const GlassFadeDivider: React.FC<
   Omit<GlassDividerProps, 'pattern'>
-> = (props) => (
-  <GlassDivider pattern="fade" {...props} />
-);
+> = props => <GlassDivider pattern="fade" {...props} />;
 
 // Decorative dividers
-export const GlassStarDivider: React.FC<Partial<GlassDividerProps>> = (props) => (
+export const GlassStarDivider: React.FC<Partial<GlassDividerProps>> = props => (
   <GlassDivider
     label="✦"
     labelPosition="center"
@@ -239,7 +223,7 @@ export const GlassStarDivider: React.FC<Partial<GlassDividerProps>> = (props) =>
   />
 );
 
-export const GlassDotDivider: React.FC<Partial<GlassDividerProps>> = (props) => (
+export const GlassDotDivider: React.FC<Partial<GlassDividerProps>> = props => (
   <GlassDivider
     label="•"
     labelPosition="center"

@@ -1,0 +1,363 @@
+import * as SQLite from 'expo-sqlite';
+import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
+import { schema } from './schema';
+
+// Database configuration
+const DATABASE_NAME = 'wakeup.db';
+const DATABASE_VERSION = 1;
+
+class DatabaseService {
+  private static instance: DatabaseService;
+  private database: SQLite.SQLiteDatabase | null = null;
+  private drizzleDb: ReturnType<typeof drizzle> | null = null;
+  private isInitialized = false;
+
+  private constructor() {}
+
+  static getInstance(): DatabaseService {
+    if (!DatabaseService.instance) {
+      DatabaseService.instance = new DatabaseService();
+    }
+    return DatabaseService.instance;
+  }
+
+  async initialize(): Promise<void> {
+    if (this.isInitialized) {
+      return;
+    }
+
+    try {
+      console.log('Initializing database...');
+
+      // Open database with WAL mode for better performance
+      this.database = await SQLite.openDatabaseAsync(DATABASE_NAME, {
+        enableChangeListener: true, // Required for live queries
+      });
+
+      // Enable WAL mode for better performance
+      await this.database.execAsync('PRAGMA journal_mode = WAL;');
+      await this.database.execAsync('PRAGMA foreign_keys = ON;');
+      await this.database.execAsync('PRAGMA synchronous = NORMAL;');
+
+      // Create Drizzle instance
+      this.drizzleDb = drizzle(this.database, { schema });
+
+      // Run migrations
+      await this.runMigrations();
+
+      this.isInitialized = true;
+      console.log('Database initialized successfully');
+    } catch (error) {
+      console.error('Failed to initialize database:', error);
+      throw new Error(`Database initialization failed: ${error}`);
+    }
+  }
+
+  private async runMigrations(): Promise<void> {
+    try {
+      console.log('Running database migrations...');
+
+      // For now, we'll create tables manually since we don't have migration files yet
+      await this.createTables();
+
+      console.log('Database migrations completed');
+    } catch (error) {
+      console.error('Migration failed:', error);
+      throw error;
+    }
+  }
+
+  private async createTables(): Promise<void> {
+    if (!this.database) {
+      throw new Error('Database not initialized');
+    }
+
+    const createTableQueries = [
+      // Users table
+      `CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT,
+        avatar TEXT,
+        timezone TEXT NOT NULL DEFAULT 'UTC',
+        preferences TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Alarms table
+      `CREATE TABLE IF NOT EXISTS alarms (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        time TEXT NOT NULL,
+        days TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        sound_file TEXT NOT NULL,
+        volume REAL NOT NULL DEFAULT 1.0,
+        vibrate INTEGER NOT NULL DEFAULT 1,
+        snooze_enabled INTEGER NOT NULL DEFAULT 1,
+        snooze_duration INTEGER NOT NULL DEFAULT 5,
+        gradual_wakeup INTEGER NOT NULL DEFAULT 0,
+        metadata TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Activities table
+      `CREATE TABLE IF NOT EXISTS activities (
+        id TEXT PRIMARY KEY,
+        creator_id TEXT REFERENCES users(id),
+        title TEXT NOT NULL,
+        description TEXT,
+        scheduled_time TEXT NOT NULL,
+        duration INTEGER NOT NULL DEFAULT 30,
+        type TEXT NOT NULL,
+        max_participants INTEGER,
+        current_participants INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        is_private INTEGER NOT NULL DEFAULT 0,
+        location TEXT,
+        tags TEXT,
+        metadata TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Participations table
+      `CREATE TABLE IF NOT EXISTS participations (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        activity_id TEXT REFERENCES activities(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'joined',
+        joined_at TEXT DEFAULT (datetime('now', 'localtime')),
+        completed_at TEXT,
+        feedback TEXT,
+        rating INTEGER
+      );`,
+
+      // Habits table
+      `CREATE TABLE IF NOT EXISTS habits (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        description TEXT,
+        category TEXT NOT NULL,
+        icon TEXT,
+        color TEXT NOT NULL DEFAULT '#3B82F6',
+        target_frequency TEXT NOT NULL,
+        target_count INTEGER NOT NULL DEFAULT 1,
+        streak INTEGER NOT NULL DEFAULT 0,
+        longest_streak INTEGER NOT NULL DEFAULT 0,
+        total_completions INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        reminders TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Habit completions table
+      `CREATE TABLE IF NOT EXISTS habit_completions (
+        id TEXT PRIMARY KEY,
+        habit_id TEXT REFERENCES habits(id) ON DELETE CASCADE,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        completed_at TEXT NOT NULL,
+        date TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 1,
+        notes TEXT,
+        mood INTEGER
+      );`,
+
+      // Sleep sessions table
+      `CREATE TABLE IF NOT EXISTS sleep_sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        bedtime TEXT NOT NULL,
+        wake_time TEXT,
+        planned_wake_time TEXT,
+        sleep_duration INTEGER,
+        sleep_quality INTEGER,
+        sleep_score REAL,
+        interruptions INTEGER NOT NULL DEFAULT 0,
+        notes TEXT,
+        mood INTEGER,
+        metadata TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Notifications table
+      `CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        data TEXT,
+        scheduled_for TEXT,
+        sent_at TEXT,
+        read_at TEXT,
+        action_taken TEXT,
+        priority TEXT NOT NULL DEFAULT 'normal',
+        category TEXT,
+        is_read INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Settings table
+      `CREATE TABLE IF NOT EXISTS settings (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        category TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'string',
+        is_global INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Sync status table
+      `CREATE TABLE IF NOT EXISTS sync_status (
+        id TEXT PRIMARY KEY,
+        table_name TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        last_attempt TEXT,
+        error_message TEXT,
+        data BLOB,
+        created_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+    ];
+
+    // Create indexes for better performance
+    const createIndexQueries = [
+      'CREATE INDEX IF NOT EXISTS idx_alarms_user_id ON alarms(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_alarms_enabled ON alarms(enabled);',
+      'CREATE INDEX IF NOT EXISTS idx_activities_creator_id ON activities(creator_id);',
+      'CREATE INDEX IF NOT EXISTS idx_activities_scheduled_time ON activities(scheduled_time);',
+      'CREATE INDEX IF NOT EXISTS idx_activities_status ON activities(status);',
+      'CREATE INDEX IF NOT EXISTS idx_participations_user_id ON participations(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_participations_activity_id ON participations(activity_id);',
+      'CREATE INDEX IF NOT EXISTS idx_habits_user_id ON habits(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_habits_active ON habits(is_active);',
+      'CREATE INDEX IF NOT EXISTS idx_habit_completions_habit_id ON habit_completions(habit_id);',
+      'CREATE INDEX IF NOT EXISTS idx_habit_completions_date ON habit_completions(date);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_sessions_user_id ON sleep_sessions(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_sessions_bedtime ON sleep_sessions(bedtime);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_type ON notifications(type);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(is_read);',
+      'CREATE INDEX IF NOT EXISTS idx_settings_user_id ON settings(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_settings_category_key ON settings(category, key);',
+      'CREATE INDEX IF NOT EXISTS idx_sync_status_table_record ON sync_status(table_name, record_id);',
+      'CREATE INDEX IF NOT EXISTS idx_sync_status_status ON sync_status(status);',
+    ];
+
+    // Execute all queries
+    const allQueries = [...createTableQueries, ...createIndexQueries];
+
+    for (const query of allQueries) {
+      await this.database.execAsync(query);
+    }
+
+    console.log('Database tables and indexes created successfully');
+  }
+
+  getDb(): ReturnType<typeof drizzle> {
+    if (!this.drizzleDb || !this.isInitialized) {
+      throw new Error('Database not initialized. Call initialize() first.');
+    }
+    return this.drizzleDb;
+  }
+
+  getRawDb(): SQLite.SQLiteDatabase {
+    if (!this.database || !this.isInitialized) {
+      throw new Error('Database not initialized. Call initialize() first.');
+    }
+    return this.database;
+  }
+
+  async close(): Promise<void> {
+    if (this.database) {
+      await this.database.closeAsync();
+      this.database = null;
+      this.drizzleDb = null;
+      this.isInitialized = false;
+      console.log('Database connection closed');
+    }
+  }
+
+  // Health check method
+  async healthCheck(): Promise<boolean> {
+    try {
+      if (!this.drizzleDb) return false;
+
+      // Simple query to test connection
+      await this.database?.execAsync('SELECT 1;');
+      return true;
+    } catch (error) {
+      console.error('Database health check failed:', error);
+      return false;
+    }
+  }
+
+  // Database statistics
+  async getStats(): Promise<{
+    tables: Array<{ name: string; count: number }>;
+    databaseSize: number;
+  }> {
+    if (!this.database) {
+      throw new Error('Database not initialized');
+    }
+
+    const tableNames = [
+      'users',
+      'alarms',
+      'activities',
+      'participations',
+      'habits',
+      'habit_completions',
+      'sleep_sessions',
+      'notifications',
+      'settings',
+      'sync_status',
+    ];
+
+    const tables = [];
+    for (const tableName of tableNames) {
+      try {
+        const result = await this.database.getAllAsync(
+          `SELECT COUNT(*) as count FROM ${tableName}`
+        );
+        tables.push({
+          name: tableName,
+          count: (result[0] as any)?.count || 0,
+        });
+      } catch (error) {
+        console.warn(`Failed to get count for table ${tableName}:`, error);
+        tables.push({ name: tableName, count: 0 });
+      }
+    }
+
+    // Get database size (approximate)
+    const sizeResult = await this.database.getAllAsync(
+      'PRAGMA page_count; PRAGMA page_size;'
+    );
+    const pageCount = (sizeResult[0] as any)?.page_count || 0;
+    const pageSize = (sizeResult[1] as any)?.page_size || 0;
+    const databaseSize = pageCount * pageSize;
+
+    return { tables, databaseSize };
+  }
+}
+
+// Export singleton instance
+export const db = DatabaseService.getInstance();
+
+// Export schema for use in components
+export { schema };
+
+// Convenience function for components
+export const getDb = () => db.getDb();

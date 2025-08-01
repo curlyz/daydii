@@ -17,7 +17,13 @@ export interface GlassGridProps {
     large?: number; // columns for large screens (> 800px)
   };
   alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch';
-  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
+  justifyContent?:
+    | 'flex-start'
+    | 'center'
+    | 'flex-end'
+    | 'space-between'
+    | 'space-around'
+    | 'space-evenly';
 }
 
 const GlassGrid: React.FC<GlassGridProps> = ({
@@ -25,7 +31,7 @@ const GlassGrid: React.FC<GlassGridProps> = ({
   columns = 2,
   gap = 16,
   variant = 'default',
-  depth = 1,
+  // depth = 1, // Removed unused parameter
   style,
   responsive,
   alignItems = 'stretch',
@@ -34,13 +40,14 @@ const GlassGrid: React.FC<GlassGridProps> = ({
   const getResponsiveColumns = (): number => {
     if (typeof columns === 'number') return columns;
     if (columns === 'auto') return Math.floor(SCREEN_WIDTH / 200); // Auto-fit with min 200px width
-    
+
     if (responsive) {
       if (SCREEN_WIDTH < 400 && responsive.small) return responsive.small;
-      if (SCREEN_WIDTH >= 400 && SCREEN_WIDTH <= 800 && responsive.medium) return responsive.medium;
+      if (SCREEN_WIDTH >= 400 && SCREEN_WIDTH <= 800 && responsive.medium)
+        return responsive.medium;
       if (SCREEN_WIDTH > 800 && responsive.large) return responsive.large;
     }
-    
+
     return 2; // fallback
   };
 
@@ -62,7 +69,7 @@ const GlassGrid: React.FC<GlassGridProps> = ({
 
   const actualColumns = getResponsiveColumns();
   const childrenArray = React.Children.toArray(children);
-  
+
   // Create rows of items
   const rows = [];
   for (let i = 0; i < childrenArray.length; i += actualColumns) {
@@ -92,30 +99,37 @@ const GlassGrid: React.FC<GlassGridProps> = ({
                     styles.gridItem,
                     {
                       flex: alignItems === 'stretch' ? 1 : 0,
-                      maxWidth: alignItems === 'stretch' ? `${100 / actualColumns}%` : undefined,
+                      maxWidth:
+                        alignItems === 'stretch'
+                          ? `${100 / actualColumns}%`
+                          : undefined,
                     },
                   ]}
                 >
                   {child}
                 </View>
-                {colIndex < row.length - 1 && renderGapSeparator(false, `h-gap-${rowIndex}-${colIndex}`)}
+                {colIndex < row.length - 1 &&
+                  renderGapSeparator(false, `h-gap-${rowIndex}-${colIndex}`)}
               </View>
             ))}
           </View>
-          {rowIndex < rows.length - 1 && renderGapSeparator(true, `v-gap-${rowIndex}`)}
+          {rowIndex < rows.length - 1 &&
+            renderGapSeparator(true, `v-gap-${rowIndex}`)}
         </View>
       ))}
     </View>
   );
 };
 
+GlassGrid.displayName = 'GlassGrid';
+
 // Specialized grid components
 export const GlassImageGrid: React.FC<
   Omit<GlassGridProps, 'children'> & {
     images: { uri: string; aspectRatio?: number }[];
-    onImagePress?: (index: number) => void;
+    // onImagePress?: (index: number) => void; // Removed unused prop
   }
-> = ({ images, onImagePress, ...gridProps }) => {
+> = ({ images, ...gridProps }) => {
   return (
     <GlassGrid {...gridProps}>
       {images.map((image, index) => (
@@ -133,7 +147,10 @@ export const GlassImageGrid: React.FC<
   );
 };
 
-export const GlassStaggeredGrid: React.FC<GlassGridProps> = ({ children, ...props }) => {
+export const GlassStaggeredGrid: React.FC<GlassGridProps> = ({
+  children,
+  ...props
+}) => {
   const childrenArray = React.Children.toArray(children);
   const leftColumn = childrenArray.filter((_, index) => index % 2 === 0);
   const rightColumn = childrenArray.filter((_, index) => index % 2 === 1);

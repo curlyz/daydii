@@ -5,9 +5,37 @@ import React, {
   useCallback,
   ReactNode,
   useRef,
-  useEffect,
 } from 'react';
 import { Animated } from 'react-native';
+
+// Color brightness calculation utilities
+const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result
+    ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16),
+      }
+    : null;
+};
+
+// Calculate perceived brightness using luminance formula
+// Uses the standard luminance formula: 0.299*R + 0.587*G + 0.114*B
+const calculateBrightness = (hex: string): number => {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+
+  return 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
+};
+
+// Filter colors by brightness threshold (0-255, lower = darker)
+const filterByBrightness = (
+  colors: string[],
+  maxBrightness: number = 120
+): string[] => {
+  return colors.filter(color => calculateBrightness(color) <= maxBrightness);
+};
 
 export type BackgroundType =
   | 'morning'
@@ -22,6 +50,8 @@ export interface BackgroundGradient {
   colors: string[];
   start?: { x: number; y: number };
   end?: { x: number; y: number };
+  isLiving?: boolean; // Enable continuous organic animation
+  animationType?: 'heartbeat' | 'wave' | 'wind' | 'breathing';
 }
 
 export interface AnimatedBackgroundGradient extends BackgroundGradient {
@@ -38,33 +68,97 @@ export interface BackgroundContextType {
   isTransitioning: boolean;
 }
 
-// Comprehensive color palette for random generation
-const COLOR_PALETTES = {
-  warm: [
-    '#FF6B35', '#F16529', '#F89541', '#FFE4B5', '#FF8C42', 
-    '#DC2626', '#EA580C', '#F97316', '#FB923C', '#FED7AA'
+// Raw color palettes before brightness filtering
+const RAW_COLOR_PALETTES = {
+  darkVibrant: [
+    '#7C2D12', // dark red
+    '#92400E', // dark orange
+    '#B45309', // dark amber
+    '#A16207', // dark yellow
+    '#4D7C0F', // dark lime
+    '#166534', // dark green
+    '#0F766E', // dark teal
+    '#0E7490', // dark cyan
+    '#0369A1', // dark sky
+    '#1D4ED8', // dark blue
+    '#4338CA', // dark indigo
+    '#6B21A8', // dark purple
+    '#A21CAF', // dark fuchsia
+    '#BE185D', // dark pink
   ],
-  cool: [
-    '#2563EB', '#1D4ED8', '#1E40AF', '#3B82F6', '#60A5FA',
-    '#059669', '#0891B2', '#10B981', '#34D399', '#6EE7B7'
+  deepPurples: [
+    '#1E1B4B', // deep navy
+    '#312E81', // deep indigo
+    '#3730A3', // rich purple
+    '#4F46E5', // vibrant indigo
+    '#5B21B6', // deep violet
+    '#7C3AED', // bright purple
+    '#8B5CF6', // light purple
+    '#6D28D9', // royal purple
   ],
-  vibrant: [
-    '#7C3AED', '#2563EB', '#4F46E5', '#8B5CF6', '#A78BFA',
-    '#EC4899', '#F472B6', '#F97316', '#06B6D4', '#0EA5E9'
+  crimsonFire: [
+    '#7F1D1D', // dark red
+    '#991B1B', // deeper red
+    '#B91C1C', // rich red
+    '#DC2626', // vibrant red
+    '#EF4444', // bright red
+    '#F97316', // red-orange
+    '#EA580C', // deep orange
+    '#C2410C', // burnt orange
   ],
-  sunset: [
-    '#F59E0B', '#F97316', '#EF4444', '#EC4899', '#8B5CF6',
-    '#FB7185', '#FBBF24', '#FCD34D', '#FDE047', '#FACC15'
+  oceanDepths: [
+    '#0C4A6E', // deep blue
+    '#075985', // ocean blue
+    '#0369A1', // sky blue
+    '#0284C7', // bright blue
+    '#0891B2', // cyan blue
+    '#0D9488', // teal
+    '#059669', // emerald
+    '#047857', // dark emerald
   ],
-  nature: [
-    '#059669', '#0D9488', '#0891B2', '#0284C7', '#2563EB',
-    '#65A30D', '#84CC16', '#A3E635', '#16A34A', '#22C55E'
+  cosmicNight: [
+    '#0F172A', // slate 900
+    '#1E293B', // slate 800
+    '#334155', // slate 700
+    '#475569', // slate 600
+    '#64748B', // slate 500
+    '#4C1D95', // violet 800
+    '#5B21B6', // violet 700
+    '#7C3AED', // violet 600
   ],
-  cosmic: [
-    '#1E1B4B', '#312E81', '#3730A3', '#4338CA', '#4F46E5',
-    '#5B21B6', '#7C2D12', '#92400E', '#B45309', '#D97706'
-  ]
+  mysticForest: [
+    '#14532D', // green 900
+    '#166534', // green 800
+    '#15803D', // green 700
+    '#16A34A', // green 600
+    '#065F46', // emerald 800
+    '#047857', // emerald 700
+    '#059669', // emerald 600
+    '#10B981', // emerald 500
+  ],
 };
+
+// Maximum brightness threshold (0-255, where 255 is pure white)
+// 100 = very dark, 120 = dark, 140 = medium-dark
+const MAX_BRIGHTNESS_THRESHOLD = 100;
+
+// Filter all palettes by brightness and create final COLOR_PALETTES
+const COLOR_PALETTES = Object.fromEntries(
+  Object.entries(RAW_COLOR_PALETTES).map(([key, colors]) => {
+    const filteredColors = filterByBrightness(colors, MAX_BRIGHTNESS_THRESHOLD);
+
+    // Ensure we have at least 4 colors per palette for gradient variety
+    if (filteredColors.length < 4) {
+      console.warn(
+        `Palette "${key}" has only ${filteredColors.length} colors after brightness filtering. Consider adjusting threshold.`
+      );
+      // If too few colors after filtering, use a slightly higher threshold for this palette
+      return [key, filterByBrightness(colors, MAX_BRIGHTNESS_THRESHOLD + 20)];
+    }
+
+    return [key, filteredColors];
+  })
+) as Record<keyof typeof RAW_COLOR_PALETTES, string[]>;
 
 const GRADIENT_DIRECTIONS = [
   { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } }, // top to bottom
@@ -145,94 +239,150 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
   const [isTransitioning, setIsTransitioning] = useState(false);
   const lastUsedColors = useRef<Set<string>>(new Set());
   const animationProgress = useRef(new Animated.Value(0));
-  const currentColors = useRef<string[]>(BACKGROUND_PRESETS[initialBackground].colors);
+  const currentColors = useRef<string[]>(
+    BACKGROUND_PRESETS[initialBackground].colors
+  );
 
-  // Generate random gradient with smart color selection
+  // Generate random gradient with smart color selection and brightness validation
   const generateRandomGradient = useCallback((): BackgroundGradient => {
     // Select random palette
-    const paletteNames = Object.keys(COLOR_PALETTES) as (keyof typeof COLOR_PALETTES)[];
-    const randomPalette = COLOR_PALETTES[paletteNames[Math.floor(Math.random() * paletteNames.length)]];
-    
+    const paletteNames = Object.keys(
+      COLOR_PALETTES
+    ) as (keyof typeof COLOR_PALETTES)[];
+    const randomPalette =
+      COLOR_PALETTES[
+        paletteNames[Math.floor(Math.random() * paletteNames.length)]
+      ];
+
+    // Ensure palette has enough colors (fallback to darkest colors if empty)
+    if (randomPalette.length === 0) {
+      console.warn(
+        'Selected palette is empty after brightness filtering, using fallback colors'
+      );
+      const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
+      return {
+        colors: fallbackColors.slice(0, 3),
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+      };
+    }
+
     // Avoid recently used colors
-    const availableColors = randomPalette.filter(color => !lastUsedColors.current.has(color));
-    const colorsToUse = availableColors.length >= 3 ? availableColors : randomPalette;
-    
+    const availableColors = randomPalette.filter(
+      color => !lastUsedColors.current.has(color)
+    );
+    const colorsToUse =
+      availableColors.length >= 3 ? availableColors : randomPalette;
+
     // Select 2-4 colors for gradient
-    const colorCount = Math.floor(Math.random() * 3) + 2; // 2-4 colors
+    const colorCount = Math.min(
+      Math.floor(Math.random() * 3) + 2,
+      colorsToUse.length
+    );
     const selectedColors: string[] = [];
     const usedIndices = new Set<number>();
-    
+
     for (let i = 0; i < colorCount; i++) {
       let randomIndex;
       do {
         randomIndex = Math.floor(Math.random() * colorsToUse.length);
       } while (usedIndices.has(randomIndex));
-      
+
       usedIndices.add(randomIndex);
       selectedColors.push(colorsToUse[randomIndex]);
     }
-    
+
+    // Validate brightness of selected colors
+    const darkEnoughColors = selectedColors.filter(
+      color => calculateBrightness(color) <= MAX_BRIGHTNESS_THRESHOLD + 20
+    );
+
+    // Use brightness-validated colors or fallback to darkest available
+    const finalColors =
+      darkEnoughColors.length >= 2 ? darkEnoughColors : selectedColors;
+
     // Update last used colors (keep only last 5)
-    selectedColors.forEach(color => lastUsedColors.current.add(color));
+    finalColors.forEach(color => lastUsedColors.current.add(color));
     if (lastUsedColors.current.size > 5) {
       const colorsArray = Array.from(lastUsedColors.current);
       lastUsedColors.current = new Set(colorsArray.slice(-5));
     }
-    
+
     // Select random gradient direction
-    const direction = GRADIENT_DIRECTIONS[Math.floor(Math.random() * GRADIENT_DIRECTIONS.length)];
-    
+    const direction =
+      GRADIENT_DIRECTIONS[
+        Math.floor(Math.random() * GRADIENT_DIRECTIONS.length)
+      ];
+
+    // Random animation type for organic feeling
+    const animationTypes: BackgroundGradient['animationType'][] = [
+      'heartbeat',
+      'wave',
+      'wind',
+      'breathing',
+    ];
+    const randomAnimationType =
+      animationTypes[Math.floor(Math.random() * animationTypes.length)];
+
     return {
-      colors: selectedColors,
+      colors: finalColors,
       start: direction.start,
       end: direction.end,
+      isLiving: true,
+      animationType: randomAnimationType,
     };
   }, []);
 
   // Animate between two color arrays
   const animateToGradient = useCallback((newGradient: BackgroundGradient) => {
-    if (isTransitioning) return; // Prevent overlapping animations
-    
+    // Always allow new animations - stop existing ones
+    animationProgress.current.stopAnimation();
+
     setIsTransitioning(true);
     const previousColors = currentColors.current;
-    
+
     // Reset animation
     animationProgress.current.setValue(0);
-    
+
     // Set up animated gradient with transition data
     const animatedGradient: AnimatedBackgroundGradient = {
       ...newGradient,
       animationProgress: animationProgress.current,
       previousColors,
     };
-    
+
     setCustomGradient(animatedGradient);
-    
+
     // Animate transition
     Animated.timing(animationProgress.current, {
       toValue: 1,
       duration: 1500, // 1.5 second smooth transition
       useNativeDriver: false, // Color animations need JS thread
-    }).start(() => {
-      // Update current colors and clean up
-      currentColors.current = newGradient.colors;
-      setIsTransitioning(false);
-      
-      // Clean up animation data
-      setCustomGradient({
-        ...newGradient,
-        animationProgress: undefined,
-        previousColors: undefined,
-      });
-    });
-  }, [isTransitioning]);
+    }).start(finished => {
+      if (finished) {
+        // Update current colors and clean up
+        currentColors.current = newGradient.colors;
+        setIsTransitioning(false);
 
-  const setBackground = useCallback((type: BackgroundType) => {
-    setCurrentBackground(type);
-    // Generate random gradient with smooth transition
-    const randomGradient = generateRandomGradient();
-    animateToGradient(randomGradient);
-  }, [generateRandomGradient, animateToGradient]);
+        // Clean up animation data
+        setCustomGradient({
+          ...newGradient,
+          animationProgress: undefined,
+          previousColors: undefined,
+        });
+      }
+    });
+  }, []);
+
+  const setBackground = useCallback(
+    (type: BackgroundType) => {
+      setCurrentBackground(type);
+      // Generate random gradient with smooth transition
+      const randomGradient = generateRandomGradient();
+      animateToGradient(randomGradient);
+    },
+    [generateRandomGradient, animateToGradient]
+  );
 
   const setCustomGradientCallback = useCallback(
     (gradient: BackgroundGradient) => {

@@ -1,61 +1,153 @@
-import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useBackground } from '../contexts/BackgroundContext';
+import GlassCard from '../components/GlassCard';
+import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
 
 const HomeScreen: React.FC = () => {
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
-      <View style={styles.content}>
-        <Text style={styles.title}>Good Morning! ☀️</Text>
-        <Text style={styles.subtitle}>Ready to start your day?</Text>
+  const { setBackground, currentGradient } = useBackground();
 
-        <View style={styles.placeholder}>
-          <Text style={styles.placeholderText}>
-            Your alarm and community features will go here
-          </Text>
-        </View>
-      </View>
-    </SafeAreaView>
+  useEffect(() => {
+    setBackground('default');
+  }, [setBackground]);
+
+  return (
+    <View style={styles.container}>
+      <AnimatedLinearGradient
+        gradient={currentGradient}
+        style={styles.background}
+      />
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <Text style={styles.title}>Good Morning!</Text>
+            <Text style={styles.subtitle}>Ready to start your day?</Text>
+
+            <GlassCard variant="lighter" depth={3} style={styles.card}>
+              <Text style={styles.cardTitle}>Welcome to Daydii</Text>
+              <Text style={styles.cardContent}>
+                Your personal wellness companion is here to support your journey
+                towards better habits and healing.
+              </Text>
+            </GlassCard>
+
+            <GlassCard variant="default" depth={2} style={styles.card}>
+              <Text style={styles.cardTitle}>Quick Actions</Text>
+              <View style={styles.actionList}>
+                <View style={styles.actionItem}>
+                  <Text style={styles.actionIcon}>⏰</Text>
+                  <Text style={styles.actionText}>Set morning alarm</Text>
+                </View>
+                <View style={styles.actionItem}>
+                  <Text style={styles.actionIcon}>🌱</Text>
+                  <Text style={styles.actionText}>Check habit progress</Text>
+                </View>
+                <View style={styles.actionItem}>
+                  <Text style={styles.actionIcon}>💜</Text>
+                  <Text style={styles.actionText}>Start healing session</Text>
+                </View>
+              </View>
+            </GlassCard>
+
+            <GlassCard variant="default" depth={2} style={styles.card}>
+              <Text style={styles.cardTitle}>Daily Inspiration</Text>
+              <Text style={styles.cardContent}>
+                {'"'}Every sunrise is an invitation to brighten someone{'"'}s
+                day.{'"'}
+              </Text>
+              <Text style={styles.cardSubtitle}>
+                Start with kindness to yourself
+              </Text>
+            </GlassCard>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F7',
+  },
+  background: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
   },
   content: {
-    flex: 1,
     paddingHorizontal: 24,
-    paddingTop: 40,
+    paddingTop: 20,
+    paddingBottom: 100,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 8,
+    fontSize: 34,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   subtitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '400',
-    color: '#6C6C70',
-    marginBottom: 40,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 32,
   },
-  placeholder: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+  card: {
     padding: 24,
-    marginBottom: 24,
+    marginBottom: 16,
   },
-  placeholderText: {
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 16,
+  },
+  cardContent: {
     fontSize: 16,
-    color: '#8E8E93',
-    textAlign: 'center',
+    fontWeight: '400',
+    color: '#FFFFFF',
     lineHeight: 24,
+  },
+  cardSubtitle: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 8,
+  },
+  actionList: {
+    gap: 16,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  actionIcon: {
+    fontSize: 18,
+    width: 24,
+    textAlign: 'center',
+  },
+  actionText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: '#FFFFFF',
+    flex: 1,
   },
 });
 

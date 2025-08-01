@@ -42,7 +42,9 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
   size = 'medium',
   variant = 'default',
 }) => {
-  const animatedValue = React.useRef(new Animated.Value(isActive ? 1 : 0)).current;
+  const animatedValue = React.useRef(
+    new Animated.Value(isActive ? 1 : 0)
+  ).current;
   const scaleValue = React.useRef(new Animated.Value(1)).current;
 
   React.useEffect(() => {
@@ -69,10 +71,19 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
 
   const getContainerStyle = (): ViewStyle => {
     const baseStyle = styles.container;
-    const sizeStyle = styles[`container${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles];
-    const variantStyle = styles[`variant${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles];
+    const sizeStyle =
+      styles[
+        `container${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
+      ];
+    const variantStyle =
+      styles[
+        `variant${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
+      ];
 
-    return [baseStyle, sizeStyle, variantStyle, style].reduce((acc, curr) => ({ ...acc, ...curr }), {});
+    return [baseStyle, sizeStyle, variantStyle, style].reduce(
+      (acc, curr) => ({ ...acc, ...curr }),
+      {}
+    );
   };
 
   const getGlassStyle = (): ViewStyle => {
@@ -83,27 +94,46 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
 
   const getTextStyle = (): TextStyle => {
     const baseStyle = styles.text;
-    const sizeStyle = styles[`text${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles];
+    const sizeStyle =
+      styles[
+        `text${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
+      ];
     const activeStyle = isActive ? styles.textActive : styles.textInactive;
     const disabledStyle = disabled ? styles.textDisabled : {};
 
-    return [baseStyle, sizeStyle, activeStyle, disabledStyle, textStyle].reduce((acc, curr) => ({ ...acc, ...curr }), {});
+    return [baseStyle, sizeStyle, activeStyle, disabledStyle, textStyle].reduce(
+      (acc, curr) => ({ ...acc, ...curr }),
+      {}
+    );
   };
 
   const renderBadge = () => {
     if (!badge) return null;
 
     if (badge.showDot) {
-      return <View style={[styles.badgeDot, { backgroundColor: badge.color || '#FF6B35' }]} />;
+      return (
+        <View
+          style={[
+            styles.badgeDot,
+            { backgroundColor: badge.color || '#FF6B35' },
+          ]}
+        />
+      );
     }
 
     if (badge.count && badge.count > 0) {
-      const displayCount = badge.maxCount && badge.count > badge.maxCount 
-        ? `${badge.maxCount}+` 
-        : badge.count.toString();
+      const displayCount =
+        badge.maxCount && badge.count > badge.maxCount
+          ? `${badge.maxCount}+`
+          : badge.count.toString();
 
       return (
-        <View style={[styles.badgeContainer, { backgroundColor: badge.color || '#FF6B35' }]}>
+        <View
+          style={[
+            styles.badgeContainer,
+            { backgroundColor: badge.color || '#FF6B35' },
+          ]}
+        >
           <Text style={styles.badgeText}>{displayCount}</Text>
         </View>
       );
@@ -123,7 +153,11 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
         activeOpacity={0.8}
       >
         <View style={styles.backgroundContainer}>
-          <BlurView intensity={isActive ? 35 : 25} tint="dark" style={styles.blurView} />
+          <BlurView
+            intensity={isActive ? 35 : 25}
+            tint="dark"
+            style={styles.blurView}
+          />
           <Animated.View
             style={[
               styles.glassOverlay,
@@ -151,7 +185,12 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
 
         <View style={styles.content}>
           {icon && (
-            <View style={[styles.iconContainer, isActive && styles.iconContainerActive]}>
+            <View
+              style={[
+                styles.iconContainer,
+                isActive && styles.iconContainerActive,
+              ]}
+            >
               {icon}
             </View>
           )}

@@ -6,11 +6,11 @@ import GlassCard from '../components/GlassCard';
 import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
 
 const HealingScreen: React.FC = () => {
-  const { setBackground, currentGradient } = useBackground();
+  const { generateRandomGradient, currentGradient } = useBackground();
 
   useEffect(() => {
-    setBackground('healing');
-  }, [setBackground]);
+    generateRandomGradient();
+  }, [generateRandomGradient]);
 
   return (
     <View style={styles.container}>

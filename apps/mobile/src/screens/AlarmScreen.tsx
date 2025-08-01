@@ -6,11 +6,11 @@ import GlassCard from '../components/GlassCard';
 import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
 
 const AlarmScreen: React.FC = () => {
-  const { setBackground, currentGradient } = useBackground();
+  const { generateRandomGradient, currentGradient } = useBackground();
 
   useEffect(() => {
-    setBackground('alarm');
-  }, [setBackground]);
+    generateRandomGradient();
+  }, [generateRandomGradient]);
 
   return (
     <View style={styles.container}>

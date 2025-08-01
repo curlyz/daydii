@@ -6,11 +6,11 @@ import GlassCard, { GlassProgressBar } from '../components/GlassCard';
 import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
 
 const HabitScreen: React.FC = () => {
-  const { setBackground, currentGradient } = useBackground();
+  const { generateRandomGradient, currentGradient } = useBackground();
 
   useEffect(() => {
-    setBackground('habit');
-  }, [setBackground]);
+    generateRandomGradient();
+  }, [generateRandomGradient]);
 
   return (
     <View style={styles.container}>

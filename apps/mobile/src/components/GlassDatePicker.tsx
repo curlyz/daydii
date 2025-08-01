@@ -1,14 +1,16 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import {
+  AccessibilityInfo,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Modal,
   Pressable,
-  ScrollView,
   ViewStyle,
   Animated,
+  AccessibilityState,
+  AccessibilityRole,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -19,7 +21,6 @@ import {
   getFirstDayOfMonth,
   isSameDay,
   isDateInRange,
-  addDays,
   getGlassStyle,
   GLASS_ANIMATIONS,
 } from './utils/glassUtils';
@@ -35,6 +36,18 @@ export interface GlassDatePickerProps {
   style?: ViewStyle;
   disabled?: boolean;
   variant?: 'light' | 'medium' | 'dark' | 'primary';
+  // Accessibility
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  // Localization
+  locale?: string;
+  firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday, 1 = Monday, etc.
+  // Enhanced features
+  showToday?: boolean;
+  highlightWeekends?: boolean;
+  disabledDates?: Date[];
+  allowClear?: boolean;
+  onClear?: () => void;
 }
 
 export interface DateRange {
@@ -42,11 +55,60 @@ export interface DateRange {
   end: Date | null;
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+const getLocalizedWeekdays = (locale?: string, firstDayOfWeek: number = 0) => {
+  const baseWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  if (locale) {
+    try {
+      const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+      const localizedDays = [];
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(2023, 0, i + 1); // Sunday = 1st Jan 2023
+        localizedDays.push(formatter.format(date));
+      }
+      // Reorder based on firstDayOfWeek
+      return [
+        ...localizedDays.slice(firstDayOfWeek),
+        ...localizedDays.slice(0, firstDayOfWeek),
+      ];
+    } catch {
+      // Fallback to English
+    }
+  }
+  return [
+    ...baseWeekdays.slice(firstDayOfWeek),
+    ...baseWeekdays.slice(0, firstDayOfWeek),
+  ];
+};
+
+const getLocalizedMonths = (locale?: string) => {
+  if (locale) {
+    try {
+      const formatter = new Intl.DateTimeFormat(locale, { month: 'long' });
+      const months = [];
+      for (let i = 0; i < 12; i++) {
+        const date = new Date(2023, i, 1);
+        months.push(formatter.format(date));
+      }
+      return months;
+    } catch {
+      // Fallback to English
+    }
+  }
+  return [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+};
 
 const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   value,
@@ -59,11 +121,27 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   style,
   disabled = false,
   variant = 'medium',
+  accessibilityLabel,
+  accessibilityHint,
+  locale,
+  firstDayOfWeek = 0,
+  showToday = true,
+  highlightWeekends = false,
+  disabledDates = [],
+  allowClear = false,
+  onClear,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [currentDate, setCurrentDate] = useState(() => value || new Date());
-  const [selectedRange, setSelectedRange] = useState<DateRange>({ start: null, end: null });
+  const [selectedRange, setSelectedRange] = useState<DateRange>({
+    start: null,
+    end: null,
+  });
   const [fadeAnim] = useState(new Animated.Value(0));
+  const [weekdays] = useState(() =>
+    getLocalizedWeekdays(locale, firstDayOfWeek)
+  );
+  const [months] = useState(() => getLocalizedMonths(locale));
 
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth();
@@ -100,28 +178,34 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
     });
   }, []);
 
-  const selectDate = useCallback((date: Date) => {
-    if (minDate && date < minDate) return;
-    if (maxDate && date > maxDate) return;
+  const selectDate = useCallback(
+    (date: Date) => {
+      if (minDate && date < minDate) return;
+      if (maxDate && date > maxDate) return;
 
-    if (mode === 'single') {
-      onChange(date);
-      closeModal();
-    } else {
-      // Range selection logic
-      if (!selectedRange.start || (selectedRange.start && selectedRange.end)) {
-        setSelectedRange({ start: date, end: null });
+      if (mode === 'single') {
+        onChange(date);
+        closeModal();
       } else {
-        const start = selectedRange.start;
-        const end = date;
-        if (end < start) {
-          setSelectedRange({ start: end, end: start });
+        // Range selection logic
+        if (
+          !selectedRange.start ||
+          (selectedRange.start && selectedRange.end)
+        ) {
+          setSelectedRange({ start: date, end: null });
         } else {
-          setSelectedRange({ start, end });
+          const start = selectedRange.start;
+          const end = date;
+          if (end < start) {
+            setSelectedRange({ start: end, end: start });
+          } else {
+            setSelectedRange({ start, end });
+          }
         }
       }
-    }
-  }, [mode, onChange, closeModal, minDate, maxDate, selectedRange]);
+    },
+    [mode, onChange, closeModal, minDate, maxDate, selectedRange]
+  );
 
   const confirmRangeSelection = useCallback(() => {
     if (selectedRange.start) {
@@ -148,21 +232,40 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
     return days;
   }, [currentYear, currentMonth]);
 
-  const isDateSelected = useCallback((date: Date): boolean => {
-    if (mode === 'single') {
-      return value ? isSameDay(date, value) : false;
-    } else {
-      if (!selectedRange.start) return false;
-      if (!selectedRange.end) return isSameDay(date, selectedRange.start);
-      return isDateInRange(date, selectedRange.start, selectedRange.end);
-    }
-  }, [mode, value, selectedRange]);
+  const isDateSelected = useCallback(
+    (date: Date): boolean => {
+      if (mode === 'single') {
+        return value ? isSameDay(date, value) : false;
+      } else {
+        if (!selectedRange.start) return false;
+        if (!selectedRange.end) return isSameDay(date, selectedRange.start);
+        return isDateInRange(date, selectedRange.start, selectedRange.end);
+      }
+    },
+    [mode, value, selectedRange]
+  );
 
-  const isDateDisabled = useCallback((date: Date): boolean => {
-    if (minDate && date < minDate) return true;
-    if (maxDate && date > maxDate) return true;
-    return false;
-  }, [minDate, maxDate]);
+  const isDateDisabled = useCallback(
+    (date: Date): boolean => {
+      if (minDate && date < minDate) return true;
+      if (maxDate && date > maxDate) return true;
+      if (disabledDates.some(disabledDate => isSameDay(date, disabledDate)))
+        return true;
+      return false;
+    },
+    [minDate, maxDate, disabledDates]
+  );
+
+  const isWeekend = useCallback((date: Date): boolean => {
+    const day = date.getDay();
+    return day === 0 || day === 6; // Sunday or Saturday
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    if (allowClear && onClear) {
+      onClear();
+    }
+  }, [allowClear, onClear]);
 
   const displayValue = useMemo(() => {
     if (mode === 'single' && value) {
@@ -177,46 +280,56 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
     return placeholder;
   }, [mode, value, selectedRange, format, placeholder]);
 
-  const renderDay = useCallback((date: Date | null, index: number) => {
-    if (!date) {
-      return <View key={`empty-${index}`} style={styles.dayCell} />;
-    }
+  const renderDay = useCallback(
+    (date: Date | null, index: number) => {
+      if (!date) {
+        return <View key={`empty-${index}`} style={styles.dayCell} />;
+      }
 
-    const isSelected = isDateSelected(date);
-    const isDisabled = isDateDisabled(date);
-    const isToday = isSameDay(date, new Date());
+      const isSelected = isDateSelected(date);
+      const isDisabled = isDateDisabled(date);
+      const isToday = isSameDay(date, new Date());
+      const isWeekendDay = highlightWeekends && isWeekend(date);
 
-    return (
-      <TouchableOpacity
-        key={date.toISOString()}
-        style={[
-          styles.dayCell,
-          isSelected && styles.selectedDay,
-          isDisabled && styles.disabledDay,
-          isToday && styles.todayDay,
-        ]}
-        onPress={() => selectDate(date)}
-        disabled={isDisabled}
-      >
-        {isSelected && (
-          <LinearGradient
-            colors={['rgba(59, 130, 246, 0.3)', 'rgba(96, 165, 250, 0.2)']}
-            style={styles.selectedDayBackground}
-          />
-        )}
-        <Text
+      return (
+        <TouchableOpacity
+          key={date.toISOString()}
           style={[
-            styles.dayText,
-            isSelected && styles.selectedDayText,
-            isDisabled && styles.disabledDayText,
-            isToday && styles.todayDayText,
+            styles.dayCell,
+            isSelected && styles.selectedDay,
+            isDisabled && styles.disabledDay,
+            isToday && styles.todayDay,
+            isWeekendDay && styles.weekendDay,
           ]}
+          onPress={() => selectDate(date)}
+          disabled={isDisabled}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={`${formatDate(date, 'full')}${isToday ? ', Today' : ''}${isSelected ? ', Selected' : ''}`}
+          accessibilityState={{ selected: isSelected, disabled: isDisabled }}
         >
-          {date.getDate()}
-        </Text>
-      </TouchableOpacity>
-    );
-  }, [isDateSelected, isDateDisabled, selectDate]);
+          {isSelected && (
+            <LinearGradient
+              colors={['rgba(59, 130, 246, 0.3)', 'rgba(96, 165, 250, 0.2)']}
+              style={styles.selectedDayBackground}
+            />
+          )}
+          <Text
+            style={[
+              styles.dayText,
+              isSelected && styles.selectedDayText,
+              isDisabled && styles.disabledDayText,
+              isToday && styles.todayDayText,
+              isWeekendDay && styles.weekendDayText,
+            ]}
+          >
+            {date.getDate()}
+          </Text>
+        </TouchableOpacity>
+      );
+    },
+    [isDateSelected, isDateDisabled, selectDate]
+  );
 
   return (
     <>
@@ -224,10 +337,35 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
         style={[getGlassStyle(variant), styles.trigger, style]}
         onPress={openModal}
         disabled={disabled}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={
+          accessibilityLabel || `Date picker, ${displayValue}`
+        }
+        accessibilityHint={
+          accessibilityHint || 'Double tap to open date picker'
+        }
+        accessibilityState={{ disabled }}
       >
-        <Text style={[styles.triggerText, disabled && styles.disabledText]}>
-          {displayValue}
-        </Text>
+        <View style={styles.triggerContent}>
+          <Text style={[styles.triggerText, disabled && styles.disabledText]}>
+            {displayValue}
+          </Text>
+          {allowClear && value && !disabled && (
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={e => {
+                e.stopPropagation();
+                clearSelection();
+              }}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel="Clear selection"
+            >
+              <Text style={styles.clearButtonText}>×</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <Text style={styles.chevron}>▼</Text>
       </TouchableOpacity>
 
@@ -239,8 +377,10 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <Animated.View style={[styles.modalContainer, { opacity: fadeAnim }]}>
-              <Pressable onPress={(e) => e.stopPropagation()}>
+            <Animated.View
+              style={[styles.modalContainer, { opacity: fadeAnim }]}
+            >
+              <Pressable onPress={e => e.stopPropagation()}>
                 <GlassCard variant={variant} depth={4} style={styles.calendar}>
                   {/* Header */}
                   <View style={styles.calendarHeader}>
@@ -250,11 +390,11 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
                     >
                       <Text style={styles.navButtonText}>‹</Text>
                     </TouchableOpacity>
-                    
+
                     <Text style={styles.monthYearText}>
-                      {MONTHS[currentMonth]} {currentYear}
+                      {months[currentMonth]} {currentYear}
                     </Text>
-                    
+
                     <TouchableOpacity
                       style={styles.navButton}
                       onPress={() => navigateMonth('next')}
@@ -265,12 +405,27 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
 
                   {/* Weekday headers */}
                   <View style={styles.weekdaysContainer}>
-                    {WEEKDAYS.map(day => (
+                    {weekdays.map(day => (
                       <Text key={day} style={styles.weekdayText}>
                         {day}
                       </Text>
                     ))}
                   </View>
+
+                  {/* Today shortcut */}
+                  {showToday && (
+                    <View style={styles.todayContainer}>
+                      <TouchableOpacity
+                        style={styles.todayButton}
+                        onPress={() => selectDate(new Date())}
+                        accessible
+                        accessibilityRole="button"
+                        accessibilityLabel="Select today"
+                      >
+                        <Text style={styles.todayButtonText}>Today</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
 
                   {/* Calendar grid */}
                   <View style={styles.calendarGrid}>
@@ -286,7 +441,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
                       >
                         <Text style={styles.cancelButtonText}>Cancel</Text>
                       </TouchableOpacity>
-                      
+
                       <TouchableOpacity
                         style={[
                           styles.actionButton,
@@ -468,6 +623,41 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.5,
+  },
+  triggerContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  clearButton: {
+    marginLeft: 8,
+    padding: 4,
+  },
+  clearButtonText: {
+    fontSize: 18,
+    color: 'rgba(255, 255, 255, 0.6)',
+    fontWeight: 'bold',
+  },
+  weekendDay: {
+    backgroundColor: 'rgba(255, 165, 0, 0.1)',
+  },
+  weekendDayText: {
+    color: 'rgba(255, 165, 0, 0.8)',
+  },
+  todayContainer: {
+    alignItems: 'center',
+    marginVertical: 8,
+  },
+  todayButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 16,
+  },
+  todayButtonText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontWeight: '500',
   },
 });
 

@@ -3,15 +3,14 @@ import {
   View,
   Text,
   StyleSheet,
-  PanGestureHandler,
-  PanGestureHandlerGestureEvent,
   TouchableOpacity,
   Animated,
   ViewStyle,
   TextStyle,
   GestureResponderEvent,
+  PanResponder,
+  PanResponderGestureState,
 } from 'react-native';
-import { PanGestureHandlerStateChangeEvent, State } from 'react-native-gesture-handler';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
 export type GlassListItemSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -32,21 +31,21 @@ export interface GlassListItemProps {
   depth?: GlassDepth;
   size?: GlassListItemSize;
   style?: ViewStyle;
-  
+
   // Interaction
   onPress?: (event: GestureResponderEvent) => void;
   onLongPress?: (event: GestureResponderEvent) => void;
   disabled?: boolean;
-  
+
   // Swipe actions
   leftActions?: SwipeAction[];
   rightActions?: SwipeAction[];
   swipeThreshold?: number;
-  
+
   // Visual states
   selected?: boolean;
   highlighted?: boolean;
-  
+
   // Accessibility
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -120,7 +119,7 @@ const SwipeActionComponent: React.FC<{
   onPress: () => void;
 }> = ({ action, onPress }) => {
   const IconComponent = action.icon;
-  
+
   return (
     <TouchableOpacity
       style={[
@@ -131,14 +130,9 @@ const SwipeActionComponent: React.FC<{
       onPress={onPress}
       activeOpacity={0.7}
     >
-      {IconComponent && (
-        <IconComponent size={20} color={action.color} />
-      )}
+      {IconComponent && <IconComponent size={20} color={action.color} />}
       <Text
-        style={[
-          styles.swipeActionText,
-          { color: action.color },
-        ]}
+        style={[styles.swipeActionText, { color: action.color }]}
         numberOfLines={1}
       >
         {action.label}
@@ -167,7 +161,6 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
 }) => {
   const translateX = useRef(new Animated.Value(0)).current;
   const [isSwipeActive, setIsSwipeActive] = useState(false);
-  const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
 
   const resetSwipe = useCallback(() => {
     Animated.spring(translateX, {
@@ -177,59 +170,66 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
       friction: 8,
     }).start();
     setIsSwipeActive(false);
-    setSwipeDirection(null);
   }, [translateX]);
 
-  const handleGestureEvent = useCallback(
-    (event: PanGestureHandlerGestureEvent) => {
-      const { translationX } = event.nativeEvent;
-      
-      // Determine swipe direction and available actions
-      const hasLeftActions = leftActions.length > 0;
-      const hasRightActions = rightActions.length > 0;
-      
-      let clampedTranslationX = translationX;
-      
-      // Clamp translation based on available actions
-      if (translationX > 0 && hasLeftActions) {
-        clampedTranslationX = Math.min(translationX, swipeThreshold * leftActions.length);
-      } else if (translationX < 0 && hasRightActions) {
-        clampedTranslationX = Math.max(translationX, -swipeThreshold * rightActions.length);
-      } else {
-        clampedTranslationX = 0;
-      }
-      
-      translateX.setValue(clampedTranslationX);
+  const handleActionPress = useCallback(
+    (action: SwipeAction) => {
+      resetSwipe();
+      setTimeout(() => {
+        action.onPress();
+      }, 200);
     },
-    [translateX, leftActions, rightActions, swipeThreshold]
+    [resetSwipe]
   );
 
-  const handleStateChange = useCallback(
-    (event: PanGestureHandlerStateChangeEvent) => {
-      const { state, translationX, velocityX } = event.nativeEvent;
-      
-      if (state === State.END) {
+  // PanResponder for swipe gestures
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (evt, gestureState) => {
+        const { dx, dy } = gestureState;
+        return Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10;
+      },
+      onPanResponderGrant: () => {
+        translateX.setOffset(translateX._value);
+        translateX.setValue(0);
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        const { dx } = gestureState;
         const hasLeftActions = leftActions.length > 0;
         const hasRightActions = rightActions.length > 0;
-        
-        const shouldSnapToAction = Math.abs(translationX) > swipeThreshold / 2 || 
-                                  Math.abs(velocityX) > 500;
-        
+
+        let clampedDx = dx;
+        if (dx > 0 && hasLeftActions) {
+          clampedDx = Math.min(dx, swipeThreshold * leftActions.length);
+        } else if (dx < 0 && hasRightActions) {
+          clampedDx = Math.max(dx, -swipeThreshold * rightActions.length);
+        } else {
+          clampedDx = 0;
+        }
+
+        translateX.setValue(clampedDx);
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        const { dx, vx } = gestureState;
+        const hasLeftActions = leftActions.length > 0;
+        const hasRightActions = rightActions.length > 0;
+
+        translateX.flattenOffset();
+
+        const shouldSnapToAction =
+          Math.abs(dx) > swipeThreshold / 2 || Math.abs(vx) > 0.5;
+
         if (shouldSnapToAction) {
-          if (translationX > 0 && hasLeftActions) {
-            // Snap to left actions
+          if (dx > 0 && hasLeftActions) {
             setIsSwipeActive(true);
-            setSwipeDirection('left');
             Animated.spring(translateX, {
               toValue: swipeThreshold * leftActions.length,
               useNativeDriver: true,
               tension: 150,
               friction: 8,
             }).start();
-          } else if (translationX < 0 && hasRightActions) {
-            // Snap to right actions
+          } else if (dx < 0 && hasRightActions) {
             setIsSwipeActive(true);
-            setSwipeDirection('right');
             Animated.spring(translateX, {
               toValue: -swipeThreshold * rightActions.length,
               useNativeDriver: true,
@@ -242,29 +242,21 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
         } else {
           resetSwipe();
         }
-      }
-    },
-    [translateX, leftActions, rightActions, swipeThreshold, resetSwipe]
-  );
-
-  const handleActionPress = useCallback(
-    (action: SwipeAction) => {
-      resetSwipe();
-      setTimeout(() => {
-        action.onPress();
-      }, 200);
-    },
-    [resetSwipe]
-  );
+      },
+    })
+  ).current;
 
   const sizeStyle = SizeStyles[size];
-  
+
   const itemVariant = selected ? 'primary' : highlighted ? 'lighter' : variant;
   const itemDepth = selected ? 3 : depth;
 
-  const renderSwipeActions = (actions: SwipeAction[], direction: 'left' | 'right') => (
+  const renderSwipeActions = (
+    actions: SwipeAction[],
+    direction: 'left' | 'right'
+  ) => (
     <View style={[styles.swipeActionsContainer, styles[`${direction}Actions`]]}>
-      {actions.map((action) => (
+      {actions.map(action => (
         <SwipeActionComponent
           key={action.id}
           action={action}
@@ -275,37 +267,6 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
   );
 
   const hasSwipeActions = leftActions.length > 0 || rightActions.length > 0;
-
-  const content = (
-    <View style={styles.itemContainer}>
-      {/* Left swipe actions */}
-      {leftActions.length > 0 && renderSwipeActions(leftActions, 'left')}
-      
-      {/* Main content */}
-      <Animated.View
-        style={[
-          styles.contentWrapper,
-          { transform: [{ translateX }] },
-        ]}
-      >
-        <GlassCard
-          variant={itemVariant}
-          depth={itemDepth}
-          style={[
-            styles.itemContent,
-            sizeStyle,
-            disabled && styles.disabled,
-            style,
-          ]}
-        >
-          {children}
-        </GlassCard>
-      </Animated.View>
-      
-      {/* Right swipe actions */}
-      {rightActions.length > 0 && renderSwipeActions(rightActions, 'right')}
-    </View>
-  );
 
   if (!hasSwipeActions) {
     return (
@@ -335,13 +296,14 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
   }
 
   return (
-    <PanGestureHandler
-      onGestureEvent={handleGestureEvent}
-      onHandlerStateChange={handleStateChange}
-      activeOffsetX={[-10, 10]}
-      shouldCancelWhenOutside
-    >
-      <Animated.View>
+    <View style={styles.itemContainer} {...panResponder.panHandlers}>
+      {/* Left swipe actions */}
+      {leftActions.length > 0 && renderSwipeActions(leftActions, 'left')}
+
+      {/* Main content */}
+      <Animated.View
+        style={[styles.contentWrapper, { transform: [{ translateX }] }]}
+      >
         <TouchableOpacity
           onPress={isSwipeActive ? resetSwipe : onPress}
           onLongPress={onLongPress}
@@ -351,17 +313,33 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
           accessibilityHint={accessibilityHint}
           accessibilityRole={accessibilityRole}
         >
-          {content}
+          <GlassCard
+            variant={itemVariant}
+            depth={itemDepth}
+            style={[
+              styles.itemContent,
+              sizeStyle,
+              disabled && styles.disabled,
+              style,
+            ]}
+          >
+            {children}
+          </GlassCard>
         </TouchableOpacity>
       </Animated.View>
-    </PanGestureHandler>
+
+      {/* Right swipe actions */}
+      {rightActions.length > 0 && renderSwipeActions(rightActions, 'right')}
+    </View>
   );
 };
 
 // Content component for common list item layouts
-export const GlassListItemContent: React.FC<GlassListItemContentProps & {
-  size?: GlassListItemSize;
-}> = ({
+export const GlassListItemContent: React.FC<
+  GlassListItemContentProps & {
+    size?: GlassListItemSize;
+  }
+> = ({
   title,
   subtitle,
   description,
@@ -376,29 +354,21 @@ export const GlassListItemContent: React.FC<GlassListItemContentProps & {
   size = 'md',
 }) => {
   const textSizes = TextSizes[size];
-  
+
   return (
     <View style={styles.contentLayout}>
-      {leftElement && (
-        <View style={styles.leftElement}>
-          {leftElement}
-        </View>
-      )}
-      
+      {leftElement && <View style={styles.leftElement}>{leftElement}</View>}
+
       <View style={styles.textContent}>
         {title && (
           <Text
-            style={[
-              styles.title,
-              { fontSize: textSizes.title },
-              titleStyle,
-            ]}
+            style={[styles.title, { fontSize: textSizes.title }, titleStyle]}
             numberOfLines={titleNumberOfLines}
           >
             {title}
           </Text>
         )}
-        
+
         {subtitle && (
           <Text
             style={[
@@ -411,7 +381,7 @@ export const GlassListItemContent: React.FC<GlassListItemContentProps & {
             {subtitle}
           </Text>
         )}
-        
+
         {description && (
           <Text
             style={[
@@ -425,12 +395,8 @@ export const GlassListItemContent: React.FC<GlassListItemContentProps & {
           </Text>
         )}
       </View>
-      
-      {rightElement && (
-        <View style={styles.rightElement}>
-          {rightElement}
-        </View>
-      )}
+
+      {rightElement && <View style={styles.rightElement}>{rightElement}</View>}
     </View>
   );
 };

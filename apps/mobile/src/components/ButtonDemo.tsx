@@ -1,0 +1,268 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
+import { GlassButton } from './index';
+import GlassIconButton from './GlassIconButton';
+import GlassToggleButton from './GlassToggleButton';
+import GlassFloatingButton from './GlassFloatingButton';
+
+// Mock icon components - replace with your actual icons
+const PlayIcon = () => (
+  <View
+    style={{
+      width: 24,
+      height: 24,
+      backgroundColor: 'white',
+      borderRadius: 12,
+    }}
+  />
+);
+
+const PauseIcon = () => (
+  <View
+    style={{ width: 24, height: 24, backgroundColor: 'white', borderRadius: 4 }}
+  />
+);
+
+const HeartIcon = () => (
+  <View
+    style={{ width: 24, height: 24, backgroundColor: 'red', borderRadius: 12 }}
+  />
+);
+
+const PlusIcon = () => (
+  <View
+    style={{
+      width: 24,
+      height: 24,
+      backgroundColor: 'white',
+      borderRadius: 12,
+    }}
+  />
+);
+
+const ButtonDemo: React.FC = () => {
+  const [isToggled, setIsToggled] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fabVisible, setFabVisible] = useState(true);
+
+  const handleAsyncAction = async () => {
+    setIsLoading(true);
+    // Simulate async operation
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 2000);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.content}>
+          {/* Enhanced GlassButton Variants */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Glass Button Variants</Text>
+
+            <View style={styles.buttonRow}>
+              <GlassButton
+                title="Primary"
+                variant="primary"
+                onPress={() => console.log('Primary pressed')}
+              />
+              <GlassButton
+                title="Secondary"
+                variant="secondary"
+                onPress={() => console.log('Secondary pressed')}
+              />
+            </View>
+
+            <View style={styles.buttonRow}>
+              <GlassButton
+                title="Danger"
+                variant="danger"
+                onPress={() => console.log('Danger pressed')}
+              />
+              <GlassButton
+                title="Ghost"
+                variant="ghost"
+                onPress={() => console.log('Ghost pressed')}
+              />
+            </View>
+          </View>
+
+          {/* Button Sizes */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Button Sizes</Text>
+
+            <View style={styles.buttonColumn}>
+              <GlassButton
+                title="Small Button"
+                size="small"
+                variant="primary"
+                onPress={() => console.log('Small pressed')}
+              />
+              <GlassButton
+                title="Medium Button"
+                size="medium"
+                variant="primary"
+                onPress={() => console.log('Medium pressed')}
+              />
+              <GlassButton
+                title="Large Button"
+                size="large"
+                variant="primary"
+                onPress={() => console.log('Large pressed')}
+              />
+            </View>
+          </View>
+
+          {/* Loading and Disabled States */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Button States</Text>
+
+            <View style={styles.buttonRow}>
+              <GlassButton
+                title={isLoading ? '' : 'Start Loading'}
+                loading={isLoading}
+                variant="primary"
+                onPress={handleAsyncAction}
+              />
+              <GlassButton
+                title="Disabled"
+                disabled
+                variant="secondary"
+                onPress={() => console.log('This should not fire')}
+              />
+            </View>
+          </View>
+
+          {/* Icon Buttons */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Glass Icon Buttons</Text>
+
+            <View style={styles.buttonRow}>
+              <GlassIconButton
+                size="small"
+                variant="primary"
+                onPress={() => console.log('Small icon pressed')}
+              >
+                <PlayIcon />
+              </GlassIconButton>
+
+              <GlassIconButton
+                size="medium"
+                variant="secondary"
+                onPress={() => console.log('Medium icon pressed')}
+              >
+                <PauseIcon />
+              </GlassIconButton>
+
+              <GlassIconButton
+                size="large"
+                variant="danger"
+                onPress={() => console.log('Large icon pressed')}
+              >
+                <HeartIcon />
+              </GlassIconButton>
+            </View>
+          </View>
+
+          {/* Toggle Buttons */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Glass Toggle Buttons</Text>
+
+            <View style={styles.buttonColumn}>
+              <GlassToggleButton
+                title="Toggle Me"
+                isToggled={isToggled}
+                onToggle={setIsToggled}
+              />
+
+              <GlassToggleButton
+                title="With Icon"
+                isToggled={isToggled}
+                onToggle={setIsToggled}
+                size="large"
+              >
+                <HeartIcon />
+              </GlassToggleButton>
+            </View>
+          </View>
+
+          {/* FAB Visibility Control */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Floating Button Controls</Text>
+
+            <View style={styles.buttonRow}>
+              <GlassButton
+                title={fabVisible ? 'Hide FAB' : 'Show FAB'}
+                variant="secondary"
+                onPress={() => setFabVisible(!fabVisible)}
+              />
+            </View>
+          </View>
+
+          {/* Spacing for FAB */}
+          <View style={{ height: 120 }} />
+        </View>
+      </ScrollView>
+
+      {/* Floating Action Buttons */}
+      <GlassFloatingButton
+        size="medium"
+        position="bottom-right"
+        visible={fabVisible}
+        onPress={() => console.log('FAB pressed')}
+      >
+        <PlusIcon />
+      </GlassFloatingButton>
+
+      <GlassFloatingButton
+        size="small"
+        position="bottom-left"
+        visible={fabVisible}
+        loading={isLoading}
+        onPress={() => console.log('Small FAB pressed')}
+      >
+        <HeartIcon />
+      </GlassFloatingButton>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: 20,
+  },
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 16,
+  },
+  buttonColumn: {
+    gap: 16,
+    alignItems: 'center',
+  },
+});
+
+export default ButtonDemo;

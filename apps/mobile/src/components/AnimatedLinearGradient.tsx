@@ -1,56 +1,38 @@
-import React from 'react';
-import { Animated } from 'react-native';
+import React, { useMemo } from 'react';
+import { Animated, ViewStyle, ColorValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
 
 interface AnimatedLinearGradientProps {
   gradient: AnimatedBackgroundGradient;
-  style?: any;
+  style?: ViewStyle;
 }
-
-// Helper function to interpolate between hex colors
-const interpolateColor = (
-  animationValue: Animated.Value,
-  fromColor: string,
-  toColor: string
-): Animated.AnimatedInterpolation<string> => {
-  return animationValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [fromColor, toColor],
-  });
-};
-
-// Helper function to ensure we have matching color arrays
-const normalizeColorArrays = (
-  previousColors: string[] = [],
-  newColors: string[]
-): [string[], string[]] => {
-  const maxLength = Math.max(previousColors.length, newColors.length);
-  
-  // Pad shorter array by repeating last color
-  const normalizedPrevious = [...previousColors];
-  const normalizedNew = [...newColors];
-  
-  while (normalizedPrevious.length < maxLength) {
-    normalizedPrevious.push(normalizedPrevious[normalizedPrevious.length - 1] || '#000000');
-  }
-  
-  while (normalizedNew.length < maxLength) {
-    normalizedNew.push(normalizedNew[normalizedNew.length - 1] || '#000000');
-  }
-  
-  return [normalizedPrevious, normalizedNew];
-};
 
 const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
   gradient,
   style,
 }) => {
-  // If no animation in progress, render static gradient
+  // Create animated style that transitions opacity between two gradient layers
+  const animatedStyle = useMemo(() => {
+    if (!gradient.animationProgress) {
+      return { opacity: 1 };
+    }
+
+    return {
+      opacity: gradient.animationProgress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 1],
+      }),
+    };
+  }, [gradient.animationProgress]);
+
+  // If no animation in progress, render single gradient
   if (!gradient.animationProgress || !gradient.previousColors) {
     return (
       <LinearGradient
-        colors={gradient.colors}
+        colors={
+          gradient.colors as readonly [ColorValue, ColorValue, ...ColorValue[]]
+        }
         start={gradient.start}
         end={gradient.end}
         style={style}
@@ -58,29 +40,43 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
     );
   }
 
-  // Animate between previous and current colors
-  const [normalizedPrevious, normalizedNew] = normalizeColorArrays(
-    gradient.previousColors,
-    gradient.colors
-  );
-
-  // Create interpolated colors
-  const animatedColors = normalizedPrevious.map((prevColor, index) =>
-    interpolateColor(
-      gradient.animationProgress!,
-      prevColor,
-      normalizedNew[index]
-    )
-  );
-
+  // Render two gradients with animated opacity for smooth transition
   return (
     <Animated.View style={style}>
+      {/* Previous gradient (background layer) */}
       <LinearGradient
-        colors={animatedColors as any} // Animated colors
+        colors={
+          gradient.previousColors as readonly [
+            ColorValue,
+            ColorValue,
+            ...ColorValue[],
+          ]
+        }
         start={gradient.start}
         end={gradient.end}
-        style={{ flex: 1 }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+        }}
       />
+      {/* New gradient (animated overlay) */}
+      <Animated.View style={[animatedStyle, { flex: 1 }]}>
+        <LinearGradient
+          colors={
+            gradient.colors as readonly [
+              ColorValue,
+              ColorValue,
+              ...ColorValue[],
+            ]
+          }
+          start={gradient.start}
+          end={gradient.end}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
     </Animated.View>
   );
 };

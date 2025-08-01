@@ -25,23 +25,23 @@ export interface GlassListProps<T> {
   separatorIndent?: number;
   style?: ViewStyle;
   contentContainerStyle?: ViewStyle;
-  
+
   // Pull to refresh
   onRefresh?: () => void | Promise<void>;
   refreshing?: boolean;
   refreshTintColor?: string;
-  
+
   // Infinite scroll
   onEndReached?: () => void;
   onEndReachedThreshold?: number;
   loadingMore?: boolean;
-  
+
   // Performance
   removeClippedSubviews?: boolean;
   maxToRenderPerBatch?: number;
   windowSize?: number;
   initialNumToRender?: number;
-  
+
   // Accessibility
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -186,10 +186,7 @@ function GlassList<T>({
         initialNumToRender={initialNumToRender}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.contentContainer,
-          contentContainerStyle,
-        ]}
+        contentContainerStyle={[styles.contentContainer, contentContainerStyle]}
         style={styles.flatList}
         scrollIndicatorInsets={{ right: 1 }}
         accessibilityLabel={accessibilityLabel}
@@ -279,7 +276,7 @@ export function GlassGridList<T>({
   const renderGridItem: ListRenderItem<T> = ({ item, index }) => {
     const isLastInRow = (index + 1) % numColumns === 0;
     const isLastRow = index >= data.length - (data.length % numColumns);
-    
+
     return (
       <View
         style={[

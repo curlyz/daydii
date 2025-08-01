@@ -1,199 +1,405 @@
-import { TextInputProps, ViewStyle, TextStyle } from 'react-native';
-import { GlassVariant, GlassDepth } from './GlassCard';
+import { ViewStyle, TextStyle, ImageStyle } from 'react-native';
 
-// Base form component props that all glass form components share
-export interface BaseGlassFormProps {
+// Base glass component variant types
+export type GlassVariant = 'default' | 'lighter' | 'darker' | 'subtle';
+export type GlassDepth = 1 | 2 | 3 | 4 | 5;
+
+// Color types for glass theming
+export interface GlassColorScheme {
+  primary: string;
+  secondary: string;
+  accent: string;
+  background: string;
+  surface: string;
+  text: string;
+  textSecondary: string;
+  border: string;
+  shadow: string;
+}
+
+// Base props shared by all glass components
+export interface BaseGlassProps {
   variant?: GlassVariant;
   depth?: GlassDepth;
   style?: ViewStyle;
-  disabled?: boolean;
-  error?: boolean;
-  errorMessage?: string;
+  blurIntensity?: number;
+  opacity?: number;
+  borderRadius?: number;
+  shadowColor?: string;
+  shadowOpacity?: number;
+  shadowRadius?: number;
+  shadowOffset?: {
+    width: number;
+    height: number;
+  };
+}
+
+// Form input base props
+export interface GlassInputBaseProps extends BaseGlassProps {
+  value?: string;
+  onChangeText?: (text: string) => void;
+  placeholder?: string;
+  placeholderTextColor?: string;
+  editable?: boolean;
+  multiline?: boolean;
+  maxLength?: number;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoCorrect?: boolean;
+  keyboardType?:
+    | 'default'
+    | 'email-address'
+    | 'numeric'
+    | 'phone-pad'
+    | 'decimal-pad';
+  secureTextEntry?: boolean;
+  returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
+  onSubmitEditing?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  error?: string;
   label?: string;
   required?: boolean;
-  testID?: string;
+  disabled?: boolean;
 }
 
-// Input-specific props extending React Native TextInputProps
-export interface GlassInputProps extends BaseGlassFormProps, Omit<TextInputProps, 'style'> {
-  inputStyle?: TextStyle;
-  containerStyle?: ViewStyle;
-  labelStyle?: TextStyle;
-  errorStyle?: TextStyle;
-  floatingLabel?: boolean;
-  showClearButton?: boolean;
-  leftIcon?: React.ReactNode;
-  rightIcon?: React.ReactNode;
-  characterLimit?: number;
-  showCharacterCount?: boolean;
-}
-
-// TextArea-specific props
-export interface GlassTextAreaProps extends GlassInputProps {
-  minHeight?: number;
-  maxHeight?: number;
-  autoExpand?: boolean;
-  rows?: number;
-}
-
-// Search input props
-export interface GlassSearchInputProps extends Omit<GlassInputProps, 'leftIcon'> {
-  onSearch?: (query: string) => void;
-  showCancelButton?: boolean;
-  cancelButtonText?: string;
-  searchIconColor?: string;
-}
-
-// Switch props
-export interface GlassSwitchProps extends BaseGlassFormProps {
-  value: boolean;
-  onValueChange: (value: boolean) => void;
+// Button types
+export interface GlassButtonProps extends BaseGlassProps {
+  title?: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  icon?: string;
+  iconPosition?: 'left' | 'right';
   size?: 'small' | 'medium' | 'large';
+  fullWidth?: boolean;
+  textStyle?: TextStyle;
+  activeOpacity?: number;
+}
+
+// Toggle and selection types
+export interface GlassToggleProps extends BaseGlassProps {
+  value?: boolean;
+  onValueChange?: (value: boolean) => void;
+  disabled?: boolean;
   activeColor?: string;
   inactiveColor?: string;
   thumbColor?: string;
-  animated?: boolean;
+  trackColor?: {
+    false?: string;
+    true?: string;
+  };
 }
 
-// Slider props
-export interface GlassSliderProps extends BaseGlassFormProps {
-  value: number;
-  onValueChange: (value: number) => void;
-  minimumValue?: number;
-  maximumValue?: number;
-  step?: number;
-  trackColor?: string;
-  thumbColor?: string;
-  minimumTrackColor?: string;
-  maximumTrackColor?: string;
-  showLabels?: boolean;
-  formatLabel?: (value: number) => string;
+export interface GlassCheckboxProps extends BaseGlassProps {
+  checked?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+  color?: string;
+  size?: number;
+  label?: string;
+  labelStyle?: TextStyle;
 }
 
-// Checkbox props
-export interface GlassCheckboxProps extends BaseGlassFormProps {
-  checked: boolean;
-  onValueChange: (checked: boolean) => void;
-  size?: 'small' | 'medium' | 'large';
-  checkColor?: string;
-  uncheckedColor?: string;
-  title?: string;
-  titleStyle?: TextStyle;
-  containerStyle?: ViewStyle;
+export interface GlassRadioProps extends BaseGlassProps {
+  selected?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+  color?: string;
+  size?: number;
+  label?: string;
+  labelStyle?: TextStyle;
+  value?: string;
 }
 
-// Radio button props
-export interface GlassRadioOption {
+// Picker and dropdown types
+export interface GlassPickerOption {
   label: string;
   value: string | number;
   disabled?: boolean;
 }
 
-export interface GlassRadioProps extends BaseGlassFormProps {
-  options: GlassRadioOption[];
-  selectedValue: string | number | null;
-  onValueChange: (value: string | number) => void;
-  direction?: 'row' | 'column';
-  size?: 'small' | 'medium' | 'large';
-  selectedColor?: string;
-  unselectedColor?: string;
-  spacing?: number;
+export interface GlassPickerProps extends BaseGlassProps {
+  options: GlassPickerOption[];
+  selectedValue?: string | number;
+  onValueChange?: (value: string | number) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  multiple?: boolean;
+  maxHeight?: number;
 }
 
-// Validation states
-export type ValidationState = 'valid' | 'invalid' | 'warning' | 'pending';
+// Slider types
+export interface GlassSliderProps extends BaseGlassProps {
+  value?: number;
+  onValueChange?: (value: number) => void;
+  minimumValue?: number;
+  maximumValue?: number;
+  step?: number;
+  disabled?: boolean;
+  thumbStyle?: ViewStyle;
+  trackStyle?: ViewStyle;
+  minimumTrackTintColor?: string;
+  maximumTrackTintColor?: string;
+  thumbTintColor?: string;
+}
 
-// Animation configurations
-export interface GlassFormAnimations {
-  focusAnimation?: boolean;
-  errorAnimation?: boolean;
-  labelAnimation?: boolean;
+// Date and time picker types
+export interface GlassDatePickerProps extends BaseGlassProps {
+  value?: Date;
+  onChange?: (date: Date) => void;
+  mode?: 'date' | 'time' | 'datetime';
+  minimumDate?: Date;
+  maximumDate?: Date;
+  format?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  locale?: string;
+}
+
+// Progress indicators
+export interface GlassProgressProps extends BaseGlassProps {
+  progress?: number;
+  indeterminate?: boolean;
+  color?: string;
+  backgroundColor?: string;
+  height?: number;
+  animated?: boolean;
+  animationDuration?: number;
+}
+
+export interface GlassActivityIndicatorProps extends BaseGlassProps {
+  size?: 'small' | 'large' | number;
+  color?: string;
+  animating?: boolean;
+  hidesWhenStopped?: boolean;
+}
+
+// Layout types
+export interface GlassContainerProps extends BaseGlassProps {
+  children?: React.ReactNode;
+  padding?: number;
+  margin?: number;
+  flex?: number;
+  justifyContent?:
+    | 'flex-start'
+    | 'flex-end'
+    | 'center'
+    | 'space-between'
+    | 'space-around'
+    | 'space-evenly';
+  alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+  flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  flexWrap?: 'wrap' | 'nowrap' | 'wrap-reverse';
+}
+
+export interface GlassCardProps extends BaseGlassProps {
+  children?: React.ReactNode;
+  header?: React.ReactNode;
+  footer?: React.ReactNode;
+  title?: string;
+  subtitle?: string;
+  image?: string | React.ReactNode;
+  imageStyle?: ImageStyle;
+  onPress?: () => void;
+  pressable?: boolean;
+}
+
+// Modal and overlay types
+export interface GlassModalProps extends BaseGlassProps {
+  visible?: boolean;
+  onClose?: () => void;
+  animationType?: 'none' | 'slide' | 'fade';
+  transparent?: boolean;
+  statusBarTranslucent?: boolean;
+  children?: React.ReactNode;
+  backdropOpacity?: number;
+  backdropColor?: string;
+  onBackdropPress?: () => void;
+}
+
+export interface GlassBottomSheetProps extends BaseGlassProps {
+  visible?: boolean;
+  onClose?: () => void;
+  height?: number | string;
+  children?: React.ReactNode;
+  dragIndicator?: boolean;
+  backdrop?: boolean;
+  backdropOpacity?: number;
+  onBackdropPress?: () => void;
+}
+
+// Navigation and tab types
+export interface GlassTabProps extends BaseGlassProps {
+  active?: boolean;
+  onPress?: () => void;
+  icon?: string | React.ReactNode;
+  label?: string;
+  badge?: string | number;
+  badgeColor?: string;
+  disabled?: boolean;
+}
+
+export interface GlassBreadcrumbItem {
+  label: string;
+  onPress?: () => void;
+  active?: boolean;
+}
+
+export interface GlassBreadcrumbProps extends BaseGlassProps {
+  items: GlassBreadcrumbItem[];
+  separator?: string | React.ReactNode;
+  maxItems?: number;
+}
+
+// Search and filtering
+export interface GlassSearchProps extends GlassInputBaseProps {
+  onSearch?: (query: string) => void;
+  onClear?: () => void;
+  showClearButton?: boolean;
+  debounceMs?: number;
+  suggestions?: string[];
+  onSuggestionPress?: (suggestion: string) => void;
+}
+
+// List and table types
+export interface GlassListItemProps extends BaseGlassProps {
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  leftIcon?: string | React.ReactNode;
+  rightIcon?: string | React.ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+  divider?: boolean;
+  avatar?: string | React.ReactNode;
+  badge?: string | number;
+  chevron?: boolean;
+}
+
+// Validation types
+export interface ValidationRule {
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: RegExp;
+  email?: boolean;
+  numeric?: boolean;
+  custom?: (value: string) => boolean | string;
+}
+
+export interface FormField {
+  name: string;
+  label?: string;
+  type:
+    | 'text'
+    | 'email'
+    | 'password'
+    | 'number'
+    | 'phone'
+    | 'textarea'
+    | 'select'
+    | 'checkbox'
+    | 'radio'
+    | 'date'
+    | 'time';
+  placeholder?: string;
+  defaultValue?: any;
+  validation?: ValidationRule;
+  options?: GlassPickerOption[];
+  disabled?: boolean;
+  required?: boolean;
+}
+
+export interface FormData {
+  [key: string]: any;
+}
+
+export interface FormErrors {
+  [key: string]: string;
+}
+
+// Animation types
+export interface GlassAnimationConfig {
   duration?: number;
+  delay?: number;
+  easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+  loop?: boolean;
+  reverse?: boolean;
 }
 
-// Common glass form styles
-export interface GlassFormStyles {
-  // Base glass styling that matches existing GlassCard patterns
-  baseBackground: string;
-  focusBackground: string;
-  errorBackground: string;
-  
-  // Border colors
-  baseBorder: string;
-  focusBorder: string;
-  errorBorder: string;
-  
-  // Text colors
-  textColor: string;
-  placeholderColor: string;
-  labelColor: string;
-  errorTextColor: string;
-  
-  // Dimensions
-  minHeight: number;
-  borderRadius: number;
-  borderWidth: number;
+// Theme context types
+export interface GlassTheme {
+  colors: GlassColorScheme;
+  spacing: {
+    xs: number;
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+  };
+  borderRadius: {
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+  };
+  typography: {
+    fontSize: {
+      xs: number;
+      sm: number;
+      md: number;
+      lg: number;
+      xl: number;
+      xxl: number;
+    };
+    fontWeight: {
+      light: string;
+      normal: string;
+      medium: string;
+      semibold: string;
+      bold: string;
+    };
+    lineHeight: {
+      tight: number;
+      normal: number;
+      relaxed: number;
+    };
+  };
+  shadows: {
+    sm: ViewStyle;
+    md: ViewStyle;
+    lg: ViewStyle;
+    xl: ViewStyle;
+  };
+  blur: {
+    light: number;
+    medium: number;
+    heavy: number;
+  };
 }
 
-// Default form styles matching the glass design system
-export const defaultGlassFormStyles: GlassFormStyles = {
-  baseBackground: 'rgba(255, 255, 255, 0.1)',
-  focusBackground: 'rgba(255, 255, 255, 0.2)',
-  errorBackground: 'rgba(255, 59, 48, 0.1)',
-  
-  baseBorder: 'rgba(255, 255, 255, 0.2)',
-  focusBorder: 'rgba(59, 130, 246, 0.5)',
-  errorBorder: 'rgba(255, 59, 48, 0.5)',
-  
-  textColor: '#FFFFFF',
-  placeholderColor: 'rgba(255, 255, 255, 0.6)',
-  labelColor: 'rgba(255, 255, 255, 0.8)',
-  errorTextColor: '#FF3B30',
-  
-  minHeight: 50,
-  borderRadius: 12,
-  borderWidth: 1,
+export interface GlassThemeContextProps {
+  theme: GlassTheme;
+  setTheme: (theme: Partial<GlassTheme>) => void;
+  isDark: boolean;
+  toggleTheme: () => void;
+}
+
+// Utility types
+export type GlassStyleProps = ViewStyle & {
+  glassVariant?: GlassVariant;
+  glassDepth?: GlassDepth;
+  glassBlur?: number;
+  glassOpacity?: number;
 };
 
-// Utility function to get form styles based on state
-export const getGlassFormStyles = (
-  focused: boolean,
-  hasError: boolean,
-  disabled: boolean,
-  variant: GlassVariant = 'default'
-): Partial<GlassFormStyles> => {
-  const styles = { ...defaultGlassFormStyles };
-  
-  if (disabled) {
-    return {
-      ...styles,
-      baseBackground: 'rgba(255, 255, 255, 0.05)',
-      textColor: 'rgba(255, 255, 255, 0.3)',
-      placeholderColor: 'rgba(255, 255, 255, 0.2)',
-    };
-  }
-  
-  if (hasError) {
-    return {
-      ...styles,
-      baseBackground: styles.errorBackground,
-      baseBorder: styles.errorBorder,
-    };
-  }
-  
-  if (focused) {
-    return {
-      ...styles,
-      baseBackground: styles.focusBackground,
-      baseBorder: styles.focusBorder,
-    };
-  }
-  
-  // Variant-specific overrides
-  if (variant === 'primary') {
-    styles.baseBackground = 'rgba(59, 130, 246, 0.15)';
-    styles.baseBorder = 'rgba(96, 165, 250, 0.3)';
-  }
-  
-  return styles;
-};
+export type ResponsiveValue<T> = T | { xs?: T; sm?: T; md?: T; lg?: T; xl?: T };
+
+export interface ResponsiveProps {
+  padding?: ResponsiveValue<number>;
+  margin?: ResponsiveValue<number>;
+  fontSize?: ResponsiveValue<number>;
+  width?: ResponsiveValue<number | string>;
+  height?: ResponsiveValue<number | string>;
+}

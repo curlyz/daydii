@@ -92,7 +92,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
 
   const handlePressIn = () => {
     if (disabled || loading) return;
-    
+
     Animated.parallel([
       Animated.spring(scaleValue, {
         toValue: 0.95,
@@ -114,7 +114,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
 
   const handlePressOut = () => {
     if (disabled || loading) return;
-    
+
     Animated.parallel([
       Animated.spring(scaleValue, {
         toValue: 1,
@@ -144,9 +144,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
       onPress={handlePress}
       disabled={isInteractionDisabled}
       testID={testID}
-      style={({ pressed }) => [
-        { opacity: pressed ? 0.8 : 1 },
-      ]}
+      style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
     >
       <Animated.View
         style={[
@@ -160,9 +158,9 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
         ]}
       >
         {loading ? (
-          <ActivityIndicator 
-            size={size === 'small' ? 'small' : 'large'} 
-            color="rgba(255, 255, 255, 0.9)" 
+          <ActivityIndicator
+            size={size === 'small' ? 'small' : 'large'}
+            color="rgba(255, 255, 255, 0.9)"
           />
         ) : (
           children

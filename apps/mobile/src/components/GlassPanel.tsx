@@ -54,7 +54,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   const getPanelDimensions = () => {
     const isHorizontal = position === 'left' || position === 'right';
     const screenDimension = isHorizontal ? SCREEN_WIDTH : SCREEN_HEIGHT;
-    
+
     const sizeMap = {
       small: screenDimension * 0.3,
       medium: screenDimension * 0.6,
@@ -71,7 +71,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   // Get hidden position for animation
   const getHiddenPosition = () => {
     const dimensions = getPanelDimensions();
-    
+
     switch (position) {
       case 'left':
         return -dimensions.width;
@@ -160,7 +160,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   // Handle visibility changes
   useEffect(() => {
     const hiddenPosition = getHiddenPosition();
-    
+
     Animated.parallel([
       Animated.timing(translateValue, {
         toValue: visible ? 0 : hiddenPosition,
@@ -183,36 +183,38 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         const { dx, dy } = gestureState;
         const isHorizontal = position === 'left' || position === 'right';
         const threshold = 10;
-        return isHorizontal ? Math.abs(dx) > threshold : Math.abs(dy) > threshold;
+        return isHorizontal
+          ? Math.abs(dx) > threshold
+          : Math.abs(dy) > threshold;
       },
-      
+
       onPanResponderGrant: () => {
         gestureState.setOffset(gestureState._value);
       },
-      
+
       onPanResponderMove: (evt, gestureState) => {
         const isHorizontal = position === 'left' || position === 'right';
         const delta = isHorizontal ? gestureState.dx : gestureState.dy;
-        
+
         // Restrict movement direction based on panel position
         let restrictedDelta = delta;
         if (position === 'left' && delta > 0) restrictedDelta = 0;
         if (position === 'right' && delta < 0) restrictedDelta = 0;
         if (position === 'top' && delta > 0) restrictedDelta = 0;
         if (position === 'bottom' && delta < 0) restrictedDelta = 0;
-        
+
         gestureState.setValue(restrictedDelta);
       },
-      
+
       onPanResponderRelease: (evt, gestureState) => {
         const isHorizontal = position === 'left' || position === 'right';
         const delta = isHorizontal ? gestureState.dx : gestureState.dy;
         const velocity = isHorizontal ? gestureState.vx : gestureState.vy;
-        
+
         gestureState.flattenOffset();
-        
+
         const threshold = 100;
-        const shouldClose = 
+        const shouldClose =
           (position === 'left' && (delta < -threshold || velocity < -500)) ||
           (position === 'right' && (delta > threshold || velocity > 500)) ||
           (position === 'top' && (delta < -threshold || velocity < -500)) ||
@@ -234,7 +236,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   // Panel positioning styles
   const getPanelPositionStyle = (): ViewStyle => {
     const dimensions = getPanelDimensions();
-    
+
     const baseStyle: ViewStyle = {
       position: 'absolute',
       ...dimensions,
@@ -281,18 +283,14 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   // Transform style for animations
   const getTransformStyle = () => {
     const isHorizontal = position === 'left' || position === 'right';
-    
+
     if (isHorizontal) {
       return {
-        transform: [
-          { translateX: Animated.add(translateValue, gestureState) },
-        ],
+        transform: [{ translateX: Animated.add(translateValue, gestureState) }],
       };
     } else {
       return {
-        transform: [
-          { translateY: Animated.add(translateValue, gestureState) },
-        ],
+        transform: [{ translateY: Animated.add(translateValue, gestureState) }],
       };
     }
   };

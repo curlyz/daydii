@@ -1,16 +1,15 @@
 import React, { useRef } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  ViewStyle, 
-  Animated, 
-  TouchableOpacity, 
+import {
+  View,
+  StyleSheet,
+  ViewStyle,
+  Animated,
   ActivityIndicator,
   Text,
   TextStyle,
   Pressable,
   Vibration,
-  Platform
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -214,7 +213,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
 
   const handlePressIn = () => {
     if (disabled || loading) return;
-    
+
     Animated.parallel([
       Animated.spring(scaleValue, {
         toValue: 0.95,
@@ -236,7 +235,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
 
   const handlePressOut = () => {
     if (disabled || loading) return;
-    
+
     Animated.parallel([
       Animated.spring(scaleValue, {
         toValue: 1,
@@ -266,9 +265,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       onPress={handlePress}
       disabled={isInteractionDisabled}
       testID={testID}
-      style={({ pressed }) => ([
-        { opacity: pressed ? 0.8 : 1 },
-      ])}
+      style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
     >
       <Animated.View
         style={[
@@ -282,17 +279,13 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
         ]}
       >
         {loading ? (
-          <ActivityIndicator 
-            size={size === 'small' ? 'small' : 'large'} 
-            color="rgba(255, 255, 255, 0.9)" 
+          <ActivityIndicator
+            size={size === 'small' ? 'small' : 'large'}
+            color="rgba(255, 255, 255, 0.9)"
           />
         ) : (
           <>
-            {title && (
-              <Text style={[getTextStyles(), textStyle]}>
-                {title}
-              </Text>
-            )}
+            {title && <Text style={[getTextStyles(), textStyle]}>{title}</Text>}
             {children}
           </>
         )}
@@ -392,5 +385,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 });
+
+GlassCard.displayName = 'GlassCard';
 
 export default GlassCard;

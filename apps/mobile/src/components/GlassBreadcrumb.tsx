@@ -94,14 +94,23 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
 
   const getContainerStyle = (): ViewStyle => {
     const baseStyle = styles.container;
-    const variantStyle = styles[`container${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles];
-    return [baseStyle, variantStyle, style].reduce((acc, curr) => ({ ...acc, ...curr }), {});
+    const variantStyle =
+      styles[
+        `container${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
+      ];
+    return [baseStyle, variantStyle, style].reduce(
+      (acc, curr) => ({ ...acc, ...curr }),
+      {}
+    );
   };
 
   const renderSeparator = (index: number) => {
     if (separator) {
       return (
-        <View key={`separator-${index}`} style={[styles.separatorContainer, separatorStyle]}>
+        <View
+          key={`separator-${index}`}
+          style={[styles.separatorContainer, separatorStyle]}
+        >
           {separator}
         </View>
       );
@@ -155,15 +164,12 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
           activeOpacity={0.7}
         >
           <View style={[styles.itemBackground, { opacity: itemOpacity }]}>
-            <BlurView 
-              intensity={isLast ? 30 : 20} 
-              tint="dark" 
-              style={styles.itemBlur} 
+            <BlurView
+              intensity={isLast ? 30 : 20}
+              tint="dark"
+              style={styles.itemBlur}
             />
-            <View style={[
-              styles.itemGlass,
-              isLast && styles.lastItemGlass,
-            ]} />
+            <View style={[styles.itemGlass, isLast && styles.lastItemGlass]} />
             {isLast && <View style={styles.itemGlow} />}
           </View>
 
@@ -173,7 +179,7 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
                 {item.icon}
               </View>
             )}
-            <Text 
+            <Text
               style={[
                 styles.itemText,
                 variant === 'compact' && styles.itemTextCompact,

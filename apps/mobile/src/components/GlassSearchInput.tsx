@@ -25,9 +25,7 @@ const SearchIcon: React.FC<{ color?: string; size?: number }> = ({
 const CancelIcon: React.FC<{ color?: string; size?: number }> = ({
   color = 'rgba(255, 255, 255, 0.8)',
   size = 16,
-}) => (
-  <Text style={[styles.cancelIcon, { color, fontSize: size }]}>×</Text>
-);
+}) => <Text style={[styles.cancelIcon, { color, fontSize: size }]}>×</Text>;
 
 const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
   onSearch,
