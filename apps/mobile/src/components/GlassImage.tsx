@@ -77,7 +77,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
   const lastTranslateY = useRef(0);
 
   const handleImageLoad = useCallback(
-    (event: any) => {
+    (event: { nativeEvent: { source: { width: number; height: number } } }) => {
       setIsLoading(false);
       setHasError(false);
       const { width, height } = event.nativeEvent.source;

@@ -325,7 +325,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
         </TouchableOpacity>
       );
     },
-    [isDateSelected, isDateDisabled, selectDate]
+    [isDateSelected, isDateDisabled, selectDate, highlightWeekends, isWeekend]
   );
 
   return (

@@ -93,7 +93,9 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     }).start();
   };
 
-  const handleKeyboardShow = (event: any) => {
+  const handleKeyboardShow = (event: {
+    endCoordinates: { height: number };
+  }) => {
     const { height: kbHeight } = event.endCoordinates;
     setKeyboardHeight(kbHeight);
     setIsKeyboardVisible(true);
@@ -110,7 +112,11 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     onKeyboardHide?.();
   };
 
-  const handleDimensionsChange = ({ window }: { window: any }) => {
+  const handleDimensionsChange = ({
+    window,
+  }: {
+    window: { width: number; height: number };
+  }) => {
     setScreenData({
       width: window.width,
       height: window.height,
@@ -320,7 +326,7 @@ export const useGlassKeyboard = () => {
 // Smart keyboard detector that adjusts layout based on input focus
 export const GlassSmartKeyboardView: React.FC<{
   children: React.ReactNode;
-  inputRefs?: React.RefObject<any>[];
+  inputRefs?: React.RefObject<unknown>[];
   focusedInputOffset?: number;
   style?: ViewStyle;
 }> = ({ children, inputRefs = [], focusedInputOffset = 20, style }) => {

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import Slider from '@react-native-community/slider';
 import GlassCard, { GlassButton } from './GlassCard';
 import { SmartAlarmService } from '../db/services/SmartAlarmService';
 import { NewSleepProfile } from '../db/schema';
@@ -75,8 +74,6 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
     const bedtimeMinutes = wakeTimeMinutes - totalMinutes;
 
     const bedtimeHour = Math.floor(bedtimeMinutes / 60);
-    const bedtimeMin = bedtimeMinutes % 60;
-
     const displayHour = bedtimeHour < 0 ? bedtimeHour + 24 : bedtimeHour;
 
     return formatHour(displayHour);
@@ -112,53 +109,57 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
           </ScrollView>
         </View>
 
-        {/* Weekday Wake Time Slider */}
+        {/* Weekday Wake Time Selector */}
         <View style={styles.section}>
           <Text style={styles.label}>Latest wake time (weekdays)</Text>
-          <View style={styles.sliderContainer}>
-            <Text style={styles.sliderValue}>
+          <View style={styles.timeContainer}>
+            <Text style={styles.selectedTime}>
               {formatHour(weekdayWakeHour)}
             </Text>
-            <Slider
-              style={styles.slider}
-              minimumValue={6}
-              maximumValue={11}
-              step={1}
-              value={weekdayWakeHour}
-              onValueChange={setWeekdayWakeHour}
-              minimumTrackTintColor="rgba(255, 255, 255, 0.8)"
-              maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
-              thumbStyle={styles.sliderThumb}
-            />
-            <View style={styles.sliderLabels}>
-              <Text style={styles.sliderLabel}>6 AM</Text>
-              <Text style={styles.sliderLabel}>11 AM</Text>
-            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.timeScroll}
+              contentContainerStyle={styles.timeButtons}
+            >
+              {[6, 7, 8, 9, 10, 11].map(hour => (
+                <GlassButton
+                  key={hour}
+                  title={formatHour(hour)}
+                  variant={weekdayWakeHour === hour ? 'primary' : 'ghost'}
+                  size="small"
+                  onPress={() => setWeekdayWakeHour(hour)}
+                  style={styles.timeButton}
+                />
+              ))}
+            </ScrollView>
           </View>
         </View>
 
-        {/* Weekend Wake Time Slider */}
+        {/* Weekend Wake Time Selector */}
         <View style={styles.section}>
           <Text style={styles.label}>Weekend wake time</Text>
-          <View style={styles.sliderContainer}>
-            <Text style={styles.sliderValue}>
+          <View style={styles.timeContainer}>
+            <Text style={styles.selectedTime}>
               {formatHour(weekendWakeHour)}
             </Text>
-            <Slider
-              style={styles.slider}
-              minimumValue={7}
-              maximumValue={12}
-              step={1}
-              value={weekendWakeHour}
-              onValueChange={setWeekendWakeHour}
-              minimumTrackTintColor="rgba(255, 255, 255, 0.8)"
-              maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
-              thumbStyle={styles.sliderThumb}
-            />
-            <View style={styles.sliderLabels}>
-              <Text style={styles.sliderLabel}>7 AM</Text>
-              <Text style={styles.sliderLabel}>12 PM</Text>
-            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.timeScroll}
+              contentContainerStyle={styles.timeButtons}
+            >
+              {[7, 8, 9, 10, 11, 12].map(hour => (
+                <GlassButton
+                  key={hour}
+                  title={formatHour(hour)}
+                  variant={weekendWakeHour === hour ? 'primary' : 'ghost'}
+                  size="small"
+                  onPress={() => setWeekendWakeHour(hour)}
+                  style={styles.timeButton}
+                />
+              ))}
+            </ScrollView>
           </View>
         </View>
 
@@ -273,33 +274,26 @@ const styles = StyleSheet.create({
     minWidth: 60,
     marginHorizontal: 4,
   },
-  sliderContainer: {
-    paddingHorizontal: 8,
+  timeContainer: {
+    alignItems: 'center',
   },
-  sliderValue: {
+  selectedTime: {
     fontSize: 24,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.95)',
     textAlign: 'center',
     marginBottom: 16,
   },
-  slider: {
-    width: '100%',
-    height: 40,
+  timeScroll: {
+    marginVertical: 8,
   },
-  sliderThumb: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    width: 24,
-    height: 24,
+  timeButtons: {
+    paddingHorizontal: 4,
+    gap: 8,
   },
-  sliderLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  sliderLabel: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.6)',
+  timeButton: {
+    minWidth: 70,
+    marginHorizontal: 4,
   },
   yoloButton: {
     alignSelf: 'flex-start',
