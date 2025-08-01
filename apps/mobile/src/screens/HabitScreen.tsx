@@ -22,65 +22,73 @@ const HabitScreen: React.FC = () => {
       />
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="light" />
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <Text style={styles.title}>Habit</Text>
-          <Text style={styles.subtitle}>Build your morning routine</Text>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.content}>
+            <Text style={styles.title}>Habit</Text>
+            <Text style={styles.subtitle}>Build your morning routine</Text>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Today&apos;s Progress</Text>
-            <View style={styles.progressContainer}>
-              <Text style={styles.progressText}>3 of 5 habits completed</Text>
-              <View style={styles.progressBar}>
-                <View style={styles.progressFill} />
+            <GlassCard variant="lighter" depth={3} style={styles.card}>
+              <Text style={styles.cardTitle}>Today&apos;s Progress</Text>
+              <View style={styles.progressContainer}>
+                <Text style={styles.progressText}>3 of 5 habits completed</Text>
+                <GlassProgressBar progress={0.6} style={styles.progressBar} />
               </View>
-            </View>
-          </View>
+            </GlassCard>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Morning Routine</Text>
-            <View style={styles.habitList}>
-              <View style={styles.habitItem}>
-                <View style={[styles.habitDot, styles.completed]} />
-                <Text style={styles.habitText}>Drink water</Text>
+            <GlassCard variant="default" depth={2} style={styles.card}>
+              <Text style={styles.cardTitle}>Morning Routine</Text>
+              <View style={styles.habitList}>
+                <View style={styles.habitItem}>
+                  <View style={[styles.habitDot, styles.completed]} />
+                  <Text style={styles.habitText}>Drink water</Text>
+                </View>
+                <View style={styles.habitItem}>
+                  <View style={[styles.habitDot, styles.completed]} />
+                  <Text style={styles.habitText}>Stretch for 5 minutes</Text>
+                </View>
+                <View style={styles.habitItem}>
+                  <View style={[styles.habitDot, styles.completed]} />
+                  <Text style={styles.habitText}>Morning meditation</Text>
+                </View>
+                <View style={styles.habitItem}>
+                  <View style={styles.habitDot} />
+                  <Text style={styles.habitText}>Write in journal</Text>
+                </View>
+                <View style={styles.habitItem}>
+                  <View style={styles.habitDot} />
+                  <Text style={styles.habitText}>Plan the day</Text>
+                </View>
               </View>
-              <View style={styles.habitItem}>
-                <View style={[styles.habitDot, styles.completed]} />
-                <Text style={styles.habitText}>Stretch for 5 minutes</Text>
-              </View>
-              <View style={styles.habitItem}>
-                <View style={[styles.habitDot, styles.completed]} />
-                <Text style={styles.habitText}>Morning meditation</Text>
-              </View>
-              <View style={styles.habitItem}>
-                <View style={styles.habitDot} />
-                <Text style={styles.habitText}>Write in journal</Text>
-              </View>
-              <View style={styles.habitItem}>
-                <View style={styles.habitDot} />
-                <Text style={styles.habitText}>Plan the day</Text>
-              </View>
-            </View>
-          </View>
+            </GlassCard>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Streak</Text>
-            <Text style={styles.streakNumber}>7 days</Text>
-            <Text style={styles.cardSubtitle}>Keep up the great work!</Text>
+            <GlassCard variant="default" depth={2} style={styles.card}>
+              <Text style={styles.cardTitle}>Streak</Text>
+              <Text style={styles.streakNumber}>7 days</Text>
+              <Text style={styles.cardSubtitle}>Keep up the great work!</Text>
+            </GlassCard>
           </View>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F7',
+  },
+  background: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  safeArea: {
+    flex: 1,
   },
   scrollView: {
     flex: 1,
@@ -93,39 +101,32 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 34,
     fontWeight: '700',
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     marginBottom: 4,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   subtitle: {
     fontSize: 17,
     fontWeight: '400',
-    color: '#6C6C70',
+    color: 'rgba(255, 255, 255, 0.9)',
     marginBottom: 32,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
     padding: 24,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
   },
   cardTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     marginBottom: 16,
   },
   cardSubtitle: {
     fontSize: 15,
     fontWeight: '400',
-    color: '#6C6C70',
+    color: 'rgba(255, 255, 255, 0.8)',
     marginTop: 4,
   },
   progressContainer: {
@@ -134,20 +135,11 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     marginBottom: 12,
   },
   progressBar: {
-    height: 8,
-    backgroundColor: '#E5E5EA',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    width: '60%',
-    backgroundColor: '#30D158',
-    borderRadius: 4,
+    marginTop: 8,
   },
   habitList: {
     gap: 16,
@@ -161,7 +153,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#E5E5EA',
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
   },
   completed: {
     backgroundColor: '#30D158',
@@ -169,14 +161,17 @@ const styles = StyleSheet.create({
   habitText: {
     fontSize: 16,
     fontWeight: '400',
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     flex: 1,
   },
   streakNumber: {
     fontSize: 48,
     fontWeight: '300',
-    color: '#30D158',
+    color: '#FFFFFF',
     marginVertical: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
 });
 
