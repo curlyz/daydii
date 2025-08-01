@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { BackgroundProvider } from './src/contexts/BackgroundContext';
 import LandingScreen from './src/components/LandingScreen';
 import TabNavigator from './src/navigation/TabNavigator';
 
@@ -12,15 +13,17 @@ export default function App(): React.JSX.Element {
   };
 
   return (
-    <View style={styles.container}>
-      {showLanding ? (
-        <LandingScreen onAnimationComplete={handleAnimationComplete} />
-      ) : (
-        <NavigationContainer>
-          <TabNavigator />
-        </NavigationContainer>
-      )}
-    </View>
+    <BackgroundProvider initialBackground="morning">
+      <View style={styles.container}>
+        {showLanding ? (
+          <LandingScreen onAnimationComplete={handleAnimationComplete} />
+        ) : (
+          <NavigationContainer>
+            <TabNavigator />
+          </NavigationContainer>
+        )}
+      </View>
+    </BackgroundProvider>
   );
 }
 

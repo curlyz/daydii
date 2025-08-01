@@ -1,40 +1,84 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Text, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import AlarmScreen from '../screens/AlarmScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
 
 const Tab = createBottomTabNavigator();
 
-// Custom tab bar icons (using simple geometric shapes instead of icons)
+// Glassmorphism tab bar icons following speakup-web patterns
 const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
   focused,
   name,
 }) => {
+  const getGlassStyles = () => {
+    if (focused) {
+      return {
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        borderColor: 'rgba(255, 255, 255, 0.3)',
+        shadowColor: '#FF6B35',
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 8,
+      };
+    }
+    return {
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderColor: 'rgba(255, 255, 255, 0.1)',
+      shadowOpacity: 0,
+    };
+  };
+
   const getIconShape = () => {
+    const glassStyles = getGlassStyles();
+
     switch (name) {
       case 'Alarm':
         return (
-          <View style={[styles.iconCircle, focused && styles.iconFocused]}>
-            <View style={styles.clockHand} />
+          <View style={[styles.iconCircle, glassStyles]}>
+            <View
+              style={[
+                styles.clockHand,
+                {
+                  backgroundColor: focused
+                    ? '#FFFFFF'
+                    : 'rgba(255, 255, 255, 0.6)',
+                },
+              ]}
+            />
           </View>
         );
       case 'Habit':
         return (
-          <View style={[styles.iconSquare, focused && styles.iconFocused]}>
-            <View style={styles.checkMark} />
+          <View style={[styles.iconSquare, glassStyles]}>
+            <View
+              style={[
+                styles.checkMark,
+                {
+                  borderColor: focused ? '#FFFFFF' : 'rgba(255, 255, 255, 0.6)',
+                },
+              ]}
+            />
           </View>
         );
       case 'Healing':
         return (
-          <View style={[styles.iconTriangle, focused && styles.iconFocused]} />
+          <View
+            style={[
+              styles.iconTriangle,
+              glassStyles,
+              {
+                borderBottomColor: focused
+                  ? '#FFFFFF'
+                  : 'rgba(255, 255, 255, 0.6)',
+              },
+            ]}
+          />
         );
       default:
-        return (
-          <View style={[styles.iconCircle, focused && styles.iconFocused]} />
-        );
+        return <View style={[styles.iconCircle, glassStyles]} />;
     }
   };
 
@@ -55,14 +99,14 @@ const TabNavigator: React.FC = () => {
         headerShown: false,
         tabBarStyle: styles.tabBar,
         tabBarBackground: () => (
-          <LinearGradient
-            colors={['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.9)']}
-            style={styles.tabBarBackground}
-          />
+          <View style={styles.tabBarBackground}>
+            <BlurView intensity={30} tint="dark" style={styles.blurView} />
+            <View style={styles.glassOverlay} />
+          </View>
         ),
         tabBarShowLabel: false,
-        tabBarActiveTintColor: '#FF6B35',
-        tabBarInactiveTintColor: '#8E8E93',
+        tabBarActiveTintColor: '#FFFFFF',
+        tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.6)',
       }}
     >
       <Tab.Screen
@@ -107,14 +151,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 24,
     borderTopWidth: 0,
+    backgroundColor: 'transparent',
     elevation: 0,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: -2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
   },
   tabBarBackground: {
     position: 'absolute',
@@ -123,70 +161,83 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
   },
+  blurView: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  glassOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.15)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
   tabIconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
   },
-  // Alarm icon - circle with clock hand
+  // Glassmorphism icons with proper glass effects
   iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#E5E5EA',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   clockHand: {
-    width: 12,
+    width: 14,
     height: 2,
-    backgroundColor: '#8E8E93',
     borderRadius: 1,
   },
-  // Habit icon - square with checkmark
   iconSquare: {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-    backgroundColor: '#E5E5EA',
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   checkMark: {
-    width: 12,
-    height: 8,
+    width: 14,
+    height: 10,
     borderLeftWidth: 2,
     borderBottomWidth: 2,
-    borderColor: '#8E8E93',
     transform: [{ rotate: '-45deg' }],
     marginTop: -2,
   },
-  // Healing icon - triangle
   iconTriangle: {
     width: 0,
     height: 0,
     backgroundColor: 'transparent',
     borderStyle: 'solid',
-    borderLeftWidth: 14,
-    borderRightWidth: 14,
-    borderBottomWidth: 24,
+    borderLeftWidth: 16,
+    borderRightWidth: 16,
+    borderBottomWidth: 28,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: '#E5E5EA',
-    marginBottom: 4,
-  },
-  iconFocused: {
-    backgroundColor: '#FF6B35',
+    marginBottom: 6,
   },
   tabLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#8E8E93',
+    color: 'rgba(255, 255, 255, 0.6)',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   tabLabelFocused: {
-    color: '#FF6B35',
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
 });
 

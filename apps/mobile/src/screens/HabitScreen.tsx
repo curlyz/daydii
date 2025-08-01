@@ -1,11 +1,27 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useBackground } from '../contexts/BackgroundContext';
+import GlassCard, { GlassProgressBar } from '../components/GlassCard';
 
 const HabitScreen: React.FC = () => {
+  const { setBackground, currentGradient } = useBackground();
+
+  useEffect(() => {
+    setBackground('habit');
+  }, [setBackground]);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={styles.container}>
+      <LinearGradient
+        colors={currentGradient.colors}
+        style={styles.background}
+        start={currentGradient.start}
+        end={currentGradient.end}
+      />
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
