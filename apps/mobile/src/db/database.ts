@@ -1,11 +1,9 @@
 import * as SQLite from 'expo-sqlite';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { schema } from './schema';
 
 // Database configuration
 const DATABASE_NAME = 'wakeup.db';
-const DATABASE_VERSION = 1;
 
 class DatabaseService {
   private static instance: DatabaseService;
@@ -216,6 +214,39 @@ class DatabaseService {
         updated_at TEXT DEFAULT (datetime('now', 'localtime'))
       );`,
 
+      // Sleep profiles table
+      `CREATE TABLE IF NOT EXISTS sleep_profiles (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        sleep_duration_goal REAL NOT NULL DEFAULT 8.0,
+        latest_wake_time_weekday TEXT NOT NULL DEFAULT '08:00',
+        latest_wake_time_weekend TEXT NOT NULL DEFAULT '10:00',
+        yolo_weekend_mode INTEGER NOT NULL DEFAULT 0,
+        avg_sleep_onset REAL NOT NULL DEFAULT 20,
+        sleep_debt REAL NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        learning_data TEXT,
+        preferences TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Smart alarms table
+      `CREATE TABLE IF NOT EXISTS smart_alarms (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        sleep_profile_id TEXT REFERENCES sleep_profiles(id) ON DELETE CASCADE,
+        planned_bedtime TEXT NOT NULL,
+        actual_bedtime TEXT,
+        planned_wake_time TEXT NOT NULL,
+        adapted_wake_time TEXT,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        alarm_type TEXT NOT NULL DEFAULT 'smart',
+        metadata TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
       // Sync status table
       `CREATE TABLE IF NOT EXISTS sync_status (
         id TEXT PRIMARY KEY,
@@ -251,6 +282,12 @@ class DatabaseService {
       'CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(is_read);',
       'CREATE INDEX IF NOT EXISTS idx_settings_user_id ON settings(user_id);',
       'CREATE INDEX IF NOT EXISTS idx_settings_category_key ON settings(category, key);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_profiles_user_id ON sleep_profiles(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_profiles_active ON sleep_profiles(is_active);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_user_id ON smart_alarms(user_id);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_profile_id ON smart_alarms(sleep_profile_id);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_status ON smart_alarms(status);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_planned_wake ON smart_alarms(planned_wake_time);',
       'CREATE INDEX IF NOT EXISTS idx_sync_status_table_record ON sync_status(table_name, record_id);',
       'CREATE INDEX IF NOT EXISTS idx_sync_status_status ON sync_status(status);',
     ];
@@ -315,6 +352,8 @@ class DatabaseService {
     const tableNames = [
       'users',
       'alarms',
+      'sleep_profiles',
+      'smart_alarms',
       'activities',
       'participations',
       'habits',
@@ -333,7 +372,7 @@ class DatabaseService {
         );
         tables.push({
           name: tableName,
-          count: (result[0] as any)?.count || 0,
+          count: (result[0] as { count: number })?.count || 0,
         });
       } catch (error) {
         console.warn(`Failed to get count for table ${tableName}:`, error);
@@ -345,8 +384,9 @@ class DatabaseService {
     const sizeResult = await this.database.getAllAsync(
       'PRAGMA page_count; PRAGMA page_size;'
     );
-    const pageCount = (sizeResult[0] as any)?.page_count || 0;
-    const pageSize = (sizeResult[1] as any)?.page_size || 0;
+    const pageCount =
+      (sizeResult[0] as { page_count: number })?.page_count || 0;
+    const pageSize = (sizeResult[1] as { page_size: number })?.page_size || 0;
     const databaseSize = pageCount * pageSize;
 
     return { tables, databaseSize };

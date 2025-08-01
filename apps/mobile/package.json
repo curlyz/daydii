@@ -21,6 +21,7 @@
     "test": "echo 'No tests configured'"
   },
   "dependencies": {
+    "@react-native-community/datetimepicker": "^8.4.3",
     "@react-navigation/bottom-tabs": "^7.4.4",
     "@react-navigation/native": "^7.1.16",
     "drizzle-orm": "^0.44.4",

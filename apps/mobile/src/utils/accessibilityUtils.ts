@@ -11,14 +11,18 @@ export class AccessibilityUtils {
    */
   static announce(
     message: string,
-    _type: AccessibilityAnnouncementType = 'polite'
+    type: AccessibilityAnnouncementType = 'polite'
   ): void {
     if (Platform.OS === 'ios') {
       AccessibilityInfo.announceForAccessibility(message);
     } else if (Platform.OS === 'android') {
-      // Android supports announcement types
+      // Android supports announcement types - could use type parameter in future
       AccessibilityInfo.announceForAccessibility(message);
     }
+
+    // Note: type parameter reserved for future platform-specific implementations
+    // that differentiate between 'polite' and 'assertive' announcements
+    void type; // Explicitly acknowledge parameter to avoid unused variable warning
   }
 
   /**

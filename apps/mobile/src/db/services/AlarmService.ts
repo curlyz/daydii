@@ -10,13 +10,12 @@ export class AlarmService {
   static async createAlarm(
     alarmData: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'>
   ): Promise<Alarm> {
-    const db = getDb();
-
     const newAlarm: NewAlarm = {
       id: generateId('alarm'),
       ...alarmData,
     };
 
+    const db = getDb();
     await db.insert(alarms).values(newAlarm);
 
     const createdAlarm = await db
@@ -37,7 +36,6 @@ export class AlarmService {
    */
   static async getUserAlarms(userId: string): Promise<Alarm[]> {
     const db = getDb();
-
     return await db
       .select()
       .from(alarms)
@@ -51,7 +49,6 @@ export class AlarmService {
    */
   static async getActiveAlarms(userId: string): Promise<Alarm[]> {
     const db = getDb();
-
     return await db
       .select()
       .from(alarms)
@@ -65,7 +62,6 @@ export class AlarmService {
    */
   static async getAlarmById(alarmId: string): Promise<Alarm | null> {
     const db = getDb();
-
     const alarm = await db
       .select()
       .from(alarms)
@@ -82,13 +78,12 @@ export class AlarmService {
     alarmId: string,
     updates: Partial<Omit<Alarm, 'id' | 'createdAt' | 'updatedAt'>>
   ): Promise<Alarm> {
-    const db = getDb();
-
     const updatedData = {
       ...updates,
       updatedAt: new Date().toISOString(),
     };
 
+    const db = getDb();
     await db.update(alarms).set(updatedData).where(eq(alarms.id, alarmId));
 
     const updatedAlarm = await db
@@ -108,8 +103,6 @@ export class AlarmService {
    * Toggle alarm enabled/disabled
    */
   static async toggleAlarm(alarmId: string): Promise<Alarm> {
-    const db = getDb();
-
     const currentAlarm = await this.getAlarmById(alarmId);
     if (!currentAlarm) {
       throw new Error('Alarm not found');
@@ -125,7 +118,6 @@ export class AlarmService {
    */
   static async deleteAlarm(alarmId: string): Promise<void> {
     const db = getDb();
-
     await db.delete(alarms).where(eq(alarms.id, alarmId));
   }
 
@@ -136,8 +128,6 @@ export class AlarmService {
     alarmId: string,
     metadata: Partial<NonNullable<Alarm['metadata']>>
   ): Promise<Alarm> {
-    const db = getDb();
-
     const currentAlarm = await this.getAlarmById(alarmId);
     if (!currentAlarm) {
       throw new Error('Alarm not found');
@@ -181,7 +171,9 @@ export class AlarmService {
 
     // Find the next alarm today
     const futureAlarms = todaysAlarms.filter(alarm => {
-      const [hours, minutes] = alarm.time.split(':').map(Number);
+      const timeParts = alarm.time.split(':');
+      const hours = parseInt(timeParts[0] || '0', 10);
+      const minutes = parseInt(timeParts[1] || '0', 10);
       const alarmTime = hours * 60 + minutes;
       return alarmTime > currentTime;
     });
@@ -189,11 +181,15 @@ export class AlarmService {
     if (futureAlarms.length > 0) {
       // Sort by time and return the earliest
       futureAlarms.sort((a, b) => {
-        const timeA = a.time.split(':').map(Number);
-        const timeB = b.time.split(':').map(Number);
-        return timeA[0] * 60 + timeA[1] - (timeB[0] * 60 + timeB[1]);
+        const timePartsA = a.time.split(':');
+        const timePartsB = b.time.split(':');
+        const hoursA = parseInt(timePartsA[0] || '0', 10);
+        const minutesA = parseInt(timePartsA[1] || '0', 10);
+        const hoursB = parseInt(timePartsB[0] || '0', 10);
+        const minutesB = parseInt(timePartsB[1] || '0', 10);
+        return hoursA * 60 + minutesA - (hoursB * 60 + minutesB);
       });
-      return futureAlarms[0];
+      return futureAlarms[0] || null;
     }
 
     // If no alarms today, find the earliest alarm for tomorrow or later
@@ -203,7 +199,7 @@ export class AlarmService {
     }
 
     // This is a simplified version - in a real app you'd calculate the next occurrence across multiple days
-    return allActiveAlarms[0];
+    return allActiveAlarms[0] || null;
   }
 
   /**
@@ -212,20 +208,24 @@ export class AlarmService {
   static async createMultipleAlarms(
     alarmsData: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'>[]
   ): Promise<Alarm[]> {
-    const db = getDb();
-
     const newAlarms = alarmsData.map(alarmData => ({
       id: generateId('alarm'),
       ...alarmData,
     }));
 
+    const db = getDb();
     await db.insert(alarms).values(newAlarms);
 
     // Return the created alarms
+    const firstAlarmUserId = newAlarms[0]?.userId;
+    if (!firstAlarmUserId) {
+      throw new Error('Invalid alarm data - missing userId');
+    }
+
     const createdAlarms = await db
       .select()
       .from(alarms)
-      .where(eq(alarms.userId, newAlarms[0].userId!))
+      .where(eq(alarms.userId, firstAlarmUserId))
       .orderBy(desc(alarms.createdAt))
       .limit(newAlarms.length)
       .all();
@@ -237,8 +237,6 @@ export class AlarmService {
    * Search alarms by title
    */
   static async searchAlarms(userId: string, query: string): Promise<Alarm[]> {
-    const db = getDb();
-
     // SQLite doesn't have case-insensitive LIKE by default, so we'll do it manually
     const userAlarms = await this.getUserAlarms(userId);
 
@@ -267,7 +265,9 @@ export class AlarmService {
     if (active > 0) {
       const activeAlarms = userAlarms.filter(a => a.enabled);
       const totalMinutes = activeAlarms.reduce((sum, alarm) => {
-        const [hours, minutes] = alarm.time.split(':').map(Number);
+        const timeParts = alarm.time.split(':');
+        const hours = parseInt(timeParts[0] || '0', 10);
+        const minutes = parseInt(timeParts[1] || '0', 10);
         return sum + (hours * 60 + minutes);
       }, 0);
 

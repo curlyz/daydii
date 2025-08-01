@@ -78,7 +78,9 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
 }) => {
   const animatedValue = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const translateY = useRef(new Animated.Value(visible ? 0 : -100)).current;
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
 
   const severityConfig = SEVERITY_CONFIG[severity];
 
@@ -165,7 +167,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
       <GlassCard depth={depth} style={styles.alertCard}>
         {/* Accent border */}
         <LinearGradient
-          colors={severityConfig.colors}
+          colors={severityConfig.colors as unknown as readonly [string, string]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.accentBorder}

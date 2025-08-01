@@ -256,8 +256,8 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         <LinearGradient
           colors={
             [
-              variantConfig.colors[0],
-              variantConfig.colors[1],
+              variantConfig.colors[0] || '#8E8E93',
+              variantConfig.colors[1] || '#6D6D70',
               'transparent',
             ] as const
           }
@@ -289,15 +289,13 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
               height: sizeConfig.elementSize * 2,
               borderRadius: sizeConfig.elementSize,
               marginHorizontal: sizeConfig.spacing / 2,
-            } as any,
-            {
-              transform: [{ scale: scaleValue }],
+              transform: [{ scale: scaleValue || 1 }],
             },
           ]}
         >
           <LinearGradient
             colors={
-              variantConfig.colors as readonly [string, string, ...string[]]
+              variantConfig.colors as unknown as readonly [string, string]
             }
             style={[
               styles.dotGradient,
@@ -329,9 +327,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         ]}
       >
         <LinearGradient
-          colors={
-            variantConfig.colors as readonly [string, string, ...string[]]
-          }
+          colors={variantConfig.colors as unknown as readonly [string, string]}
           style={[
             styles.pulseGradient,
             {
@@ -361,9 +357,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         ]}
       >
         <LinearGradient
-          colors={
-            variantConfig.colors as readonly [string, string, ...string[]]
-          }
+          colors={variantConfig.colors as unknown as readonly [string, string]}
           style={[
             styles.bounceGradient,
             {
@@ -388,9 +382,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         ]}
       >
         <LinearGradient
-          colors={
-            variantConfig.colors as readonly [string, string, ...string[]]
-          }
+          colors={variantConfig.colors as unknown as readonly [string, string]}
           style={[
             styles.fadeGradient,
             {
@@ -429,15 +421,17 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
   return (
     <GlassCard
       depth={depth}
-      style={[
-        styles.container,
-        {
-          backgroundColor: variantConfig.backgroundColor,
-          paddingHorizontal: sizeConfig.spacing * 2,
-          paddingVertical: sizeConfig.spacing * 1.5,
-        },
-        style,
-      ]}
+      style={
+        [
+          styles.container,
+          {
+            backgroundColor: variantConfig.backgroundColor,
+            paddingHorizontal: sizeConfig.spacing * 2,
+            paddingVertical: sizeConfig.spacing * 1.5,
+          },
+          style,
+        ] as ViewStyle[]
+      }
     >
       <View style={styles.content}>
         {renderIndicator()}

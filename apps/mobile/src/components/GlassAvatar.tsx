@@ -11,6 +11,7 @@ import {
   ImageSourcePropType,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ColorValue } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
 export type GlassAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
@@ -36,7 +37,7 @@ export interface GlassAvatarProps {
   textStyle?: TextStyle;
 
   // Gradient fallback
-  gradientColors?: string[];
+  gradientColors?: readonly [ColorValue, ColorValue, ...ColorValue[]];
   useGradientFallback?: boolean;
 
   // Interaction
@@ -129,7 +130,7 @@ const StatusColors = {
   busy: '#EF4444',
 };
 
-const DefaultGradients = [
+const DefaultGradients: readonly [ColorValue, ColorValue][] = [
   ['#FF6B6B', '#FF8E53'],
   ['#4ECDC4', '#44A08D'],
   ['#45B7D1', '#96C93D'],
@@ -150,7 +151,9 @@ const generateInitials = (name: string): string => {
 };
 
 // Generate consistent gradient colors based on name/initials
-const generateGradientFromString = (str: string): string[] => {
+const generateGradientFromString = (
+  str: string
+): readonly [ColorValue, ColorValue] => {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
@@ -170,31 +173,30 @@ const StatusIndicator: React.FC<{
     const offset = 2;
     switch (position) {
       case 'top-right':
-        return { top: offset, right: offset };
+        return [statusStyles.basePosition, { top: offset, right: offset }];
       case 'top-left':
-        return { top: offset, left: offset };
+        return [statusStyles.basePosition, { top: offset, left: offset }];
       case 'bottom-right':
-        return { bottom: offset, right: offset };
+        return [statusStyles.basePosition, { bottom: offset, right: offset }];
       case 'bottom-left':
-        return { bottom: offset, left: offset };
+        return [statusStyles.basePosition, { bottom: offset, left: offset }];
       default:
-        return { top: offset, right: offset };
+        return [statusStyles.basePosition, { top: offset, right: offset }];
     }
   }, [position]);
 
+  const dynamicStatusStyle = useMemo(
+    () => ({
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      backgroundColor: StatusColors[status],
+    }),
+    [size, status]
+  );
+
   return (
-    <View
-      style={[
-        styles.statusIndicator,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: StatusColors[status],
-        },
-        positionStyle,
-      ]}
-    />
+    <View style={[styles.statusIndicator, dynamicStatusStyle, positionStyle]} />
   );
 };
 
@@ -205,30 +207,27 @@ const BadgeIndicator: React.FC<{
   color?: string;
   containerSize: number;
 }> = ({ badge, size, fontSize, color = '#EF4444' }) => {
+  const dynamicBadgeStyle = useMemo(
+    () => ({
+      minWidth: size,
+      height: size,
+      borderRadius: size / 2,
+      backgroundColor: color,
+    }),
+    [size, color]
+  );
+
+  const dynamicTextStyle = useMemo(
+    () => ({
+      fontSize,
+      lineHeight: fontSize + 2,
+    }),
+    [fontSize]
+  );
+
   return (
-    <View
-      style={[
-        styles.badge,
-        {
-          minWidth: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-          top: -4,
-          right: -4,
-        },
-      ]}
-    >
-      <Text
-        style={[
-          styles.badgeText,
-          {
-            fontSize,
-            lineHeight: fontSize + 2,
-          },
-        ]}
-        numberOfLines={1}
-      >
+    <View style={[styles.badge, dynamicBadgeStyle]}>
+      <Text style={[styles.badgeText, dynamicTextStyle]} numberOfLines={1}>
         {typeof badge === 'number' && badge > 99 ? '99+' : String(badge)}
       </Text>
     </View>
@@ -271,7 +270,11 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
     return '';
   }, [initials, name]);
 
-  const finalGradientColors = useMemo(() => {
+  const finalGradientColors = useMemo((): readonly [
+    ColorValue,
+    ColorValue,
+    ...ColorValue[],
+  ] => {
     if (gradientColors) return gradientColors;
     if (name || displayInitials) {
       return generateGradientFromString(name || displayInitials);
@@ -307,11 +310,7 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
           source={imageSource}
           style={[
             styles.image,
-            {
-              width: sizeConfig.size,
-              height: sizeConfig.size,
-              borderRadius,
-            },
+            avatarStyles.dynamicSize(sizeConfig.size, borderRadius),
             imageStyle,
           ]}
           onError={() => setImageError(true)}
@@ -462,7 +461,7 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
           badge={badge}
           size={sizeConfig.badgeSize}
           fontSize={sizeConfig.badgeFontSize}
-          color={badgeColor}
+          {...(badgeColor ? { color: badgeColor } : {})}
           containerSize={sizeConfig.size}
         />
       )}
@@ -567,6 +566,51 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
   );
 };
 
+// Status indicator styles
+const statusStyles = StyleSheet.create({
+  basePosition: {
+    position: 'absolute',
+  },
+});
+
+// Avatar dynamic styles
+const avatarStyles = {
+  dynamicSize: (size: number, borderRadius: number) => ({
+    width: size,
+    height: size,
+    borderRadius,
+  }),
+  dynamicText: (fontSize: number) => ({
+    fontSize,
+    lineHeight: fontSize + 2,
+  }),
+  fallbackBackground: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  fallbackTextColor: {
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  placeholderTextColor: {
+    color: 'rgba(255, 255, 255, 0.7)',
+  },
+  gradientStart: { x: 0, y: 0 },
+  gradientEnd: { x: 1, y: 1 },
+  groupDirection: (direction: 'row' | 'column', spacing: number) => ({
+    flexDirection: direction,
+    marginLeft: direction === 'row' ? -spacing : 0,
+    marginTop: direction === 'column' ? -spacing : 0,
+  }),
+  groupItemSpacing: (
+    direction: 'row' | 'column',
+    spacing: number,
+    zIndex: number
+  ) => ({
+    marginLeft: direction === 'row' ? spacing : 0,
+    marginTop: direction === 'column' ? spacing : 0,
+    zIndex,
+  }),
+};
+
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
@@ -605,6 +649,8 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
+    top: -4,
+    right: -4,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,

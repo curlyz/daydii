@@ -248,7 +248,7 @@ export const notifications = sqliteTable('notifications', {
   type: text('type').notNull(), // 'alarm', 'activity', 'habit', 'community', 'system'
   title: text('title').notNull(),
   message: text('message').notNull(),
-  data: text('data', { mode: 'json' }).$type<Record<string, any>>(), // Additional payload
+  data: text('data', { mode: 'json' }).$type<Record<string, unknown>>(), // Additional payload
   scheduledFor: text('scheduled_for'), // ISO timestamp for scheduled notifications
   sentAt: text('sent_at'), // When notification was actually sent
   readAt: text('read_at'), // When user read the notification

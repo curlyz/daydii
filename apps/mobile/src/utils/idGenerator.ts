@@ -64,7 +64,7 @@ export function isValidId(id: string, type?: IdType): boolean {
 
   // General format check: prefix_timestamp_random
   const parts = id.split('_');
-  return parts.length === 3 && parts[0].length >= 3;
+  return parts.length === 3 && (parts[0]?.length || 0) >= 3;
 }
 
 /**
@@ -73,7 +73,7 @@ export function isValidId(id: string, type?: IdType): boolean {
 export function getIdTimestamp(id: string): Date | null {
   try {
     const parts = id.split('_');
-    if (parts.length !== 3) {
+    if (parts.length !== 3 || !parts[1]) {
       return null;
     }
 

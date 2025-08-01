@@ -147,11 +147,11 @@ export const calculateBlurIntensity = (
  * Creates backdrop blur styles for modal/overlay components
  */
 export const createBackdropStyle = (
-  opacity: number = 0.4,
-  blurIntensity: number = 20
+  opacity: number = 0.4
 ): ViewStyle => ({
   backgroundColor: `rgba(0, 0, 0, ${opacity})`,
-  backdropFilter: `blur(${blurIntensity}px)`, // Web only
+  // Note: backdropFilter is web-only and not supported in React Native
+  // In React Native, use blur components from react-native-blur or similar
 });
 
 /**
@@ -180,7 +180,10 @@ export const createInteractiveGlassStyle = (
   if (isPressed) {
     return {
       ...baseStyle,
-      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.4)'),
+      backgroundColor:
+        typeof baseStyle.backgroundColor === 'string'
+          ? baseStyle.backgroundColor.replace(/[\d.]+\)$/, '0.4)')
+          : baseStyle.backgroundColor,
       transform: [{ scale: 0.98 }],
     };
   }
@@ -188,8 +191,14 @@ export const createInteractiveGlassStyle = (
   if (isHovered) {
     return {
       ...baseStyle,
-      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.3)'),
-      borderColor: baseStyle.borderColor?.replace(/[\d.]+\)$/, '0.4)'),
+      backgroundColor:
+        typeof baseStyle.backgroundColor === 'string'
+          ? baseStyle.backgroundColor.replace(/[\d.]+\)$/, '0.3)')
+          : baseStyle.backgroundColor,
+      borderColor:
+        typeof baseStyle.borderColor === 'string'
+          ? baseStyle.borderColor.replace(/[\d.]+\)$/, '0.4)')
+          : baseStyle.borderColor,
     };
   }
 
@@ -203,7 +212,7 @@ export const createAdaptiveGlassStyle = (
   baseProps: BaseGlassProps,
   backgroundType: 'light' | 'dark' | 'colorful' = 'colorful'
 ): ViewStyle => {
-  const { variant = 'default', ...otherProps } = baseProps;
+  const { ...otherProps } = baseProps;
 
   if (backgroundType === 'light') {
     // Darker glass for light backgrounds
@@ -249,7 +258,10 @@ export const createGlassButtonStyle = (
       ...baseStyle,
       ...sizeConfig[size],
       opacity: 0.5,
-      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.1)'),
+      backgroundColor:
+        typeof baseStyle.backgroundColor === 'string'
+          ? baseStyle.backgroundColor.replace(/[\d.]+\)$/, '0.1)')
+          : baseStyle.backgroundColor,
     };
   }
 
@@ -284,7 +296,10 @@ export const createGlassInputStyle = (
       ...baseStyle,
       borderColor: 'rgba(255, 255, 255, 0.5)',
       borderWidth: 1.5,
-      backgroundColor: baseStyle.backgroundColor?.replace(/[\d.]+\)$/, '0.3)'),
+      backgroundColor:
+        typeof baseStyle.backgroundColor === 'string'
+          ? baseStyle.backgroundColor.replace(/[\d.]+\)$/, '0.3)')
+          : baseStyle.backgroundColor,
     };
   }
 
@@ -377,11 +392,12 @@ export const createAnimatedGlassStyle = (
 ): ViewStyle => {
   const baseStyle = createGlassStyle(baseProps);
 
+  const currentOpacity =
+    typeof baseStyle.opacity === 'number' ? baseStyle.opacity : 1;
+
   return {
     ...baseStyle,
-    opacity: baseStyle.opacity
-      ? baseStyle.opacity * animationProgress
-      : animationProgress,
+    opacity: currentOpacity * animationProgress,
     transform: [
       { scale: 0.9 + 0.1 * animationProgress },
       { translateY: (1 - animationProgress) * 10 },
@@ -514,25 +530,35 @@ export const calculateOptimalPosition = (
   }
 
   // Fallback to bottom position with clamping
-  const fallbackPosition = positions[0];
-  fallbackPosition.position.x = Math.max(
-    screenMargin,
-    Math.min(
-      screenWidth - contentSize.width - screenMargin,
-      fallbackPosition.position.x
-    )
-  );
-  fallbackPosition.position.y = Math.max(
-    screenMargin,
-    Math.min(
-      screenHeight - contentSize.height - screenMargin,
-      fallbackPosition.position.y
-    )
-  );
+  const fallbackPositionData = positions[0];
+  if (!fallbackPositionData) {
+    // Return a safe default if no positions available
+    return {
+      position: { x: screenMargin, y: screenMargin },
+      arrowPosition: 'bottom',
+    };
+  }
+
+  const clampedPosition = {
+    x: Math.max(
+      screenMargin,
+      Math.min(
+        screenWidth - contentSize.width - screenMargin,
+        fallbackPositionData.position.x
+      )
+    ),
+    y: Math.max(
+      screenMargin,
+      Math.min(
+        screenHeight - contentSize.height - screenMargin,
+        fallbackPositionData.position.y
+      )
+    ),
+  };
 
   return {
-    position: fallbackPosition.position,
-    arrowPosition: fallbackPosition.arrowPosition,
+    position: clampedPosition,
+    arrowPosition: fallbackPositionData.arrowPosition,
   };
 };
 
@@ -540,3 +566,58 @@ export const calculateOptimalPosition = (
  * Alias for createGlassStyle for backward compatibility
  */
 export const getGlassStyle = createGlassStyle;
+
+// Date utility functions for GlassDatePicker
+export const formatDate = (
+  date: Date,
+  format: string = 'YYYY-MM-DD'
+): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return format
+    .replace('YYYY', String(year))
+    .replace('MM', month)
+    .replace('DD', day);
+};
+
+export const getDaysInMonth = (year: number, month: number): number => {
+  return new Date(year, month, 0).getDate();
+};
+
+export const getFirstDayOfMonth = (year: number, month: number): number => {
+  return new Date(year, month - 1, 1).getDay();
+};
+
+export const isSameDay = (date1: Date, date2: Date): boolean => {
+  return (
+    date1.getFullYear() === date2.getFullYear() &&
+    date1.getMonth() === date2.getMonth() &&
+    date1.getDate() === date2.getDate()
+  );
+};
+
+export const isDateInRange = (
+  date: Date,
+  startDate: Date,
+  endDate: Date
+): boolean => {
+  const time = date.getTime();
+  return time >= startDate.getTime() && time <= endDate.getTime();
+};
+
+// Time utility functions for GlassTimePicker
+export const formatTime = (
+  hours: number,
+  minutes: number,
+  format: '12h' | '24h' = '24h'
+): string => {
+  if (format === '12h') {
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`;
+  }
+
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+};

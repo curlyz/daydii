@@ -1,4 +1,5 @@
-import React, {
+import * as React from 'react';
+import {
   createContext,
   useContext,
   useState,
@@ -13,9 +14,9 @@ const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result
     ? {
-        r: parseInt(result[1], 16),
-        g: parseInt(result[2], 16),
-        b: parseInt(result[3], 16),
+        r: parseInt(result[1]!, 16),
+        g: parseInt(result[2]!, 16),
+        b: parseInt(result[3]!, 16),
       }
     : null;
 };
@@ -232,8 +233,9 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
   children,
   initialBackground = 'default',
 }) => {
-  const [currentBackground, setCurrentBackground] =
-    useState<BackgroundType>(initialBackground);
+  const [currentBackground, setCurrentBackground] = useState<BackgroundType>(
+    initialBackground as BackgroundType
+  );
   const [customGradient, setCustomGradient] =
     useState<AnimatedBackgroundGradient | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -249,10 +251,18 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     const paletteNames = Object.keys(
       COLOR_PALETTES
     ) as (keyof typeof COLOR_PALETTES)[];
-    const randomPalette =
-      COLOR_PALETTES[
-        paletteNames[Math.floor(Math.random() * paletteNames.length)]
-      ];
+    const paletteIndex = Math.floor(Math.random() * paletteNames.length);
+    const selectedPaletteName = paletteNames[paletteIndex];
+    if (!selectedPaletteName) {
+      console.warn('No palette found, using fallback colors');
+      const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
+      return {
+        colors: fallbackColors.slice(0, 3),
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+      };
+    }
+    const randomPalette = COLOR_PALETTES[selectedPaletteName];
 
     // Ensure palette has enough colors (fallback to darkest colors if empty)
     if (randomPalette.length === 0) {
@@ -269,7 +279,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
     // Avoid recently used colors
     const availableColors = randomPalette.filter(
-      color => !lastUsedColors.current.has(color)
+      (color: string) => !lastUsedColors.current.has(color)
     );
     const colorsToUse =
       availableColors.length >= 3 ? availableColors : randomPalette;
@@ -289,7 +299,10 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       } while (usedIndices.has(randomIndex));
 
       usedIndices.add(randomIndex);
-      selectedColors.push(colorsToUse[randomIndex]);
+      const selectedColor = colorsToUse[randomIndex];
+      if (selectedColor) {
+        selectedColors.push(selectedColor);
+      }
     }
 
     // Validate brightness of selected colors
@@ -309,20 +322,33 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     }
 
     // Select random gradient direction
-    const direction =
-      GRADIENT_DIRECTIONS[
-        Math.floor(Math.random() * GRADIENT_DIRECTIONS.length)
-      ];
+    const directionIndex = Math.floor(
+      Math.random() * GRADIENT_DIRECTIONS.length
+    );
+    const direction = GRADIENT_DIRECTIONS[directionIndex];
+    if (!direction) {
+      // Fallback to default direction
+      return {
+        colors: finalColors,
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+        isLiving: true,
+        animationType: 'heartbeat',
+      };
+    }
 
     // Random animation type for organic feeling
-    const animationTypes: BackgroundGradient['animationType'][] = [
+    const animationTypes: NonNullable<BackgroundGradient['animationType']>[] = [
       'heartbeat',
       'wave',
       'wind',
       'breathing',
     ];
+    const animationTypeIndex = Math.floor(
+      Math.random() * animationTypes.length
+    );
     const randomAnimationType =
-      animationTypes[Math.floor(Math.random() * animationTypes.length)];
+      animationTypes[animationTypeIndex] || 'heartbeat';
 
     return {
       colors: finalColors,
@@ -365,11 +391,15 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
         setIsTransitioning(false);
 
         // Clean up animation data
-        setCustomGradient({
+        const cleanedGradient: AnimatedBackgroundGradient = {
           ...newGradient,
-          animationProgress: undefined,
-          previousColors: undefined,
-        });
+        };
+        // Explicitly remove optional properties for exactOptionalPropertyTypes compatibility
+        delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
+          .animationProgress;
+        delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
+          .previousColors;
+        setCustomGradient(cleanedGradient);
       }
     });
   }, []);

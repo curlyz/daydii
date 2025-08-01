@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard from '../components/GlassCard';
-import AnimatedLinearGradient from '../components/AnimatedLinearGradient';
+import LivingGradient from '../components/LivingGradient';
 
 const HealingScreen: React.FC = () => {
   const { generateRandomGradient, currentGradient } = useBackground();
@@ -14,10 +14,7 @@ const HealingScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <AnimatedLinearGradient
-        gradient={currentGradient}
-        style={styles.background}
-      />
+      <LivingGradient gradient={currentGradient} style={styles.background} />
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="light" />
         <ScrollView

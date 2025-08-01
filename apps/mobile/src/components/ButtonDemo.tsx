@@ -6,39 +6,13 @@ import GlassToggleButton from './GlassToggleButton';
 import GlassFloatingButton from './GlassFloatingButton';
 
 // Mock icon components - replace with your actual icons
-const PlayIcon = () => (
-  <View
-    style={{
-      width: 24,
-      height: 24,
-      backgroundColor: 'white',
-      borderRadius: 12,
-    }}
-  />
-);
+const PlayIcon = () => <View style={iconStyles.playIcon} />;
 
-const PauseIcon = () => (
-  <View
-    style={{ width: 24, height: 24, backgroundColor: 'white', borderRadius: 4 }}
-  />
-);
+const PauseIcon = () => <View style={iconStyles.pauseIcon} />;
 
-const HeartIcon = () => (
-  <View
-    style={{ width: 24, height: 24, backgroundColor: 'red', borderRadius: 12 }}
-  />
-);
+const HeartIcon = () => <View style={iconStyles.heartIcon} />;
 
-const PlusIcon = () => (
-  <View
-    style={{
-      width: 24,
-      height: 24,
-      backgroundColor: 'white',
-      borderRadius: 12,
-    }}
-  />
-);
+const PlusIcon = () => <View style={iconStyles.plusIcon} />;
 
 const ButtonDemo: React.FC = () => {
   const [isToggled, setIsToggled] = useState(false);
@@ -204,7 +178,7 @@ const ButtonDemo: React.FC = () => {
           </View>
 
           {/* Spacing for FAB */}
-          <View style={{ height: 120 }} />
+          <View style={styles.fabSpacing} />
         </View>
       </ScrollView>
 
@@ -230,6 +204,34 @@ const ButtonDemo: React.FC = () => {
     </SafeAreaView>
   );
 };
+
+// Icon styles
+const iconStyles = StyleSheet.create({
+  playIcon: {
+    width: 24,
+    height: 24,
+    backgroundColor: 'white',
+    borderRadius: 12,
+  },
+  pauseIcon: {
+    width: 24,
+    height: 24,
+    backgroundColor: 'white',
+    borderRadius: 4,
+  },
+  heartIcon: {
+    width: 24,
+    height: 24,
+    backgroundColor: 'red',
+    borderRadius: 12,
+  },
+  plusIcon: {
+    width: 24,
+    height: 24,
+    backgroundColor: 'white',
+    borderRadius: 12,
+  },
+});
 
 const styles = StyleSheet.create({
   container: {
@@ -262,6 +264,9 @@ const styles = StyleSheet.create({
   buttonColumn: {
     gap: 16,
     alignItems: 'center',
+  },
+  fabSpacing: {
+    height: 120,
   },
 });
 

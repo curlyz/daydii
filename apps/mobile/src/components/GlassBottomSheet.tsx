@@ -12,15 +12,13 @@ import {
   PanResponderInstance,
   GestureResponderEvent,
   PanResponderGestureState,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
+  LayoutChangeEvent,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
+// import * as Haptics from 'expo-haptics'; // Currently unused
 import GlassCard from './GlassCard';
 import { GLASS_ANIMATIONS } from './utils/glassUtils';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassBottomSheetProps {
   children: React.ReactNode;
@@ -33,7 +31,7 @@ export interface GlassBottomSheetProps {
   maxHeight?: number;
   style?: ViewStyle;
   contentStyle?: ViewStyle;
-  variant?: 'light' | 'medium' | 'dark' | 'primary';
+  variant?: 'default' | 'lighter' | 'darker' | 'subtle';
   showHandle?: boolean;
   closeOnBackdropPress?: boolean;
   swipeToClose?: boolean;
@@ -68,24 +66,24 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
   maxHeight = SCREEN_HEIGHT * 0.9,
   style,
   contentStyle,
-  variant = 'medium',
+  variant = 'default',
   showHandle = true,
   closeOnBackdropPress = true,
   swipeToClose = true,
   snapPoints,
   onSnapPointChange,
   enablePanDownToClose = true,
-  animationType = 'slide',
+  // animationType = 'slide', // Currently unused
   header,
   footer,
-  accessibilityLabel,
-  accessibilityHint,
-  enableKeyboardAvoidance = true,
+  // accessibilityLabel, // Currently unused
+  // accessibilityHint, // Currently unused
+  // enableKeyboardAvoidance = true, // Currently unused
   backdropOpacity = 0.5,
-  springConfig = { tension: 100, friction: 8 },
-  onDragStart,
-  onDragEnd,
-  hapticFeedback = true,
+  // springConfig = { tension: 100, friction: 8 }, // Currently unused
+  // onDragStart, // Currently unused
+  // onDragEnd, // Currently unused
+  // hapticFeedback = true, // Currently unused
 }) => {
   const [sheetHeight, setSheetHeight] = useState(
     height === 'auto'
@@ -101,36 +99,37 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
   const panResponder = useRef<PanResponderInstance | null>(null);
   const lastGestureY = useRef(0);
   const isDragging = useRef(false);
-  const keyboardHeight = useRef(new Animated.Value(0)).current;
+  // const keyboardHeight = useRef(new Animated.Value(0)).current; // Currently unused
 
-  const triggerHapticFeedback = useCallback(
-    async (type: 'light' | 'medium' | 'heavy' = 'light') => {
-      if (hapticFeedback) {
-        try {
-          switch (type) {
-            case 'light':
-              await Haptics.selectionAsync();
-              break;
-            case 'medium':
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              break;
-            case 'heavy':
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-              break;
-          }
-        } catch (error) {
-          // Haptics not available
-        }
-      }
-    },
-    [hapticFeedback]
-  );
+  // const triggerHapticFeedback = useCallback(
+  //   async (type: 'light' | 'medium' | 'heavy' = 'light') => {
+  //     if (hapticFeedback) {
+  //       try {
+  //         switch (type) {
+  //           case 'light':
+  //             await Haptics.selectionAsync();
+  //             break;
+  //           case 'medium':
+  //             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  //             break;
+  //           case 'heavy':
+  //             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  //             break;
+  //         }
+  //       } catch (error) {
+  //         // Haptics not available
+  //       }
+  //     }
+  //   },
+  //   [hapticFeedbook]
+  // );
 
   const effectiveSnapPoints = snapPoints || [sheetHeight];
   const closingThreshold = sheetHeight * 0.3;
 
   const animateIn = useCallback(() => {
-    const targetY = SCREEN_HEIGHT - effectiveSnapPoints[currentSnapPoint];
+    const targetY =
+      SCREEN_HEIGHT - (effectiveSnapPoints[currentSnapPoint] || minHeight);
 
     Animated.parallel([
       Animated.timing(translateY, {
@@ -165,7 +164,8 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
 
   const snapToPoint = useCallback(
     (snapPointIndex: number) => {
-      const targetY = SCREEN_HEIGHT - effectiveSnapPoints[snapPointIndex];
+      const targetY =
+        SCREEN_HEIGHT - (effectiveSnapPoints[snapPointIndex] || minHeight);
 
       Animated.spring(translateY, {
         toValue: targetY,
@@ -184,7 +184,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
     (currentY: number): number => {
       const currentHeight = SCREEN_HEIGHT - currentY;
       let nearestIndex = 0;
-      let minDifference = Math.abs(effectiveSnapPoints[0] - currentHeight);
+      let minDifference = Math.abs(
+        (effectiveSnapPoints[0] || minHeight) - currentHeight
+      );
 
       effectiveSnapPoints.forEach((point, index) => {
         const difference = Math.abs(point - currentHeight);
@@ -209,7 +211,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       if (!isDragging.current) return;
 
       const currentY =
-        SCREEN_HEIGHT - effectiveSnapPoints[currentSnapPoint] + gestureState.dy;
+        SCREEN_HEIGHT -
+        (effectiveSnapPoints[currentSnapPoint] || minHeight) +
+        gestureState.dy;
       const clampedY = Math.max(
         SCREEN_HEIGHT - maxHeight,
         Math.min(SCREEN_HEIGHT, currentY)
@@ -226,7 +230,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       isDragging.current = false;
 
       const currentY =
-        SCREEN_HEIGHT - effectiveSnapPoints[currentSnapPoint] + gestureState.dy;
+        SCREEN_HEIGHT -
+        (effectiveSnapPoints[currentSnapPoint] || minHeight) +
+        gestureState.dy;
       const velocity = gestureState.vy;
 
       // Check if should close
@@ -308,7 +314,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
   }, [closeOnBackdropPress, animateOut]);
 
   const handleContentLayout = useCallback(
-    (event: any) => {
+    (event: LayoutChangeEvent) => {
       if (height === 'auto') {
         const { height: layoutHeight } = event.nativeEvent.layout;
         const newHeight = Math.max(
@@ -366,9 +372,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
           {...(panResponder.current?.panHandlers || {})}
         >
           <GlassCard
-            variant={variant}
+            variant={variant as any}
             depth={4}
-            style={[styles.sheetContent, contentStyle]}
+            style={[styles.sheetContent, contentStyle] as any}
           >
             {showHandle && (
               <View style={styles.handleContainer}>

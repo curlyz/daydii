@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import GlassCard, { GlassDepth } from './GlassCard';
 
 export type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info';
 export type BadgeSize = 'small' | 'medium' | 'large';
@@ -13,7 +12,6 @@ export interface GlassBadgeProps {
   size?: BadgeSize;
   showZero?: boolean;
   maxCount?: number;
-  depth?: GlassDepth;
   style?: ViewStyle;
   textStyle?: TextStyle;
   position?:
@@ -105,7 +103,6 @@ const GlassBadge: React.FC<GlassBadgeProps> = ({
   size = 'medium',
   showZero = false,
   maxCount = 99,
-  depth = 2,
   style,
   textStyle,
   position = 'top-right',
@@ -175,7 +172,7 @@ const GlassBadge: React.FC<GlassBadgeProps> = ({
     >
       {/* Gradient background */}
       <LinearGradient
-        colors={variantConfig.colors}
+        colors={variantConfig.colors as any}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFillObject}

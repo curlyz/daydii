@@ -16,7 +16,6 @@ import {
   ViewStyle,
   Animated,
   Dimensions,
-  HapticFeedback,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -45,7 +44,6 @@ export interface GlassTimePickerProps {
   // Enhanced features
   enableHapticFeedback?: boolean;
   showSeconds?: boolean;
-  locale?: string;
   allowClear?: boolean;
   onClear?: () => void;
 }
@@ -69,7 +67,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   accessibilityHint,
   enableHapticFeedback = true,
   showSeconds = false,
-  locale,
   allowClear = false,
   onClear,
 }) => {
@@ -101,6 +98,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   const [fadeAnim] = useState(new Animated.Value(0));
   const hourScrollRef = useRef<ScrollView>(null);
   const minuteScrollRef = useRef<ScrollView>(null);
+  const secondScrollRef = useRef<ScrollView>(null);
   const periodScrollRef = useRef<ScrollView>(null);
 
   const hours = useMemo(() => {
@@ -133,7 +131,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
     if (enableHapticFeedback) {
       try {
         await Haptics.selectionAsync();
-      } catch (error) {
+      } catch {
         // Haptics not available on this device
       }
     }
@@ -274,17 +272,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
       scrollRef: React.RefObject<ScrollView>,
       formatter?: (value: number | string) => string
     ) => {
-      const handleScroll = (event: any) => {
-        const y = event.nativeEvent.contentOffset.y;
-        const index = Math.round(y / ITEM_HEIGHT);
-        const clampedIndex = Math.max(0, Math.min(items.length - 1, index));
-
-        if (items[clampedIndex] !== selectedValue) {
-          onSelect(items[clampedIndex]);
-          triggerHapticFeedback();
-        }
-      };
-
       const handleScrollEnd = (event: any) => {
         const y = event.nativeEvent.contentOffset.y;
         const index = Math.round(y / ITEM_HEIGHT);
@@ -453,7 +440,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                           seconds,
                           selectedSecond,
                           setSelectedSecond,
-                          useRef<ScrollView>(null),
+                          secondScrollRef,
                           formatMinute
                         )}
                       </>

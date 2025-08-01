@@ -15,20 +15,9 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
 }) => {
   const getGlassStyles = () => {
     if (focused) {
-      return {
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowColor: '#FF6B35',
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 8,
-      };
+      return tabIconStyles.focusedGlass;
     }
-    return {
-      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-      borderColor: 'rgba(255, 255, 255, 0.1)',
-      shadowOpacity: 0,
-    };
+    return tabIconStyles.unfocusedGlass;
   };
 
   const getIconShape = () => {
@@ -41,11 +30,9 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
             <View
               style={[
                 styles.clockHand,
-                {
-                  backgroundColor: focused
-                    ? '#FFFFFF'
-                    : 'rgba(255, 255, 255, 0.6)',
-                },
+                focused
+                  ? tabIconStyles.focusedColor
+                  : tabIconStyles.unfocusedColor,
               ]}
             />
           </View>
@@ -56,9 +43,9 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
             <View
               style={[
                 styles.checkMark,
-                {
-                  borderColor: focused ? '#FFFFFF' : 'rgba(255, 255, 255, 0.6)',
-                },
+                focused
+                  ? tabIconStyles.focusedBorder
+                  : tabIconStyles.unfocusedBorder,
               ]}
             />
           </View>
@@ -69,11 +56,9 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
             style={[
               styles.iconTriangle,
               glassStyles,
-              {
-                borderBottomColor: focused
-                  ? '#FFFFFF'
-                  : 'rgba(255, 255, 255, 0.6)',
-              },
+              focused
+                ? tabIconStyles.focusedTriangle
+                : tabIconStyles.unfocusedTriangle,
             ]}
           />
         );
@@ -132,6 +117,41 @@ const TabNavigator: React.FC = () => {
     </Tab.Navigator>
   );
 };
+
+// Tab icon dynamic styles
+const tabIconStyles = StyleSheet.create({
+  focusedGlass: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowColor: '#FF6B35',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  unfocusedGlass: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    shadowOpacity: 0,
+  },
+  focusedColor: {
+    backgroundColor: '#FFFFFF',
+  },
+  unfocusedColor: {
+    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+  },
+  focusedBorder: {
+    borderColor: '#FFFFFF',
+  },
+  unfocusedBorder: {
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+  },
+  focusedTriangle: {
+    borderBottomColor: '#FFFFFF',
+  },
+  unfocusedTriangle: {
+    borderBottomColor: 'rgba(255, 255, 255, 0.6)',
+  },
+});
 
 const styles = StyleSheet.create({
   tabBar: {
