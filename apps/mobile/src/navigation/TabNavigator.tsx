@@ -85,9 +85,6 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
   return (
     <View style={styles.tabIconContainer}>
       {getIconShape()}
-      <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
-        {name}
-      </Text>
     </View>
   );
 };
@@ -146,9 +143,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 100,
+    height: 80,
     paddingBottom: 34,
-    paddingTop: 16,
+    paddingTop: 8,
     paddingHorizontal: 20,
     borderTopWidth: 0,
     backgroundColor: 'transparent',
@@ -183,20 +180,19 @@ const styles = StyleSheet.create({
   tabIconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    minHeight: 50,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    minHeight: 44,
     flex: 1,
   },
   // Glassmorphism icons with proper glass effects
   iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
   },
   clockHand: {
     width: 12,
@@ -204,13 +200,12 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
   iconSquare: {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
   },
   checkMark: {
     width: 10,
@@ -225,25 +220,11 @@ const styles = StyleSheet.create({
     height: 0,
     backgroundColor: 'transparent',
     borderStyle: 'solid',
-    borderLeftWidth: 12,
-    borderRightWidth: 12,
-    borderBottomWidth: 20,
+    borderLeftWidth: 14,
+    borderRightWidth: 14,
+    borderBottomWidth: 24,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    marginBottom: 4,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.6)',
-    textAlign: 'center',
-    marginTop: 2,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
-  },
-  tabLabelFocused: {
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
 });
 
