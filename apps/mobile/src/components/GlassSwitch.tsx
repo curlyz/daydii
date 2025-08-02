@@ -1,13 +1,20 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  Animated,
   StyleSheet,
   Haptics,
   Platform,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  interpolate,
+  runOnJS,
+} from 'react-native-reanimated';
 import { GlassSwitchProps, getGlassFormStyles } from './GlassFormTypes';
 
 const GlassSwitch: React.FC<GlassSwitchProps> = ({
@@ -27,9 +34,9 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
   style,
   testID,
 }) => {
-  const thumbAnimation = useRef(new Animated.Value(value ? 1 : 0)).current;
-  const scaleAnimation = useRef(new Animated.Value(1)).current;
-  const backgroundAnimation = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const thumbAnimation = useSharedValue(value ? 1 : 0);
+  const scaleAnimation = useSharedValue(1);
+  const backgroundAnimation = useSharedValue(value ? 1 : 0);
 
   // Size configurations
   const sizeConfig = {
@@ -59,24 +66,18 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
   // Animate switch state changes
   useEffect(() => {
     if (animated) {
-      Animated.parallel([
-        Animated.spring(thumbAnimation, {
-          toValue: value ? 1 : 0,
-          useNativeDriver: true,
-          bounciness: 8,
-          speed: 12,
-        }),
-        Animated.timing(backgroundAnimation, {
-          toValue: value ? 1 : 0,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-      ]).start();
+      thumbAnimation.value = withSpring(value ? 1 : 0, {
+        damping: 15,
+        stiffness: 150,
+      });
+      backgroundAnimation.value = withTiming(value ? 1 : 0, {
+        duration: 150,
+      });
     } else {
-      thumbAnimation.setValue(value ? 1 : 0);
-      backgroundAnimation.setValue(value ? 1 : 0);
+      thumbAnimation.value = value ? 1 : 0;
+      backgroundAnimation.value = value ? 1 : 0;
     }
-  }, [value, animated, thumbAnimation, backgroundAnimation]);
+  }, [value, animated]);
 
   const handlePress = () => {
     if (disabled) return;
@@ -87,18 +88,9 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
     }
 
     // Scale animation for press feedback
-    Animated.sequence([
-      Animated.timing(scaleAnimation, {
-        toValue: 0.95,
-        duration: 50,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnimation, {
-        toValue: 1,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    scaleAnimation.value = withTiming(0.95, { duration: 50 }, () => {
+      scaleAnimation.value = withTiming(1, { duration: 100 });
+    });
 
     onValueChange(!value);
   };
@@ -106,19 +98,34 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
   const currentStyles = getGlassFormStyles(false, error, disabled, variant);
 
   // Animated styles
-  const thumbTranslateX = thumbAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, thumbTravel],
+  const thumbAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          translateX: interpolate(
+            thumbAnimation.value,
+            [0, 1],
+            [0, thumbTravel]
+          ),
+        },
+      ],
+      shadowOpacity: interpolate(
+        thumbAnimation.value,
+        [0, 1],
+        [0.2, 0.4]
+      ),
+    };
   });
 
-  const trackBackgroundColor = backgroundAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [inactiveColor, activeColor],
-  });
-
-  const thumbShadowOpacity = thumbAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.2, 0.4],
+  const trackAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      backgroundColor: interpolate(
+        backgroundAnimation.value,
+        [0, 1],
+        [inactiveColor, activeColor]
+      ) as any,
+      transform: [{ scale: scaleAnimation.value }],
+    };
   });
 
   return (

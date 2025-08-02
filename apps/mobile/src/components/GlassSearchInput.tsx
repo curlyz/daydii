@@ -4,8 +4,13 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Animated,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  interpolate,
+} from 'react-native-reanimated';
 import { GlassSearchInputProps, getGlassFormStyles } from './GlassFormTypes';
 import GlassTextInput from './GlassTextInput';
 
@@ -38,17 +43,15 @@ const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
 }) => {
   const [searchValue, setSearchValue] = useState(value);
   const [isFocused, setIsFocused] = useState(false);
-  const cancelButtonAnimation = useRef(new Animated.Value(0)).current;
+  const cancelButtonAnimation = useSharedValue(0);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Animate cancel button visibility
   React.useEffect(() => {
     const shouldShow = isFocused && searchValue.length > 0 && showCancelButton;
-    Animated.timing(cancelButtonAnimation, {
-      toValue: shouldShow ? 1 : 0,
+    cancelButtonAnimation.value = withTiming(shouldShow ? 1 : 0, {
       duration: 200,
-      useNativeDriver: true,
-    }).start();
+    });
   }, [isFocused, searchValue, showCancelButton, cancelButtonAnimation]);
 
   const handleChangeText = (text: string) => {
@@ -97,6 +100,22 @@ const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
   // Dynamic styles based on focus state
   const currentStyles = getGlassFormStyles(isFocused, false, disabled, variant);
 
+  // Animated style for cancel button
+  const cancelButtonAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: cancelButtonAnimation.value,
+      transform: [
+        {
+          translateX: interpolate(
+            cancelButtonAnimation.value,
+            [0, 1],
+            [50, 0]
+          ),
+        },
+      ],
+    };
+  });
+
   return (
     <View style={[styles.container, containerStyle]} testID={testID}>
       <View style={styles.searchContainer}>
@@ -136,17 +155,7 @@ const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
         <Animated.View
           style={[
             styles.cancelButtonContainer,
-            {
-              opacity: cancelButtonAnimation,
-              transform: [
-                {
-                  translateX: cancelButtonAnimation.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [50, 0],
-                  }),
-                },
-              ],
-            },
+            cancelButtonAnimatedStyle,
           ]}
           pointerEvents={isFocused && searchValue.length > 0 ? 'auto' : 'none'}
         >

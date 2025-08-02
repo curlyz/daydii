@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  Animated,
   Dimensions,
   PanResponder,
   LayoutChangeEvent,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GlassSliderProps, getGlassFormStyles } from './GlassFormTypes';
 
 const { width: screenWidth } = Dimensions.get('window');

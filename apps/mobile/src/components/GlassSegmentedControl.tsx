@@ -4,12 +4,19 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Animated,
   ViewStyle,
   TextStyle,
   LayoutChangeEvent,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+  interpolate,
+  runOnJS,
+} from 'react-native-reanimated';
 
 export interface SegmentItem {
   label: string;
@@ -52,9 +59,9 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
     Array<{ x: number; width: number }>
   >([]);
 
-  const translateX = React.useRef(new Animated.Value(0)).current;
-  const scaleX = React.useRef(new Animated.Value(1)).current;
-  const slideAnim = React.useRef(new Animated.Value(0)).current;
+  const translateX = useSharedValue(0);
+  const scaleX = useSharedValue(1);
+  const slideAnim = useSharedValue(0);
 
   React.useEffect(() => {
     const newIndex = items.findIndex(item => item.value === selectedValue);
@@ -65,11 +72,7 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
   }, [selectedValue, items, selectedIndex, animateToIndex]);
 
   React.useEffect(() => {
-    Animated.timing(slideAnim, {
-      toValue: 1,
-      duration: 400,
-      useNativeDriver: true,
-    }).start();
+    slideAnim.value = withTiming(1, { duration: 400 });
   }, [slideAnim]);
 
   const animateToIndex = React.useCallback(
@@ -79,25 +82,11 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
       const targetLayout = segmentLayouts[index];
       if (!targetLayout) return;
 
-      Animated.parallel([
-        Animated.timing(translateX, {
-          toValue: targetLayout.x,
-          duration: animationDuration,
-          useNativeDriver: true,
-        }),
-        Animated.sequence([
-          Animated.timing(scaleX, {
-            toValue: 0.9,
-            duration: animationDuration / 2,
-            useNativeDriver: true,
-          }),
-          Animated.timing(scaleX, {
-            toValue: 1,
-            duration: animationDuration / 2,
-            useNativeDriver: true,
-          }),
-        ]),
-      ]).start();
+      translateX.value = withTiming(targetLayout.x, { duration: animationDuration });
+      scaleX.value = withSequence(
+        withTiming(0.9, { duration: animationDuration / 2 }),
+        withTiming(1, { duration: animationDuration / 2 })
+      );
     },
     [segmentLayouts, translateX, scaleX, animationDuration]
   );
@@ -184,6 +173,12 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
     };
   };
 
+  const activeIndicatorAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateX: translateX.value }, { scaleX: scaleX.value }],
+    };
+  });
+
   const renderActiveIndicator = () => {
     if (segmentLayouts.length === 0 || selectedIndex >= segmentLayouts.length)
       return null;
@@ -199,8 +194,8 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
           size === 'large' && styles.activeIndicatorLarge,
           {
             width: selectedLayout.width,
-            transform: [{ translateX }, { scaleX }],
           },
+          activeIndicatorAnimatedStyle,
         ]}
       >
         <BlurView
@@ -224,25 +219,23 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
     </View>
   );
 
+  const containerAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: interpolate(slideAnim.value, [0, 1], [0.7, 1]),
+      transform: [
+        {
+          translateY: interpolate(slideAnim.value, [0, 1], [10, 0]),
+        },
+      ],
+    };
+  });
+
   return (
     <Animated.View
       style={[
         getContainerStyle(),
         disabled && styles.containerDisabled,
-        {
-          opacity: slideAnim.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.7, 1],
-          }),
-          transform: [
-            {
-              translateY: slideAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [10, 0],
-              }),
-            },
-          ],
-        },
+        containerAnimatedStyle,
       ]}
     >
       <View style={styles.background}>

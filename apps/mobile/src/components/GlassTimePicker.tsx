@@ -14,11 +14,11 @@ import {
   Pressable,
   ScrollView,
   ViewStyle,
-  Animated,
   Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import GlassCard from './GlassCard';

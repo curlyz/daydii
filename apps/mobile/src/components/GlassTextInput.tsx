@@ -4,9 +4,14 @@ import {
   TextInput,
   Text,
   TouchableOpacity,
-  Animated,
   StyleSheet,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  interpolate,
+} from 'react-native-reanimated';
 import { GlassInputProps, getGlassFormStyles } from './GlassFormTypes';
 
 const GlassTextInput: React.FC<GlassInputProps> = ({
@@ -35,7 +40,7 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [inputValue, setInputValue] = useState(value);
-  const labelAnimation = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const labelAnimation = useSharedValue(value ? 1 : 0);
   const inputRef = useRef<TextInput>(null);
 
   // Update internal value when prop changes
@@ -46,11 +51,9 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
   // Animate label position
   useEffect(() => {
     const shouldFloat = isFocused || inputValue.length > 0;
-    Animated.timing(labelAnimation, {
-      toValue: shouldFloat ? 1 : 0,
+    labelAnimation.value = withTiming(shouldFloat ? 1 : 0, {
       duration: 200,
-      useNativeDriver: false,
-    }).start();
+    });
   }, [isFocused, inputValue, labelAnimation]);
 
   const handleFocus = () => {
@@ -76,20 +79,29 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
 
   const currentStyles = getGlassFormStyles(isFocused, error, disabled, variant);
 
-  const labelTop = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [floatingLabel ? 16 : 8, -8],
+  const animatedLabelStyle = useAnimatedStyle(() => {
+    const top = interpolate(
+      labelAnimation.value,
+      [0, 1],
+      [floatingLabel ? 16 : 8, -8]
+    );
+    
+    const fontSize = interpolate(
+      labelAnimation.value,
+      [0, 1],
+      [16, 12]
+    );
+
+    return {
+      top,
+      fontSize,
+    };
   });
 
-  const labelFontSize = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [16, 12],
-  });
-
-  const labelColor = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [currentStyles.placeholderColor!, currentStyles.labelColor!],
-  });
+  // For color, we'll use a simpler approach since color interpolation in reanimated v3 is complex
+  const labelColor = (isFocused || inputValue.length > 0) 
+    ? currentStyles.labelColor 
+    : currentStyles.placeholderColor;
 
   const showClear = showClearButton && inputValue.length > 0 && !disabled;
   const characterCount = characterLimit ? inputValue.length : 0;

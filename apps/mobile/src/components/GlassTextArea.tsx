@@ -4,9 +4,15 @@ import {
   TextInput,
   Text,
   TouchableOpacity,
-  Animated,
   StyleSheet,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  interpolate,
+  interpolateColor,
+} from 'react-native-reanimated';
 import { GlassTextAreaProps, getGlassFormStyles } from './GlassFormTypes';
 
 const GlassTextArea: React.FC<GlassTextAreaProps> = ({
@@ -39,7 +45,7 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
   const [isFocused, setIsFocused] = useState(false);
   const [inputValue, setInputValue] = useState(value);
   const [inputHeight, setInputHeight] = useState(minHeight);
-  const labelAnimation = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const labelAnimation = useSharedValue(value ? 1 : 0);
   const inputRef = useRef<TextInput>(null);
 
   // Update internal value when prop changes
@@ -50,11 +56,9 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
   // Animate label position
   useEffect(() => {
     const shouldFloat = isFocused || inputValue.length > 0;
-    Animated.timing(labelAnimation, {
-      toValue: shouldFloat ? 1 : 0,
+    labelAnimation.value = withTiming(shouldFloat ? 1 : 0, {
       duration: 200,
-      useNativeDriver: false,
-    }).start();
+    });
   }, [isFocused, inputValue, labelAnimation]);
 
   const handleFocus = () => {
@@ -91,14 +95,18 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
 
   const currentStyles = getGlassFormStyles(isFocused, error, disabled, variant);
 
-  const labelFontSize = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [16, 12],
-  });
+  const animatedLabelStyle = useAnimatedStyle(() => {
+    const fontSize = interpolate(labelAnimation.value, [0, 1], [16, 12]);
+    const color = interpolateColor(
+      labelAnimation.value,
+      [0, 1],
+      [currentStyles.placeholderColor!, currentStyles.labelColor!]
+    );
 
-  const labelColor = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [currentStyles.placeholderColor!, currentStyles.labelColor!],
+    return {
+      fontSize,
+      color,
+    };
   });
 
   const showClear = showClearButton && inputValue.length > 0 && !disabled;
@@ -139,10 +147,7 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
             <Animated.Text
               style={[
                 styles.floatingLabel,
-                {
-                  fontSize: labelFontSize,
-                  color: labelColor,
-                },
+                animatedLabelStyle,
                 labelStyle,
               ]}
               pointerEvents="none"

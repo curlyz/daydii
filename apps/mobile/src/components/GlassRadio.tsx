@@ -3,10 +3,10 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Animated,
   StyleSheet,
   Platform,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import {
   GlassRadioProps,
   GlassRadioOption,

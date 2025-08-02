@@ -9,11 +9,11 @@ import {
   TextInput,
   FlatList,
   ViewStyle,
-  Animated,
   Keyboard,
   ListRenderItem,
   ScrollView,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import GlassCard, { GlassVariant } from './GlassCard';
