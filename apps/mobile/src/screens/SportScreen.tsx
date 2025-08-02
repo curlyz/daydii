@@ -142,8 +142,8 @@ const SportScreen: React.FC = () => {
   };
 
   // Get sport icon
-  const getSportIcon = (sportType: SportType): string => {
-    const iconMap: Record<SportType, string> = {
+  const getSportIcon = (sportType: SportType): keyof typeof Ionicons.glyphMap => {
+    const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',
@@ -189,7 +189,7 @@ const SportScreen: React.FC = () => {
           <View style={styles.clubInfo}>
             <View style={styles.clubTitleRow}>
               <Ionicons
-                name={getSportIcon(club.sportType) as any}
+                name={getSportIcon(club.sportType)}
                 size={20}
                 color={uiColors.primary}
               />

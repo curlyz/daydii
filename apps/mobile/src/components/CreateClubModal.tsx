@@ -18,7 +18,10 @@ import { useClubManagement } from '../hooks/useSupabase';
 import { useImageUpload } from '../hooks/useImageUpload';
 import { useLocationHierarchy } from '../hooks/useSupabase';
 import { useUIColors } from '../hooks/useUIColors';
-import type { SportType as SupabaseSportType, SportClubInsert } from '../types/supabase';
+import type {
+  SportType as SupabaseSportType,
+  SportClubInsert,
+} from '../types/supabase';
 
 interface CreateClubModalProps {
   visible: boolean;
@@ -45,9 +48,12 @@ export default function CreateClubModal({
   // Form state
   const [clubName, setClubName] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedSport, setSelectedSport] = useState<SupabaseSportType>('running');
+  const [selectedSport, setSelectedSport] =
+    useState<SupabaseSportType>('running');
   const [locationDescription, setLocationDescription] = useState('');
-  const [selectedCity, setSelectedCity] = useState(defaultLocation?.city || 'Thành phố Hồ Chí Minh');
+  const [selectedCity, setSelectedCity] = useState(
+    defaultLocation?.city || 'Thành phố Hồ Chí Minh'
+  );
   const [selectedWard, setSelectedWard] = useState(defaultLocation?.ward || '');
   const [isPublic, setIsPublic] = useState(true);
   const [requiresApproval, setRequiresApproval] = useState(false);
@@ -56,9 +62,18 @@ export default function CreateClubModal({
 
   // Available sport types
   const sportTypes: SupabaseSportType[] = [
-    'running', 'cycling', 'tennis', 'basketball', 'volleyball', 
-    'swimming', 'hiking', 'yoga', 'soccer', 'badminton', 
-    'table_tennis', 'other'
+    'running',
+    'cycling',
+    'tennis',
+    'basketball',
+    'volleyball',
+    'swimming',
+    'hiking',
+    'yoga',
+    'soccer',
+    'badminton',
+    'table_tennis',
+    'other',
   ];
 
   // Reset form
@@ -183,11 +198,17 @@ export default function CreateClubModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <KeyboardAvoidingView 
-        style={[styles.container, { backgroundColor: uiColors.backgroundPrimary }]}
+      <KeyboardAvoidingView
+        style={[
+          styles.container,
+          { backgroundColor: uiColors.backgroundPrimary },
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTop}>
@@ -198,7 +219,10 @@ export default function CreateClubModal({
               <TouchableOpacity
                 onPress={handleCreateClub}
                 disabled={clubLoading || imageLoading}
-                style={[styles.createButton, { backgroundColor: uiColors.primary }]}
+                style={[
+                  styles.createButton,
+                  { backgroundColor: uiColors.primary },
+                ]}
               >
                 <Text style={styles.createButtonText}>
                   {clubLoading ? 'Creating...' : 'Create'}
@@ -212,7 +236,7 @@ export default function CreateClubModal({
             {/* Basic Information */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Basic Information</Text>
-              
+
               {/* Club Name */}
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Club Name *</Text>
@@ -247,8 +271,8 @@ export default function CreateClubModal({
               {/* Sport Type */}
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Sport Type</Text>
-                <ScrollView 
-                  horizontal 
+                <ScrollView
+                  horizontal
                   showsHorizontalScrollIndicator={false}
                   style={styles.sportTypesContainer}
                 >
@@ -257,19 +281,28 @@ export default function CreateClubModal({
                       key={sport}
                       style={[
                         styles.sportTypeChip,
-                        selectedSport === sport && [styles.activeSportChip, { backgroundColor: uiColors.primary }]
+                        selectedSport === sport && [
+                          styles.activeSportChip,
+                          { backgroundColor: uiColors.primary },
+                        ],
                       ]}
                       onPress={() => setSelectedSport(sport)}
                     >
                       <Ionicons
                         name={getSportIcon(sport) as any}
                         size={16}
-                        color={selectedSport === sport ? '#FFFFFF' : 'rgba(255, 255, 255, 0.7)'}
+                        color={
+                          selectedSport === sport
+                            ? '#FFFFFF'
+                            : 'rgba(255, 255, 255, 0.7)'
+                        }
                       />
-                      <Text style={[
-                        styles.sportTypeText,
-                        selectedSport === sport && styles.activeSportTypeText
-                      ]}>
+                      <Text
+                        style={[
+                          styles.sportTypeText,
+                          selectedSport === sport && styles.activeSportTypeText,
+                        ]}
+                      >
                         {sport.replace('_', ' ')}
                       </Text>
                     </TouchableOpacity>
@@ -281,7 +314,7 @@ export default function CreateClubModal({
             {/* Location */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Location</Text>
-              
+
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Location Description *</Text>
                 <TextInput
@@ -322,25 +355,33 @@ export default function CreateClubModal({
             {/* Club Photos */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Club Photos</Text>
-              
+
               <TouchableOpacity
                 style={styles.addImageButton}
                 onPress={handleAddImage}
                 disabled={imageLoading || selectedImages.length >= 5}
               >
-                <Ionicons 
-                  name={imageLoading ? 'hourglass' : 'camera'} 
-                  size={20} 
-                  color={uiColors.primary} 
+                <Ionicons
+                  name={imageLoading ? 'hourglass' : 'camera'}
+                  size={20}
+                  color={uiColors.primary}
                 />
-                <Text style={[styles.addImageText, { color: uiColors.primary }]}>
+                <Text
+                  style={[styles.addImageText, { color: uiColors.primary }]}
+                >
                   {imageLoading ? 'Uploading...' : 'Add Photo'}
                 </Text>
-                <Text style={styles.imageLimit}>({selectedImages.length}/5)</Text>
+                <Text style={styles.imageLimit}>
+                  ({selectedImages.length}/5)
+                </Text>
               </TouchableOpacity>
 
               {selectedImages.length > 0 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesPreview}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.imagesPreview}
+                >
                   {selectedImages.map((imageUri, index) => (
                     <View key={index} style={styles.imagePreviewContainer}>
                       <Image
@@ -352,7 +393,11 @@ export default function CreateClubModal({
                         style={styles.removeImageButton}
                         onPress={() => handleRemoveImage(index)}
                       >
-                        <Ionicons name="close-circle" size={20} color="#FF3B30" />
+                        <Ionicons
+                          name="close-circle"
+                          size={20}
+                          color="#FF3B30"
+                        />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -363,7 +408,7 @@ export default function CreateClubModal({
             {/* Settings */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Club Settings</Text>
-              
+
               {/* Public/Private */}
               <View style={styles.settingRow}>
                 <View style={styles.settingInfo}>
@@ -375,7 +420,10 @@ export default function CreateClubModal({
                 <Switch
                   value={isPublic}
                   onValueChange={setIsPublic}
-                  trackColor={{ false: 'rgba(255, 255, 255, 0.3)', true: uiColors.primary }}
+                  trackColor={{
+                    false: 'rgba(255, 255, 255, 0.3)',
+                    true: uiColors.primary,
+                  }}
                   thumbColor="#FFFFFF"
                 />
               </View>
@@ -391,14 +439,19 @@ export default function CreateClubModal({
                 <Switch
                   value={requiresApproval}
                   onValueChange={setRequiresApproval}
-                  trackColor={{ false: 'rgba(255, 255, 255, 0.3)', true: uiColors.primary }}
+                  trackColor={{
+                    false: 'rgba(255, 255, 255, 0.3)',
+                    true: uiColors.primary,
+                  }}
                   thumbColor="#FFFFFF"
                 />
               </View>
 
               {/* Max Members */}
               <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Maximum Members (Optional)</Text>
+                <Text style={styles.inputLabel}>
+                  Maximum Members (Optional)
+                </Text>
                 <TextInput
                   style={styles.textInput}
                   placeholder="No limit"
