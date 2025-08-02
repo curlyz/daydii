@@ -14,7 +14,7 @@ import {
   AnimatedBackgroundGradient,
 } from '../contexts/BackgroundContext';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassSafeAreaViewProps {
   children: React.ReactNode;
@@ -135,9 +135,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
           key="top-overlay"
           style={[
             styles.topOverlay,
-            {
-              opacity: animated ? fadeAnim : 1,
-            },
+            animated ? { opacity: fadeAnim } : styles.fullOpacity,
           ]}
         >
           <LinearGradient
@@ -161,9 +159,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
           key="bottom-overlay"
           style={[
             styles.bottomOverlay,
-            {
-              opacity: animated ? fadeAnim : 1,
-            },
+            animated ? { opacity: fadeAnim } : styles.fullOpacity,
           ]}
         >
           <LinearGradient
@@ -284,6 +280,9 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     zIndex: 2,
+  },
+  fullOpacity: {
+    opacity: 1,
   },
 });
 

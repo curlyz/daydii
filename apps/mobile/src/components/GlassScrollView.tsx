@@ -9,11 +9,10 @@ import {
   NativeSyntheticEvent,
   RefreshControl,
   Dimensions,
+  LayoutChangeEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassVariant } from './GlassCard';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassScrollViewProps
   extends Omit<ScrollViewProps, 'refreshControl'> {
@@ -26,7 +25,6 @@ export interface GlassScrollViewProps
   showScrollIndicator?: boolean;
   scrollIndicatorStyle?: ViewStyle;
   snapToPoints?: number[];
-  snapToAlignment?: 'start' | 'center' | 'end';
   onSnapToPoint?: (index: number) => void;
   pullToRefresh?: boolean;
   onRefresh?: () => void;
@@ -46,7 +44,6 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   showScrollIndicator = false,
   scrollIndicatorStyle,
   snapToPoints,
-  snapToAlignment = 'center',
   onSnapToPoint,
   pullToRefresh = false,
   onRefresh,
@@ -61,8 +58,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   const [currentScrollY, setCurrentScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [scrollViewHeight, setScrollViewHeight] = useState(0);
-  const [isScrolling, setIsScrolling] = useState(false);
-  const scrollTimeoutRef = useRef<NodeJS.Timeout>();
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const getFadeColors = () => {
     const colors = {
@@ -85,7 +81,6 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { y } = event.nativeEvent.contentOffset;
       setCurrentScrollY(y);
-      setIsScrolling(true);
 
       // Clear previous timeout
       if (scrollTimeoutRef.current) {
@@ -94,8 +89,6 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
 
       // Set new timeout to detect scroll end
       scrollTimeoutRef.current = setTimeout(() => {
-        setIsScrolling(false);
-
         // Handle snap to points
         if (snapToPoints && snapToPoints.length > 0) {
           const closestPointIndex = snapToPoints.reduce(
@@ -145,7 +138,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
     []
   );
 
-  const handleLayout = useCallback((event: any) => {
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const { height } = event.nativeEvent.layout;
     setScrollViewHeight(height);
   }, []);
@@ -314,12 +307,10 @@ export const GlassInfiniteScrollView: React.FC<
 export const GlassPagedScrollView: React.FC<
   GlassScrollViewProps & {
     pageWidth?: number;
-    currentPage?: number;
     onPageChange?: (page: number) => void;
   }
 > = ({
   pageWidth = Dimensions.get('window').width,
-  currentPage = 0,
   onPageChange,
   children,
   ...props

@@ -7,6 +7,7 @@ import {
   Platform,
   Vibration,
   View,
+  StyleSheet,
 } from 'react-native';
 import { ButtonSize } from './GlassCard';
 
@@ -173,11 +174,11 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
             borderColor: animatedBorderColor,
           },
           getButtonStyles(),
-          disabled && { opacity: 0.4 },
+          disabled && styles.disabled,
           style,
         ]}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={styles.contentContainer}>
           {children}
           {title && (
             <Animated.Text
@@ -191,5 +192,16 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
     </Pressable>
   );
 };
+
+const styles = StyleSheet.create({
+  disabled: {
+    opacity: 0.4,
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+});
 
 export default GlassToggleButton;

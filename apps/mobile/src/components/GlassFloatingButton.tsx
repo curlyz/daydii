@@ -7,6 +7,7 @@ import {
   Vibration,
   ActivityIndicator,
   View,
+  StyleSheet,
 } from 'react-native';
 
 export type FABSize = 'small' | 'medium' | 'large';
@@ -192,7 +193,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
         <View
           style={[
             getButtonStyles(),
-            isInteractionDisabled && { opacity: 0.4 },
+            isInteractionDisabled && styles.disabled,
             style,
           ]}
         >
@@ -202,13 +203,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
               color="rgba(255, 255, 255, 0.9)"
             />
           ) : (
-            <View
-              style={
-                extended
-                  ? { flexDirection: 'row', alignItems: 'center', gap: 8 }
-                  : {}
-              }
-            >
+            <View style={extended ? styles.extendedContent : styles.content}>
               {children}
             </View>
           )}
@@ -217,5 +212,17 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
     </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  disabled: {
+    opacity: 0.4,
+  },
+  extendedContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  content: {},
+});
 
 export default GlassFloatingButton;

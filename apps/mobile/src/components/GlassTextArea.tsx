@@ -180,8 +180,8 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
             {
               color: currentStyles.textColor,
               height: autoExpand ? inputHeight - 60 : undefined,
-              paddingTop: floatingLabel && label ? 8 : 12,
             },
+            floatingLabel && label ? styles.paddingTop8 : styles.paddingTop12,
             inputStyle,
           ]}
           value={inputValue}
@@ -347,6 +347,12 @@ const styles = StyleSheet.create({
   characterCountLimit: {
     color: '#FF3B30',
     fontWeight: '700',
+  },
+  paddingTop8: {
+    paddingTop: 8,
+  },
+  paddingTop12: {
+    paddingTop: 12,
   },
 });
 

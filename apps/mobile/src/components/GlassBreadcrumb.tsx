@@ -93,8 +93,13 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   };
 
   const getContainerStyle = (): ViewStyle => {
-    const stylesToMerge = [styles.container, style].filter(Boolean) as ViewStyle[];
-    return stylesToMerge.reduce((acc, curr) => ({ ...acc, ...curr }), {} as ViewStyle);
+    const stylesToMerge = [styles.container, style].filter(
+      Boolean
+    ) as ViewStyle[];
+    return stylesToMerge.reduce(
+      (acc, curr) => ({ ...acc, ...curr }),
+      {} as ViewStyle
+    );
   };
 
   const renderSeparator = (index: number) => {

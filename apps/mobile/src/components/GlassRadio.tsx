@@ -166,11 +166,8 @@ const GlassRadio: React.FC<GlassRadioProps> = ({
         key={key}
         style={[
           styles.radioOption,
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            opacity: isDisabled ? 0.5 : 1,
-          },
+          styles.radioOptionLayout,
+          isDisabled ? styles.disabledOption : styles.enabledOption,
         ]}
         onPress={() => handlePress(option)}
         disabled={isDisabled}
@@ -340,6 +337,16 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: 8,
     marginLeft: 4,
+  },
+  radioOptionLayout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  disabledOption: {
+    opacity: 0.5,
+  },
+  enabledOption: {
+    opacity: 1,
   },
 });
 

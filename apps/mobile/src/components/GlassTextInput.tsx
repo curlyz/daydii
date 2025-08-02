@@ -149,8 +149,10 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
               styles.textInput,
               {
                 color: currentStyles.textColor,
-                paddingTop: floatingLabel && label ? 20 : 12,
               },
+              floatingLabel && label
+                ? styles.paddingTop20
+                : styles.paddingTop12,
               inputStyle,
             ]}
             value={inputValue}
@@ -302,6 +304,12 @@ const styles = StyleSheet.create({
   characterCountLimit: {
     color: '#FF9F0A',
     fontWeight: '600',
+  },
+  paddingTop20: {
+    paddingTop: 20,
+  },
+  paddingTop12: {
+    paddingTop: 12,
   },
 });
 

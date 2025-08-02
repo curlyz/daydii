@@ -8,6 +8,7 @@ import {
   ViewStyle,
   TextStyle,
   ColorValue,
+  AccessibilityRole,
 } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
@@ -53,7 +54,7 @@ export interface GlassChipProps {
   // Accessibility
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  accessibilityRole?: string;
+  accessibilityRole?: AccessibilityRole;
 }
 
 export interface GlassChipGroupProps {
@@ -155,8 +156,8 @@ const DismissIcon: React.FC<{
         width: size + 4,
         height: size + 4,
         borderRadius: (size + 4) / 2,
-        marginLeft: 4,
       },
+      styles.dismissButtonSpacing,
     ]}
     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
   >
@@ -246,7 +247,9 @@ export const GlassChip: React.FC<GlassChipProps> = ({
     });
   };
 
-  const mapVariantToGlassVariant = (chipVariant: GlassChipVariant): GlassVariant => {
+  const mapVariantToGlassVariant = (
+    chipVariant: GlassChipVariant
+  ): GlassVariant => {
     switch (chipVariant) {
       case 'success':
       case 'warning':
@@ -289,7 +292,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
         activeOpacity={1}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
-        accessibilityRole={accessibilityRole as any}
+        accessibilityRole={accessibilityRole}
         accessibilityState={{ selected, disabled }}
       >
         <GlassCard
@@ -305,14 +308,14 @@ export const GlassChip: React.FC<GlassChipProps> = ({
             customStyle,
             disabled && styles.disabled,
             style,
-          ]}
+          ] as ViewStyle}
         >
           <View style={styles.content}>
             {avatar && <View style={styles.avatar}>{avatar}</View>}
 
             {LeftIcon && (
               <View style={styles.leftIcon}>
-                <LeftIcon size={sizeStyle.iconSize} color={textColor} />
+                <LeftIcon size={sizeStyle.iconSize} color={textColor as string} />
               </View>
             )}
 
@@ -332,14 +335,14 @@ export const GlassChip: React.FC<GlassChipProps> = ({
 
             {RightIcon && !dismissible && (
               <View style={styles.rightIcon}>
-                <RightIcon size={sizeStyle.iconSize} color={textColor} />
+                <RightIcon size={sizeStyle.iconSize} color={textColor as string} />
               </View>
             )}
 
             {dismissible && (
               <DismissIcon
                 size={sizeStyle.iconSize}
-                color={textColor}
+                color={textColor as string}
                 onPress={handleDismiss}
               />
             )}
@@ -384,7 +387,7 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
   };
 
   const enhancedChildren = React.Children.map(children, (child, index) => {
-    if (React.isValidElement(child) && child.type === GlassChip) {
+    if (React.isValidElement<GlassChipProps>(child) && child.type === GlassChip) {
       const chipId = child.props.accessibilityLabel || `chip-${index}`;
       const isSelected = internalSelected.includes(chipId);
 
@@ -406,9 +409,9 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
         styles.group,
         {
           flexDirection: direction,
-          flexWrap: wrap ? 'wrap' : 'nowrap',
           gap: spacing,
         },
+        wrap ? styles.groupWrap : styles.groupNoWrap,
         style,
       ]}
     >
@@ -431,7 +434,7 @@ export const GlassFilterChip: React.FC<
   }
 > = ({ active, count, children, ...props }) => (
   <GlassChip
-    selected={active}
+    selected={active || false}
     variant={active ? 'primary' : 'default'}
     {...props}
   >
@@ -450,7 +453,7 @@ export const GlassTagChip: React.FC<
     outlined
     backgroundColor={color ? `${color}20` : undefined}
     borderColor={color ? `${color}60` : undefined}
-    color={color}
+    color={color as ColorValue}
     {...props}
   />
 );
@@ -497,6 +500,15 @@ const styles = StyleSheet.create({
   },
   group: {
     alignItems: 'flex-start',
+  },
+  dismissButtonSpacing: {
+    marginLeft: 4,
+  },
+  groupWrap: {
+    flexWrap: 'wrap',
+  },
+  groupNoWrap: {
+    flexWrap: 'nowrap',
   },
 });
 

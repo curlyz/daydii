@@ -5,8 +5,8 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
-  Platform,
   PanResponder,
+  LayoutChangeEvent,
 } from 'react-native';
 import { GlassSliderProps, getGlassFormStyles } from './GlassFormTypes';
 
@@ -24,7 +24,6 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
   error = false,
   errorMessage,
   label,
-  trackColor = 'rgba(255, 255, 255, 0.2)',
   thumbColor = '#FFFFFF',
   minimumTrackColor = '#30D158',
   maximumTrackColor = 'rgba(255, 255, 255, 0.1)',
@@ -47,13 +46,13 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
   );
 
   // Calculate position based on value
-  const getPositionFromValue = (val: number) => {
+  const getPositionFromValue = React.useCallback((val: number) => {
     const percentage = (val - minimumValue) / (maximumValue - minimumValue);
     return percentage * trackWidth;
-  };
+  }, [minimumValue, maximumValue, trackWidth]);
 
   // Calculate value based on position
-  const getValueFromPosition = (position: number) => {
+  const getValueFromPosition = React.useCallback((position: number) => {
     const percentage = Math.max(0, Math.min(1, position / trackWidth));
     const rawValue = minimumValue + percentage * (maximumValue - minimumValue);
 
@@ -62,7 +61,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
       return Math.round(rawValue / step) * step;
     }
     return rawValue;
-  };
+  }, [minimumValue, maximumValue, trackWidth, step]);
 
   // Update thumb position when value changes
   React.useEffect(() => {
@@ -72,7 +71,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
       duration: isDragging ? 0 : 150,
       useNativeDriver: true,
     }).start();
-  }, [value, trackWidth, isDragging, translateX]);
+  }, [value, isDragging, translateX, getPositionFromValue]);
 
   // PanResponder for handling touch gestures
   const panResponder = useRef(
@@ -141,7 +140,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
     })
   ).current;
 
-  const onTrackLayout = (event: any) => {
+  const onTrackLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
     setTrackWidth(width - 24); // Account for thumb size
   };

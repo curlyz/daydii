@@ -97,12 +97,11 @@ const GlassGrid: React.FC<GlassGridProps> = ({
                 <View
                   style={[
                     styles.gridItem,
-                    {
-                      flex: alignItems === 'stretch' ? 1 : 0,
-                      maxWidth:
-                        alignItems === 'stretch'
-                          ? `${100 / actualColumns}%`
-                          : undefined,
+                    alignItems === 'stretch'
+                      ? styles.stretchItem
+                      : styles.contentItem,
+                    alignItems === 'stretch' && {
+                      maxWidth: `${100 / actualColumns}%`,
                     },
                   ]}
                 >
@@ -204,6 +203,12 @@ const styles = StyleSheet.create({
   staggeredColumn: {
     flex: 1,
     marginHorizontal: 4,
+  },
+  stretchItem: {
+    flex: 1,
+  },
+  contentItem: {
+    flex: 0,
   },
 });
 

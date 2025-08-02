@@ -158,8 +158,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
                 height: sizeConfig.size,
                 borderRadius: sizeConfig.size / 2,
                 borderWidth: finalStrokeWidth,
-                borderColor: 'transparent',
               },
+              styles.transparentBorder,
             ]}
           />
           <View
@@ -169,8 +169,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
                 width: sizeConfig.size - finalStrokeWidth * 2,
                 height: sizeConfig.size - finalStrokeWidth * 2,
                 borderRadius: (sizeConfig.size - finalStrokeWidth * 2) / 2,
-                backgroundColor: 'rgba(0, 0, 0, 0.3)',
               },
+              styles.darkBackground,
             ]}
           />
         </Animated.View>
@@ -197,9 +197,9 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               height: sizeConfig.size,
               borderRadius: sizeConfig.size / 2,
               borderWidth: finalStrokeWidth,
-              borderColor: 'rgba(255, 255, 255, 0.2)',
-              backgroundColor: 'transparent',
             },
+            styles.lightBorder,
+            styles.transparentBackground,
           ]}
         />
 
@@ -250,8 +250,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               width: sizeConfig.size - finalStrokeWidth * 2,
               height: sizeConfig.size - finalStrokeWidth * 2,
               borderRadius: (sizeConfig.size - finalStrokeWidth * 2) / 2,
-              backgroundColor: 'rgba(0, 0, 0, 0.2)',
             },
+            styles.lightDarkBackground,
           ]}
         />
       </View>
@@ -292,8 +292,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               styles.labelText,
               {
                 fontSize: sizeConfig.labelFontSize,
-                color: 'rgba(255, 255, 255, 0.8)',
               },
+              styles.lightWhiteText,
               textStyle,
             ]}
           >
@@ -397,6 +397,24 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     textAlign: 'center',
     marginTop: 2,
+  },
+  transparentBorder: {
+    borderColor: 'transparent',
+  },
+  transparentBackground: {
+    backgroundColor: 'transparent',
+  },
+  darkBackground: {
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+  },
+  lightDarkBackground: {
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+  },
+  lightBorder: {
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  lightWhiteText: {
+    color: 'rgba(255, 255, 255, 0.8)',
   },
 });
 

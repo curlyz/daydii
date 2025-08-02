@@ -308,7 +308,7 @@ export function GlassTable<T extends GlassTableData>({
           <GlassTableHeader
             title=""
             size={size}
-            style={[styles.checkboxCell, { minWidth: 48 }]}
+            style={[styles.checkboxCell, styles.minWidth48]}
           />
         )}
         {columns.map(column => (
@@ -362,7 +362,7 @@ export function GlassTable<T extends GlassTableData>({
             <GlassTableCell
               size={size}
               align="center"
-              style={[styles.checkboxCell, { minWidth: 48 }]}
+              style={[styles.checkboxCell, styles.minWidth48]}
             >
               <TouchableOpacity
                 style={[styles.checkbox, isSelected && styles.checkboxSelected]}
@@ -604,6 +604,9 @@ const styles = StyleSheet.create({
   loadingText: {
     color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 14,
+  },
+  minWidth48: {
+    minWidth: 48,
   },
 });
 

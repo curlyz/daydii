@@ -358,7 +358,12 @@ export const withGlassBackground = <P extends object>(
     backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
   }
 > => {
-  const WithGlassBackground = ({ backgroundGradient, ...props }: P & { backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]] }) => (
+  const WithGlassBackground = ({
+    backgroundGradient,
+    ...props
+  }: P & {
+    backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
+  }) => (
     <View style={styles.container}>
       <LinearGradient
         colors={
@@ -374,7 +379,11 @@ export const withGlassBackground = <P extends object>(
 
   WithGlassBackground.displayName = `withGlassBackground(${Component.displayName || Component.name || 'Component'})`;
 
-  return WithGlassBackground as React.FC<P & { backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]] }>;
+  return WithGlassBackground as React.FC<
+    P & {
+      backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
+    }
+  >;
 };
 
 const styles = StyleSheet.create({

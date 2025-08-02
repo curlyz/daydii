@@ -21,12 +21,6 @@ const SearchIcon: React.FC<{ color?: string; size?: number }> = ({
   </View>
 );
 
-// Cancel/Clear Icon Component
-const CancelIcon: React.FC<{ color?: string; size?: number }> = ({
-  color = 'rgba(255, 255, 255, 0.8)',
-  size = 16,
-}) => <Text style={[styles.cancelIcon, { color, fontSize: size }]}>×</Text>;
-
 const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
   onSearch,
   showCancelButton = true,
@@ -45,7 +39,7 @@ const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
   const [searchValue, setSearchValue] = useState(value);
   const [isFocused, setIsFocused] = useState(false);
   const cancelButtonAnimation = useRef(new Animated.Value(0)).current;
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Animate cancel button visibility
   React.useEffect(() => {
@@ -203,9 +197,6 @@ const styles = StyleSheet.create({
   },
   searchIconText: {
     fontWeight: '500',
-  },
-  cancelIcon: {
-    fontWeight: 'bold',
   },
   cancelButtonContainer: {
     marginLeft: 12,

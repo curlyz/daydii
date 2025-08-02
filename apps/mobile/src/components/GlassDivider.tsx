@@ -93,7 +93,7 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
           colors={getVariantColors()}
           start={{ x: 0, y: 0 }}
           end={orientation === 'horizontal' ? { x: 1, y: 0 } : { x: 0, y: 1 }}
-          style={[getDividerStyle(), { backgroundColor: 'transparent' }]}
+          style={[getDividerStyle(), styles.transparentBackground]}
         />
       );
     }
@@ -112,7 +112,7 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
         colors={fadeColors}
         start={{ x: 0, y: 0 }}
         end={orientation === 'horizontal' ? { x: 1, y: 0 } : { x: 0, y: 1 }}
-        style={[getDividerStyle(), { backgroundColor: 'transparent' }]}
+        style={[getDividerStyle(), styles.transparentBackground]}
       />
     );
   };
@@ -267,6 +267,9 @@ const styles = StyleSheet.create({
   },
   sectionContainer: {
     marginVertical: 16,
+  },
+  transparentBackground: {
+    backgroundColor: 'transparent',
   },
 });
 

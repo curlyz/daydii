@@ -6,6 +6,7 @@ import {
   Platform,
   Vibration,
   ActivityIndicator,
+  StyleSheet,
 } from 'react-native';
 import { ButtonVariant, ButtonSize } from './GlassCard';
 
@@ -153,7 +154,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
             transform: [{ scale: scaleValue }],
             opacity: opacityValue,
           },
-          isInteractionDisabled && { opacity: 0.4 },
+          isInteractionDisabled && styles.disabled,
           style,
         ]}
       >
@@ -169,5 +170,11 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
     </Pressable>
   );
 };
+
+const styles = StyleSheet.create({
+  disabled: {
+    opacity: 0.4,
+  },
+});
 
 export default GlassIconButton;

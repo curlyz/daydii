@@ -64,8 +64,8 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
           {/* Previous gradient (fading out) */}
           <LinearGradient
             colors={animatedGradient.previousColors}
-            start={currentGradient.start}
-            end={currentGradient.end}
+            start={currentGradient.start || { x: 0, y: 0 }}
+            end={currentGradient.end || { x: 0, y: 1 }}
             style={[
               styles.gradient,
               {
@@ -79,8 +79,8 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
           {/* New gradient (fading in) */}
           <LinearGradient
             colors={currentGradient.colors}
-            start={currentGradient.start}
-            end={currentGradient.end}
+            start={currentGradient.start || { x: 0, y: 0 }}
+            end={currentGradient.end || { x: 0, y: 1 }}
             style={[
               styles.gradient,
               {
@@ -100,8 +100,8 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
       <Animated.View style={[styles.gradientContainer, { opacity: fadeAnim }]}>
         <LinearGradient
           colors={currentGradient.colors}
-          start={currentGradient.start}
-          end={currentGradient.end}
+          start={currentGradient.start || { x: 0, y: 0 }}
+          end={currentGradient.end || { x: 0, y: 1 }}
           style={styles.gradient}
         />
       </Animated.View>

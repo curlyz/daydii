@@ -161,7 +161,7 @@ const generateGradientFromString = (
     hash = hash & hash; // Convert to 32-bit integer
   }
   const index = Math.abs(hash) % DefaultGradients.length;
-  return DefaultGradients[index] || DefaultGradients[0];
+  return DefaultGradients[index]!;
 };
 
 const StatusIndicator: React.FC<{
@@ -278,9 +278,14 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
     if (gradientColors && gradientColors.length >= 2) return gradientColors;
     if (name || displayInitials) {
       const generated = generateGradientFromString(name || displayInitials);
-      if (generated && generated.length >= 2) return generated as readonly [ColorValue, ColorValue, ...ColorValue[]];
+      if (generated && generated.length >= 2)
+        return generated as readonly [ColorValue, ColorValue, ...ColorValue[]];
     }
-    return DefaultGradients[0] as readonly [ColorValue, ColorValue, ...ColorValue[]];
+    return DefaultGradients[0] as readonly [
+      ColorValue,
+      ColorValue,
+      ...ColorValue[],
+    ];
   }, [gradientColors, name, displayInitials]);
 
   const borderRadius = useMemo(() => {

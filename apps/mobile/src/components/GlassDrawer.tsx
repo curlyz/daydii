@@ -270,9 +270,7 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
           <Animated.View
             style={[
               styles.childrenContainer,
-              {
-                opacity: isExpanded ? 1 : 0,
-              },
+              isExpanded ? styles.expandedOpacity : styles.collapsedOpacity,
             ]}
           >
             {item.children!.map(child => renderDrawerItem(child, level + 1))}
@@ -592,6 +590,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  expandedOpacity: {
+    opacity: 1,
+  },
+  collapsedOpacity: {
+    opacity: 0,
   },
 });
 

@@ -242,7 +242,7 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
         style={containerStyle}
         {...keyboardAvoidingProps}
       >
-        <Animated.View style={[{ flex: 1 }, animationStyle]}>
+        <Animated.View style={[styles.flex1, animationStyle]}>
           {children}
           {renderKeyboardHeightIndicator()}
         </Animated.View>
@@ -397,6 +397,9 @@ const styles = StyleSheet.create({
     height: 4,
     backgroundColor: 'rgba(255, 255, 255, 0.6)',
     borderRadius: 2,
+  },
+  flex1: {
+    flex: 1,
   },
 });
 

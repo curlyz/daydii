@@ -86,8 +86,8 @@ const GlassStack: React.FC<GlassStackProps> = ({
           flexDirection: direction,
           alignItems,
           justifyContent,
-          flexWrap: wrap ? 'wrap' : 'nowrap',
         },
+        wrap ? styles.flexWrap : styles.flexNoWrap,
         style,
       ]}
     >
@@ -134,7 +134,7 @@ export const GlassCenter: React.FC<{
   <GlassStack
     alignItems="center"
     justifyContent="center"
-    style={[{ flex: 1 }, style]}
+    style={[styles.flex1, style]}
   >
     {children}
   </GlassStack>
@@ -217,7 +217,7 @@ export const GlassResponsiveStack: React.FC<
   };
 
   return (
-    <View onLayout={onLayout} style={{ flex: 1 }}>
+    <View onLayout={onLayout} style={styles.flex1}>
       <GlassStack
         {...props}
         direction={screenWidth > breakpoint ? 'row' : 'column'}
@@ -247,6 +247,15 @@ const styles = StyleSheet.create({
   },
   wrapItem: {
     marginBottom: 8, // Add some margin for wrapped items
+  },
+  flexWrap: {
+    flexWrap: 'wrap',
+  },
+  flexNoWrap: {
+    flexWrap: 'nowrap',
+  },
+  flex1: {
+    flex: 1,
   },
 });
 

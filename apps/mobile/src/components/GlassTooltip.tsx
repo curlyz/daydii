@@ -33,7 +33,7 @@ export interface GlassTooltipProps {
   offset?: number;
   style?: ViewStyle;
   tooltipStyle?: ViewStyle;
-  variant?: 'light' | 'medium' | 'dark' | 'primary';
+  variant?: 'lighter' | 'default' | 'darker' | 'primary';
   showArrow?: boolean;
   autoHide?: boolean;
   autoHideDelay?: number;
@@ -53,7 +53,7 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
   offset = 8,
   style,
   tooltipStyle,
-  variant = 'dark',
+  variant = 'darker',
   showArrow = true,
   autoHide = true,
   autoHideDelay = 3000,
@@ -143,7 +143,6 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
     scaleAnim,
     autoHide,
     autoHideDelay,
-    hideTooltip,
   ]);
 
   const hideTooltip = useCallback(() => {
@@ -292,11 +291,11 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
     };
 
     const arrowColor =
-      variant === 'light'
+      variant === 'lighter'
         ? 'rgba(255, 255, 255, 0.3)'
-        : variant === 'medium'
+        : variant === 'default'
           ? 'rgba(255, 255, 255, 0.2)'
-          : variant === 'dark'
+          : variant === 'darker'
             ? 'rgba(0, 0, 0, 0.8)'
             : 'rgba(59, 130, 246, 0.8)';
 
@@ -419,11 +418,11 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
                   <GlassCard
                     variant={variant}
                     depth={3}
-                    style={[styles.tooltip, tooltipStyle]}
+                    style={StyleSheet.flatten([styles.tooltip, tooltipStyle])}
                   >
                     {showArrow && (
                       <View
-                        style={getArrowStyle(optimalPosition.arrowPosition)}
+                        style={getArrowStyle(optimalPosition.arrowPosition) as ViewStyle}
                       />
                     )}
 
@@ -434,7 +433,7 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
                         <Text
                           style={[
                             styles.tooltipText,
-                            variant === 'dark' && styles.darkTooltipText,
+                            variant === 'darker' && styles.darkTooltipText,
                           ]}
                         >
                           {text}
@@ -444,7 +443,7 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
                           <Text
                             style={[
                               styles.tooltipDescription,
-                              variant === 'dark' &&
+                              variant === 'darker' &&
                                 styles.darkTooltipDescription,
                             ]}
                           >
