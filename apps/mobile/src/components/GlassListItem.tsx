@@ -4,12 +4,12 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Animated,
   ViewStyle,
   TextStyle,
   GestureResponderEvent,
   PanResponder,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
 export type GlassListItemSize = 'sm' | 'md' | 'lg' | 'xl';

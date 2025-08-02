@@ -1,11 +1,19 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
   RefreshControl,
   RefreshControlProps,
-  Animated,
   View,
   StyleSheet,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withRepeat,
+  withSequence,
+  interpolate,
+  runOnJS,
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 
 export type GlassRefreshVariant =
@@ -59,10 +67,10 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
   onRefresh,
   ...props
 }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const rotateValue = useRef(new Animated.Value(0)).current;
-  const scaleValue = useRef(new Animated.Value(1)).current;
-  const fadeValue = useRef(new Animated.Value(1)).current;
+  const animatedValue = useSharedValue(0);
+  const rotateValue = useSharedValue(0);
+  const scaleValue = useSharedValue(1);
+  const fadeValue = useSharedValue(1);
 
   const variantConfig = VARIANT_CONFIG[variant];
 
@@ -71,89 +79,68 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
       // Start animations when refreshing
       switch (animationType) {
         case 'rotate': {
-          const rotateAnimation = Animated.loop(
-            Animated.timing(rotateValue, {
-              toValue: 1,
-              duration: 1000,
-              useNativeDriver: true,
-            })
+          rotateValue.value = withRepeat(
+            withTiming(1, { duration: 1000 }),
+            -1,
+            false
           );
-          rotateAnimation.start();
-          return () => rotateAnimation.stop();
+          break;
         }
 
         case 'scale': {
-          const scaleAnimation = Animated.loop(
-            Animated.sequence([
-              Animated.timing(scaleValue, {
-                toValue: 1.2,
-                duration: 500,
-                useNativeDriver: true,
-              }),
-              Animated.timing(scaleValue, {
-                toValue: 1,
-                duration: 500,
-                useNativeDriver: true,
-              }),
-            ])
+          scaleValue.value = withRepeat(
+            withSequence(
+              withTiming(1.2, { duration: 500 }),
+              withTiming(1, { duration: 500 })
+            ),
+            -1,
+            false
           );
-          scaleAnimation.start();
-          return () => scaleAnimation.stop();
+          break;
         }
 
         case 'fade': {
-          const fadeAnimation = Animated.loop(
-            Animated.sequence([
-              Animated.timing(fadeValue, {
-                toValue: 0.5,
-                duration: 600,
-                useNativeDriver: true,
-              }),
-              Animated.timing(fadeValue, {
-                toValue: 1,
-                duration: 600,
-                useNativeDriver: true,
-              }),
-            ])
+          fadeValue.value = withRepeat(
+            withSequence(
+              withTiming(0.5, { duration: 600 }),
+              withTiming(1, { duration: 600 })
+            ),
+            -1,
+            false
           );
-          fadeAnimation.start();
-          return () => fadeAnimation.stop();
+          break;
         }
       }
     } else {
       // Reset animations when not refreshing
-      rotateValue.setValue(0);
-      scaleValue.setValue(1);
-      fadeValue.setValue(1);
+      rotateValue.value = withTiming(0, { duration: 200 });
+      scaleValue.value = withTiming(1, { duration: 200 });
+      fadeValue.value = withTiming(1, { duration: 200 });
     }
   }, [refreshing, animationType, rotateValue, scaleValue, fadeValue]);
 
   // Handle progress animation
   useEffect(() => {
-    Animated.timing(animatedValue, {
-      toValue: refreshing ? 1 : 0,
-      duration: 300,
-      useNativeDriver: false,
-    }).start();
+    animatedValue.value = withTiming(refreshing ? 1 : 0, { duration: 300 });
   }, [refreshing, animatedValue]);
 
-  const getTransform = () => {
-    const rotation = rotateValue.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0deg', '360deg'],
-    });
-
+  const animatedStyles = useAnimatedStyle(() => {
+    const rotation = interpolate(rotateValue.value, [0, 1], [0, 360]);
+    
     const transforms = [];
 
     if (animationType === 'rotate') {
-      transforms.push({ rotate: rotation });
+      transforms.push({ rotate: `${rotation}deg` });
     }
     if (animationType === 'scale') {
-      transforms.push({ scale: scaleValue });
+      transforms.push({ scale: scaleValue.value });
     }
 
-    return transforms;
-  };
+    return {
+      opacity: animationType === 'fade' ? fadeValue.value : animatedValue.value,
+      transform: transforms,
+    };
+  }, [animationType]);
 
   // Create custom refresh indicator if glass background is enabled
   const customRefreshIndicator = glassBackground ? (

@@ -6,11 +6,11 @@ import {
   Dimensions,
   TouchableOpacity,
   ActivityIndicator,
-  Animated,
   ViewStyle,
   ImageStyle,
   Text,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';

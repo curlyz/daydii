@@ -5,11 +5,18 @@ import {
   StyleSheet,
   ViewStyle,
   TextStyle,
-  Animated,
   TouchableOpacity,
   Dimensions,
   PanResponder,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  interpolate,
+  runOnJS,
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
 
@@ -86,10 +93,10 @@ const GlassToast: React.FC<GlassToastProps> = ({
   titleStyle,
   messageStyle,
 }) => {
-  const animatedValue = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const translateY = useRef(new Animated.Value(visible ? 0 : -100)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(1)).current;
+  const animatedValue = useSharedValue(visible ? 1 : 0);
+  const translateY = useSharedValue(visible ? 0 : -100);
+  const translateX = useSharedValue(0);
+  const scale = useSharedValue(1);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const severityConfig = SEVERITY_CONFIG[severity];
@@ -104,19 +111,11 @@ const GlassToast: React.FC<GlassToastProps> = ({
   useEffect(() => {
     if (visible) {
       // Animate in
-      Animated.parallel([
-        Animated.timing(animatedValue, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateY, {
-          toValue: 0,
-          tension: 120,
-          friction: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      animatedValue.value = withTiming(1, { duration: 300 });
+      translateY.value = withSpring(0, {
+        damping: 15,
+        stiffness: 120,
+      });
 
       // Auto-dismiss timer
       if (duration > 0) {
@@ -126,18 +125,8 @@ const GlassToast: React.FC<GlassToastProps> = ({
       }
     } else {
       // Animate out
-      Animated.parallel([
-        Animated.timing(animatedValue, {
-          toValue: 0,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateY, {
-          toValue: position === 'bottom' ? 100 : -100,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      animatedValue.value = withTiming(0, { duration: 250 });
+      translateY.value = withTiming(position === 'bottom' ? 100 : -100, { duration: 250 });
     }
 
     return () => {
@@ -145,7 +134,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [visible, position, duration, handleDismiss, animatedValue, translateY]);
+  }, [visible, position, duration, handleDismiss]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -162,14 +151,14 @@ const GlassToast: React.FC<GlassToastProps> = ({
         const { dx } = gestureState;
 
         // Update translation
-        translateX.setValue(dx);
+        translateX.value = dx;
 
         // Scale down slightly when swiping
         const scaleFactor = Math.max(
           0.95,
           1 - Math.abs(dx) / (SCREEN_WIDTH * 2)
         );
-        scale.setValue(scaleFactor);
+        scale.value = scaleFactor;
       },
       onPanResponderRelease: (_, gestureState) => {
         const { dx, vx } = gestureState;
@@ -180,41 +169,27 @@ const GlassToast: React.FC<GlassToastProps> = ({
         if (shouldDismiss) {
           // Animate out completely
           const direction = dx > 0 ? SCREEN_WIDTH : -SCREEN_WIDTH;
-          Animated.parallel([
-            Animated.timing(translateX, {
-              toValue: direction,
-              duration: 200,
-              useNativeDriver: true,
-            }),
-            Animated.timing(animatedValue, {
-              toValue: 0,
-              duration: 200,
-              useNativeDriver: true,
-            }),
-          ]).start(() => {
-            handleDismiss();
+          translateX.value = withTiming(direction, { duration: 200 }, () => {
+            runOnJS(handleDismiss)();
           });
+          animatedValue.value = withTiming(0, { duration: 200 });
         } else {
           // Spring back to center
-          Animated.parallel([
-            Animated.spring(translateX, {
-              toValue: 0,
-              tension: 120,
-              friction: 8,
-              useNativeDriver: true,
-            }),
-            Animated.spring(scale, {
-              toValue: 1,
-              tension: 120,
-              friction: 8,
-              useNativeDriver: true,
-            }),
-          ]).start(() => {
+          translateX.value = withSpring(0, {
+            damping: 15,
+            stiffness: 120,
+          });
+          scale.value = withSpring(1, {
+            damping: 15,
+            stiffness: 120,
+          }, () => {
             // Restart auto-dismiss timer if it was active
             if (duration > 0) {
-              timeoutRef.current = setTimeout(() => {
-                handleDismiss();
-              }, duration);
+              runOnJS(() => {
+                timeoutRef.current = setTimeout(() => {
+                  handleDismiss();
+                }, duration);
+              })();
             }
           });
         }
@@ -228,6 +203,23 @@ const GlassToast: React.FC<GlassToastProps> = ({
       handleDismiss();
     }
   };
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
+        { translateY: translateY.value },
+        { translateX: translateX.value },
+        { scale: scale.value },
+      ],
+    };
+  });
+
+  const progressAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      width: interpolate(animatedValue.value, [0, 1], [0, 100]) + '%',
+    };
+  });
 
   if (!visible) return null;
 
@@ -247,10 +239,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
       style={[
         styles.container,
         getPositionStyle(),
-        {
-          opacity: animatedValue,
-          transform: [{ translateY }, { translateX }, { scale }],
-        },
+        animatedStyle,
         style,
       ]}
       {...panResponder.panHandlers}
@@ -305,12 +294,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
                     style={[
                       styles.progressBar,
                       { backgroundColor: severityConfig.accentColor },
-                      {
-                        width: animatedValue.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0%', '100%'],
-                        }),
-                      },
+                      progressAnimatedStyle,
                     ]}
                   />
                 </View>

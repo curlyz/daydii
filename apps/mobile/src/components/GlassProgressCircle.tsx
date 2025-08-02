@@ -1,12 +1,22 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ViewStyle,
   TextStyle,
-  Animated,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withRepeat,
+  interpolate,
+  Extrapolate,
+  runOnJS,
+  useDerivedValue,
+  useAnimatedReaction,
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
 
@@ -91,8 +101,9 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   style,
   textStyle,
 }) => {
-  const animatedProgress = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const animatedProgress = useSharedValue(0);
+  const rotateAnim = useSharedValue(0);
+  const [displayPercentage, setDisplayPercentage] = useState(0);
 
   const variantConfig = VARIANT_CONFIG[variant];
   const sizeConfig = SIZE_CONFIG[size];
@@ -100,39 +111,42 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   // Radius and circumference calculations would be used for SVG stroke-based progress if needed
 
   useEffect(() => {
+    const targetValue = Math.max(0, Math.min(1, progress));
     if (animated) {
-      Animated.timing(animatedProgress, {
-        toValue: Math.max(0, Math.min(1, progress)),
+      animatedProgress.value = withTiming(targetValue, {
         duration: animationDuration,
-        useNativeDriver: false,
-      }).start();
+      });
     } else {
-      animatedProgress.setValue(Math.max(0, Math.min(1, progress)));
+      animatedProgress.value = targetValue;
     }
-  }, [progress, animated, animationDuration, animatedProgress]);
+  }, [progress, animated, animationDuration]);
 
   // Continuous rotation animation for indeterminate state
   useEffect(() => {
     if (progress < 0) {
-      const rotate = Animated.loop(
-        Animated.timing(rotateAnim, {
-          toValue: 1,
+      rotateAnim.value = withRepeat(
+        withTiming(1, {
           duration: 2000,
-          useNativeDriver: true,
-        })
+        }),
+        -1,
+        false
       );
-      rotate.start();
-      return () => rotate.stop();
     } else {
-      rotateAnim.setValue(0);
+      rotateAnim.value = 0;
     }
-  }, [progress, rotateAnim]);
+  }, [progress]);
 
-  // SVG stroke properties would be used here if we were using SVG instead of sectors
-
-  const rotation = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
+  // Animated styles
+  const rotationStyle = useAnimatedStyle(() => {
+    const rotation = interpolate(
+      rotateAnim.value,
+      [0, 1],
+      [0, 360],
+      Extrapolate.CLAMP
+    );
+    return {
+      transform: [{ rotate: `${rotation}deg` }],
+    };
   });
 
   const renderCircularProgress = () => {
@@ -145,8 +159,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
             {
               width: sizeConfig.size,
               height: sizeConfig.size,
-              transform: [{ rotate: rotation }],
             },
+            rotationStyle,
           ]}
         >
           <LinearGradient
@@ -206,13 +220,19 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
         {/* Progress sectors - we'll use 8 sectors for smooth appearance */}
         {Array.from({ length: 8 }, (_, index) => {
           const sectorProgress = (index + 1) / 8;
-          const isVisible = animatedProgress.interpolate({
-            inputRange: [0, sectorProgress],
-            outputRange: [0, 1],
-            extrapolate: 'clamp',
-          });
-
           const rotation = (360 / 8) * index - 90; // Start from top
+
+          const sectorStyle = useAnimatedStyle(() => {
+            const opacity = interpolate(
+              animatedProgress.value,
+              [0, sectorProgress],
+              [0, 1],
+              Extrapolate.CLAMP
+            );
+            return {
+              opacity,
+            };
+          });
 
           return (
             <Animated.View
@@ -223,8 +243,8 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
                   width: sizeConfig.size,
                   height: sizeConfig.size,
                   transform: [{ rotate: `${rotation}deg` }],
-                  opacity: isVisible,
                 },
+                sectorStyle,
               ]}
             >
               <LinearGradient
@@ -261,6 +281,18 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   const renderText = () => {
     if (!showPercentage && !showLabel) return null;
 
+    const animatedTextStyle = useAnimatedStyle(() => {
+      const percentage = interpolate(
+        animatedProgress.value,
+        [0, 1],
+        [0, 100],
+        Extrapolate.CLAMP
+      );
+      return {
+        opacity: 1, // We'll use this for potential fade animations
+      };
+    });
+
     return (
       <View style={styles.textContainer}>
         {showPercentage && progress >= 0 && (
@@ -272,17 +304,10 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
                 color: variantConfig.colors[0],
               },
               textStyle,
+              animatedTextStyle,
             ]}
           >
-            {animatedProgress
-              .interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, 100],
-                extrapolate: 'clamp',
-              })
-              .__getValue()
-              .toFixed(0)}
-            %
+            {Math.round(animatedProgress.value * 100)}%
           </Animated.Text>
         )}
 

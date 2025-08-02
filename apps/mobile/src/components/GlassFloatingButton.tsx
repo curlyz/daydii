@@ -1,12 +1,12 @@
 import React, { useRef, useEffect } from 'react';
 import {
-  Animated,
   Pressable,
   ViewStyle,
   ActivityIndicator,
   View,
   StyleSheet,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import HapticFeedback from '../utils/hapticUtils';
 
 export type FABSize = 'small' | 'medium' | 'large';

@@ -1,12 +1,19 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
-  Animated,
   Pressable,
   ViewStyle,
   TextStyle,
   View,
   StyleSheet,
+  Text,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  interpolateColor,
+} from 'react-native-reanimated';
 import { ButtonSize } from './GlassCard';
 import HapticFeedback from '../utils/hapticUtils';
 
@@ -39,13 +46,8 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   activeColor = 'rgba(59, 130, 246, 0.4)',
   inactiveColor = 'rgba(255, 255, 255, 0.1)',
 }) => {
-  const scaleValue = useRef(new Animated.Value(1)).current;
-  const backgroundColorValue = useRef(
-    new Animated.Value(isToggled ? 1 : 0)
-  ).current;
-  const borderColorValue = useRef(
-    new Animated.Value(isToggled ? 1 : 0)
-  ).current;
+  const scale = useSharedValue(1);
+  const toggleProgress = useSharedValue(isToggled ? 1 : 0);
 
   const getButtonStyles = () => {
     const sizeStyles = {
@@ -96,44 +98,49 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
 
   // Animate to toggled state
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(backgroundColorValue, {
-        toValue: isToggled ? 1 : 0,
-        duration: 200,
-        useNativeDriver: false,
-      }),
-      Animated.timing(borderColorValue, {
-        toValue: isToggled ? 1 : 0,
-        duration: 200,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }, [isToggled, backgroundColorValue, borderColorValue]);
+    toggleProgress.value = withTiming(isToggled ? 1 : 0, { duration: 200 });
+  }, [isToggled, toggleProgress]);
 
-  const animatedBackgroundColor = backgroundColorValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [inactiveColor, activeColor],
+  const animatedButtonStyle = useAnimatedStyle(() => {
+    const backgroundColor = interpolateColor(
+      toggleProgress.value,
+      [0, 1],
+      [inactiveColor, activeColor]
+    );
+
+    const borderColor = interpolateColor(
+      toggleProgress.value,
+      [0, 1],
+      ['rgba(255, 255, 255, 0.3)', 'rgba(96, 165, 250, 0.6)']
+    );
+
+    return {
+      transform: [{ scale: scale.value }],
+      backgroundColor,
+      borderColor,
+    };
   });
 
-  const animatedBorderColor = borderColorValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['rgba(255, 255, 255, 0.3)', 'rgba(96, 165, 250, 0.6)'],
-  });
+  const animatedTextStyle = useAnimatedStyle(() => {
+    const color = interpolateColor(
+      toggleProgress.value,
+      [0, 1],
+      ['rgba(255, 255, 255, 0.7)', 'rgba(255, 255, 255, 0.95)']
+    );
 
-  const animatedTextColor = borderColorValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['rgba(255, 255, 255, 0.7)', 'rgba(255, 255, 255, 0.95)'],
+    return {
+      color,
+    };
   });
 
   const handlePressIn = () => {
     if (disabled) return;
 
-    Animated.spring(scaleValue, {
-      toValue: 0.95,
-      useNativeDriver: true,
-      tension: 300,
-      friction: 10,
-    }).start();
+    scale.value = withSpring(0.95, {
+      mass: 1,
+      damping: 15,
+      stiffness: 300,
+    });
 
     if (hapticEnabled) {
       HapticFeedback.selection();
@@ -143,12 +150,11 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   const handlePressOut = () => {
     if (disabled) return;
 
-    Animated.spring(scaleValue, {
-      toValue: 1,
-      useNativeDriver: true,
-      tension: 300,
-      friction: 10,
-    }).start();
+    scale.value = withSpring(1, {
+      mass: 1,
+      damping: 15,
+      stiffness: 300,
+    });
   };
 
   const handlePress = () => {

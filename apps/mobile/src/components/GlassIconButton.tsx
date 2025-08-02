@@ -1,11 +1,11 @@
 import React, { useRef } from 'react';
 import {
-  Animated,
   Pressable,
   ViewStyle,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { ButtonVariant, ButtonSize } from './GlassCard';
 import HapticFeedback from '../utils/hapticUtils';
 

@@ -5,10 +5,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Animated,
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 
 export interface BreadcrumbItem {
@@ -59,23 +59,13 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   homeIcon,
   variant = 'default',
 }) => {
-  const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const slideAnim = React.useRef(new Animated.Value(-20)).current;
+  const fadeAnim = useSharedValue(0);
+  const slideAnim = useSharedValue(-20);
 
   React.useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
+    fadeAnim.value = withTiming(1, { duration: 300 });
+    slideAnim.value = withTiming(0, { duration: 400 });
+  }, []);
 
   const processedItems = React.useMemo(() => {
     if (items.length <= maxItems) return items;
@@ -201,14 +191,18 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
     );
   };
 
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: fadeAnim.value,
+      transform: [{ translateX: slideAnim.value }],
+    };
+  });
+
   return (
     <Animated.View
       style={[
         getContainerStyle(),
-        {
-          opacity: fadeAnim,
-          transform: [{ translateX: slideAnim }],
-        },
+        animatedStyle,
       ]}
     >
       <View style={styles.background}>

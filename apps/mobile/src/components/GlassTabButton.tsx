@@ -4,11 +4,17 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Animated,
   ViewStyle,
   TextStyle,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  interpolate,
+} from 'react-native-reanimated';
 
 export interface BadgeProps {
   count?: number;
@@ -42,32 +48,38 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
   size = 'medium',
   variant = 'default',
 }) => {
-  const animatedValue = React.useRef(
-    new Animated.Value(isActive ? 1 : 0)
-  ).current;
-  const scaleValue = React.useRef(new Animated.Value(1)).current;
+  const animatedValue = useSharedValue(isActive ? 1 : 0);
+  const scaleValue = useSharedValue(1);
 
   React.useEffect(() => {
-    Animated.timing(animatedValue, {
-      toValue: isActive ? 1 : 0,
-      duration: 300,
-      useNativeDriver: false,
-    }).start();
-  }, [isActive, animatedValue]);
+    animatedValue.value = withTiming(isActive ? 1 : 0, { duration: 300 });
+  }, [isActive]);
 
   const handlePressIn = () => {
-    Animated.spring(scaleValue, {
-      toValue: 0.95,
-      useNativeDriver: true,
-    }).start();
+    scaleValue.value = withSpring(0.95);
   };
 
   const handlePressOut = () => {
-    Animated.spring(scaleValue, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
+    scaleValue.value = withSpring(1);
   };
+
+  const animatedScaleStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scaleValue.value }],
+    };
+  });
+
+  const animatedGlassStyle = useAnimatedStyle(() => {
+    return {
+      opacity: interpolate(animatedValue.value, [0, 1], [0.1, 0.25]),
+    };
+  });
+
+  const animatedGlowStyle = useAnimatedStyle(() => {
+    return {
+      opacity: interpolate(animatedValue.value, [0, 1], [0, 0.4]),
+    };
+  });
 
   const getContainerStyle = (): ViewStyle => {
     const baseStyle = styles.container;
@@ -143,7 +155,7 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
   };
 
   return (
-    <Animated.View style={[{ transform: [{ scale: scaleValue }] }]}>
+    <Animated.View style={animatedScaleStyle}>
       <TouchableOpacity
         style={getContainerStyle()}
         onPress={onPress}
@@ -162,23 +174,13 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
             style={[
               styles.glassOverlay,
               getGlassStyle(),
-              {
-                opacity: animatedValue.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.1, 0.25],
-                }),
-              },
+              animatedGlassStyle,
             ]}
           />
           <Animated.View
             style={[
               styles.glowEffect,
-              {
-                opacity: animatedValue.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 0.4],
-                }),
-              },
+              animatedGlowStyle,
             ]}
           />
         </View>
