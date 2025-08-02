@@ -15,7 +15,6 @@ import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
 import LivingGradient from '../components/LivingGradient';
 import CollapsibleHeader from '../components/CollapsibleHeader';
-import SwipeTrailProvider from '../components/SwipeTrailProvider';
 import SleepScreen from '../screens/SleepScreen';
 import FocusScreen from '../screens/FocusScreen';
 import HabitScreen from '../screens/HabitScreen';
@@ -144,75 +143,21 @@ const SwipeNavigator: React.FC = () => {
   const screenTimeTracker = useRef<{ [screenIndex: number]: number }>({});
   const screenStartTime = useRef<number>(Date.now());
 
-  // Scroll tracking for collapsible header and particle physics
+  // Scroll tracking for collapsible header
   const scrollY = useRef(new Animated.Value(0)).current;
-  const [scrollVelocity, setScrollVelocity] = useState(0);
-  const lastScrollY = useRef(0);
-  const lastScrollTime = useRef(Date.now());
 
-  // Scroll position persistence
+  // Screen refs for scrolling to top
   const scrollViewRefs = useRef<{ [screenIndex: number]: any }>({});
-  const scrollPositions = useRef<{ [screenIndex: number]: number }>({});
-  const saveScrollPositionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Animation values for ambient UI
   const dotsOpacity = useRef(new Animated.Value(0.8)).current;
 
-  // Calculate scroll velocity for particle physics
-  const calculateScrollVelocity = useCallback((y: number) => {
-    const currentTime = Date.now();
-    const timeDelta = currentTime - lastScrollTime.current;
-    const yDelta = y - lastScrollY.current;
 
-    // Throttle updates to prevent infinite loops with Skia particles
-    if (timeDelta > 16) { // Only update if at least 16ms has passed (60fps throttling)
-      const velocity = yDelta / timeDelta; // pixels per millisecond
-      const frameVelocity = Math.min(Math.abs(velocity * 60), 1000); // Cap velocity and convert to pixels per frame
-      
-      // Only update if velocity has changed significantly to prevent infinite updates
-      const velocityDiff = Math.abs(frameVelocity - scrollVelocity);
-      if (velocityDiff > 5) { // Only update if change is > 5 pixels/frame
-        setScrollVelocity(frameVelocity);
-      }
-      
-      lastScrollTime.current = currentTime;
-    }
-
-    lastScrollY.current = y;
-  }, [scrollVelocity]);
-
-  // Save scroll position with debouncing
-  const saveScrollPositionDebounced = useCallback((screenIndex: number, scrollY: number) => {
-    if (!navigationPreferences?.autoSaveScrollPosition) return;
-
-    // Update local tracking
-    scrollPositions.current[screenIndex] = scrollY;
-
-    // Clear existing timeout
-    if (saveScrollPositionTimeoutRef.current) {
-      clearTimeout(saveScrollPositionTimeoutRef.current);
-    }
-
-    // Set new timeout to save after 1 second of no scrolling
-    saveScrollPositionTimeoutRef.current = setTimeout(() => {
-      navigationPersistence.saveScrollPosition(screenIndex, scrollY).catch(error => {
-        console.warn('Failed to save scroll position:', error);
-      });
-    }, 1000);
-  }, [navigationPreferences]);
-
-  // Handle scroll events for current screen
+  // Handle scroll events for current screen (just for header animation)
   const handleScrollEvent = useCallback((screenIndex: number, event: any) => {
     if (screenIndex !== currentIndex) return;
-
-    const scrollY = event.nativeEvent.contentOffset.y;
-    
-    // Update animation value
-    calculateScrollVelocity(scrollY);
-    
-    // Save scroll position
-    saveScrollPositionDebounced(screenIndex, scrollY);
-  }, [currentIndex, calculateScrollVelocity, saveScrollPositionDebounced]);
+    // Scroll Y is handled by Animated.event automatically for header animation
+  }, [currentIndex]);
 
   // Initialize navigation from persistence
   useEffect(() => {
@@ -264,25 +209,7 @@ const SwipeNavigator: React.FC = () => {
     initializeNavigation();
   }, [setBackground, navigationPreferences]);
 
-  // Load saved scroll positions on initialization
-  useEffect(() => {
-    const loadScrollPositions = async () => {
-      if (!isInitialized || !navigationPreferences?.autoSaveScrollPosition) return;
-
-      try {
-        for (let i = 0; i < SCREEN_CONFIG.length; i++) {
-          const savedPosition = await navigationPersistence.getScrollPosition(i);
-          scrollPositions.current[i] = savedPosition;
-        }
-      } catch (error) {
-        console.warn('Failed to load scroll positions:', error);
-      }
-    };
-
-    loadScrollPositions();
-  }, [isInitialized, navigationPreferences]);
-
-  // Cleanup: Track final session time and save scroll position when component unmounts
+  // Cleanup: Track final session time when component unmounts
   useEffect(() => {
     return () => {
       if (isInitialized) {
@@ -293,24 +220,9 @@ const SwipeNavigator: React.FC = () => {
             console.warn('Failed to save final session time:', error);
           });
         }
-
-        // Save final scroll position
-        if (navigationPreferences?.autoSaveScrollPosition) {
-          const currentScrollY = scrollPositions.current[currentIndex] || 0;
-          if (currentScrollY > 0) {
-            navigationPersistence.saveScrollPosition(currentIndex, currentScrollY).catch(error => {
-              console.warn('Failed to save final scroll position:', error);
-            });
-          }
-        }
-
-        // Cleanup timeout
-        if (saveScrollPositionTimeoutRef.current) {
-          clearTimeout(saveScrollPositionTimeoutRef.current);
-        }
       }
     };
-  }, [currentIndex, isInitialized, navigationPreferences]);
+  }, [currentIndex, isInitialized]);
 
   // Handle screen changes with smooth transitions and persistence
   const handleScreenChange = useCallback(
@@ -340,27 +252,14 @@ const SwipeNavigator: React.FC = () => {
         console.warn('Failed to save navigation state:', error);
       });
 
-      // Handle scroll position restoration/reset
-      if (navigationPreferences?.autoSaveScrollPosition && scrollPositions.current[index] > 0) {
-        // Restore saved scroll position for the new screen
-        const savedPosition = scrollPositions.current[index];
-        setTimeout(() => {
-          const scrollView = scrollViewRefs.current[index];
-          if (scrollView && scrollView.scrollTo) {
-            scrollView.scrollTo({ y: savedPosition, animated: false });
-            scrollY.setValue(savedPosition);
-          }
-        }, 100); // Small delay to ensure screen is rendered
-      } else {
-        // Reset scroll position to top
-        scrollY.setValue(0);
-        setTimeout(() => {
-          const scrollView = scrollViewRefs.current[index];
-          if (scrollView && scrollView.scrollTo) {
-            scrollView.scrollTo({ y: 0, animated: false });
-          }
-        }, 100);
-      }
+      // Always scroll to top when changing screens
+      scrollY.setValue(0);
+      setTimeout(() => {
+        const scrollView = scrollViewRefs.current[index];
+        if (scrollView && scrollView.scrollTo) {
+          scrollView.scrollTo({ y: 0, animated: false });
+        }
+      }, 100);
       
       screenStartTime.current = Date.now();
 
@@ -432,12 +331,10 @@ const SwipeNavigator: React.FC = () => {
   return (
     <NavigationContext.Provider value={contextValue}>
       <GestureHandlerRootView style={styles.container}>
-        <SwipeTrailProvider enabled={true}>
           {/* Full-screen background gradient */}
           <LivingGradient
             gradient={currentGradient}
             style={styles.background}
-            scrollVelocity={scrollVelocity}
           />
 
           {/* Collapsible Header */}
@@ -487,14 +384,6 @@ const SwipeNavigator: React.FC = () => {
               </View>
             ))}
           </PagerView>
-
-          {/* Ambient navigation UI */}
-          {/* <NavigationDots
-          currentIndex={currentIndex}
-          totalScreens={SCREEN_CONFIG.length}
-          opacity={dotsOpacity}
-        /> */}
-        </SwipeTrailProvider>
       </GestureHandlerRootView>
     </NavigationContext.Provider>
   );
