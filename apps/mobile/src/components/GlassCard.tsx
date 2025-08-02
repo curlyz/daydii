@@ -34,14 +34,17 @@ const GlassCard: React.FC<GlassCardProps> = ({
   style,
 }) => {
   const getGlassStyles = () => {
-    // Base glass effect styles
+    // PERFORMANCE: Optimized shadows for mobile - hardware accelerated
     const baseStyles = {
       borderRadius: 16,
       borderWidth: 1,
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 8 },
-      shadowRadius: 16,
-      elevation: 8,
+      shadowOffset: { width: 0, height: 4 },
+      shadowRadius: 8,
+      elevation: 4,
+      // CRITICAL: Always enable hardware acceleration for smooth scrolling
+      shouldRasterizeIOS: true,
+      renderToHardwareTextureAndroid: true,
     };
 
     // Depth-based styling
@@ -49,27 +52,27 @@ const GlassCard: React.FC<GlassCardProps> = ({
       1: {
         backgroundColor: 'rgba(255, 255, 255, 0.05)',
         borderColor: 'rgba(255, 255, 255, 0.1)',
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.08,
       },
       2: {
         backgroundColor: 'rgba(255, 255, 255, 0.1)',
         borderColor: 'rgba(255, 255, 255, 0.2)',
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.1,
       },
       3: {
         backgroundColor: 'rgba(255, 255, 255, 0.15)',
         borderColor: 'rgba(255, 255, 255, 0.25)',
-        shadowOpacity: 0.2,
+        shadowOpacity: 0.12,
       },
       4: {
         backgroundColor: 'rgba(255, 255, 255, 0.2)',
         borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowOpacity: 0.25,
+        shadowOpacity: 0.15,
       },
       5: {
         backgroundColor: 'rgba(255, 255, 255, 0.25)',
         borderColor: 'rgba(255, 255, 255, 0.35)',
-        shadowOpacity: 0.3,
+        shadowOpacity: 0.18,
       },
     };
 
@@ -79,17 +82,17 @@ const GlassCard: React.FC<GlassCardProps> = ({
       darker: {
         backgroundColor: 'rgba(0, 0, 0, 0.2)',
         borderColor: 'rgba(255, 255, 255, 0.1)',
-        shadowOpacity: 0.3,
+        shadowOpacity: 0.2,
       },
       lighter: {
         backgroundColor: 'rgba(255, 255, 255, 0.25)',
         borderColor: 'rgba(255, 255, 255, 0.4)',
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.08,
       },
       primary: {
         backgroundColor: 'rgba(59, 130, 246, 0.3)',
         borderColor: 'rgba(96, 165, 250, 0.5)',
-        shadowOpacity: 0.2,
+        shadowOpacity: 0.15,
       },
     };
 

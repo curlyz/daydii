@@ -21,15 +21,15 @@
     "lint-staged": "^15.0.0",
     "turbo": "^2.0.0"
   },
-  "packageManager": "npm@10.0.0",
   "lint-staged": {
     "apps/mobile/**/*.{ts,tsx}": [
-      "turbo run lint --filter=mobile",
-      "turbo run format --filter=mobile",
-      "turbo run type-check --filter=mobile"
+      "turbo run lint --filter=rise-app",
+      "turbo run format --filter=rise-app",
+      "turbo run type-check --filter=rise-app"
     ],
     "apps/mobile/**/*.{js,jsx,ts,tsx,json,md}": [
       "prettier --write"
     ]
-  }
+  },
+  "packageManager": "yarn@1.22.22"
 }

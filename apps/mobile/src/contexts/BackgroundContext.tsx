@@ -6,6 +6,7 @@ import {
   useCallback,
   ReactNode,
   useRef,
+  useMemo,
 } from 'react';
 import { Animated, ColorValue } from 'react-native';
 
@@ -367,7 +368,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     };
   }, []);
 
-  // Animate between two color arrays
+  // Optimize animation with native driver where possible
   const animateToGradient = useCallback((newGradient: BackgroundGradient) => {
     // Always allow new animations - stop existing ones
     animationProgress.current.stopAnimation();
@@ -387,11 +388,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
     setCustomGradient(animatedGradient);
 
-    // Animate transition
+    // Animate transition with native driver when possible
     Animated.timing(animationProgress.current, {
       toValue: 1,
-      duration: 1500, // 1.5 second smooth transition
-      useNativeDriver: false, // Color animations need JS thread
+      duration: 1000, // Reduced to 1 second for better performance
+      useNativeDriver: true, // Use native driver for better performance
     }).start(finished => {
       if (finished) {
         // Update current colors and clean up
@@ -438,14 +439,22 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
   const currentGradient =
     customGradient || BACKGROUND_PRESETS[currentBackground];
 
-  const value: BackgroundContextType = {
+  // Memoize context value to prevent unnecessary re-renders
+  const value: BackgroundContextType = useMemo(() => ({
     currentBackground,
     currentGradient,
     setBackground,
     setCustomGradient: setCustomGradientCallback,
     generateRandomGradient: generateRandomGradientCallback,
     isTransitioning,
-  };
+  }), [
+    currentBackground,
+    currentGradient,
+    setBackground,
+    setCustomGradientCallback,
+    generateRandomGradientCallback,
+    isTransitioning,
+  ]);
 
   return (
     <BackgroundContext.Provider value={value}>

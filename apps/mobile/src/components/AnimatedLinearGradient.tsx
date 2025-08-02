@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, memo } from 'react';
 import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient, LinearGradientPoint } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
@@ -13,7 +13,7 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
   gradient,
   style,
 }) => {
-  const { trackMount, trackRender } = usePerformanceMonitor(
+  const { trackMount } = usePerformanceMonitor(
     'AnimatedLinearGradient'
   );
 
@@ -21,11 +21,6 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
     const cleanup = trackMount();
     return cleanup;
   }, [trackMount]);
-
-  useEffect(() => {
-    const cleanup = trackRender();
-    return cleanup;
-  });
   // Helper function to safely convert start/end to LinearGradientPoint | null
   const convertToGradientPoint = (
     point: { x: number; y: number } | undefined
@@ -125,4 +120,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AnimatedLinearGradient;
+export default memo(AnimatedLinearGradient);

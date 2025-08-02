@@ -42,6 +42,7 @@
   "devDependencies": {
     "@babel/core": "^7.20.0",
     "@eslint/js": "^9.32.0",
+    "@types/react": "~19.0.10",
     "@typescript-eslint/eslint-plugin": "^8.38.0",
     "@typescript-eslint/parser": "^8.38.0",
     "eslint": "^9.32.0",
@@ -52,9 +53,6 @@
     "eslint-plugin-react-native": "^5.0.0",
     "prettier": "^3.6.2",
     "react-devtools": "^6.0.0",
-    "flipper": "^0.212.0",
-    "@react-native-community/flipper": "^0.164.0",
-    "react-native-flipper": "^0.164.0",
     "typescript": "^5.8.3"
   },
   "type": "module",
