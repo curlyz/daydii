@@ -18,34 +18,30 @@ const FocusScreen: React.FC = () => {
   const { audioState, playPreview, stopPreview } = useAudioController();
 
   // Background controller for zen mode
-  const { setCustomGradient, currentGradient } = useBackground();
-  const previousGradientRef = useRef(currentGradient);
+  const { setCustomGradient, generateRandomGradient } = useBackground();
 
   const subtleHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  // Zen mode background (deep black for focus)
-  const zenModeGradient = {
-    colors: ['#000000', '#1a1a1a'] as const,
-    start: { x: 0, y: 0 },
-    end: { x: 0, y: 1 },
-  };
-
-  // Background management functions
+  // Simplified background management functions
   const enterZenMode = useCallback(() => {
-    // Store current gradient to restore later
-    previousGradientRef.current = currentGradient;
-    // Transition to zen mode
-    setCustomGradient(zenModeGradient);
-  }, [currentGradient, setCustomGradient, zenModeGradient]);
+    // Defer background update to avoid useInsertionEffect conflicts
+    setTimeout(() => {
+      setCustomGradient({
+        colors: ['#000000', '#1a1a1a'] as const,
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 1 },
+      });
+    }, 0);
+  }, [setCustomGradient]);
 
   const exitZenMode = useCallback(() => {
-    // Restore previous gradient
-    if (previousGradientRef.current) {
-      setCustomGradient(previousGradientRef.current);
-    }
-  }, [setCustomGradient]);
+    // Defer background update to avoid useInsertionEffect conflicts
+    setTimeout(() => {
+      generateRandomGradient();
+    }, 0);
+  }, [generateRandomGradient]);
 
   // Map new focus sound types to existing audio controller types
   const mapFocusSoundToAudioType = (focusSound: string) => {
@@ -199,11 +195,8 @@ const FocusScreen: React.FC = () => {
     progressAnimation,
   ]);
 
-  // Store initial gradient and cleanup on unmount
+  // Cleanup on unmount
   useEffect(() => {
-    // Store the current gradient when component mounts
-    previousGradientRef.current = currentGradient;
-
     // Cleanup: exit zen mode when component unmounts (user navigates away)
     return () => {
       if (isActive && !isBreak && !isPaused) {
@@ -211,7 +204,7 @@ const FocusScreen: React.FC = () => {
         exitZenMode();
       }
     };
-  }, [currentGradient, isActive, isBreak, isPaused, exitZenMode]);
+  }, [isActive, isBreak, isPaused, exitZenMode]);
 
   const changeFocusDuration = (direction: 'prev' | 'next') => {
     if (isActive) return;
