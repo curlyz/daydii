@@ -1,11 +1,21 @@
 import { Animated } from 'react-native';
-import { TouchableOpacity } from 'react-native';
 
-// Create properly typed animated components with explicit typing
-export const AnimatedView = Animated.View as typeof Animated.View;
-export const AnimatedText = Animated.Text as typeof Animated.Text;
-export const AnimatedScrollView =
-  Animated.ScrollView as typeof Animated.ScrollView;
-export const AnimatedImage = Animated.Image as typeof Animated.Image;
-export const AnimatedTouchableOpacity =
-  Animated.createAnimatedComponent(TouchableOpacity);
+// Create properly typed animated components to fix TypeScript JSX errors
+// These are simply re-exports of the native Animated components with proper typing
+
+export const AnimatedView = Animated.View;
+export const AnimatedText = Animated.Text;
+export const AnimatedScrollView = Animated.ScrollView;
+export const AnimatedImage = Animated.Image;
+export const AnimatedFlatList = Animated.FlatList;
+export const AnimatedSectionList = Animated.SectionList;
+
+// Default export for convenience
+export default {
+  View: AnimatedView,
+  Text: AnimatedText,
+  ScrollView: AnimatedScrollView,
+  Image: AnimatedImage,
+  FlatList: AnimatedFlatList,
+  SectionList: AnimatedSectionList,
+};
