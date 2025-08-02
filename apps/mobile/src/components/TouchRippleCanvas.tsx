@@ -79,26 +79,29 @@ const TouchRippleCanvas: React.FC<TouchRippleCanvasProps> = ({
   const combinedGesture = Gesture.Race(tapGesture, panGesture);
 
   return (
-    <GestureHandlerRootView style={[styles.container, style]}>
-      <GestureDetector gesture={combinedGesture}>
-        <View style={styles.container}>
-          {/* Background Canvas with Ripples */}
-          <Canvas style={styles.canvas} pointerEvents="none">
-            {ripples.map(ripple => (
-              <Circle
-                key={ripple.id}
-                cx={ripple.x}
-                cy={ripple.y}
-                r={ripple.radius}
-                color={`rgba(255, 255, 255, ${ripple.opacity * 0.2})`}
-              />
-            ))}
-          </Canvas>
+    <GestureHandlerRootView>
+      <View style={[styles.container, style]}>
+        <GestureDetector gesture={combinedGesture}>
+          <View style={styles.container}>
+            {/* Background Canvas with Ripples */}
+            <Canvas style={styles.canvas} pointerEvents="none">
+              {ripples.map(ripple => (
+                <React.Fragment key={ripple.id}>
+                  <Circle
+                    cx={ripple.x}
+                    cy={ripple.y}
+                    r={ripple.radius}
+                    color={`rgba(255, 255, 255, ${ripple.opacity * 0.2})`}
+                  />
+                </React.Fragment>
+              ))}
+            </Canvas>
 
-          {/* Content */}
-          {children}
-        </View>
-      </GestureDetector>
+            {/* Content */}
+            {children}
+          </View>
+        </GestureDetector>
+      </View>
     </GestureHandlerRootView>
   );
 };

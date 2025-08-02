@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useMemo, memo, useCallback } from 'react';
-import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
+import { ViewStyle, ColorValue, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, interpolate, withRepeat, withTiming, useSharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
 import { GlassCanvas } from './GlassCanvas';
@@ -21,65 +22,41 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
   );
 
   // Subtle color breathing animation - NO container transforms
-  const breathingAnim = useRef(new Animated.Value(0)).current;
+  const breathingAnim = useSharedValue(0);
 
   // Create subtle breathing animation
-  const createLivingAnimation = useCallback(() => {
-    if (!gradient.isLiving || !gradient.animationType) return null;
+  useEffect(() => {
+    if (!gradient.isLiving || !gradient.animationType) {
+      breathingAnim.value = 0;
+      return;
+    }
 
     // Create gentle breathing effect for all animation types
-    return Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathingAnim, {
-          toValue: 1,
-          duration: gradient.animationType === 'heartbeat' ? 2000 : 4000,
-          useNativeDriver: true, // Opacity can use native driver
-        }),
-        Animated.timing(breathingAnim, {
-          toValue: 0,
-          duration: gradient.animationType === 'heartbeat' ? 2000 : 4000,
-          useNativeDriver: true,
-        }),
-      ])
+    const duration = gradient.animationType === 'heartbeat' ? 2000 : 4000;
+    breathingAnim.value = withRepeat(
+      withTiming(1, { duration }),
+      -1, // infinite repetitions
+      true // reverse
     );
   }, [gradient.animationType, gradient.isLiving, breathingAnim]);
 
-  useEffect(() => {
-    const animation = createLivingAnimation();
-    if (animation) {
-      animation.start();
-    }
-
-    return () => {
-      if (animation) {
-        animation.stop();
-      }
-    };
-  }, [createLivingAnimation]);
-
   // Color transition animation for smooth changes
-  const colorAnimatedStyle = useMemo(() => {
+  const colorAnimatedStyle = useAnimatedStyle(() => {
     if (!gradient.animationProgress) {
       return { opacity: 1 };
     }
 
     return {
-      opacity: gradient.animationProgress.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 1],
-      }),
+      opacity: interpolate(gradient.animationProgress.value, [0, 1], [0, 1]),
     };
   }, [gradient.animationProgress]);
 
   // Subtle breathing effect style - very gentle opacity change
-  const breathingStyle = useMemo(() => {
+  const breathingStyle = useAnimatedStyle(() => {
     if (!gradient.isLiving) return { opacity: 1 };
 
     return {
-      opacity: breathingAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0.95, 1], // Very subtle 5% opacity variation
-      }),
+      opacity: interpolate(breathingAnim.value, [0, 1], [0.95, 1]), // Very subtle 5% opacity variation
     };
   }, [gradient.isLiving, breathingAnim]);
 

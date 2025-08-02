@@ -1,8 +1,9 @@
-import React, { useMemo, useEffect, memo } from 'react';
-import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
+import React, { memo } from 'react';
+import { ViewStyle, ColorValue, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, interpolate } from 'react-native-reanimated';
+
 import { LinearGradient, LinearGradientPoint } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
-import { usePerformanceMonitor } from '../utils/performanceMonitor';
 
 interface AnimatedLinearGradientProps {
   gradient: AnimatedBackgroundGradient;
@@ -13,12 +14,6 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
   gradient,
   style,
 }) => {
-  const { trackMount } = usePerformanceMonitor('AnimatedLinearGradient');
-
-  useEffect(() => {
-    const cleanup = trackMount();
-    return cleanup;
-  }, [trackMount]);
   // Helper function to safely convert start/end to LinearGradientPoint | null
   const convertToGradientPoint = (
     point: { x: number; y: number } | undefined
@@ -38,19 +33,18 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
     return colors;
   };
 
-  // Create animated style that transitions opacity between two gradient layers
-  const animatedStyle = useMemo(() => {
-    if (!gradient.animationProgress) {
-      return styles.defaultOpacity;
-    }
+  // Use the shared value directly from the context
+  const progress = gradient.animationProgress;
 
+  // Create animated style that transitions opacity between two gradient layers
+  const animatedStyle = useAnimatedStyle(() => {
+    if (!progress) {
+      return { opacity: 1 };
+    }
     return {
-      opacity: gradient.animationProgress.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 1],
-      }),
+      opacity: interpolate(progress.value, [0, 1], [0, 1]),
     };
-  }, [gradient.animationProgress]);
+  }, [progress]);
 
   // If no animation in progress, render single gradient
   if (!gradient.animationProgress || !gradient.previousColors) {
@@ -112,9 +106,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  defaultOpacity: {
-    opacity: 1,
   },
 });
 

@@ -1,5 +1,15 @@
-import React, { useEffect, useRef } from 'react';
-import { View, ViewStyle, Animated } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, ViewStyle } from 'react-native';
+import Animated, { 
+  useSharedValue, 
+  useAnimatedStyle, 
+  withTiming, 
+  withRepeat, 
+  withSequence,
+  interpolate,
+  cancelAnimation
+} from 'react-native-reanimated';
+
 import Svg, {
   Circle,
   Path,
@@ -23,47 +33,48 @@ const AppLogo: React.FC<AppLogoProps> = ({
   animated = true,
 }) => {
   const { currentGradient } = useBackground();
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useSharedValue(1);
+  const rotateAnim = useSharedValue(0);
 
   useEffect(() => {
     if (!animated) return;
 
-    const breathingAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scaleAnim, {
-          toValue: 1.05,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scaleAnim, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-      ])
+    // Breathing animation: scale from 1 to 1.05 and back
+    scaleAnim.value = withRepeat(
+      withSequence(
+        withTiming(1.05, { duration: 2000 }),
+        withTiming(1, { duration: 2000 })
+      ),
+      -1, // infinite repeats
+      false // don't reverse
     );
 
-    const rotationAnimation = Animated.loop(
-      Animated.timing(rotateAnim, {
-        toValue: 1,
-        duration: 20000,
-        useNativeDriver: true,
-      })
+    // Rotation animation: continuous 360-degree rotation
+    rotateAnim.value = withRepeat(
+      withTiming(1, { duration: 20000 }),
+      -1, // infinite repeats
+      false // don't reverse
     );
-
-    breathingAnimation.start();
-    rotationAnimation.start();
 
     return () => {
-      breathingAnimation.stop();
-      rotationAnimation.stop();
+      cancelAnimation(scaleAnim);
+      cancelAnimation(rotateAnim);
     };
   }, [animated, scaleAnim, rotateAnim]);
 
-  const rotation = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
+  const animatedStyle = useAnimatedStyle(() => {
+    const rotationValue = interpolate(
+      rotateAnim.value,
+      [0, 1],
+      [0, 360]
+    );
+    
+    return {
+      transform: [
+        { scale: scaleAnim.value },
+        { rotate: `${rotationValue}deg` }
+      ],
+    };
   });
 
   const getColors = () => {
@@ -93,11 +104,7 @@ const AppLogo: React.FC<AppLogoProps> = ({
 
   return (
     <View style={[{ width: size, height: size }, style]}>
-      <Animated.View
-        style={{
-          transform: [{ scale: scaleAnim }, { rotate: rotation }],
-        }}
-      >
+      <Animated.View style={animatedStyle}>
         <Svg width={size} height={size} viewBox="0 0 100 100">
           <Defs>
             <LinearGradient id="sunGradient" x1="0%" y1="0%" x2="0%" y2="100%">
