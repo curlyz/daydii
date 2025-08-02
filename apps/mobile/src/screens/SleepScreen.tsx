@@ -13,8 +13,17 @@ import { useBackground } from '@/contexts/BackgroundContext';
 import { useShakeDetection } from '@/hooks/useShakeDetection';
 import { GlassButton } from '@/components/GlassCard';
 import { wakeUpService, WakeUpMethodType } from '@/services/WakeUpService';
+import {
+  MusicVisualizerIcon,
+  PodcastMicrophoneIcon,
+  RainDropsIcon,
+} from '@/components/AnimatedWakeUpIcons';
 
-const SleepScreen: React.FC = () => {
+interface SleepScreenProps {
+  navigation?: any;
+}
+
+const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
   // Navigation and background
   const { setBackground } = useBackground();
 
@@ -41,12 +50,46 @@ const SleepScreen: React.FC = () => {
   const timeOpacity = useRef(new Animated.Value(1)).current;
   const timeScale = useRef(new Animated.Value(1)).current;
 
-  // SHAKE FOR SLEEP-THEMED COLORS!
-  useShakeDetection({
-    threshold: 1.5,
-    debounce: 1000,
-    onShake: () => {
-      console.log('Sleep screen shake! New colors...');
+  // SHAKE FOR SLEEP-THEMED COLORS AND PANIC AUDIO STOP!
+  const { triggerShake } = useShakeDetection({
+    threshold: 1.2, // Lower threshold for easier detection
+    debounce: 500, // Shorter debounce
+    onShake: async () => {
+      console.log('🔥 SHAKE DETECTED! isPlaying:', isPlaying);
+
+      // Panic stop ANY audio - preview OR wake-up test
+      console.log('🚨 PANIC STOP - Checking all audio sources...');
+
+      let audioStopped = false;
+
+      // Stop preview audio if playing
+      if (isPlaying) {
+        console.log('🎵 Stopping preview audio...');
+        try {
+          await stopPreview();
+          audioStopped = true;
+          console.log('✅ Preview audio stopped');
+        } catch (error) {
+          console.error('❌ Failed to stop preview:', error);
+        }
+      }
+
+      // Also stop wake-up service audio (test mode)
+      try {
+        await wakeUpService.stopWakeUp();
+        audioStopped = true;
+        console.log('✅ Wake-up service audio stopped');
+      } catch (error) {
+        console.log('ℹ️ No wake-up service audio to stop');
+      }
+
+      if (audioStopped) {
+        // Give subtle haptic feedback to confirm stop
+        subtleHaptic();
+        console.log('🔇 PANIC STOP COMPLETE!');
+      }
+
+      // Change background colors
       setBackground('sleep');
     },
   });
@@ -78,7 +121,7 @@ const SleepScreen: React.FC = () => {
 
   const changeWakeTime = (direction: 'prev' | 'next') => {
     subtleHaptic();
-    
+
     const currentIndex = WAKE_TIMES.indexOf(targetWakeTime);
     let newIndex;
 
@@ -150,7 +193,7 @@ const SleepScreen: React.FC = () => {
     method: 'music' | 'podcast' | 'rain_sounds'
   ) => {
     subtleHaptic();
-    
+
     // If clicking the same method that's currently playing, just stop it
     if (wakeUpMethod === method && isPlaying) {
       await stopPreview();
@@ -190,7 +233,7 @@ const SleepScreen: React.FC = () => {
 
   const togglePreview = async () => {
     subtleHaptic();
-    
+
     if (isPlaying) {
       await stopPreview();
     } else {
@@ -208,73 +251,73 @@ const SleepScreen: React.FC = () => {
             How much sleep do you want to train for?
           </Text>
 
-            <View style={styles.optionGroup}>
-              <TouchableOpacity
-                style={[
-                  styles.optionButton,
-                  sleepDuration === 6 && styles.optionButtonSelected,
-                ]}
-                onPress={() => {
+          <View style={styles.optionGroup}>
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                sleepDuration === 6 && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setSleepDuration(6);
               }}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    sleepDuration === 6 && styles.optionTextSelected,
-                  ]}
-                >
-                  6 hours
-                </Text>
-                {sleepDuration === 6 && <View style={styles.selectedIndicator} />}
-              </TouchableOpacity>
-
-              <TouchableOpacity
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  styles.optionButton,
-                  sleepDuration === 7 && styles.optionButtonSelected,
+                  styles.optionText,
+                  sleepDuration === 6 && styles.optionTextSelected,
                 ]}
-                onPress={() => {
+              >
+                6 hours
+              </Text>
+              {sleepDuration === 6 && <View style={styles.selectedIndicator} />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                sleepDuration === 7 && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setSleepDuration(7);
               }}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    sleepDuration === 7 && styles.optionTextSelected,
-                  ]}
-                >
-                  7 hours
-                </Text>
-                {sleepDuration === 7 && <View style={styles.selectedIndicator} />}
-              </TouchableOpacity>
-
-              <TouchableOpacity
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  styles.optionButton,
-                  sleepDuration === 8 && styles.optionButtonSelected,
+                  styles.optionText,
+                  sleepDuration === 7 && styles.optionTextSelected,
                 ]}
-                onPress={() => {
+              >
+                7 hours
+              </Text>
+              {sleepDuration === 7 && <View style={styles.selectedIndicator} />}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                sleepDuration === 8 && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setSleepDuration(8);
               }}
-                activeOpacity={0.8}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  sleepDuration === 8 && styles.optionTextSelected,
+                ]}
               >
-                <Text
-                  style={[
-                    styles.optionText,
-                    sleepDuration === 8 && styles.optionTextSelected,
-                  ]}
-                >
-                  8 hours
-                </Text>
-                {sleepDuration === 8 && <View style={styles.selectedIndicator} />}
-              </TouchableOpacity>
-            </View>
+                8 hours
+              </Text>
+              {sleepDuration === 8 && <View style={styles.selectedIndicator} />}
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Divider */}
@@ -282,39 +325,37 @@ const SleepScreen: React.FC = () => {
 
         {/* Target Wake Time Section */}
         <View style={styles.section}>
-            <Text style={styles.questionText}>
-              When do you want to wake up?
-            </Text>
+          <Text style={styles.questionText}>When do you want to wake up?</Text>
 
-            <View style={styles.timePickerContainer}>
-              <TouchableOpacity
-                style={styles.timeArrow}
-                onPress={() => changeWakeTime('prev')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.arrowText}>‹</Text>
-              </TouchableOpacity>
+          <View style={styles.timePickerContainer}>
+            <TouchableOpacity
+              style={styles.timeArrow}
+              onPress={() => changeWakeTime('prev')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.arrowText}>‹</Text>
+            </TouchableOpacity>
 
-              <Animated.View
-                style={[
-                  styles.timeDisplay,
-                  {
-                    opacity: timeOpacity,
-                    transform: [{ scale: timeScale }],
-                  },
-                ]}
-              >
-                <Text style={styles.selectedTime}>{targetWakeTime}</Text>
-              </Animated.View>
+            <Animated.View
+              style={[
+                styles.timeDisplay,
+                {
+                  opacity: timeOpacity,
+                  transform: [{ scale: timeScale }],
+                },
+              ]}
+            >
+              <Text style={styles.selectedTime}>{targetWakeTime}</Text>
+            </Animated.View>
 
-              <TouchableOpacity
-                style={styles.timeArrow}
-                onPress={() => changeWakeTime('next')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.arrowText}>›</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={styles.timeArrow}
+              onPress={() => changeWakeTime('next')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.arrowText}>›</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Divider */}
@@ -322,102 +363,123 @@ const SleepScreen: React.FC = () => {
 
         {/* Wake-Up Method Section */}
         <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleContainer}>
-                <Text style={styles.questionText}>
-                  How do you want to be awakened?
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleContainer}>
+              <Text style={styles.questionText}>
+                How do you want to be awakened?
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.playButton}
+              onPress={togglePreview}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name={isPlaying ? 'stop' : 'play'}
+                size={18}
+                color="#FFFFFF"
+              />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.optionGroup}>
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                wakeUpMethod === 'music' && styles.optionButtonSelected,
+              ]}
+              onPress={() => handleWakeUpMethodSelect('music')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.optionIconContainer}>
+                <MusicVisualizerIcon
+                  isSelected={wakeUpMethod === 'music'}
+                  isPlaying={isPlaying && wakeUpMethod === 'music'}
+                  size={40}
+                />
+              </View>
+              <View style={styles.optionTextContainer}>
+                <Text
+                  style={[
+                    styles.optionText,
+                    wakeUpMethod === 'music' && styles.optionTextSelected,
+                  ]}
+                >
+                  Music
+                </Text>
+                <Text style={styles.optionDescription}>
+                  Gradual volume increase
                 </Text>
               </View>
-              <TouchableOpacity
-                style={styles.playButton}
-                onPress={togglePreview}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name={isPlaying ? 'stop' : 'play'}
-                  size={18}
-                  color="#FFFFFF"
+              {wakeUpMethod === 'music' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                wakeUpMethod === 'podcast' && styles.optionButtonSelected,
+              ]}
+              onPress={() => handleWakeUpMethodSelect('podcast')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.optionIconContainer}>
+                <PodcastMicrophoneIcon
+                  isSelected={wakeUpMethod === 'podcast'}
+                  isPlaying={isPlaying && wakeUpMethod === 'podcast'}
+                  size={40}
                 />
-              </TouchableOpacity>
-            </View>
+              </View>
+              <View style={styles.optionTextContainer}>
+                <Text
+                  style={[
+                    styles.optionText,
+                    wakeUpMethod === 'podcast' && styles.optionTextSelected,
+                  ]}
+                >
+                  Podcast
+                </Text>
+                <Text style={styles.optionDescription}>
+                  Educational wake-up
+                </Text>
+              </View>
+              {wakeUpMethod === 'podcast' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
 
-            <View style={styles.optionGroup}>
-              <TouchableOpacity
-                style={[
-                  styles.optionButton,
-                  wakeUpMethod === 'music' && styles.optionButtonSelected,
-                ]}
-                onPress={() => handleWakeUpMethodSelect('music')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.optionTextContainer}>
-                  <Text
-                    style={[
-                      styles.optionText,
-                      wakeUpMethod === 'music' && styles.optionTextSelected,
-                    ]}
-                  >
-                    Music
-                  </Text>
-                  <Text style={styles.optionDescription}>
-                    Gradual volume increase
-                  </Text>
-                </View>
-                {wakeUpMethod === 'music' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.optionButton,
-                  wakeUpMethod === 'podcast' && styles.optionButtonSelected,
-                ]}
-                onPress={() => handleWakeUpMethodSelect('podcast')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.optionTextContainer}>
-                  <Text
-                    style={[
-                      styles.optionText,
-                      wakeUpMethod === 'podcast' && styles.optionTextSelected,
-                    ]}
-                  >
-                    Podcast
-                  </Text>
-                  <Text style={styles.optionDescription}>
-                    Educational wake-up
-                  </Text>
-                </View>
-                {wakeUpMethod === 'podcast' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.optionButton,
-                  wakeUpMethod === 'rain_sounds' && styles.optionButtonSelected,
-                ]}
-                onPress={() => handleWakeUpMethodSelect('rain_sounds')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.optionTextContainer}>
-                  <Text
-                    style={[
-                      styles.optionText,
-                      wakeUpMethod === 'rain_sounds' && styles.optionTextSelected,
-                    ]}
-                  >
-                    Rain Sounds
-                  </Text>
-                  <Text style={styles.optionDescription}>Natural soundscape</Text>
-                </View>
-                {wakeUpMethod === 'rain_sounds' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                wakeUpMethod === 'rain_sounds' && styles.optionButtonSelected,
+              ]}
+              onPress={() => handleWakeUpMethodSelect('rain_sounds')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.optionIconContainer}>
+                <RainDropsIcon
+                  isSelected={wakeUpMethod === 'rain_sounds'}
+                  isPlaying={isPlaying && wakeUpMethod === 'rain_sounds'}
+                  size={40}
+                />
+              </View>
+              <View style={styles.optionTextContainer}>
+                <Text
+                  style={[
+                    styles.optionText,
+                    wakeUpMethod === 'rain_sounds' && styles.optionTextSelected,
+                  ]}
+                >
+                  Rain Sounds
+                </Text>
+                <Text style={styles.optionDescription}>Natural soundscape</Text>
+              </View>
+              {wakeUpMethod === 'rain_sounds' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Divider */}
@@ -425,94 +487,94 @@ const SleepScreen: React.FC = () => {
 
         {/* Commitment Level Section */}
         <View style={styles.section}>
-            <Text style={styles.questionText}>
-              How aggressively should we adjust your schedule?
-            </Text>
+          <Text style={styles.questionText}>
+            How aggressively should we adjust your schedule?
+          </Text>
 
-            <View style={styles.optionGroup}>
-              <TouchableOpacity
-                style={[
-                  styles.optionButton,
-                  commitmentLevel === 'gentle' && styles.optionButtonSelected,
-                ]}
-                onPress={() => {
+          <View style={styles.optionGroup}>
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                commitmentLevel === 'gentle' && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setCommitmentLevel('gentle');
               }}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    commitmentLevel === 'gentle' && styles.optionTextSelected,
-                  ]}
-                >
-                  Gentle
-                </Text>
-                {commitmentLevel === 'gentle' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  styles.optionButton,
-                  commitmentLevel === 'balanced' && styles.optionButtonSelected,
+                  styles.optionText,
+                  commitmentLevel === 'gentle' && styles.optionTextSelected,
                 ]}
-                onPress={() => {
+              >
+                Gentle
+              </Text>
+              {commitmentLevel === 'gentle' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                commitmentLevel === 'balanced' && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setCommitmentLevel('balanced');
               }}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    commitmentLevel === 'balanced' && styles.optionTextSelected,
-                  ]}
-                >
-                  Balanced
-                </Text>
-                {commitmentLevel === 'balanced' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  styles.optionButton,
-                  commitmentLevel === 'strict' && styles.optionButtonSelected,
+                  styles.optionText,
+                  commitmentLevel === 'balanced' && styles.optionTextSelected,
                 ]}
-                onPress={() => {
+              >
+                Balanced
+              </Text>
+              {commitmentLevel === 'balanced' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.optionButton,
+                commitmentLevel === 'strict' && styles.optionButtonSelected,
+              ]}
+              onPress={() => {
                 subtleHaptic();
                 setCommitmentLevel('strict');
               }}
-                activeOpacity={0.8}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  commitmentLevel === 'strict' && styles.optionTextSelected,
+                ]}
               >
-                <Text
-                  style={[
-                    styles.optionText,
-                    commitmentLevel === 'strict' && styles.optionTextSelected,
-                  ]}
-                >
-                  Strict
-                </Text>
-                {commitmentLevel === 'strict' && (
-                  <View style={styles.selectedIndicator} />
-                )}
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.commitmentInfo}>
-              <Text style={styles.commitmentDescription}>
-                {commitmentLevel === 'gentle' &&
-                  'Flexible timing, gentle reminders'}
-                {commitmentLevel === 'balanced' &&
-                  'Consistent schedule, moderate pace'}
-                {commitmentLevel === 'strict' &&
-                  'Fixed schedule, fast progression'}
+                Strict
               </Text>
-            </View>
+              {commitmentLevel === 'strict' && (
+                <View style={styles.selectedIndicator} />
+              )}
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.commitmentInfo}>
+            <Text style={styles.commitmentDescription}>
+              {commitmentLevel === 'gentle' &&
+                'Flexible timing, gentle reminders'}
+              {commitmentLevel === 'balanced' &&
+                'Consistent schedule, moderate pace'}
+              {commitmentLevel === 'strict' &&
+                'Fixed schedule, fast progression'}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.buttonContainer}>
@@ -523,12 +585,22 @@ const SleepScreen: React.FC = () => {
             onPress={handleTestWakeUp}
             style={styles.testButton}
           />
+          
           <GlassButton
-            title="Save Sleep Habit"
+            title="View Achievements"
             variant="primary"
             size="large"
-            onPress={handleStartTraining}
-            style={styles.startButton}
+            onPress={() => {
+              subtleHaptic();
+              if (navigation) {
+                navigation.navigate('SleepHistory');
+              } else {
+                console.log(
+                  'Navigate to SleepHistory (navigation prop missing)'
+                );
+              }
+            }}
+            style={styles.achievementsButton}
           />
         </View>
       </View>
@@ -608,6 +680,13 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 6,
   },
+  optionIconContainer: {
+    width: 50,
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
   optionTextContainer: {
     flex: 1,
   },
@@ -676,7 +755,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     minWidth: 220,
   },
-  startButton: {
+  achievementsButton: {
     alignSelf: 'center',
     minWidth: 220,
   },

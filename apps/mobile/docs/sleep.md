@@ -4,6 +4,19 @@
 
 This is **not an alarm clock**. This is a **smart sleep habit trainer** that adapts to your natural patterns and gradually guides you toward your sleep goals.
 
+## Visual Sleep History System
+
+### Design Philosophy: Art Over Analytics
+
+The sleep history transforms sleep data into beautiful, intuitive visual narratives. Instead of charts and numbers, users experience their sleep journey through abstract art, flowing patterns, and organic shapes that tell their story naturally.
+
+### Core Visual Language
+
+- **Sleep States as Art**: Deep sleep as solid blocks, light sleep as dotted patterns, REM as waves
+- **Success Metaphors**: Flowing water for smooth sleep, geometric harmony for balance, organic growth for improvement
+- **Color Psychology**: Deep blues for rest, warm purples for late bedtime, golden gradients for perfect sleep
+- **No Numbers, No Metrics**: Pure visual storytelling without overwhelming data
+
 ## How It Works
 
 ### 1. User Configuration
@@ -313,4 +326,106 @@ function getWakeUpPrepDuration(
 
 ---
 
-_This system focuses on sustainable habit formation rather than rigid scheduling, helping users naturally develop healthier sleep patterns through gradual, intelligent adaptation and personalized wake-up experiences that work with their lifestyle and preferences._
+## Visual History Views
+
+### 1. Sleep River Timeline
+A flowing river representation where each day is a section of water - smooth for good sleep, choppy for poor sleep. Days connect in a continuous stream showing the journey over time.
+
+### 2. Circular Sleep Mandala
+Daily sleep shown as a beautiful mandala pattern, with sleep quality represented through density, symmetry, and organic shapes radiating from the center.
+
+### 3. Weekly Landscape View
+Sleep patterns displayed as abstract mountain ranges or valleys, where each day creates unique terrain. Consistent sleep builds stable landscapes.
+
+### 4. Sleep Wave Patterns
+Abstract wave forms showing sleep rhythms - bedtime consistency, wake time flow, and lifestyle impacts as different wave patterns that interact and influence each other.
+
+### 5. Sleep Architecture View
+Sleep habit formation shown as building blocks stacking up over time, creating stronger foundations and more complex structures as habits improve.
+
+### 6. Growing Sleep Garden
+Sleep journey as an evolving garden where poor sleep plants seeds, fair sleep grows sprouts, good sleep develops trees, and excellent sleep blooms flowers.
+
+## Data Structure
+
+### Daily Sleep Record Schema
+```typescript
+interface DailySleepRecord {
+  id: string;
+  date: Date;
+  
+  // Core Timing
+  plannedBedtime: Date;
+  actualBedtime: Date;
+  wakeUpGoal: Date;
+  actualWakeUp: Date;
+  sleepDuration: number;
+  sleepLatency: number;
+  
+  // Performance
+  snoozeCount: number;
+  snoozeTotal: number;
+  wakeUpMethod: WakeUpMethodType;
+  wakeUpSuccess: boolean;
+  
+  // Quality Indicators
+  sleepQuality: 1 | 2 | 3 | 4 | 5;
+  morningMood: 'terrible' | 'poor' | 'okay' | 'good' | 'amazing';
+  energyLevel: 1 | 2 | 3 | 4 | 5;
+  
+  // Lifestyle Context
+  screenTimeBeforeBed: number;
+  lastScreenUsage: Date;
+  physicalActivity: number;
+  caffeineIntake: Array<{ time: Date; amount: number }>;
+  
+  // Environmental
+  roomTemperature?: number;
+  weatherCondition?: string;
+  noiseLevel?: 'quiet' | 'moderate' | 'noisy';
+  
+  // Habit Integration
+  bedtimeRoutineCompleted: boolean;
+  morningRoutineCompleted: boolean;
+  meditationTime?: number;
+  readingTime?: number;
+  
+  // Analytics
+  sleepDebt: number;
+  weeklyConsistency: number;
+  optimalBedtimeRecommendation: Date;
+}
+```
+
+## Interactive Features
+
+### Gesture-Driven Navigation
+- **Tap**: Zoom into detailed daily view
+- **Swipe**: Navigate through time periods
+- **Pinch**: Switch between daily/weekly/monthly views
+- **Long Press**: Reveal subtle insight animations
+
+### Animation Language
+- **Flowing Transitions**: Water-like movements between views
+- **Organic Growth**: Elements that breathe and pulse
+- **Gentle Morphing**: Smooth shape transformations
+- **Ambient Motion**: Subtle background animations
+
+## Technical Implementation
+
+### Visual Components
+- **SVG Graphics**: Scalable vector illustrations
+- **Canvas Animations**: Fluid visual effects
+- **Shader Effects**: Advanced gradients and lighting
+- **Particle Systems**: Organic, living visual elements
+
+### Data Processing
+Sleep data transforms into visual patterns, color intensities, rhythm signatures, and texture maps for rendering abstract representations.
+
+### Privacy & Performance
+- Local processing and storage
+- Lazy loading for performance
+- Offline-first design
+- Encrypted sensitive data
+
+_This system focuses on sustainable habit formation through beautiful, intuitive visual storytelling rather than overwhelming analytical dashboards, helping users naturally develop healthier sleep patterns through gradual, intelligent adaptation and personalized wake-up experiences._
