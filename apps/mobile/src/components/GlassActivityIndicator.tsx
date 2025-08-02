@@ -5,15 +5,10 @@ import {
   StyleSheet,
   ViewStyle,
   TextStyle,
-  Animated,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
-
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
 
 export type ActivityIndicatorSize = 'small' | 'medium' | 'large';
 export type ActivityIndicatorVariant =
@@ -248,7 +243,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
     });
 
     return (
-      <AnimatedView
+      <Animated.View
         style={[
           styles.spinner,
           {
@@ -276,7 +271,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
             },
           ]}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 
@@ -285,7 +280,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
       const scaleValue = dotsScaleValues[index];
 
       return (
-        <AnimatedView
+        <Animated.View
           key={index}
           style={[
             styles.dot,
@@ -311,7 +306,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
               },
             ]}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     });
 
@@ -320,7 +315,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
 
   const renderPulse = () => {
     return (
-      <AnimatedView
+      <Animated.View
         style={[
           styles.pulse,
           {
@@ -342,7 +337,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
             },
           ]}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 
@@ -353,7 +348,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
     });
 
     return (
-      <AnimatedView
+      <Animated.View
         style={[
           styles.bounce,
           {
@@ -372,13 +367,13 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
             },
           ]}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 
   const renderFade = () => {
     return (
-      <AnimatedView
+      <Animated.View
         style={[
           styles.fade,
           {
@@ -397,7 +392,7 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
             },
           ]}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 

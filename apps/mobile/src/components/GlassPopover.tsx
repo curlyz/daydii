@@ -19,11 +19,6 @@ import {
   Size,
 } from './utils/glassUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassPopoverProps {
@@ -406,7 +401,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
         <Pressable style={styles.modalOverlay} onPress={handleBackdropPress}>
           <BlurView intensity={10} style={styles.modalOverlay}>
             {optimalPosition && (
-              <AnimatedView
+              <Animated.View
                 style={[
                   styles.popoverContainer,
                   {
@@ -431,7 +426,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
                     {content}
                   </GlassCard>
                 </Pressable>
-              </AnimatedView>
+              </Animated.View>
             )}
           </BlurView>
         </Pressable>

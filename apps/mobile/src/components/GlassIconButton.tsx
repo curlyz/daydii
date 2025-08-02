@@ -9,11 +9,6 @@ import {
 import { ButtonVariant, ButtonSize } from './GlassCard';
 import HapticFeedback from '../utils/hapticUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface GlassIconButtonProps {
   children: React.ReactNode; // Icon component
   onPress?: () => void;
@@ -151,7 +146,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
       testID={testID}
       style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
     >
-      <AnimatedView
+      <Animated.View
         style={[
           getButtonStyles(),
           {
@@ -170,7 +165,7 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
         ) : (
           children
         )}
-      </AnimatedView>
+      </Animated.View>
     </Pressable>
   );
 };

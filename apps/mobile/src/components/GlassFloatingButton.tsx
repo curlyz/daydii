@@ -9,11 +9,6 @@ import {
 } from 'react-native';
 import HapticFeedback from '../utils/hapticUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export type FABSize = 'small' | 'medium' | 'large';
 export type FABPosition = 'bottom-right' | 'bottom-left' | 'bottom-center';
 
@@ -177,7 +172,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
   const isInteractionDisabled = disabled || loading;
 
   return (
-    <AnimatedView
+    <Animated.View
       style={[
         getPositionStyles(),
         {
@@ -213,7 +208,7 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
           )}
         </View>
       </Pressable>
-    </AnimatedView>
+    </Animated.View>
   );
 };
 

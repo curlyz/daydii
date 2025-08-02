@@ -10,9 +10,6 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-// Use Animated components directly from react-native-reanimated
-
 export type ProgressVariant =
   | 'default'
   | 'success'
@@ -142,7 +139,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
     // For indeterminate progress (loading spinner)
     if (progress < 0) {
       return (
-        <AnimatedView
+        <Animated.View
           style={[
             styles.circleContainer,
             {
@@ -176,7 +173,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               styles.darkBackground,
             ]}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
@@ -218,7 +215,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
           const rotation = (360 / 8) * index - 90; // Start from top
 
           return (
-            <AnimatedView
+            <Animated.View
               key={index}
               style={[
                 styles.progressSector,
@@ -241,7 +238,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
                   },
                 ]}
               />
-            </AnimatedView>
+            </Animated.View>
           );
         })}
 
@@ -267,7 +264,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
     return (
       <View style={styles.textContainer}>
         {showPercentage && progress >= 0 && (
-          <AnimatedText
+          <Animated.Text
             style={[
               styles.percentageText,
               {
@@ -286,7 +283,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               .__getValue()
               .toFixed(0)}
             %
-          </AnimatedText>
+          </Animated.Text>
         )}
 
         {showLabel && label && (

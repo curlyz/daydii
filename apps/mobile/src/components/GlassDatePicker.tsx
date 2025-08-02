@@ -22,11 +22,6 @@ import {
   GLASS_ANIMATIONS,
 } from './utils/glassUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface GlassDatePickerProps {
   value?: Date;
   onChange: (date: Date) => void;
@@ -383,7 +378,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <AnimatedView
+            <Animated.View
               style={[styles.modalContainer, { opacity: fadeAnim }]}
             >
               <Pressable onPress={e => e.stopPropagation()}>
@@ -468,7 +463,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
                   )}
                 </GlassCard>
               </Pressable>
-            </AnimatedView>
+            </Animated.View>
           </BlurView>
         </Pressable>
       </Modal>

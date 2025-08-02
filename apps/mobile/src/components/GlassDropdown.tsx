@@ -19,11 +19,6 @@ import { BlurView } from 'expo-blur';
 import GlassCard, { GlassVariant } from './GlassCard';
 import { getGlassStyle, GLASS_ANIMATIONS } from './utils/glassUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface DropdownOption {
   label: string;
   value: string | number | boolean;
@@ -474,7 +469,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <AnimatedView
+            <Animated.View
               style={[
                 styles.modalContainer,
                 {
@@ -653,7 +648,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                   )}
                 </GlassCard>
               </Pressable>
-            </AnimatedView>
+            </Animated.View>
           </BlurView>
         </Pressable>
       </Modal>
