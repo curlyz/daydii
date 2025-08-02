@@ -6,7 +6,7 @@ const AnimatedG = Animated.createAnimatedComponent(G);
 
 import { SleepHistoryViewState } from '@/types/sleep';
 import {
-  getRandomColor,
+  getRandomDarkColor,
   SLEEP_COLOR_PALETTE,
   generateHarmoniousScheme,
 } from '@/constants/sleepColors';
@@ -163,12 +163,12 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
             >
               <Stop
                 offset="0%"
-                stopColor={getRandomColor('neutral')}
+                stopColor={getRandomDarkColor('neutral')}
                 stopOpacity="0.8"
               />
               <Stop
                 offset="100%"
-                stopColor={getRandomColor('tranquil')}
+                stopColor={getRandomDarkColor('tranquil')}
                 stopOpacity="0.6"
               />
             </LinearGradient>

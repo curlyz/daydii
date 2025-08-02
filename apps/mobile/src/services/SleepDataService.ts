@@ -7,7 +7,7 @@ import {
 } from '@/types/sleep';
 import {
   SLEEP_SEMANTIC_COLORS,
-  getRandomColor,
+  getRandomDarkColor,
   SLEEP_COLOR_PALETTE,
 } from '@/constants/sleepColors';
 
@@ -363,28 +363,28 @@ class SleepDataService {
         return {
           primary: SLEEP_SEMANTIC_COLORS.excellent,
           secondary: SLEEP_SEMANTIC_COLORS.good,
-          accent: getRandomColor('peaceful'),
+          accent: getRandomDarkColor('peaceful'),
           intensity,
         };
       case 'improving':
         return {
           primary: SLEEP_SEMANTIC_COLORS.improving,
           secondary: SLEEP_SEMANTIC_COLORS.moderate,
-          accent: getRandomColor('tranquil'),
+          accent: getRandomDarkColor('tranquil'),
           intensity,
         };
       case 'declining':
         return {
           primary: SLEEP_SEMANTIC_COLORS.needsWork,
           secondary: SLEEP_SEMANTIC_COLORS.challenging,
-          accent: getRandomColor('neutral'),
+          accent: getRandomDarkColor('neutral'),
           intensity,
         };
       default:
         return {
-          primary: getRandomColor('gentle'),
-          secondary: getRandomColor('gentle'),
-          accent: getRandomColor('earth'),
+          primary: getRandomDarkColor('gentle'),
+          secondary: getRandomDarkColor('gentle'),
+          accent: getRandomDarkColor('earth'),
           intensity,
         };
     }
