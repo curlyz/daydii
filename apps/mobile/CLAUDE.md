@@ -1,0 +1,214 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**Rise** is a React Native mobile app built with Expo that focuses on smart alarm systems, sleep tracking, habit building, and sports club discovery. It's an all-in-one wellness platform with sophisticated UI animations and offline-first architecture.
+
+## Core Technologies
+
+- **Framework**: React Native (0.79.5) with Expo (53.0.20)
+- **Language**: TypeScript with relaxed strictness
+- **Database**: SQLite with Drizzle ORM + Supabase for cloud sync
+- **State Management**: React Context (BackgroundContext, ModalNavigationContext, NavigationPreferencesContext)
+- **Navigation**: Custom swipe-based navigation with react-native-pager-view
+- **Animations**: react-native-reanimated (3.17.4) + react-native-skia for advanced effects
+- **Storage**: expo-sqlite for local data, Supabase for cloud sync
+
+## Development Commands
+
+```bash
+# Start development (DO NOT RUN - user already has it running)
+npm run dev              # Expo development client
+npm run dev:tunnel       # With tunnel for physical devices
+
+# Platform-specific
+npm run ios             # iOS simulator
+npm run android         # Android emulator  
+npm run web             # Web browser (testing only)
+
+# Code Quality (ALWAYS run before committing)
+npm run quality-check   # Runs lint:check + format:check + type-check
+npm run lint            # ESLint with auto-fix
+npm run lint:check      # ESLint check only
+npm run format          # Prettier format
+npm run format:check    # Prettier check only
+npm run type-check      # TypeScript compilation check
+npm run type-check:watch # TypeScript watch mode
+
+# Building
+npm run build           # Expo export for web
+npm run build:dev       # EAS development build
+npm run build:dev:ios   # iOS development build
+npm run build:dev:android # Android development build
+```
+
+**CRITICAL**: Always run `npm run quality-check` before committing. No tests are configured yet.
+
+## Architecture Highlights
+
+### Smart Navigation System
+- **Custom Swipe Navigation**: Uses PagerView with 4 main screens (Sleep, Focus, Habit, Sport)
+- **Navigation Persistence**: SQLite-based system remembers last screen and tracks usage analytics
+- **Context-Driven**: NavigationContext provides screen state to all components
+- **Scroll-to-Top**: Automatic scroll reset when switching screens
+
+### Sophisticated Background System
+- **Dynamic Gradients**: BackgroundContext manages living, animated gradients
+- **Brightness-Filtered Palettes**: Automatically filters colors by brightness for dark theme consistency
+- **Animation Types**: heartbeat, wave, wind, breathing animations
+- **Screen-Specific**: Each screen has its own gradient theme
+
+### Database Architecture (Drizzle ORM)
+Key tables in `src/db/schema.ts`:
+- **sleepProfiles**: Smart sleep profiling (replaces traditional alarms)
+- **smartAlarms**: AI-generated wake times based on sleep patterns
+- **alarms**: Legacy alarm support
+- **habits**: Habit tracking with streaks
+- **activities**: Community sports activities
+- **sleepSessions**: Detailed sleep analytics
+- **syncStatus**: Offline-first sync management
+
+### Component System (Glass Design)
+Comprehensive glass morphism component library in `src/components/`:
+- All components prefixed with "Glass" (GlassButton, GlassModal, etc.)
+- Consistent theming through `useUIColors` hook
+- Advanced animations with Skia canvas integration
+
+### Modal Navigation
+- **ModalNavigator**: Sophisticated modal presentation system
+- **Context-Based**: useModalNavigation for presenting/dismissing modals
+- **Full-Screen Support**: Seamless modal transitions
+
+## TypeScript Configuration
+
+- **Relaxed Strictness**: `strict: false` for faster development
+- **Path Mapping**: `@/*` aliases for clean imports
+- **Type Safety**: Custom types for database schema, contexts, and components
+
+## Code Style & Patterns
+
+### Import Organization
+```typescript
+// External libraries first
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+
+// Internal imports with path mapping
+import { useBackground } from '@/contexts/BackgroundContext';
+import GlassButton from '@/components/GlassButton';
+```
+
+### Component Patterns
+- **Functional Components**: All components use function syntax
+- **Custom Hooks**: Extensive use of custom hooks for logic separation
+- **Memoization**: React.memo and useMemo for performance optimization
+- **Context Integration**: Most components consume background/navigation contexts
+
+### Database Patterns
+- **Drizzle ORM**: Type-safe SQL with `src/db/schema.ts`
+- **Hook-Based**: Database operations wrapped in custom hooks (`useAlarms`, `useDatabase`)
+- **Offline-First**: Local SQLite with Supabase sync via `syncStatus` table
+
+### Animation Patterns
+- **Native Driver**: Always use `useNativeDriver: true` where possible
+- **Reanimated**: Complex animations use react-native-reanimated
+- **Skia Integration**: Advanced graphics use @shopify/react-native-skia
+
+## Key Architectural Decisions
+
+### Swipe Navigation vs Tab Navigation
+- Custom swipe-based navigation for smooth UX
+- No traditional tab bar - uses collapsible header with screen indicators
+- Screen persistence remembers user's last location
+
+### Glass Morphism Design System
+- Consistent visual language across all components
+- Dynamic color adaptation based on background gradients
+- Performance-optimized with proper memoization
+
+### Smart Alarm Architecture
+- **Sleep Profiles**: Replace traditional alarms with AI-driven wake times
+- **Adaptive Learning**: System learns user's sleep patterns over time
+- **Legacy Support**: Traditional alarms still supported for compatibility
+
+### Context-Heavy State Management
+- **BackgroundContext**: Manages dynamic gradients and screen themes
+- **ModalNavigationContext**: Handles modal presentation/dismissal
+- **NavigationPreferencesContext**: User navigation settings and persistence
+
+## Platform-Specific Considerations
+
+### iOS
+- Background audio processing for alarm functionality
+- HealthKit integration ready (permissions configured)
+- Full-screen intent handling for alarms
+
+### Android
+- Wake lock permissions for reliable alarms
+- Foreground service capabilities
+- Edge-to-edge display support
+
+## Performance Optimization
+
+- **Reanimated**: Use for complex animations
+- **Native Driver**: Enabled for most animations
+- **Memoization**: Extensive use of React.memo, useMemo, useCallback
+- **Lazy Loading**: Screens and components load on demand
+- **SQLite**: Local-first data with Supabase sync for performance
+
+## Common Development Patterns
+
+### Adding a New Screen
+1. Create component in `src/screens/`
+2. Add to `SCREEN_CONFIG` in `SwipeNavigator.tsx`
+3. Define background gradient in `BackgroundContext.tsx`
+
+### Adding Glass Components
+1. Follow naming pattern: `Glass[ComponentName].tsx`
+2. Use `useUIColors()` for theming
+3. Implement consistent props interface
+4. Export from `src/components/index.ts`
+
+### Database Operations
+1. Define schema in `src/db/schema.ts`
+2. Create service in `src/db/services/`
+3. Wrap in custom hook in `src/db/hooks/`
+4. Add sync logic for Supabase integration
+
+## File Structure Key Areas
+
+- `src/screens/`: Main screen components (Sleep, Focus, Habit, Sport)
+- `src/components/`: Glass design system components
+- `src/contexts/`: React contexts for global state
+- `src/db/`: Database schema, services, and hooks
+- `src/navigation/`: Custom navigation system
+- `src/services/`: Business logic services
+- `src/hooks/`: Reusable custom hooks
+- `src/types/`: TypeScript type definitions
+
+## Development Notes
+
+- **No Tests**: Test suite not yet configured (`echo 'No tests configured'`)
+- **ESLint**: Configured with React Native specific rules
+- **Prettier**: Integrated for code formatting
+- **TypeScript**: Relaxed config for rapid development
+- **Package Manager**: npm (no yarn.lock present)
+
+## Critical Integration Points
+
+### Supabase Integration
+- Real-time subscriptions for live data
+- File storage for user-generated content
+- Authentication system ready for implementation
+
+### Expo Configuration
+- Push notifications configured
+- Camera/microphone permissions for sleep analysis
+- Background processing for alarm reliability
+
+### Native Modules
+- expo-haptics for tactile feedback
+- expo-sensors for device motion detection  
+- expo-sqlite for local database storage
