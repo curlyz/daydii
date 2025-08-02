@@ -6,6 +6,9 @@ import { performanceMonitor } from '../utils/performanceMonitor';
 
 const { width, height } = Dimensions.get('window');
 
+// Dev mode detection
+declare const __DEV__: boolean;
+
 export interface GlassCanvasProps {
   style?: ViewStyle;
   particleCount?: number;
@@ -31,14 +34,14 @@ const getDeviceCapability = () => {
   const isMidRange = screenPixels > 1000000; // ~1080p+
 
   return {
-    maxParticles: isHighEnd ? 20 : isMidRange ? 15 : 10,
+    maxParticles: isHighEnd ? 12 : isMidRange ? 8 : 5, // Reduced for multiple instances
     performanceMode: !isHighEnd,
   };
 };
 
 export const GlassCanvas: React.FC<GlassCanvasProps> = ({
   style,
-  particleCount: requestedCount = 8,
+  particleCount: requestedCount = 4, // Reduced default for multiple instances
   enabled = true,
   animationType = 'floating',
   children,
@@ -66,32 +69,35 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
     };
   }, []);
 
-  // Circuit breaker for performance issues
+  // Circuit breaker for performance issues - only in dev mode
   useEffect(() => {
+    if (!__DEV__) return; // Skip monitoring in production
+
     const monitorPerformance = () => {
       const currentTime = Date.now();
       const frameDelta = currentTime - lastFrameTime.current;
 
-      // If frame time > 20ms (below 50fps), increment counter
-      if (frameDelta > 20) {
+      // Only warn for severe performance issues (below 15fps)
+      if (frameDelta > 67) {
         frameDropCounter.current++;
 
-        // If we drop frames consistently, disable particles
-        if (frameDropCounter.current > 10) {
+        // Allow many more frame drops before disabling (60 bad frames over 30 seconds)
+        if (frameDropCounter.current > 60) {
           console.warn(
-            '🚨 GlassCanvas: Performance issues detected, disabling particles'
+            '🚨 GlassCanvas: Severe performance issues detected, disabling particles'
           );
           setIsEnabled(false);
         }
       } else {
-        // Reset counter on good performance
-        frameDropCounter.current = Math.max(0, frameDropCounter.current - 1);
+        // Slowly reset counter on good performance
+        frameDropCounter.current = Math.max(0, frameDropCounter.current - 0.2);
       }
 
       lastFrameTime.current = currentTime;
     };
 
-    const interval = setInterval(monitorPerformance, 100);
+    // Even less frequent monitoring to reduce overhead
+    const interval = setInterval(monitorPerformance, 1000);
     return () => clearInterval(interval);
   }, []);
 
