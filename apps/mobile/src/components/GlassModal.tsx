@@ -1,9 +1,8 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import {
   View,
   StyleSheet,
   ViewStyle,
-  Animated,
   Dimensions,
   TouchableWithoutFeedback,
   Modal,
@@ -11,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import Animated, { useSharedValue, withSpring, runOnJS } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { GlassVariant, GlassDepth } from './GlassCard';
 
@@ -53,11 +53,11 @@ const GlassModal: React.FC<GlassModalProps> = ({
   testID,
 }) => {
   // Animation values
-  const scaleValue = useRef(new Animated.Value(0)).current;
-  const translateYValue = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  const opacityValue = useRef(new Animated.Value(0)).current;
-  const backdropOpacityValue = useRef(new Animated.Value(0)).current;
-  const swipeValue = useRef(new Animated.Value(0)).current;
+  const scaleValue = useSharedValue(0);
+  const translateYValue = useSharedValue(SCREEN_HEIGHT);
+  const opacityValue = useSharedValue(0);
+  const backdropOpacityValue = useSharedValue(0);
+  const swipeValue = useSharedValue(0);
 
   // Modal dimensions based on size
   const getModalDimensions = () => {
@@ -178,30 +178,25 @@ const GlassModal: React.FC<GlassModalProps> = ({
       },
 
       onPanResponderGrant: () => {
-        swipeValue.setOffset(swipeValue._value);
+        // No setOffset equivalent needed in reanimated v3
       },
 
       onPanResponderMove: (evt, gestureState) => {
         // Only allow downward swipes
         const deltaY = Math.max(0, gestureState.dy);
-        swipeValue.setValue(deltaY);
+        swipeValue.value = deltaY;
       },
 
       onPanResponderRelease: (evt, gestureState) => {
-        swipeValue.flattenOffset();
-
         const threshold = 100;
         const velocity = gestureState.vy;
 
         if (gestureState.dy > threshold || velocity > 500) {
           // Close modal
-          closeModal();
+          runOnJS(closeModal)();
         } else {
           // Snap back
-          Animated.spring(swipeValue, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
+          swipeValue.value = withSpring(0);
         }
       },
     })

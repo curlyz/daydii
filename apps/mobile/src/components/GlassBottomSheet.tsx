@@ -12,7 +12,6 @@ import {
   Modal,
   Pressable,
   ViewStyle,
-  Animated,
   Dimensions,
   PanResponder,
   PanResponderInstance,
@@ -20,6 +19,7 @@ import {
   PanResponderGestureState,
   LayoutChangeEvent,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 // import * as Haptics from 'expo-haptics'; // Currently unused
 import GlassCard, { GlassVariant } from './GlassCard';
 import { GLASS_ANIMATIONS } from './utils/glassUtils';
@@ -335,7 +335,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
   const handleContentLayout = useCallback(
     (event: LayoutChangeEvent) => {
       if (height === 'auto') {
-        const { height: layoutHeight } = (event as any).nativeEvent.layout;
+        const { height: layoutHeight } = event.nativeEvent.layout;
         const newHeight = Math.max(
           minHeight,
           Math.min(maxHeight, layoutHeight)

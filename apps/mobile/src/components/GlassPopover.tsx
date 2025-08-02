@@ -6,10 +6,16 @@ import {
   Modal,
   Pressable,
   ViewStyle,
-  Animated,
   Dimensions,
   LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import GlassCard from './GlassCard';
 import {
@@ -66,9 +72,9 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
   } | null>(null);
 
   const triggerRef = useRef<View>(null);
-  const [fadeAnim] = useState(new Animated.Value(0));
-  const [scaleAnim] = useState(new Animated.Value(0.8));
-  const [translateAnim] = useState(new Animated.Value(20));
+  const fadeAnim = useSharedValue(0);
+  const scaleAnim = useSharedValue(0.8);
+  const translateAnim = useSharedValue(20);
 
   const isVisible =
     controlledVisible !== undefined ? controlledVisible : internalVisible;
@@ -100,34 +106,20 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
     measureTrigger();
     setVisible(true);
 
-    const animations: Animated.CompositeAnimation[] = [
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: GLASS_ANIMATIONS.fadeIn.duration,
-        useNativeDriver: true,
-      }),
-    ];
+    fadeAnim.value = withTiming(1, {
+      duration: GLASS_ANIMATIONS.fadeIn.duration,
+    });
 
     if (animationType === 'scale') {
-      animations.push(
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          tension: 100,
-          friction: 8,
-          useNativeDriver: true,
-        })
-      );
+      scaleAnim.value = withSpring(1, {
+        damping: 15,
+        stiffness: 150,
+      });
     } else if (animationType === 'slide') {
-      animations.push(
-        Animated.timing(translateAnim, {
-          toValue: 0,
-          duration: GLASS_ANIMATIONS.slideIn.duration,
-          useNativeDriver: true,
-        })
-      );
+      translateAnim.value = withTiming(0, {
+        duration: GLASS_ANIMATIONS.slideIn.duration,
+      });
     }
-
-    Animated.parallel(animations).start();
   }, [
     disabled,
     measureTrigger,
@@ -139,35 +131,23 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
   ]);
 
   const closePopover = useCallback(() => {
-    const animations: Animated.CompositeAnimation[] = [
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: GLASS_ANIMATIONS.fadeOut.duration,
-        useNativeDriver: true,
-      }),
-    ];
+    fadeAnim.value = withTiming(0, {
+      duration: GLASS_ANIMATIONS.fadeOut.duration,
+    }, (finished) => {
+      if (finished) {
+        runOnJS(setVisible)(false);
+      }
+    });
 
     if (animationType === 'scale') {
-      animations.push(
-        Animated.timing(scaleAnim, {
-          toValue: 0.8,
-          duration: GLASS_ANIMATIONS.fadeOut.duration,
-          useNativeDriver: true,
-        })
-      );
+      scaleAnim.value = withTiming(0.8, {
+        duration: GLASS_ANIMATIONS.fadeOut.duration,
+      });
     } else if (animationType === 'slide') {
-      animations.push(
-        Animated.timing(translateAnim, {
-          toValue: 20,
-          duration: GLASS_ANIMATIONS.slideOut.duration,
-          useNativeDriver: true,
-        })
-      );
+      translateAnim.value = withTiming(20, {
+        duration: GLASS_ANIMATIONS.slideOut.duration,
+      });
     }
-
-    Animated.parallel(animations).start(() => {
-      setVisible(false);
-    });
   }, [fadeAnim, scaleAnim, translateAnim, animationType, setVisible]);
 
   const handleTriggerPress = useCallback(() => {
@@ -193,7 +173,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
   }, [closeOnBackdropPress, closePopover]);
 
   const handleContentLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = (event as any).nativeEvent.layout;
+    const { width, height } = event.nativeEvent.layout;
     setContentSize({ width, height });
   }, []);
 
@@ -344,15 +324,15 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
     }
   };
 
-  const getAnimatedStyle = () => {
+  const animatedStyle = useAnimatedStyle(() => {
     const baseStyle = {
-      opacity: fadeAnim,
+      opacity: fadeAnim.value,
     };
 
     if (animationType === 'scale') {
       return {
         ...baseStyle,
-        transform: [{ scale: scaleAnim }],
+        transform: [{ scale: scaleAnim.value }],
       };
     } else if (animationType === 'slide') {
       const translateDirection =
@@ -360,13 +340,13 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
       return {
         ...baseStyle,
         transform: [
-          { translateY: Animated.multiply(translateAnim, translateDirection) },
+          { translateY: translateAnim.value * translateDirection },
         ],
       };
     }
 
     return baseStyle;
-  };
+  }, [animationType, optimalPosition?.arrowPosition]);
 
   // Effect to handle controlled visibility changes
   useEffect(() => {

@@ -8,9 +8,9 @@ import {
   StyleSheet,
   ViewStyle,
   KeyboardAvoidingViewProps,
-  Animated,
   EmitterSubscription,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GlassVariant } from './GlassCard';
 
 export interface GlassKeyboardAvoidingViewProps

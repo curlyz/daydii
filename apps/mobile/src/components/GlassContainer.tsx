@@ -46,50 +46,59 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
     }
   }, [isTransitioning, fadeAnim]);
 
-  const renderGradient = () => {
-    const animatedGradient = currentGradient as AnimatedBackgroundGradient;
+  // Move useAnimatedStyle outside of renderGradient to comply with React hooks rules
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: fadeAnim.value,
+  }), [fadeAnim]);
 
+  // Create animated styles for gradient transitions (moved outside renderGradient)
+  const animatedGradient = currentGradient as AnimatedBackgroundGradient;
+  const previousGradientStyle = useAnimatedStyle(() => {
+    if (animatedGradient.animationProgress) {
+      return {
+        opacity: interpolate(animatedGradient.animationProgress.value, [0, 1], [1, 0]),
+      };
+    }
+    return { opacity: 1 };
+  }, [animatedGradient.animationProgress]);
+
+  const newGradientStyle = useAnimatedStyle(() => {
+    if (animatedGradient.animationProgress) {
+      return {
+        opacity: interpolate(animatedGradient.animationProgress.value, [0, 1], [0, 1]),
+      };
+    }
+    return { opacity: 1 };
+  }, [animatedGradient.animationProgress]);
+
+  const renderGradient = () => {
     // If we have animation data, render animated gradient
     if (animatedGradient.animationProgress && animatedGradient.previousColors) {
       return (
         <Animated.View style={styles.gradientContainer}>
           {/* Previous gradient (fading out) */}
-          <LinearGradient
-            colors={animatedGradient.previousColors}
-            start={currentGradient.start || { x: 0, y: 0 }}
-            end={currentGradient.end || { x: 0, y: 1 }}
-            style={[
-              styles.gradient,
-              {
-                opacity: animatedGradient.animationProgress 
-                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [1, 0])
-                  : 1,
-              },
-            ]}
-          />
+          <Animated.View style={[styles.gradient, previousGradientStyle]}>
+            <LinearGradient
+              colors={animatedGradient.previousColors}
+              start={currentGradient.start || { x: 0, y: 0 }}
+              end={currentGradient.end || { x: 0, y: 1 }}
+              style={styles.gradient}
+            />
+          </Animated.View>
           {/* New gradient (fading in) */}
-          <LinearGradient
-            colors={currentGradient.colors}
-            start={currentGradient.start || { x: 0, y: 0 }}
-            end={currentGradient.end || { x: 0, y: 1 }}
-            style={[
-              styles.gradient,
-              {
-                opacity: animatedGradient.animationProgress 
-                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [0, 1])
-                  : 1,
-              },
-            ]}
-          />
+          <Animated.View style={[styles.gradient, newGradientStyle]}>
+            <LinearGradient
+              colors={currentGradient.colors}
+              start={currentGradient.start || { x: 0, y: 0 }}
+              end={currentGradient.end || { x: 0, y: 1 }}
+              style={styles.gradient}
+            />
+          </Animated.View>
         </Animated.View>
       );
     }
 
     // Static gradient
-    const fadeStyle = useAnimatedStyle(() => ({
-      opacity: fadeAnim.value,
-    }), [fadeAnim]);
-
     return (
       <Animated.View style={[styles.gradientContainer, fadeStyle]}>
         <LinearGradient

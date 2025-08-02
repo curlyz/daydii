@@ -3,11 +3,16 @@ import {
   View,
   StyleSheet,
   ViewStyle,
-  Animated,
   Dimensions,
   TouchableWithoutFeedback,
   PanResponder,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  runOnJS,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { GlassVariant, GlassDepth } from './GlassCard';
 
@@ -46,9 +51,9 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   testID,
 }) => {
   // Animation values
-  const translateValue = useRef(new Animated.Value(0)).current;
-  const backdropOpacityValue = useRef(new Animated.Value(0)).current;
-  const gestureState = useRef(new Animated.Value(0)).current;
+  const translateValue = useSharedValue(0);
+  const backdropOpacityValue = useSharedValue(0);
+  const gestureState = useSharedValue(0);
 
   // Panel dimensions based on size and position
   const getPanelDimensions = useCallback(() => {
@@ -158,13 +163,11 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   // Initialize animation values
   useEffect(() => {
     const hiddenPosition = getHiddenPosition();
-    translateValue.setValue(visible ? 0 : hiddenPosition);
-    backdropOpacityValue.setValue(visible ? backdropOpacity : 0);
+    translateValue.value = visible ? 0 : hiddenPosition;
+    backdropOpacityValue.value = visible ? backdropOpacity : 0;
   }, [
     backdropOpacity,
-    backdropOpacityValue,
     getHiddenPosition,
-    translateValue,
     visible,
   ]);
 
@@ -172,25 +175,17 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   useEffect(() => {
     const hiddenPosition = getHiddenPosition();
 
-    Animated.parallel([
-      Animated.timing(translateValue, {
-        toValue: visible ? 0 : hiddenPosition,
-        duration: animationDuration,
-        useNativeDriver: true,
-      }),
-      Animated.timing(backdropOpacityValue, {
-        toValue: visible ? backdropOpacity : 0,
-        duration: animationDuration,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    translateValue.value = withTiming(visible ? 0 : hiddenPosition, {
+      duration: animationDuration,
+    });
+    backdropOpacityValue.value = withTiming(visible ? backdropOpacity : 0, {
+      duration: animationDuration,
+    });
   }, [
     visible,
     animationDuration,
     backdropOpacity,
-    backdropOpacityValue,
     getHiddenPosition,
-    translateValue,
   ]);
 
   // Pan responder for gesture handling
@@ -207,12 +202,12 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
       },
 
       onPanResponderGrant: () => {
-        gestureState.setOffset(gestureState._value);
+        // Store the current gesture value as offset
       },
 
-      onPanResponderMove: (evt, gestureState) => {
+      onPanResponderMove: (evt, gesture) => {
         const isHorizontal = position === 'left' || position === 'right';
-        const delta = isHorizontal ? gestureState.dx : gestureState.dy;
+        const delta = isHorizontal ? gesture.dx : gesture.dy;
 
         // Restrict movement direction based on panel position
         let restrictedDelta = delta;
@@ -221,15 +216,13 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         if (position === 'top' && delta > 0) restrictedDelta = 0;
         if (position === 'bottom' && delta < 0) restrictedDelta = 0;
 
-        gestureState.setValue(restrictedDelta);
+        gestureState.value = restrictedDelta;
       },
 
-      onPanResponderRelease: (evt, gestureState) => {
+      onPanResponderRelease: (evt, gesture) => {
         const isHorizontal = position === 'left' || position === 'right';
-        const delta = isHorizontal ? gestureState.dx : gestureState.dy;
-        const velocity = isHorizontal ? gestureState.vx : gestureState.vy;
-
-        gestureState.flattenOffset();
+        const delta = isHorizontal ? gesture.dx : gesture.dy;
+        const velocity = isHorizontal ? gesture.vx : gesture.vy;
 
         const threshold = 100;
         const shouldClose =
@@ -239,13 +232,10 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
           (position === 'bottom' && (delta > threshold || velocity > 500));
 
         if (shouldClose) {
-          onClose();
+          runOnJS(onClose)();
         } else {
           // Snap back to original position
-          Animated.spring(gestureState, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
+          gestureState.value = withTiming(0);
         }
       },
     })
@@ -298,22 +288,29 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
     }
   };
 
-  // Transform style for animations
-  const getTransformStyle = () => {
+  // Animated styles
+  const animatedPanelStyle = useAnimatedStyle(() => {
     const isHorizontal = position === 'left' || position === 'right';
+    const totalTranslation = translateValue.value + gestureState.value;
 
     if (isHorizontal) {
       return {
-        transform: [{ translateX: Animated.add(translateValue, gestureState) }],
+        transform: [{ translateX: totalTranslation }],
       };
     } else {
       return {
-        transform: [{ translateY: Animated.add(translateValue, gestureState) }],
+        transform: [{ translateY: totalTranslation }],
       };
     }
-  };
+  });
 
-  if (!visible && backdropOpacityValue._value === 0) {
+  const animatedBackdropStyle = useAnimatedStyle(() => {
+    return {
+      opacity: backdropOpacityValue.value,
+    };
+  });
+
+  if (!visible && backdropOpacityValue.value === 0) {
     return null;
   }
 
@@ -324,9 +321,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         <Animated.View
           style={[
             styles.backdrop,
-            {
-              opacity: backdropOpacityValue,
-            },
+            animatedBackdropStyle,
           ]}
         >
           <BlurView style={styles.blurView} intensity={20} tint="dark" />
@@ -339,7 +334,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
           styles.panel,
           getPanelPositionStyle(),
           getGlassStyles(),
-          getTransformStyle(),
+          animatedPanelStyle,
           style,
         ]}
         {...(gestureEnabled ? panResponder.panHandlers : {})}

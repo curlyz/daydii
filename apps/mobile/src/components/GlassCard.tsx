@@ -1,14 +1,14 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   View,
   StyleSheet,
   ViewStyle,
-  Animated,
   ActivityIndicator,
   Text,
   TextStyle,
   Pressable,
 } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ColorValue } from 'react-native';
 import { GlassVariant, GlassDepth } from './GlassFormTypes';
@@ -140,8 +140,8 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   hapticEnabled = true,
   testID,
 }) => {
-  const scaleValue = useRef(new Animated.Value(1)).current;
-  const opacityValue = useRef(new Animated.Value(1)).current;
+  const scaleValue = useSharedValue(1);
+  const opacityValue = useSharedValue(1);
 
   const getButtonStyles = () => {
     const sizeStyles = {
@@ -224,19 +224,11 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   const handlePressIn = () => {
     if (disabled || loading) return;
 
-    Animated.parallel([
-      Animated.spring(scaleValue, {
-        toValue: 0.95,
-        useNativeDriver: true,
-        tension: 300,
-        friction: 10,
-      }),
-      Animated.timing(opacityValue, {
-        toValue: 0.8,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    scaleValue.value = withSpring(0.95, {
+      damping: 10,
+      stiffness: 300,
+    });
+    opacityValue.value = withTiming(0.8, { duration: 100 });
 
     if (hapticEnabled) {
       HapticFeedback.selection();
@@ -246,25 +238,24 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   const handlePressOut = () => {
     if (disabled || loading) return;
 
-    Animated.parallel([
-      Animated.spring(scaleValue, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 300,
-        friction: 10,
-      }),
-      Animated.timing(opacityValue, {
-        toValue: 1,
-        duration: 150,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    scaleValue.value = withSpring(1, {
+      damping: 10,
+      stiffness: 300,
+    });
+    opacityValue.value = withTiming(1, { duration: 150 });
   };
 
   const handlePress = () => {
     if (disabled || loading || !onPress) return;
     onPress();
   };
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scaleValue.value }],
+      opacity: opacityValue.value,
+    };
+  });
 
   const isInteractionDisabled = disabled || loading;
 
@@ -280,10 +271,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       <Animated.View
         style={[
           getButtonStyles(),
-          {
-            transform: [{ scale: scaleValue }],
-            opacity: opacityValue,
-          },
+          animatedStyle,
           isInteractionDisabled && styles.buttonDisabled,
           style,
         ]}
