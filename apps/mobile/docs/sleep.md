@@ -163,9 +163,9 @@ function calculateOptimalWakeTime(
   );
   const adjustmentRate = getAdjustmentRate(commitmentLevel);
   const weeklyAdjustment = weekNumber * adjustmentRate;
-  
+
   const finalWakeTime = new Date(idealWakeTime.getTime() - weeklyAdjustment);
-  
+
   // Calculate preparation time based on wake-up method
   const prepDuration = getWakeUpPrepDuration(wakeUpMethod, commitmentLevel);
   const prepTime = new Date(finalWakeTime.getTime() - prepDuration);
@@ -174,19 +174,19 @@ function calculateOptimalWakeTime(
 }
 
 function getWakeUpPrepDuration(
-  method: WakeUpMethod, 
+  method: WakeUpMethod,
   commitment: CommitmentLevel
 ): number {
   const baseDuration = {
-    'ac_automation': 30 * 60 * 1000, // 30 minutes
-    'music': 10 * 60 * 1000,         // 10 minutes
-    'podcast': 5 * 60 * 1000,        // 5 minutes
-    'rain_sounds': 15 * 60 * 1000    // 15 minutes
+    ac_automation: 30 * 60 * 1000, // 30 minutes
+    music: 10 * 60 * 1000, // 10 minutes
+    podcast: 5 * 60 * 1000, // 5 minutes
+    rain_sounds: 15 * 60 * 1000, // 15 minutes
   };
-  
-  const multiplier = commitment === 'gentle' ? 1.5 : 
-                    commitment === 'strict' ? 0.7 : 1.0;
-                    
+
+  const multiplier =
+    commitment === 'gentle' ? 1.5 : commitment === 'strict' ? 0.7 : 1.0;
+
   return baseDuration[method.type] * multiplier;
 }
 ```
