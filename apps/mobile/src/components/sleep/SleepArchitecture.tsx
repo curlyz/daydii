@@ -10,8 +10,6 @@ import Svg, {
 } from 'react-native-svg';
 import { SleepHistoryViewState } from '@/types/sleep';
 
-// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
-
 const { width: screenWidth } = Dimensions.get('window');
 
 interface SleepArchitectureProps {
@@ -46,7 +44,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
         }),
       ])
     ).start();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buildingAnimation, animatedValue]);
 
   const generateBuildingData = () => {
     const weeks = 4;
@@ -148,16 +146,17 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
                     const blockX = buildingX + blockIndex;
 
                     return (
-                      <Rect
-                        key={blockIndex}
-                        x={blockX}
-                        y={blockY}
-                        width={Math.max(20, blockWidth)}
-                        height={blockHeight}
-                        fill="url(#blockGradient)"
-                        opacity={0.7 + weekData.stability * 0.3}
-                        rx={2}
-                      />
+                      <React.Fragment key={blockIndex}>
+                        <Rect
+                          x={blockX}
+                          y={blockY}
+                          width={Math.max(20, blockWidth)}
+                          height={blockHeight}
+                          fill="url(#blockGradient)"
+                          opacity={0.7 + weekData.stability * 0.3}
+                          rx={2}
+                        />
+                      </React.Fragment>
                     );
                   })}
                 </G>
@@ -171,17 +170,19 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
                 svgWidth / buildingData.length / 2;
 
               return (
-                <SvgText
-                  key={weekIndex}
-                  x={labelX}
-                  y={baseY + 20}
-                  textAnchor="middle"
-                  fill="rgba(255,255,255,0.8)"
-                  fontSize="12"
-                  fontWeight="500"
-                >
-                  Week {weekData.week}
-                </SvgText>
+                <React.Fragment key={weekIndex}>
+                  <SvgText
+                    x={labelX}
+                    y={baseY + 20}
+                    textAnchor="middle"
+                    fill="rgba(255,255,255,0.8)"
+                    fontSize="12"
+                    fontWeight="500"
+                    fontWeight="500"
+                  >
+                    Week {weekData.week}
+                  </SvgText>
+                </React.Fragment>
               );
             })}
           </G>

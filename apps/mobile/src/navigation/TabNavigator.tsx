@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
 } from 'react-native';
+
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
@@ -276,7 +277,10 @@ const TabIcon: React.FC<{
 
       {/* Enhanced icon shape */}
       <Animated.View
-        style={{ transform: [{ scale: focused ? pulseAnim : 1 }] }}
+        style={[
+          styles.iconShape,
+          { transform: [{ scale: focused ? pulseAnim : 1 }] },
+        ]}
       >
         {getIconShape()}
       </Animated.View>
@@ -339,7 +343,7 @@ const TabNavigator: React.FC = () => {
     const currentTab = TAB_CONFIG[activeTabIndex];
     if (!currentTab) return;
 
-    console.log(`Quick action: ${currentTab.quickAction}`);
+    if (__DEV__) console.log(`Quick action: ${currentTab.quickAction}`);
 
     // No haptic feedback for FAB actions
   }, [activeTabIndex]);
@@ -388,42 +392,43 @@ const TabNavigator: React.FC = () => {
   };
 
   return (
-    <GestureHandlerRootView style={styles.flex1}>
-      <Tab.Navigator
-        screenOptions={{
-          headerShown: false,
-          tabBarStyle: styles.tabBar,
-          tabBarBackground: renderTabBar,
-          tabBarShowLabel: false,
-          tabBarActiveTintColor: '#FFFFFF',
-          tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.6)',
-        }}
-      >
-        {TAB_CONFIG.map((tab, index) => (
-          <Tab.Screen
-            key={tab.name}
-            name={tab.name}
-            component={tab.component}
-            options={{
-              tabBarIcon: ({ focused }) => (
-                <TabIcon focused={focused} name={tab.name} />
-              ),
-            }}
-            listeners={{
-              tabPress: () => handleTabPress(tab.name),
-              focus: () => setActiveTabIndex(index),
-            }}
-          />
-        ))}
-      </Tab.Navigator>
+    <GestureHandlerRootView>
+      <View style={styles.flex1}>
+        <Tab.Navigator
+          screenOptions={{
+            headerShown: false,
+            tabBarStyle: styles.tabBar,
+            tabBarBackground: renderTabBar,
+            tabBarShowLabel: false,
+            tabBarActiveTintColor: '#FFFFFF',
+            tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.6)',
+          }}
+        >
+          {TAB_CONFIG.map((tab, index) => (
+            <Tab.Screen
+              name={tab.name}
+              component={tab.component}
+              options={{
+                tabBarIcon: ({ focused }) => (
+                  <TabIcon focused={focused} name={tab.name} />
+                ),
+              }}
+              listeners={{
+                tabPress: () => handleTabPress(tab.name),
+                focus: () => setActiveTabIndex(index),
+              }}
+            />
+          ))}
+        </Tab.Navigator>
 
-      {/* Floating Action Button */}
-      {showFAB && (
-        <FloatingActionButton
-          activeTab={TAB_CONFIG[activeTabIndex]?.name || 'Habit'}
-          onPress={handleFABPress}
-        />
-      )}
+        {/* Floating Action Button */}
+        {showFAB && (
+          <FloatingActionButton
+            activeTab={TAB_CONFIG[activeTabIndex]?.name || 'Habit'}
+            onPress={handleFABPress}
+          />
+        )}
+      </View>
     </GestureHandlerRootView>
   );
 };
@@ -530,6 +535,9 @@ const styles = StyleSheet.create({
     minHeight: 50,
     flex: 1,
     position: 'relative',
+  },
+  iconShape: {
+    // Dynamic transform will be set inline
   },
   iconGlow: {
     position: 'absolute',

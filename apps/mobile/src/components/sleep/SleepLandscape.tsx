@@ -18,8 +18,6 @@ import Svg, {
 import * as Haptics from 'expo-haptics';
 import { SleepHistoryViewState } from '@/types/sleep';
 
-// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
-
 const { width: screenWidth } = Dimensions.get('window');
 
 interface DayData {
@@ -307,20 +305,21 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({ onDateSelect }) => {
               const centerX = index * segmentWidth + segmentWidth / 2;
 
               return (
-                <Circle
-                  key={index}
-                  cx={centerX}
-                  cy={baselineY + 10}
-                  r={4}
-                  fill={
-                    dayData.quality >= 4
-                      ? '#4ADE80'
-                      : dayData.quality >= 3
-                        ? '#FDE047'
-                        : '#FB7185'
-                  }
-                  opacity={0.8}
-                />
+                <React.Fragment key={index}>
+                  <Circle
+                    cx={centerX}
+                    cy={baselineY + 10}
+                    r={4}
+                    fill={
+                      dayData.quality >= 4
+                        ? '#4ADE80'
+                        : dayData.quality >= 3
+                          ? '#FDE047'
+                          : '#FB7185'
+                    }
+                    opacity={0.8}
+                  />
+                </React.Fragment>
               );
             })}
           </G>

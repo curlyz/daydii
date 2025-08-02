@@ -186,12 +186,13 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
         centerY + (layer.radius - layer.thickness / 2) * Math.sin(endAngle);
 
       segments.push(
-        <Polygon
-          key={i}
-          points={`${x1},${y1} ${x2},${y2} ${x3},${y3} ${x4},${y4}`}
-          fill={layer.color}
-          opacity={0.7}
-        />
+        <React.Fragment key={i}>
+          <Polygon
+            points={`${x1},${y1} ${x2},${y2} ${x3},${y3} ${x4},${y4}`}
+            fill={layer.color}
+            opacity={0.7}
+          />
+        </React.Fragment>
       );
     }
 
@@ -292,14 +293,15 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
                 {mandalaLayers.map((layer, index) => {
                   if (layer.type === 'core') {
                     return (
-                      <Circle
-                        key={index}
-                        cx={centerX}
-                        cy={centerY}
-                        r={layer.radius}
-                        fill="url(#coreGradient)"
-                        opacity={layer.opacity ?? 1}
-                      />
+                      <React.Fragment key={index}>
+                        <Circle
+                          cx={centerX}
+                          cy={centerY}
+                          r={layer.radius}
+                          fill="url(#coreGradient)"
+                          opacity={layer.opacity ?? 1}
+                        />
+                      </React.Fragment>
                     );
                   }
 
@@ -323,14 +325,15 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
                   const y = centerY + (maxRadius - 10) * Math.sin(angle);
 
                   return (
-                    <Circle
-                      key={i}
-                      cx={x}
-                      cy={y}
-                      r={3}
-                      fill="rgba(255,255,255,0.6)"
-                      opacity={0.7}
-                    />
+                    <React.Fragment key={i}>
+                      <Circle
+                        cx={x}
+                        cy={y}
+                        r={3}
+                        fill="rgba(255,255,255,0.6)"
+                        opacity={0.7}
+                      />
+                    </React.Fragment>
                   );
                 })}
               </G>

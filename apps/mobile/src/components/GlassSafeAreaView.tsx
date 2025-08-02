@@ -14,6 +14,9 @@ import {
   AnimatedBackgroundGradient,
 } from '../contexts/BackgroundContext';
 
+// Type assertion for Animated components
+const AnimatedView = Animated.View;
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface GlassSafeAreaViewProps {
@@ -72,7 +75,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
       animatedGradient.previousColors
     ) {
       return (
-        <Animated.View style={styles.backgroundContainer}>
+        <AnimatedView style={styles.backgroundContainer}>
           {/* Previous gradient (fading out) */}
           <LinearGradient
             colors={animatedGradient.previousColors}
@@ -103,13 +106,13 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
               },
             ]}
           />
-        </Animated.View>
+        </AnimatedView>
       );
     }
 
     // Static gradient
     return (
-      <Animated.View
+      <AnimatedView
         style={[styles.backgroundContainer, animated && { opacity: fadeAnim }]}
       >
         <LinearGradient
@@ -118,7 +121,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
           end={currentGradient.end}
           style={styles.background}
         />
-      </Animated.View>
+      </AnimatedView>
     );
   };
 
@@ -131,7 +134,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
     // Top safe area (for status bar area)
     if (edges.includes('top')) {
       overlays.push(
-        <Animated.View
+        <AnimatedView
           key="top-overlay"
           style={[
             styles.topOverlay,
@@ -148,14 +151,14 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             end={{ x: 0, y: 1 }}
             style={styles.overlayGradient}
           />
-        </Animated.View>
+        </AnimatedView>
       );
     }
 
     // Bottom safe area (for home indicator area)
     if (edges.includes('bottom')) {
       overlays.push(
-        <Animated.View
+        <AnimatedView
           key="bottom-overlay"
           style={[
             styles.bottomOverlay,
@@ -172,7 +175,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             end={{ x: 0, y: 1 }}
             style={styles.overlayGradient}
           />
-        </Animated.View>
+        </AnimatedView>
       );
     }
 
@@ -198,11 +201,9 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
       {renderSafeAreaOverlays()}
 
       {/* Content */}
-      <Animated.View
-        style={[styles.content, animated && { opacity: fadeAnim }]}
-      >
+      <AnimatedView style={[styles.content, animated && { opacity: fadeAnim }]}>
         {children}
-      </Animated.View>
+      </AnimatedView>
     </SafeAreaView>
   );
 };

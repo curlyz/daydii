@@ -138,10 +138,10 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
 
   const handleTestWakeUp = async () => {
     try {
-      console.log(`Testing wake-up method: ${wakeUpMethod}`);
+      if (__DEV__) console.log(`Testing wake-up method: ${wakeUpMethod}`);
       await wakeUpService.testWakeUpMethod(wakeUpMethod as WakeUpMethodType);
     } catch (error) {
-      console.error('Failed to test wake-up method:', error);
+      if (__DEV__) console.error('Failed to test wake-up method:', error);
     }
   };
 
@@ -531,13 +531,14 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
             size="large"
             onPress={() => {
               subtleHaptic();
-              console.log('🎯 Opening Sleep History modal...');
+              if (__DEV__) console.log('🎯 Opening Sleep History modal...');
               presentModal(
                 <SleepHistoryScreen
                   navigation={
                     {
                       goBack: () => {
-                        console.log('Modal navigation: goBack called');
+                        if (__DEV__)
+                          console.log('Modal navigation: goBack called');
                         // The modal will be closed by the ModalNavigator close button
                       },
                     } as NavigationProp<Record<string, unknown>>
@@ -545,12 +546,9 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
                 />,
                 'sleep-history'
               );
-              console.log('✅ Modal presented');
+              if (__DEV__) console.log('✅ Modal presented');
             }}
-            style={[
-              styles.achievementsButton,
-              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-            ]}
+            style={[styles.achievementsButton, styles.whiteButton]}
           >
             <View style={styles.buttonContent}>
               <Text
@@ -561,12 +559,13 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               >
                 View Achievements
               </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={uiColors.backgroundPrimary}
-                style={styles.buttonIcon}
-              />
+              <View style={styles.buttonIcon}>
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color="rgba(255, 255, 255, 0.8)"
+                />
+              </View>
             </View>
           </GlassButton>
         </View>
@@ -758,6 +757,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 16,
+  },
+  whiteButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
   },
 });
 

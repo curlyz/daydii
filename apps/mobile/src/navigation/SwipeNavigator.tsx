@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { View, StyleSheet, Animated, Dimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
 import PagerView, {
   PagerViewOnPageSelectedEvent,
 } from 'react-native-pager-view';
@@ -20,7 +21,7 @@ import FocusScreen from '../screens/FocusScreen';
 import HabitScreen from '../screens/HabitScreen';
 import SportScreen from '../screens/SportScreen';
 import { SLEEP_GRADIENTS } from '../constants/sleepColors';
-import navigationPersistence, { NavigationPreferences } from '../services/NavigationPersistenceService';
+import navigationPersistence from '../services/NavigationPersistenceService';
 import { useNavigationPreferences } from '../contexts/NavigationPreferencesContext';
 
 const { height } = Dimensions.get('window');
@@ -140,24 +141,27 @@ const SwipeNavigator: React.FC = () => {
   const { preferences: navigationPreferences } = useNavigationPreferences();
   const { setBackground, currentGradient } = useBackground();
   const pagerRef = useRef<PagerView>(null);
-  const screenTimeTracker = useRef<{ [screenIndex: number]: number }>({});
   const screenStartTime = useRef<number>(Date.now());
 
   // Scroll tracking for collapsible header
   const scrollY = useRef(new Animated.Value(0)).current;
 
   // Screen refs for scrolling to top
-  const scrollViewRefs = useRef<{ [screenIndex: number]: any }>({});
+  const scrollViewRefs = useRef<{
+    [screenIndex: number]: { scrollToTop?: () => void };
+  }>({});
 
   // Animation values for ambient UI
   const dotsOpacity = useRef(new Animated.Value(0.8)).current;
 
-
   // Handle scroll events for current screen (just for header animation)
-  const handleScrollEvent = useCallback((screenIndex: number, event: any) => {
-    if (screenIndex !== currentIndex) return;
-    // Scroll Y is handled by Animated.event automatically for header animation
-  }, [currentIndex]);
+  const handleScrollEvent = useCallback(
+    (screenIndex: number) => {
+      if (screenIndex !== currentIndex) return;
+      // Scroll Y is handled by Animated.event automatically for header animation
+    },
+    [currentIndex]
+  );
 
   // Initialize navigation from persistence
   useEffect(() => {
@@ -167,7 +171,7 @@ const SwipeNavigator: React.FC = () => {
       try {
         // Determine initial screen
         let initialScreen = navigationPreferences.startScreen; // Default from preferences
-        
+
         if (navigationPreferences.rememberLastScreen) {
           // Try to restore last visited screen
           initialScreen = await navigationPersistence.getLastScreen();
@@ -184,19 +188,26 @@ const SwipeNavigator: React.FC = () => {
           setCurrentIndex(initialScreen);
           setPreviousIndex(initialScreen);
           setBackground(screen.backgroundType);
-          
+
           // Set pager to initial screen
           pagerRef.current?.setPageWithoutAnimation(initialScreen);
-          
+
           // Track session start
           await navigationPersistence.trackScreenVisit(initialScreen);
           screenStartTime.current = Date.now();
         }
 
         setIsInitialized(true);
-        console.log(`Navigation initialized to screen ${initialScreen} (${screen?.name})`);
+        if (__DEV__)
+          console.log(
+            `Navigation initialized to screen ${initialScreen} (${screen?.name})`
+          );
       } catch (error) {
-        console.warn('Failed to initialize navigation from persistence:', error);
+        if (__DEV__)
+          console.warn(
+            'Failed to initialize navigation from persistence:',
+            error
+          );
         // Fallback to default
         const defaultScreen = SCREEN_CONFIG[2]; // Habit screen
         setCurrentIndex(2);
@@ -213,12 +224,17 @@ const SwipeNavigator: React.FC = () => {
   useEffect(() => {
     return () => {
       if (isInitialized) {
-        const timeSpent = Math.round((Date.now() - screenStartTime.current) / 1000);
+        const timeSpent = Math.round(
+          (Date.now() - screenStartTime.current) / 1000
+        );
         if (timeSpent > 0) {
           // Use async but don't await since component is unmounting
-          navigationPersistence.trackTimeSpent(currentIndex, timeSpent).catch(error => {
-            console.warn('Failed to save final session time:', error);
-          });
+          navigationPersistence
+            .trackTimeSpent(currentIndex, timeSpent)
+            .catch(error => {
+              if (__DEV__)
+                console.warn('Failed to save final session time:', error);
+            });
         }
       }
     };
@@ -234,7 +250,9 @@ const SwipeNavigator: React.FC = () => {
       if (!screen) return;
 
       // Track time spent on previous screen
-      const timeSpent = Math.round((Date.now() - screenStartTime.current) / 1000);
+      const timeSpent = Math.round(
+        (Date.now() - screenStartTime.current) / 1000
+      );
       if (timeSpent > 0) {
         await navigationPersistence.trackTimeSpent(currentIndex, timeSpent);
       }
@@ -249,7 +267,7 @@ const SwipeNavigator: React.FC = () => {
         navigationPersistence.trackScreenVisit(index),
         navigationPersistence.trackSwipe(),
       ]).catch(error => {
-        console.warn('Failed to save navigation state:', error);
+        if (__DEV__) console.warn('Failed to save navigation state:', error);
       });
 
       // Always scroll to top when changing screens
@@ -260,7 +278,7 @@ const SwipeNavigator: React.FC = () => {
           scrollView.scrollTo({ y: 0, animated: false });
         }
       }, 100);
-      
+
       screenStartTime.current = Date.now();
 
       // Haptic feedback - only if enabled in preferences
@@ -282,14 +300,21 @@ const SwipeNavigator: React.FC = () => {
         }),
       ]).start();
 
-      console.log(`Navigated to screen ${index} (${screen.name})`);
+      if (__DEV__) console.log(`Navigated to screen ${index} (${screen.name})`);
     },
-    [setBackground, dotsOpacity, currentIndex, scrollY, isInitialized, navigationPreferences]
+    [
+      setBackground,
+      dotsOpacity,
+      currentIndex,
+      scrollY,
+      isInitialized,
+      navigationPreferences,
+    ]
   );
 
   // Handle pager view page selection
   const onPageSelected = (event: PagerViewOnPageSelectedEvent) => {
-    const index = event.nativeEvent.position;
+    const index = (event as any).nativeEvent.position;
     handleScreenChange(index);
 
     // Scroll to top when changing screens
@@ -330,7 +355,8 @@ const SwipeNavigator: React.FC = () => {
 
   return (
     <NavigationContext.Provider value={contextValue}>
-      <GestureHandlerRootView style={styles.container}>
+      <GestureHandlerRootView>
+        <View style={styles.container}>
           {/* Full-screen background gradient */}
           <LivingGradient
             gradient={currentGradient}
@@ -357,7 +383,7 @@ const SwipeNavigator: React.FC = () => {
             {SCREEN_CONFIG.map((screen, index) => (
               <View key={screen.name} style={styles.screenContainer}>
                 <Animated.ScrollView
-                  ref={(ref) => {
+                  ref={ref => {
                     if (ref) {
                       scrollViewRefs.current[index] = ref;
                     }
@@ -371,7 +397,7 @@ const SwipeNavigator: React.FC = () => {
                           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                           {
                             useNativeDriver: false,
-                            listener: (event) => handleScrollEvent(index, event),
+                            listener: () => handleScrollEvent(index),
                           }
                         )
                       : undefined
@@ -384,6 +410,7 @@ const SwipeNavigator: React.FC = () => {
               </View>
             ))}
           </PagerView>
+        </View>
       </GestureHandlerRootView>
     </NavigationContext.Provider>
   );

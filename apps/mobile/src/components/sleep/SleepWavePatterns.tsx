@@ -10,7 +10,6 @@ import {
   SLEEP_COLOR_PALETTE,
   generateHarmoniousScheme,
 } from '@/constants/sleepColors';
-
 const { width: screenWidth } = Dimensions.get('window');
 
 interface WaveDataPoint {

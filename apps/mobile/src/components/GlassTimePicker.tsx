@@ -28,6 +28,9 @@ import {
   GLASS_ANIMATIONS,
 } from './utils/glassUtils';
 
+// Type assertion for Animated components
+const AnimatedView = Animated.View;
+
 export interface GlassTimePickerProps {
   value?: Date;
   onChange: (time: Date) => void;
@@ -393,7 +396,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <Animated.View
+            <AnimatedView
               style={[styles.modalContainer, { opacity: fadeAnim }]}
             >
               <Pressable onPress={e => e.stopPropagation()}>
@@ -480,7 +483,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                   </View>
                 </GlassCard>
               </Pressable>
-            </Animated.View>
+            </AnimatedView>
           </BlurView>
         </Pressable>
       </Modal>

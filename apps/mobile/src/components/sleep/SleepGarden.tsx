@@ -18,9 +18,6 @@ import Svg, {
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { SleepHistoryViewState } from '@/types/sleep';
-import { getQualityColor, SLEEP_COLOR_PALETTE } from '@/constants/sleepColors';
-
-// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -69,7 +66,7 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
         useNativeDriver: true,
       })
     ).start();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [windAnimation, animatedValue, growthAnimation]);
 
   const generateGardenData = (): PlantData[] => {
     const stages = [
@@ -107,14 +104,15 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
     switch (plant.type) {
       case 'seed':
         return (
-          <Circle
-            key={index}
-            cx={plant.x}
-            cy={groundY - 5}
-            r={Math.max(3, animatedSize * 0.2)}
-            fill="#8B4513"
-            opacity={0.8}
-          />
+          <React.Fragment key={index}>
+            <Circle
+              cx={plant.x}
+              cy={groundY - 5}
+              r={Math.max(3, animatedSize * 0.2)}
+              fill="#8B4513"
+              opacity={0.8}
+            />
+          </React.Fragment>
         );
 
       case 'sprout':
@@ -201,14 +199,15 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
               const petalY = groundY - animatedSize + 8 * Math.sin(angle);
 
               return (
-                <Circle
-                  key={petalIndex}
-                  cx={petalX}
-                  cy={petalY}
-                  r={4}
-                  fill="#EC4899"
-                  opacity={0.8}
-                />
+                <React.Fragment key={petalIndex}>
+                  <Circle
+                    cx={petalX}
+                    cy={petalY}
+                    r={4}
+                    fill="#EC4899"
+                    opacity={0.8}
+                  />
+                </React.Fragment>
               );
             })}
             {/* Flower center */}
@@ -280,17 +279,18 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
 
             {/* Week labels */}
             {gardenData.map((plant, index) => (
-              <SvgText
-                key={index}
-                x={plant.x}
-                y={svgHeight - 15}
-                textAnchor="middle"
-                fill="rgba(255,255,255,0.8)"
-                fontSize="11"
-                fontWeight="500"
-              >
-                {plant.name}
-              </SvgText>
+              <React.Fragment key={index}>
+                <SvgText
+                  x={plant.x}
+                  y={svgHeight - 15}
+                  textAnchor="middle"
+                  fill="rgba(255,255,255,0.8)"
+                  fontSize="11"
+                  fontWeight="500"
+                >
+                  {plant.name}
+                </SvgText>
+              </React.Fragment>
             ))}
           </G>
         </Svg>

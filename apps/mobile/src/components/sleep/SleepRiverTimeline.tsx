@@ -20,7 +20,6 @@ import * as Haptics from 'expo-haptics';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 import { SleepHistoryViewState } from '@/types/sleep';
-
 const { width: screenWidth } = Dimensions.get('window');
 
 interface SleepRiverTimelineProps {

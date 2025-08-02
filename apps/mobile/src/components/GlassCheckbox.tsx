@@ -7,7 +7,11 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
-import { GlassCheckboxProps, getGlassFormStyles } from './GlassFormTypes';
+import {
+  GlassCheckboxProps,
+  getGlassFormStyles,
+  GlassVariant,
+} from './GlassFormTypes';
 
 // Checkmark Icon Component
 const CheckmarkIcon: React.FC<{
@@ -74,7 +78,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   };
 
   const config = sizeConfig[size];
-  const currentStyles = getGlassFormStyles(variant);
+  const currentStyles = getGlassFormStyles(variant as GlassVariant);
 
   // Animate checkbox state changes
   useEffect(() => {

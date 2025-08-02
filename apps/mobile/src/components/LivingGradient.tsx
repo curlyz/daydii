@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
-import { performanceMonitor } from '../utils/performanceMonitor';
 import { GlassCanvas } from './GlassCanvas';
 
 interface LivingGradientProps {
@@ -11,8 +10,6 @@ interface LivingGradientProps {
 }
 
 const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
-  const animationEndRef = useRef<(() => void) | null>(null);
-
   // Memoized gradient points to avoid recalculation - NEVER change these to avoid white spaces
   const gradientStart = useMemo(
     () => gradient.start || { x: 0, y: 0 },
@@ -30,11 +27,6 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
   const createLivingAnimation = useCallback(() => {
     if (!gradient.isLiving || !gradient.animationType) return null;
 
-    // Track animation performance
-    animationEndRef.current = performanceMonitor.trackAnimation(
-      `LivingGradient-${gradient.animationType}`
-    );
-
     // Create gentle breathing effect for all animation types
     return Animated.loop(
       Animated.sequence([
@@ -50,7 +42,7 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
         }),
       ])
     );
-  }, [gradient.animationType, gradient.isLiving]); // Remove breathingAnim from dependencies
+  }, [gradient.animationType, gradient.isLiving, breathingAnim]);
 
   useEffect(() => {
     const animation = createLivingAnimation();
@@ -61,10 +53,6 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
     return () => {
       if (animation) {
         animation.stop();
-      }
-      if (animationEndRef.current) {
-        animationEndRef.current();
-        animationEndRef.current = null;
       }
     };
   }, [createLivingAnimation]);

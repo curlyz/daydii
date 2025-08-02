@@ -62,7 +62,7 @@ const HeroSummary: React.FC<{
         }),
       ])
     ).start();
-  }, [sleepScore]); // Remove animated refs from dependencies as they don't change
+  }, [sleepScore, progressAnim, pulseAnim]);
 
   // Convert score to natural language
   const getSleepWellness = (
@@ -240,7 +240,12 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   ];
 
   // Handle scroll and determine current chapter
-  const handleScroll = (event: any) => {
+  const handleScroll = (event: {
+    nativeEvent: {
+      contentOffset: { y: number };
+      layoutMeasurement: { height: number };
+    };
+  }) => {
     const { contentOffset, layoutMeasurement } = event.nativeEvent;
     const scrollY = contentOffset.y;
     const screenHeight = layoutMeasurement.height;
@@ -252,10 +257,12 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
       chapterColors.length - 1
     );
 
-    console.log(`Scroll Y: ${scrollY}, Current Chapter: ${newChapter}`); // Debug log
+    if (__DEV__)
+      console.log(`Scroll Y: ${scrollY}, Current Chapter: ${newChapter}`); // Debug log
 
     if (newChapter !== currentChapter) {
-      console.log(`Chapter transition: ${currentChapter} -> ${newChapter}`); // Debug log
+      if (__DEV__)
+        console.log(`Chapter transition: ${currentChapter} -> ${newChapter}`); // Debug log
       setCurrentChapter(newChapter);
 
       // Animate background color transition
@@ -306,11 +313,13 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   useEffect(() => {
     const initializeMockData = async () => {
       try {
-        console.log('Generating mock sleep data for visualization...');
+        if (__DEV__)
+          console.log('Generating mock sleep data for visualization...');
         await sleepDataService.generateMockData(21); // Generate 3 weeks of data
-        console.log('Mock data generated successfully');
+        if (__DEV__) console.log('Mock data generated successfully');
       } catch (error) {
-        console.log('Mock data already exists or generation failed:', error);
+        if (__DEV__)
+          console.log('Mock data already exists or generation failed:', error);
       }
     };
 
@@ -318,14 +327,14 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
 
     // Initialize background color animation to start with first chapter
     backgroundColorAnim.setValue(0);
-  }, []); // Remove backgroundColorAnim from dependencies as it doesn't change
+  }, [backgroundColorAnim]);
 
   const goBack = () => {
     subtleHaptic();
     if (navigation && navigation.goBack) {
       navigation.goBack();
     } else {
-      console.log('Navigation goBack not available');
+      if (__DEV__) console.log('Navigation goBack not available');
     }
   };
 
@@ -433,9 +442,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepRiverTimeline
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -456,9 +467,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepLandscape
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -477,9 +490,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepArchitecture
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -500,9 +515,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepMandala
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -519,9 +536,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepWavePatterns
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -540,9 +559,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepGarden
             viewState={viewState}
-            onDateSelect={date => console.log('Selected date:', date)}
+            onDateSelect={date =>
+              __DEV__ && console.log('Selected date:', date)
+            }
             onTimeRangeChange={(start, end) =>
-              console.log('Time range changed:', start, end)
+              __DEV__ && console.log('Time range changed:', start, end)
             }
           />
         </SleepStorySection>
@@ -599,12 +620,9 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             size="large"
             onPress={() => {
               subtleHaptic();
-              console.log('Set sleep intention');
+              __DEV__ && console.log('Set sleep intention');
             }}
-            style={[
-              styles.footerButton,
-              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-            ]}
+            style={[styles.footerButton, styles.whiteButton]}
             textStyle={{ color: uiColors.backgroundPrimary }}
           />
         </View>
@@ -842,6 +860,10 @@ const styles = StyleSheet.create({
   },
   footerButton: {
     width: '100%',
+  },
+  whiteButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
   },
 });
 

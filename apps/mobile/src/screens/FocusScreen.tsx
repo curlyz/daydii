@@ -5,7 +5,9 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
+  Pressable,
 } from 'react-native';
+
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -26,6 +28,52 @@ const FocusScreen: React.FC = () => {
 
   const subtleHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const deepHaptic = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  };
+
+  const forceHaptic = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
+  };
+
+  const animateVibePress = (vibeKey: string, scale: number) => {
+    Animated.spring(vibeScales[vibeKey as keyof typeof vibeScales], {
+      toValue: scale,
+      useNativeDriver: true,
+      tension: 300,
+      friction: 10,
+    }).start();
+  };
+
+  const handleVibeLongPress = async (vibeKey: string) => {
+    forceHaptic(); // Strong haptic feedback for long press
+
+    // Play a 2-second audio preview if the vibe has audio
+    if (vibeKey !== 'off') {
+      try {
+        await playPreview(mapFocusSoundToAudioType(vibeKey));
+        // Stop preview after 2 seconds
+        setTimeout(() => {
+          stopPreview().catch(() => {});
+        }, 2000);
+      } catch (error) {
+        if (__DEV__) console.error('Failed to play vibe preview:', error);
+      }
+    }
+  };
+
+  const handleVibePress = (vibeKey: string) => {
+    subtleHaptic();
+    setFocusSound(
+      vibeKey as
+        | 'lofi_hip_hop'
+        | 'binaural_beats'
+        | 'ambient'
+        | 'nature'
+        | 'off'
+    );
   };
 
   // Simplified background management functions
@@ -85,8 +133,17 @@ const FocusScreen: React.FC = () => {
   const timeScale = useRef(new Animated.Value(1)).current;
   const progressAnimation = useRef(new Animated.Value(0)).current;
 
+  // Vibe card animation refs for long press interactions
+  const vibeScales = useRef({
+    lofi_hip_hop: new Animated.Value(1),
+    binaural_beats: new Animated.Value(1),
+    ambient: new Animated.Value(1),
+    nature: new Animated.Value(1),
+    off: new Animated.Value(1),
+  }).current;
+
   // Ref to store the latest handleTimerComplete function
-  const handleTimerCompleteRef = useRef<() => void>();
+  const handleTimerCompleteRef = useRef<(() => void) | null>(null);
 
   // Available focus durations in minutes
   const FOCUS_DURATIONS = [15, 20, 25, 30, 35, 40, 45, 50, 60];
@@ -101,7 +158,8 @@ const FocusScreen: React.FC = () => {
       try {
         await stopPreview();
       } catch (error) {
-        console.error('Failed to stop audio on timer complete:', error);
+        if (__DEV__)
+          console.error('Failed to stop audio on timer complete:', error);
       }
     }
 
@@ -119,7 +177,8 @@ const FocusScreen: React.FC = () => {
         try {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
-          console.error('Failed to start focus sound after break:', error);
+          if (__DEV__)
+            console.error('Failed to start focus sound after break:', error);
         }
       }
     } else {
@@ -203,7 +262,7 @@ const FocusScreen: React.FC = () => {
     breakDuration,
     longBreakDuration,
     currentCycle,
-    // Remove progressAnimation from dependencies as it's a useRef value
+    progressAnimation,
   ]);
 
   // Cleanup on unmount
@@ -315,7 +374,7 @@ const FocusScreen: React.FC = () => {
       try {
         await playPreview(mapFocusSoundToAudioType(focusSound));
       } catch (error) {
-        console.error('Failed to start focus sound:', error);
+        if (__DEV__) console.error('Failed to start focus sound:', error);
       }
     }
   };
@@ -332,7 +391,7 @@ const FocusScreen: React.FC = () => {
         try {
           await stopPreview();
         } catch (error) {
-          console.error('Failed to pause focus sound:', error);
+          if (__DEV__) console.error('Failed to pause focus sound:', error);
         }
       }
     } else {
@@ -344,7 +403,7 @@ const FocusScreen: React.FC = () => {
         try {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
-          console.error('Failed to resume focus sound:', error);
+          if (__DEV__) console.error('Failed to resume focus sound:', error);
         }
       }
     }
@@ -363,7 +422,7 @@ const FocusScreen: React.FC = () => {
       try {
         await stopPreview();
       } catch (error) {
-        console.error('Failed to stop audio on reset:', error);
+        if (__DEV__) console.error('Failed to stop audio on reset:', error);
       }
     }
 
@@ -442,29 +501,25 @@ const FocusScreen: React.FC = () => {
           <View style={styles.primaryAction}>
             {!isActive ? (
               <TouchableOpacity
-                style={[
-                  styles.startButton,
-                  { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                ]}
+                style={styles.zenStartButton}
                 onPress={startTimer}
                 activeOpacity={0.8}
               >
-                <Text
-                  style={[
-                    styles.startButtonText,
-                    { color: uiColors.backgroundPrimary },
-                  ]}
-                >
-                  Start Focus
-                </Text>
+                <View style={styles.zenButtonContent}>
+                  <View style={styles.zenButtonIcon}>
+                    <Ionicons
+                      name="play"
+                      size={20}
+                      color="rgba(245, 241, 232, 0.9)"
+                    />
+                  </View>
+                  <Text style={styles.zenStartButtonText}>Begin</Text>
+                </View>
               </TouchableOpacity>
             ) : (
               <View style={styles.activeControls}>
                 <TouchableOpacity
-                  style={[
-                    styles.controlButtonSecondary,
-                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                  ]}
+                  style={[styles.controlButtonSecondary, styles.whiteButton]}
                   onPress={pauseTimer}
                   activeOpacity={0.8}
                 >
@@ -475,10 +530,7 @@ const FocusScreen: React.FC = () => {
                   />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[
-                    styles.controlButtonSecondary,
-                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                  ]}
+                  style={[styles.controlButtonSecondary, styles.whiteButton]}
                   onPress={resetTimer}
                   activeOpacity={0.8}
                 >
@@ -580,271 +632,176 @@ const FocusScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* Focus Sound Selection */}
+            {/* Focus Vibe Selection */}
             <View style={styles.section}>
-              <Text style={styles.questionText}>Choose your vibe</Text>
-              <View style={styles.soundOptionGroup}>
-                <TouchableOpacity
+              <Text style={styles.questionText}>Set your mental space</Text>
+              <Text style={styles.vibeSubtitle}>
+                Choose the atmosphere that helps you enter deep focus
+              </Text>
+              <View style={styles.vibeGrid}>
+                {/* Gentle Warmth */}
+                <Animated.View
                   style={[
-                    styles.soundOptionButton,
-                    focusSound === 'lofi_hip_hop' && [
-                      styles.soundOptionSelected,
-                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                    ],
+                    styles.vibeCard,
+                    styles.vibeWarmth,
+                    focusSound === 'lofi_hip_hop' && styles.vibeSelected,
+                    {
+                      transform: [{ scale: vibeScales.lofi_hip_hop }],
+                    },
                   ]}
-                  onPress={() => {
-                    subtleHaptic();
-                    setFocusSound('lofi_hip_hop');
-                  }}
-                  activeOpacity={0.8}
                 >
-                  <View
-                    style={[
-                      styles.soundIconContainer,
-                      focusSound === 'lofi_hip_hop' &&
-                        styles.soundIconContainerSelected,
-                    ]}
+                  <Pressable
+                    style={styles.vibeCardContent}
+                    onPress={() => handleVibePress('lofi_hip_hop')}
+                    onLongPress={() => handleVibeLongPress('lofi_hip_hop')}
+                    onPressIn={() => {
+                      deepHaptic();
+                      animateVibePress('lofi_hip_hop', 0.95);
+                    }}
+                    onPressOut={() => animateVibePress('lofi_hip_hop', 1)}
                   >
-                    <Ionicons
-                      name="musical-notes"
-                      size={28}
-                      color={
-                        focusSound === 'lofi_hip_hop'
-                          ? '#F5F1E8'
-                          : 'rgba(245, 241, 232, 0.6)'
-                      }
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.soundOptionText,
-                      focusSound === 'lofi_hip_hop' && [
-                        styles.soundOptionTextSelected,
-                        { color: uiColors.backgroundPrimary },
-                      ],
-                    ]}
-                  >
-                    Lo-Fi Hip Hop
-                  </Text>
-                  <Text
-                    style={[
-                      styles.soundOptionDesc,
-                      focusSound === 'lofi_hip_hop' &&
-                        styles.soundOptionDescSelected,
-                    ]}
-                  >
-                    warm beats & gentle rhythms
-                  </Text>
-                </TouchableOpacity>
+                    <View style={styles.vibeIconContainer}>
+                      <Ionicons name="sunny" size={32} color="#FFB366" />
+                    </View>
+                    <Text style={styles.vibePrimaryText}>Gentle Warmth</Text>
+                    <Text style={styles.vibeSecondaryText}>
+                      Cozy beats that wrap around your thoughts
+                    </Text>
+                    <Text style={styles.vibeTechText}>Lo-fi hip hop</Text>
+                  </Pressable>
+                </Animated.View>
 
-                <TouchableOpacity
+                {/* Deep Resonance */}
+                <Animated.View
                   style={[
-                    styles.soundOptionButton,
-                    focusSound === 'binaural_beats' && [
-                      styles.soundOptionSelected,
-                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                    ],
+                    styles.vibeCard,
+                    styles.vibeResonance,
+                    focusSound === 'binaural_beats' && styles.vibeSelected,
+                    {
+                      transform: [{ scale: vibeScales.binaural_beats }],
+                    },
                   ]}
-                  onPress={() => {
-                    subtleHaptic();
-                    setFocusSound('binaural_beats');
-                  }}
-                  activeOpacity={0.8}
                 >
-                  <View
-                    style={[
-                      styles.soundIconContainer,
-                      focusSound === 'binaural_beats' &&
-                        styles.soundIconContainerSelected,
-                    ]}
+                  <Pressable
+                    style={styles.vibeCardContent}
+                    onPress={() => handleVibePress('binaural_beats')}
+                    onLongPress={() => handleVibeLongPress('binaural_beats')}
+                    onPressIn={() => {
+                      deepHaptic();
+                      animateVibePress('binaural_beats', 0.95);
+                    }}
+                    onPressOut={() => animateVibePress('binaural_beats', 1)}
                   >
-                    <Ionicons
-                      name="radio"
-                      size={28}
-                      color={
-                        focusSound === 'binaural_beats'
-                          ? '#F5F1E8'
-                          : 'rgba(245, 241, 232, 0.6)'
-                      }
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.soundOptionText,
-                      focusSound === 'binaural_beats' && [
-                        styles.soundOptionTextSelected,
-                        { color: uiColors.backgroundPrimary },
-                      ],
-                    ]}
-                  >
-                    Binaural Beats
-                  </Text>
-                  <Text
-                    style={[
-                      styles.soundOptionDesc,
-                      focusSound === 'binaural_beats' &&
-                        styles.soundOptionDescSelected,
-                    ]}
-                  >
-                    brain wave enhancement
-                  </Text>
-                </TouchableOpacity>
+                    <View style={styles.vibeIconContainer}>
+                      <Ionicons
+                        name="radio-outline"
+                        size={32}
+                        color="#9D4EDD"
+                      />
+                    </View>
+                    <Text style={styles.vibePrimaryText}>Deep Resonance</Text>
+                    <Text style={styles.vibeSecondaryText}>
+                      Frequencies that sync with your brainwaves
+                    </Text>
+                    <Text style={styles.vibeTechText}>Binaural beats</Text>
+                  </Pressable>
+                </Animated.View>
 
-                <TouchableOpacity
+                {/* Floating Space */}
+                <Animated.View
                   style={[
-                    styles.soundOptionButton,
-                    focusSound === 'ambient' && [
-                      styles.soundOptionSelected,
-                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                    ],
+                    styles.vibeCard,
+                    styles.vibeFloating,
+                    focusSound === 'ambient' && styles.vibeSelected,
+                    {
+                      transform: [{ scale: vibeScales.ambient }],
+                    },
                   ]}
-                  onPress={() => {
-                    subtleHaptic();
-                    setFocusSound('ambient');
-                  }}
-                  activeOpacity={0.8}
                 >
-                  <View
-                    style={[
-                      styles.soundIconContainer,
-                      focusSound === 'ambient' &&
-                        styles.soundIconContainerSelected,
-                    ]}
+                  <Pressable
+                    style={styles.vibeCardContent}
+                    onPress={() => handleVibePress('ambient')}
+                    onLongPress={() => handleVibeLongPress('ambient')}
+                    onPressIn={() => {
+                      deepHaptic();
+                      animateVibePress('ambient', 0.95);
+                    }}
+                    onPressOut={() => animateVibePress('ambient', 1)}
                   >
-                    <Ionicons
-                      name="cloud"
-                      size={28}
-                      color={
-                        focusSound === 'ambient'
-                          ? '#F5F1E8'
-                          : 'rgba(245, 241, 232, 0.6)'
-                      }
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.soundOptionText,
-                      focusSound === 'ambient' && [
-                        styles.soundOptionTextSelected,
-                        { color: uiColors.backgroundPrimary },
-                      ],
-                    ]}
-                  >
-                    Ambient Soundscapes
-                  </Text>
-                  <Text
-                    style={[
-                      styles.soundOptionDesc,
-                      focusSound === 'ambient' &&
-                        styles.soundOptionDescSelected,
-                    ]}
-                  >
-                    ethereal & atmospheric
-                  </Text>
-                </TouchableOpacity>
+                    <View style={styles.vibeIconContainer}>
+                      <Ionicons name="cloudy-night" size={32} color="#48CAE4" />
+                    </View>
+                    <Text style={styles.vibePrimaryText}>Floating Space</Text>
+                    <Text style={styles.vibeSecondaryText}>
+                      Weightless atmospheres that lift your mind
+                    </Text>
+                    <Text style={styles.vibeTechText}>Ambient soundscapes</Text>
+                  </Pressable>
+                </Animated.View>
 
-                <TouchableOpacity
+                {/* Natural Flow */}
+                <Animated.View
                   style={[
-                    styles.soundOptionButton,
-                    focusSound === 'nature' && [
-                      styles.soundOptionSelected,
-                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                    ],
+                    styles.vibeCard,
+                    styles.vibeNature,
+                    focusSound === 'nature' && styles.vibeSelected,
+                    {
+                      transform: [{ scale: vibeScales.nature }],
+                    },
                   ]}
-                  onPress={() => {
-                    subtleHaptic();
-                    setFocusSound('nature');
-                  }}
-                  activeOpacity={0.8}
                 >
-                  <View
-                    style={[
-                      styles.soundIconContainer,
-                      focusSound === 'nature' &&
-                        styles.soundIconContainerSelected,
-                    ]}
+                  <Pressable
+                    style={styles.vibeCardContent}
+                    onPress={() => handleVibePress('nature')}
+                    onLongPress={() => handleVibeLongPress('nature')}
+                    onPressIn={() => {
+                      deepHaptic();
+                      animateVibePress('nature', 0.95);
+                    }}
+                    onPressOut={() => animateVibePress('nature', 1)}
                   >
-                    <Ionicons
-                      name="leaf"
-                      size={28}
-                      color={
-                        focusSound === 'nature'
-                          ? '#F5F1E8'
-                          : 'rgba(245, 241, 232, 0.6)'
-                      }
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.soundOptionText,
-                      focusSound === 'nature' && [
-                        styles.soundOptionTextSelected,
-                        { color: uiColors.backgroundPrimary },
-                      ],
-                    ]}
-                  >
-                    Nature Sounds
-                  </Text>
-                  <Text
-                    style={[
-                      styles.soundOptionDesc,
-                      focusSound === 'nature' && styles.soundOptionDescSelected,
-                    ]}
-                  >
-                    rain, forest & ocean waves
-                  </Text>
-                </TouchableOpacity>
+                    <View style={styles.vibeIconContainer}>
+                      <Ionicons name="water" size={32} color="#06D6A0" />
+                    </View>
+                    <Text style={styles.vibePrimaryText}>Natural Flow</Text>
+                    <Text style={styles.vibeSecondaryText}>
+                      Organic rhythms that ground your energy
+                    </Text>
+                    <Text style={styles.vibeTechText}>Nature sounds</Text>
+                  </Pressable>
+                </Animated.View>
 
-                <TouchableOpacity
+                {/* Pure Clarity */}
+                <Animated.View
                   style={[
-                    styles.soundOptionButton,
-                    focusSound === 'off' && [
-                      styles.soundOptionSelected,
-                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                    ],
+                    styles.vibeCard,
+                    styles.vibeClarity,
+                    focusSound === 'off' && styles.vibeSelected,
+                    {
+                      transform: [{ scale: vibeScales.off }],
+                    },
                   ]}
-                  onPress={() => {
-                    subtleHaptic();
-                    setFocusSound('off');
-                  }}
-                  activeOpacity={0.8}
                 >
-                  <View
-                    style={[
-                      styles.soundIconContainer,
-                      focusSound === 'off' && styles.soundIconContainerSelected,
-                    ]}
+                  <Pressable
+                    style={styles.vibeCardContent}
+                    onPress={() => handleVibePress('off')}
+                    onLongPress={() => handleVibeLongPress('off')}
+                    onPressIn={() => {
+                      deepHaptic();
+                      animateVibePress('off', 0.95);
+                    }}
+                    onPressOut={() => animateVibePress('off', 1)}
                   >
-                    <Ionicons
-                      name="volume-mute"
-                      size={28}
-                      color={
-                        focusSound === 'off'
-                          ? '#F5F1E8'
-                          : 'rgba(245, 241, 232, 0.6)'
-                      }
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.soundOptionText,
-                      focusSound === 'off' && [
-                        styles.soundOptionTextSelected,
-                        { color: uiColors.backgroundPrimary },
-                      ],
-                    ]}
-                  >
-                    Pure Silence
-                  </Text>
-                  <Text
-                    style={[
-                      styles.soundOptionDesc,
-                      focusSound === 'off' && styles.soundOptionDescSelected,
-                    ]}
-                  >
-                    just you & focus
-                  </Text>
-                </TouchableOpacity>
+                    <View style={styles.vibeIconContainer}>
+                      <Ionicons name="infinite" size={32} color="#F8F9FA" />
+                    </View>
+                    <Text style={styles.vibePrimaryText}>Pure Clarity</Text>
+                    <Text style={styles.vibeSecondaryText}>
+                      The pristine power of complete silence
+                    </Text>
+                    <Text style={styles.vibeTechText}>No audio</Text>
+                  </Pressable>
+                </Animated.View>
               </View>
             </View>
           </>
@@ -961,29 +918,39 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  startButton: {
-    paddingHorizontal: 56,
-    paddingVertical: 22,
-    backgroundColor: 'rgba(212, 165, 116, 0.85)',
-    borderRadius: 40,
+  zenStartButton: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    backgroundColor: 'rgba(245, 241, 232, 0.08)',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(245, 241, 232, 0.3)',
-    shadowColor: '#D4A574',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 12,
+    borderColor: 'rgba(245, 241, 232, 0.2)',
+    shadowColor: 'rgba(245, 241, 232, 0.1)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  startButtonText: {
-    fontSize: 20,
+  zenButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  zenButtonIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(245, 241, 232, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zenStartButtonText: {
+    fontSize: 16,
     fontWeight: '400',
-    color: '#F5F1E8',
+    color: 'rgba(245, 241, 232, 0.9)',
     textAlign: 'center',
-    letterSpacing: 1,
+    letterSpacing: 0.5,
     fontStyle: 'italic',
-    textShadowColor: 'rgba(139, 111, 71, 0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
   },
   activeControls: {
     flexDirection: 'row',
@@ -1064,73 +1031,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  // Sound Options
-  soundOptionGroup: {
-    gap: 20,
-  },
-  soundOptionButton: {
-    padding: 24,
-    backgroundColor: 'rgba(245, 241, 232, 0.06)',
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 241, 232, 0.12)',
-    alignItems: 'center',
-    shadowColor: 'rgba(139, 111, 71, 0.1)',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  soundOptionSelected: {
-    backgroundColor: 'rgba(212, 165, 116, 0.25)',
-    borderColor: '#D4A574',
-    borderWidth: 2,
-    shadowColor: '#D4A574',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    transform: [{ scale: 1.02 }],
-  },
-  soundIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(245, 241, 232, 0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  soundIconContainerSelected: {
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',
-    borderWidth: 1,
-    borderColor: '#D4A574',
-    shadowColor: '#D4A574',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  soundOptionText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: 'rgba(245, 241, 232, 0.8)',
-    textAlign: 'center',
-    marginBottom: 4,
-    letterSpacing: 0.3,
-  },
-  soundOptionTextSelected: {
-    color: '#F5F1E8',
-    fontWeight: '600',
-  },
-  soundOptionDesc: {
-    fontSize: 12,
-    color: 'rgba(245, 241, 232, 0.5)',
-    textAlign: 'center',
-    fontStyle: 'italic',
-    letterSpacing: 0.2,
-  },
-  soundOptionDescSelected: {
-    color: 'rgba(245, 241, 232, 0.8)',
-    fontWeight: '400',
-  },
+  // Sound Options styles removed - no longer used
 
   // Info Card
   infoCard: {
@@ -1159,6 +1060,102 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     letterSpacing: 0.3,
     fontStyle: 'italic',
+  },
+
+  // New Vibe Selection Styles
+  vibeSubtitle: {
+    fontSize: 14,
+    color: 'rgba(245, 241, 232, 0.7)',
+    textAlign: 'center',
+    marginBottom: 32,
+    lineHeight: 20,
+    fontStyle: 'italic',
+  },
+  vibeGrid: {
+    gap: 20,
+  },
+  vibeCard: {
+    padding: 24,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 241, 232, 0.15)',
+    alignItems: 'center',
+    shadowColor: 'rgba(0, 0, 0, 0.2)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    transform: [{ scale: 1 }],
+  },
+  vibeCardContent: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  vibeSelected: {
+    borderWidth: 2,
+    shadowOpacity: 0.6,
+    shadowRadius: 20,
+    transform: [{ scale: 1.02 }],
+  },
+  vibeIconContainer: {
+    marginBottom: 16,
+    opacity: 0.9,
+  },
+  vibePrimaryText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#F5F1E8',
+    textAlign: 'center',
+    marginBottom: 8,
+    letterSpacing: 0.3,
+  },
+  vibeSecondaryText: {
+    fontSize: 14,
+    color: 'rgba(245, 241, 232, 0.8)',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+    fontStyle: 'italic',
+  },
+  vibeTechText: {
+    fontSize: 11,
+    color: 'rgba(245, 241, 232, 0.5)',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    fontWeight: '500',
+  },
+
+  // Individual Vibe Themes
+  vibeWarmth: {
+    backgroundColor: 'rgba(255, 179, 102, 0.08)',
+    borderColor: 'rgba(255, 179, 102, 0.2)',
+    shadowColor: '#FFB366',
+  },
+  vibeResonance: {
+    backgroundColor: 'rgba(157, 78, 221, 0.08)',
+    borderColor: 'rgba(157, 78, 221, 0.2)',
+    shadowColor: '#9D4EDD',
+  },
+  vibeFloating: {
+    backgroundColor: 'rgba(72, 202, 228, 0.08)',
+    borderColor: 'rgba(72, 202, 228, 0.2)',
+    shadowColor: '#48CAE4',
+  },
+  vibeNature: {
+    backgroundColor: 'rgba(6, 214, 160, 0.08)',
+    borderColor: 'rgba(6, 214, 160, 0.2)',
+    shadowColor: '#06D6A0',
+  },
+  vibeClarity: {
+    backgroundColor: 'rgba(248, 249, 250, 0.05)',
+    borderColor: 'rgba(248, 249, 250, 0.15)',
+    shadowColor: '#F8F9FA',
+  },
+
+  whiteButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
   },
 });
 

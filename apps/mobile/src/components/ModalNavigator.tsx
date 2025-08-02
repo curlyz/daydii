@@ -10,12 +10,16 @@ import {
   PanGestureHandler,
   State,
   GestureHandlerRootView,
+  PanGestureHandlerGestureEvent,
 } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useModalNavigation } from '@/contexts/ModalNavigationContext';
 import { useBackground } from '@/contexts/BackgroundContext';
 import LivingGradient from './LivingGradient';
+
+// Type assertion for Animated components
+const AnimatedView = Animated.View;
 
 const ModalNavigator: React.FC = () => {
   const { isModalVisible, modalContent, dismissModal } = useModalNavigation();
@@ -35,7 +39,7 @@ const ModalNavigator: React.FC = () => {
     { useNativeDriver: true }
   );
 
-  const onPanHandlerStateChange = (event: any) => {
+  const onPanHandlerStateChange = (event: PanGestureHandlerGestureEvent) => {
     const { nativeEvent } = event;
 
     if (nativeEvent.state === State.END) {
@@ -91,44 +95,46 @@ const ModalNavigator: React.FC = () => {
       presentationStyle="fullScreen"
       statusBarTranslucent={true}
     >
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <PanGestureHandler
-          onGestureEvent={onPanGestureEvent}
-          onHandlerStateChange={onPanHandlerStateChange}
-          activeOffsetY={10}
-          failOffsetY={-10}
-        >
-          <Animated.View
-            style={[
-              styles.modalContainer,
-              {
-                transform: [{ translateY: translateY }],
-                opacity: opacity,
-              },
-            ]}
+      <GestureHandlerRootView>
+        <View style={styles.gestureContainer}>
+          <PanGestureHandler
+            onGestureEvent={onPanGestureEvent}
+            onHandlerStateChange={onPanHandlerStateChange}
+            activeOffsetY={10}
+            failOffsetY={-10}
           >
-            {/* Background */}
-            <LivingGradient
-              gradient={currentGradient}
-              style={styles.background}
-              scrollVelocity={0}
-            />
+            <AnimatedView
+              style={[
+                styles.modalContainer,
+                {
+                  transform: [{ translateY: translateY }],
+                  opacity: opacity,
+                },
+              ]}
+            >
+              {/* Background */}
+              <LivingGradient
+                gradient={currentGradient}
+                style={styles.background}
+                scrollVelocity={0}
+              />
 
-            {/* Close button */}
-            <View style={styles.closeButtonContainer}>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={handleClose}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="close" size={24} color="#FFFFFF" />
-              </TouchableOpacity>
-            </View>
+              {/* Close button */}
+              <View style={styles.closeButtonContainer}>
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={handleClose}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="close" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
 
-            {/* Modal content */}
-            <View style={styles.contentContainer}>{modalContent}</View>
-          </Animated.View>
-        </PanGestureHandler>
+              {/* Modal content */}
+              <View style={styles.contentContainer}>{modalContent}</View>
+            </AnimatedView>
+          </PanGestureHandler>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -136,6 +142,9 @@ const ModalNavigator: React.FC = () => {
 
 const styles = StyleSheet.create({
   modalContainer: {
+    flex: 1,
+  },
+  gestureContainer: {
     flex: 1,
   },
   background: {
