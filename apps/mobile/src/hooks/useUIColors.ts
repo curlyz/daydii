@@ -18,7 +18,7 @@ import {
 export const useUIColors = () => {
   return useMemo(() => {
     const colors = getUIColors();
-    
+
     return {
       // Individual color getters
       primary: getPrimaryActionColor(),
@@ -29,10 +29,10 @@ export const useUIColors = () => {
       success: getSuccessStateColor(),
       warning: getWarningStateColor(),
       error: getErrorStateColor(),
-      
+
       // Full color palette
       ...colors,
-      
+
       // Style objects for common UI patterns
       button: {
         primary: {
@@ -48,7 +48,7 @@ export const useUIColors = () => {
           borderColor: getDisabledStateColor(),
         },
       },
-      
+
       text: {
         primary: getPrimaryActionColor(),
         active: getActiveStateColor(),
@@ -57,14 +57,14 @@ export const useUIColors = () => {
         warning: getWarningStateColor(),
         error: getErrorStateColor(),
       },
-      
+
       border: {
         primary: getPrimaryActionColor(),
         active: getActiveStateColor(),
         focus: getFocusStateColor(),
         error: getErrorStateColor(),
       },
-      
+
       icon: {
         primary: getPrimaryActionColor(),
         active: getActiveStateColor(),
@@ -77,18 +77,37 @@ export const useUIColors = () => {
 /**
  * Hook for getting specific color types with fallbacks
  */
-export const useColor = (type: 'primary' | 'secondary' | 'active' | 'focus' | 'disabled' | 'success' | 'warning' | 'error') => {
+export const useColor = (
+  type:
+    | 'primary'
+    | 'secondary'
+    | 'active'
+    | 'focus'
+    | 'disabled'
+    | 'success'
+    | 'warning'
+    | 'error'
+) => {
   return useMemo(() => {
     switch (type) {
-      case 'primary': return getPrimaryActionColor();
-      case 'secondary': return getSecondaryActionColor();
-      case 'active': return getActiveStateColor();
-      case 'focus': return getFocusStateColor();
-      case 'disabled': return getDisabledStateColor();
-      case 'success': return getSuccessStateColor();
-      case 'warning': return getWarningStateColor();
-      case 'error': return getErrorStateColor();
-      default: return getPrimaryActionColor();
+      case 'primary':
+        return getPrimaryActionColor();
+      case 'secondary':
+        return getSecondaryActionColor();
+      case 'active':
+        return getActiveStateColor();
+      case 'focus':
+        return getFocusStateColor();
+      case 'disabled':
+        return getDisabledStateColor();
+      case 'success':
+        return getSuccessStateColor();
+      case 'warning':
+        return getWarningStateColor();
+      case 'error':
+        return getErrorStateColor();
+      default:
+        return getPrimaryActionColor();
     }
   }, [type]);
 };

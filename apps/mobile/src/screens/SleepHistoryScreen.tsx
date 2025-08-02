@@ -369,7 +369,13 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          style={[styles.backButton, { backgroundColor: `${uiColors.primary}40`, borderColor: uiColors.primary }]}
+          style={[
+            styles.backButton,
+            {
+              backgroundColor: `${uiColors.primary}40`,
+              borderColor: uiColors.primary,
+            },
+          ]}
           onPress={goBack}
           activeOpacity={0.7}
         >
@@ -595,7 +601,10 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
               subtleHaptic();
               console.log('Set sleep intention');
             }}
-            style={[styles.footerButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+            style={[
+              styles.footerButton,
+              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+            ]}
             textStyle={{ color: uiColors.backgroundPrimary }}
           />
         </View>

@@ -84,7 +84,7 @@ const FocusScreen: React.FC = () => {
   const timeOpacity = useRef(new Animated.Value(1)).current;
   const timeScale = useRef(new Animated.Value(1)).current;
   const progressAnimation = useRef(new Animated.Value(0)).current;
-  
+
   // Ref to store the latest handleTimerComplete function
   const handleTimerCompleteRef = useRef<() => void>();
 
@@ -442,16 +442,29 @@ const FocusScreen: React.FC = () => {
           <View style={styles.primaryAction}>
             {!isActive ? (
               <TouchableOpacity
-                style={[styles.startButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+                style={[
+                  styles.startButton,
+                  { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                ]}
                 onPress={startTimer}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.startButtonText, { color: uiColors.backgroundPrimary }]}>Start Focus</Text>
+                <Text
+                  style={[
+                    styles.startButtonText,
+                    { color: uiColors.backgroundPrimary },
+                  ]}
+                >
+                  Start Focus
+                </Text>
               </TouchableOpacity>
             ) : (
               <View style={styles.activeControls}>
                 <TouchableOpacity
-                  style={[styles.controlButtonSecondary, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+                  style={[
+                    styles.controlButtonSecondary,
+                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                  ]}
                   onPress={pauseTimer}
                   activeOpacity={0.8}
                 >
@@ -462,11 +475,18 @@ const FocusScreen: React.FC = () => {
                   />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.controlButtonSecondary, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+                  style={[
+                    styles.controlButtonSecondary,
+                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                  ]}
                   onPress={resetTimer}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="refresh" size={24} color={uiColors.backgroundPrimary} />
+                  <Ionicons
+                    name="refresh"
+                    size={24}
+                    color={uiColors.backgroundPrimary}
+                  />
                 </TouchableOpacity>
               </View>
             )}
@@ -481,11 +501,19 @@ const FocusScreen: React.FC = () => {
               <Text style={styles.questionText}>Focus session duration</Text>
               <View style={styles.timePickerContainer}>
                 <TouchableOpacity
-                  style={[styles.timeArrow, { backgroundColor: `${uiColors.primary}30`, borderColor: uiColors.primary }]}
+                  style={[
+                    styles.timeArrow,
+                    {
+                      backgroundColor: `${uiColors.primary}30`,
+                      borderColor: uiColors.primary,
+                    },
+                  ]}
                   onPress={() => changeFocusDuration('prev')}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>‹</Text>
+                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>
+                    ‹
+                  </Text>
                 </TouchableOpacity>
 
                 <View style={styles.timeDisplayConfig}>
@@ -493,11 +521,19 @@ const FocusScreen: React.FC = () => {
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.timeArrow, { backgroundColor: `${uiColors.primary}30`, borderColor: uiColors.primary }]}
+                  style={[
+                    styles.timeArrow,
+                    {
+                      backgroundColor: `${uiColors.primary}30`,
+                      borderColor: uiColors.primary,
+                    },
+                  ]}
                   onPress={() => changeFocusDuration('next')}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>›</Text>
+                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>
+                    ›
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -507,11 +543,19 @@ const FocusScreen: React.FC = () => {
               <Text style={styles.questionText}>Short break duration</Text>
               <View style={styles.timePickerContainer}>
                 <TouchableOpacity
-                  style={[styles.timeArrow, { backgroundColor: `${uiColors.primary}30`, borderColor: uiColors.primary }]}
+                  style={[
+                    styles.timeArrow,
+                    {
+                      backgroundColor: `${uiColors.primary}30`,
+                      borderColor: uiColors.primary,
+                    },
+                  ]}
                   onPress={() => changeBreakDuration('prev')}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>‹</Text>
+                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>
+                    ‹
+                  </Text>
                 </TouchableOpacity>
 
                 <View style={styles.timeDisplayConfig}>
@@ -519,11 +563,19 @@ const FocusScreen: React.FC = () => {
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.timeArrow, { backgroundColor: `${uiColors.primary}30`, borderColor: uiColors.primary }]}
+                  style={[
+                    styles.timeArrow,
+                    {
+                      backgroundColor: `${uiColors.primary}30`,
+                      borderColor: uiColors.primary,
+                    },
+                  ]}
                   onPress={() => changeBreakDuration('next')}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>›</Text>
+                  <Text style={[styles.arrowText, { color: uiColors.primary }]}>
+                    ›
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -535,7 +587,10 @@ const FocusScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.soundOptionButton,
-                    focusSound === 'lofi_hip_hop' && [styles.soundOptionSelected, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }],
+                    focusSound === 'lofi_hip_hop' && [
+                      styles.soundOptionSelected,
+                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                    ],
                   ]}
                   onPress={() => {
                     subtleHaptic();
@@ -563,7 +618,10 @@ const FocusScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.soundOptionText,
-                      focusSound === 'lofi_hip_hop' && [styles.soundOptionTextSelected, { color: uiColors.backgroundPrimary }],
+                      focusSound === 'lofi_hip_hop' && [
+                        styles.soundOptionTextSelected,
+                        { color: uiColors.backgroundPrimary },
+                      ],
                     ]}
                   >
                     Lo-Fi Hip Hop
@@ -582,7 +640,10 @@ const FocusScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.soundOptionButton,
-                    focusSound === 'binaural_beats' && [styles.soundOptionSelected, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }],
+                    focusSound === 'binaural_beats' && [
+                      styles.soundOptionSelected,
+                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                    ],
                   ]}
                   onPress={() => {
                     subtleHaptic();
@@ -610,7 +671,10 @@ const FocusScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.soundOptionText,
-                      focusSound === 'binaural_beats' && [styles.soundOptionTextSelected, { color: uiColors.backgroundPrimary }],
+                      focusSound === 'binaural_beats' && [
+                        styles.soundOptionTextSelected,
+                        { color: uiColors.backgroundPrimary },
+                      ],
                     ]}
                   >
                     Binaural Beats
@@ -629,7 +693,10 @@ const FocusScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.soundOptionButton,
-                    focusSound === 'ambient' && [styles.soundOptionSelected, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }],
+                    focusSound === 'ambient' && [
+                      styles.soundOptionSelected,
+                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                    ],
                   ]}
                   onPress={() => {
                     subtleHaptic();
@@ -657,7 +724,10 @@ const FocusScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.soundOptionText,
-                      focusSound === 'ambient' && [styles.soundOptionTextSelected, { color: uiColors.backgroundPrimary }],
+                      focusSound === 'ambient' && [
+                        styles.soundOptionTextSelected,
+                        { color: uiColors.backgroundPrimary },
+                      ],
                     ]}
                   >
                     Ambient Soundscapes
@@ -676,7 +746,10 @@ const FocusScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.soundOptionButton,
-                    focusSound === 'nature' && [styles.soundOptionSelected, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }],
+                    focusSound === 'nature' && [
+                      styles.soundOptionSelected,
+                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                    ],
                   ]}
                   onPress={() => {
                     subtleHaptic();
@@ -704,7 +777,10 @@ const FocusScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.soundOptionText,
-                      focusSound === 'nature' && [styles.soundOptionTextSelected, { color: uiColors.backgroundPrimary }],
+                      focusSound === 'nature' && [
+                        styles.soundOptionTextSelected,
+                        { color: uiColors.backgroundPrimary },
+                      ],
                     ]}
                   >
                     Nature Sounds
@@ -722,7 +798,10 @@ const FocusScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[
                     styles.soundOptionButton,
-                    focusSound === 'off' && [styles.soundOptionSelected, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }],
+                    focusSound === 'off' && [
+                      styles.soundOptionSelected,
+                      { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                    ],
                   ]}
                   onPress={() => {
                     subtleHaptic();
@@ -749,7 +828,10 @@ const FocusScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.soundOptionText,
-                      focusSound === 'off' && [styles.soundOptionTextSelected, { color: uiColors.backgroundPrimary }],
+                      focusSound === 'off' && [
+                        styles.soundOptionTextSelected,
+                        { color: uiColors.backgroundPrimary },
+                      ],
                     ]}
                   >
                     Pure Silence

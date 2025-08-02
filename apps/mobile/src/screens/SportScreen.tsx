@@ -15,12 +15,15 @@ import { SportClub, SportType, ClubFilter, UserLocation } from '../types/sport';
 import { sportController } from '../controllers/SportController';
 import GlassLocationModal from '../components/GlassLocationModal';
 import GlassSportModal from '../components/GlassSportModal';
+import CreateClubModal from '../components/CreateClubModal';
 import { useUIColors } from '../hooks/useUIColors';
+import { useModalNavigation } from '../contexts/ModalNavigationContext';
 
 const SportScreen: React.FC = () => {
   // Dynamic colors based on background
   const uiColors = useUIColors();
-  
+  const { presentModal } = useModalNavigation();
+
   // State management
   const [nearbyClubs, setNearbyClubs] = useState<SportClub[]>([]);
   const [myClubs, setMyClubs] = useState<SportClub[]>([]);
@@ -31,6 +34,7 @@ const SportScreen: React.FC = () => {
   const [showMyClubs, setShowMyClubs] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showSportModal, setShowSportModal] = useState(false);
+  const [showCreateClubModal, setShowCreateClubModal] = useState(false);
 
   // Mock user ID for testing
   const MOCK_USER_ID = 'user-123';
@@ -63,14 +67,12 @@ const SportScreen: React.FC = () => {
     loadClubs();
   }, [loadClubs]);
 
-
   // Refresh handler
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await loadClubs();
     setRefreshing(false);
   }, [loadClubs]);
-
 
   // Location selection handler
   const handleLocationSelect = (location: UserLocation) => {
@@ -86,7 +88,6 @@ const SportScreen: React.FC = () => {
     }
     setActiveFilter(newFilter);
   };
-
 
   // Clear filters
   const clearFilters = () => {
@@ -113,6 +114,31 @@ const SportScreen: React.FC = () => {
     const newFilter = { ...activeFilter };
     delete newFilter.sportTypes;
     setActiveFilter(newFilter);
+  };
+
+  // Handle create club
+  const handleCreateClub = () => {
+    subtleHaptic();
+    presentModal(
+      <CreateClubModal
+        visible={true}
+        onClose={() => {}}
+        onClubCreated={clubId => {
+          console.log('New club created:', clubId);
+          // Refresh clubs list to show new club
+          loadClubs();
+        }}
+        defaultLocation={
+          userLocation
+            ? {
+                city: userLocation.city,
+                ward: userLocation.ward,
+              }
+            : undefined
+        }
+      />,
+      'create-club'
+    );
   };
 
   // Get sport icon
@@ -232,10 +258,9 @@ const SportScreen: React.FC = () => {
     key => activeFilter[key as keyof ClubFilter] !== undefined
   );
 
-
   return (
-    <ScrollView 
-      style={styles.container} 
+    <ScrollView
+      style={styles.container}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -247,7 +272,7 @@ const SportScreen: React.FC = () => {
       }
     >
       <StatusBar style="light" />
-      
+
       {/* Filter Section - Full Screen Height */}
       <View style={styles.filterSection}>
         {/* Hero Section */}
@@ -272,12 +297,17 @@ const SportScreen: React.FC = () => {
             <Ionicons
               name="location"
               size={20}
-              color={userLocation ? uiColors.primary : 'rgba(255, 255, 255, 0.6)'}
+              color={
+                userLocation ? uiColors.primary : 'rgba(255, 255, 255, 0.6)'
+              }
             />
-            <Text style={[
-              styles.locationButtonText,
-              !userLocation && styles.locationButtonPlaceholder,
-            ]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.locationButtonText,
+                !userLocation && styles.locationButtonPlaceholder,
+              ]}
+              numberOfLines={1}
+            >
               {userLocation?.displayName || 'Search for your city or area...'}
             </Text>
             <Ionicons
@@ -303,16 +333,23 @@ const SportScreen: React.FC = () => {
               <Ionicons
                 name="options"
                 size={20}
-                color={activeFilter.sportTypes?.length ? uiColors.primary : 'rgba(255, 255, 255, 0.6)'}
-              />
-              <Text style={[
-                styles.sportFilterButtonText,
-                !activeFilter.sportTypes?.length && styles.sportFilterButtonPlaceholder,
-              ]} numberOfLines={1}>
-                {activeFilter.sportTypes?.length 
-                  ? `${activeFilter.sportTypes.length} sport${activeFilter.sportTypes.length !== 1 ? 's' : ''} selected`
-                  : 'All sports - tap to filter'
+                color={
+                  activeFilter.sportTypes?.length
+                    ? uiColors.primary
+                    : 'rgba(255, 255, 255, 0.6)'
                 }
+              />
+              <Text
+                style={[
+                  styles.sportFilterButtonText,
+                  !activeFilter.sportTypes?.length &&
+                    styles.sportFilterButtonPlaceholder,
+                ]}
+                numberOfLines={1}
+              >
+                {activeFilter.sportTypes?.length
+                  ? `${activeFilter.sportTypes.length} sport${activeFilter.sportTypes.length !== 1 ? 's' : ''} selected`
+                  : 'All sports - tap to filter'}
               </Text>
               <Ionicons
                 name="chevron-forward"
@@ -323,7 +360,6 @@ const SportScreen: React.FC = () => {
           </View>
         )}
 
-
         {/* Quick Filters - Only show when location is selected */}
         {userLocation && (
           <View style={styles.quickFiltersSection}>
@@ -331,8 +367,11 @@ const SportScreen: React.FC = () => {
             <View style={styles.quickFiltersRow}>
               <TouchableOpacity
                 style={[
-                  styles.quickFilterButton, 
-                  showMyClubs && [styles.activeQuickFilter, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]
+                  styles.quickFilterButton,
+                  showMyClubs && [
+                    styles.activeQuickFilter,
+                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+                  ],
                 ]}
                 onPress={() => {
                   subtleHaptic();
@@ -340,17 +379,21 @@ const SportScreen: React.FC = () => {
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons 
-                  name="people" 
-                  size={16} 
-                  color={showMyClubs ? uiColors.backgroundPrimary : "#FFFFFF"} 
+                <Ionicons
+                  name="people"
+                  size={16}
+                  color={showMyClubs ? uiColors.backgroundPrimary : '#FFFFFF'}
                 />
-                <Text style={[
-                  styles.quickFilterText,
-                  showMyClubs && { color: uiColors.backgroundPrimary }
-                ]}>My Clubs</Text>
+                <Text
+                  style={[
+                    styles.quickFilterText,
+                    showMyClubs && { color: uiColors.backgroundPrimary },
+                  ]}
+                >
+                  My Clubs
+                </Text>
               </TouchableOpacity>
-              
+
               <TouchableOpacity
                 style={styles.quickFilterButton}
                 onPress={() => {
@@ -369,15 +412,22 @@ const SportScreen: React.FC = () => {
         {/* Create Club Button - Only show when location is selected */}
         {userLocation && (
           <TouchableOpacity
-            style={[styles.createClubButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
-            onPress={() => {
-              subtleHaptic();
-              Alert.alert('Create Club', 'Create club feature coming soon!');
-            }}
+            style={[
+              styles.createClubButton,
+              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+            ]}
+            onPress={handleCreateClub}
             activeOpacity={0.8}
           >
             <Ionicons name="add" size={20} color={uiColors.backgroundPrimary} />
-            <Text style={[styles.createClubText, { color: uiColors.backgroundPrimary }]}>Create New Club</Text>
+            <Text
+              style={[
+                styles.createClubText,
+                { color: uiColors.backgroundPrimary },
+              ]}
+            >
+              Create New Club
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -385,11 +435,17 @@ const SportScreen: React.FC = () => {
         {userLocation && (
           <View style={styles.resultsSummary}>
             <Text style={styles.resultsText}>
-              {isLoading ? 'Loading...' : `${clubsToShow.length} clubs in ${userLocation.displayName}`}
+              {isLoading
+                ? 'Loading...'
+                : `${clubsToShow.length} clubs in ${userLocation.displayName}`}
             </Text>
             {hasActiveFilters && (
               <TouchableOpacity onPress={clearFilters} activeOpacity={0.8}>
-                <Text style={[styles.clearFiltersText, { color: uiColors.primary }]}>Clear filters</Text>
+                <Text
+                  style={[styles.clearFiltersText, { color: uiColors.primary }]}
+                >
+                  Clear filters
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -407,12 +463,15 @@ const SportScreen: React.FC = () => {
             />
             <Text style={styles.welcomeTitle}>Find Sports Clubs Near You</Text>
             <Text style={styles.welcomeSubtitle}>
-              Start by selecting your location above to discover local sports communities and clubs
+              Start by selecting your location above to discover local sports
+              communities and clubs
             </Text>
           </View>
         ) : isLoading ? (
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Finding clubs in {userLocation.displayName}...</Text>
+            <Text style={styles.loadingText}>
+              Finding clubs in {userLocation.displayName}...
+            </Text>
           </View>
         ) : clubsToShow.length === 0 ? (
           <View style={styles.emptyContainer}>
@@ -434,7 +493,7 @@ const SportScreen: React.FC = () => {
           clubsToShow.map(club => renderClubCard(club))
         )}
       </View>
-      
+
       {/* Location Modal */}
       <GlassLocationModal
         visible={showLocationModal}
@@ -442,7 +501,7 @@ const SportScreen: React.FC = () => {
         onLocationSelect={handleLocationSelect}
         onClose={() => setShowLocationModal(false)}
       />
-      
+
       {/* Sport Filter Modal */}
       <GlassSportModal
         visible={showSportModal}
@@ -766,7 +825,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-
 });
 
 export default SportScreen;

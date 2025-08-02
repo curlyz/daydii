@@ -10,7 +10,7 @@ export const SLEEP_COLOR_PALETTE = {
   tranquil: [
     '#0f172a', // Very deep slate
     '#1e293b', // Deep slate blue
-    '#334155', // Softer slate  
+    '#334155', // Softer slate
     '#1e3a8a', // Deep blue
     '#1d4ed8', // Rich blue
     '#1e40af', // Ocean blue
@@ -66,22 +66,22 @@ export const SLEEP_COLOR_PALETTE = {
 export const SLEEP_SEMANTIC_COLORS = {
   // Success states - use dark peaceful greens only
   excellent: SLEEP_COLOR_PALETTE.peaceful[3], // #059669 (22.9% brightness)
-  good: SLEEP_COLOR_PALETTE.peaceful[2],      // #047857 (Forest green)
-  success: SLEEP_COLOR_PALETTE.peaceful[1],   // #065f46 (Dark emerald)
+  good: SLEEP_COLOR_PALETTE.peaceful[2], // #047857 (Forest green)
+  success: SLEEP_COLOR_PALETTE.peaceful[1], // #065f46 (Dark emerald)
 
   // Neutral/improving states - use dark tranquil blues only
-  moderate: SLEEP_COLOR_PALETTE.tranquil[3],  // #1e3a8a (Deep blue)
+  moderate: SLEEP_COLOR_PALETTE.tranquil[3], // #1e3a8a (Deep blue)
   improving: SLEEP_COLOR_PALETTE.tranquil[4], // #1d4ed8 (Rich blue)
-  stable: SLEEP_COLOR_PALETTE.tranquil[2],    // #334155 (Softer slate)
+  stable: SLEEP_COLOR_PALETTE.tranquil[2], // #334155 (Softer slate)
 
   // Areas for improvement - use dark neutrals only
-  needsWork: SLEEP_COLOR_PALETTE.neutral[3],  // #4b5563 (Warmer gray)
+  needsWork: SLEEP_COLOR_PALETTE.neutral[3], // #4b5563 (Warmer gray)
   challenging: SLEEP_COLOR_PALETTE.neutral[2], // #1f2937 (Dark gray)
-  missed: SLEEP_COLOR_PALETTE.neutral[1],     // #111827 (Very dark gray)
+  missed: SLEEP_COLOR_PALETTE.neutral[1], // #111827 (Very dark gray)
 
   // Special states - use darkest variants
-  spiritual: SLEEP_COLOR_PALETTE.gentle[2],   // #5b21b6 (Rich purple)
-  grounding: SLEEP_COLOR_PALETTE.earth[1],    // #44403c (Darker stone)
+  spiritual: SLEEP_COLOR_PALETTE.gentle[2], // #5b21b6 (Rich purple)
+  grounding: SLEEP_COLOR_PALETTE.earth[1], // #44403c (Darker stone)
 } as const;
 
 // Gradient combinations for visualizations
@@ -117,10 +117,10 @@ let currentBackgroundColors: string[] = [];
  * Update background colors for complementary palette calculation
  */
 export const updateBackgroundColors = (colors: string[]): void => {
-  currentBackgroundColors = colors.map(color => 
+  currentBackgroundColors = colors.map(color =>
     typeof color === 'string' ? color : String(color)
   );
-  
+
   if (__DEV__) {
     console.log('🎨 Background colors updated:', currentBackgroundColors);
   }
@@ -132,7 +132,7 @@ export const updateBackgroundColors = (colors: string[]): void => {
 export const getComplementaryColor = (hexColor: string): string => {
   const hsl = hexToHSL(hexColor);
   const complementaryHue = (hsl.h + 180) % 360;
-  
+
   return hslToHex(complementaryHue, hsl.s, hsl.l);
 };
 
@@ -143,10 +143,10 @@ export const getAnalogousColors = (hexColor: string): [string, string] => {
   const hsl = hexToHSL(hexColor);
   const analogous1 = (hsl.h + 30) % 360;
   const analogous2 = (hsl.h - 30 + 360) % 360;
-  
+
   return [
     hslToHex(analogous1, hsl.s, hsl.l),
-    hslToHex(analogous2, hsl.s, hsl.l)
+    hslToHex(analogous2, hsl.s, hsl.l),
   ];
 };
 
@@ -157,11 +157,8 @@ export const getTriadicColors = (hexColor: string): [string, string] => {
   const hsl = hexToHSL(hexColor);
   const triadic1 = (hsl.h + 120) % 360;
   const triadic2 = (hsl.h + 240) % 360;
-  
-  return [
-    hslToHex(triadic1, hsl.s, hsl.l),
-    hslToHex(triadic2, hsl.s, hsl.l)
-  ];
+
+  return [hslToHex(triadic1, hsl.s, hsl.l), hslToHex(triadic2, hsl.s, hsl.l)];
 };
 
 /**
@@ -173,23 +170,37 @@ export const hslToHex = (h: number, s: number, l: number): string => {
   const lDecimal = l / 100;
 
   const c = (1 - Math.abs(2 * lDecimal - 1)) * sDecimal;
-  const x = c * (1 - Math.abs((hDecimal * 6) % 2 - 1));
+  const x = c * (1 - Math.abs(((hDecimal * 6) % 2) - 1));
   const m = lDecimal - c / 2;
 
-  let r = 0, g = 0, b = 0;
+  let r = 0,
+    g = 0,
+    b = 0;
 
-  if (0 <= hDecimal && hDecimal < 1/6) {
-    r = c; g = x; b = 0;
-  } else if (1/6 <= hDecimal && hDecimal < 2/6) {
-    r = x; g = c; b = 0;
-  } else if (2/6 <= hDecimal && hDecimal < 3/6) {
-    r = 0; g = c; b = x;
-  } else if (3/6 <= hDecimal && hDecimal < 4/6) {
-    r = 0; g = x; b = c;
-  } else if (4/6 <= hDecimal && hDecimal < 5/6) {
-    r = x; g = 0; b = c;
-  } else if (5/6 <= hDecimal && hDecimal < 1) {
-    r = c; g = 0; b = x;
+  if (0 <= hDecimal && hDecimal < 1 / 6) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (1 / 6 <= hDecimal && hDecimal < 2 / 6) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (2 / 6 <= hDecimal && hDecimal < 3 / 6) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (3 / 6 <= hDecimal && hDecimal < 4 / 6) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (4 / 6 <= hDecimal && hDecimal < 5 / 6) {
+    r = x;
+    g = 0;
+    b = c;
+  } else if (5 / 6 <= hDecimal && hDecimal < 1) {
+    r = c;
+    g = 0;
+    b = x;
   }
 
   r = Math.round((r + m) * 255);
@@ -207,39 +218,38 @@ export const generateComplementaryPalette = (): string[] => {
     // Fallback to default palette if no background set
     return Object.values(SLEEP_COLOR_PALETTE).flat();
   }
-  
+
   const palette: string[] = [];
-  
+
   currentBackgroundColors.forEach(bgColor => {
     // Get complementary color for good contrast
     const complementary = getComplementaryColor(bgColor);
-    
+
     // Get analogous colors for harmony
     const [analogous1, analogous2] = getAnalogousColors(bgColor);
-    
+
     // Get triadic colors for variety
     const [triadic1, triadic2] = getTriadicColors(bgColor);
-    
+
     // Add all calculated colors
-    palette.push(
-      complementary,
-      analogous1,
-      analogous2,
-      triadic1,
-      triadic2
-    );
+    palette.push(complementary, analogous1, analogous2, triadic1, triadic2);
   });
-  
+
   // Ensure brightness compliance for all generated colors
-  const brightnessSafePalette = palette.map(color => enforceBrightnessLimit(color));
-  
+  const brightnessSafePalette = palette.map(color =>
+    enforceBrightnessLimit(color)
+  );
+
   // Remove duplicates
   const uniquePalette = [...new Set(brightnessSafePalette)];
-  
+
   if (__DEV__) {
-    console.log(`🎨 Generated complementary palette (${uniquePalette.length} colors):`, uniquePalette);
+    console.log(
+      `🎨 Generated complementary palette (${uniquePalette.length} colors):`,
+      uniquePalette
+    );
   }
-  
+
   return uniquePalette;
 };
 
@@ -255,17 +265,17 @@ export const hexToHSL = (hex: string): { h: number; s: number; l: number } => {
   const min = Math.min(r, g, b);
   const diff = max - min;
   const sum = max + min;
-  
+
   const l = sum / 2;
   let s = 0;
   let h = 0;
 
   if (diff !== 0) {
     s = l > 0.5 ? diff / (2 - sum) : diff / sum;
-    
+
     switch (max) {
       case r:
-        h = ((g - b) / diff) + (g < b ? 6 : 0);
+        h = (g - b) / diff + (g < b ? 6 : 0);
         break;
       case g:
         h = (b - r) / diff + 2;
@@ -280,29 +290,32 @@ export const hexToHSL = (hex: string): { h: number; s: number; l: number } => {
   return {
     h: Math.round(h * 360),
     s: Math.round(s * 100),
-    l: Math.round(l * 100)
+    l: Math.round(l * 100),
   };
 };
 
 /**
  * Calculate color distance in HSL space for harmony analysis
  */
-export const calculateColorDistance = (color1: string, color2: string): number => {
+export const calculateColorDistance = (
+  color1: string,
+  color2: string
+): number => {
   const hsl1 = hexToHSL(color1);
   const hsl2 = hexToHSL(color2);
-  
+
   // Hue distance (circular, 0-180 degrees max)
   const hueDiff = Math.min(
     Math.abs(hsl1.h - hsl2.h),
     360 - Math.abs(hsl1.h - hsl2.h)
   );
-  
+
   // Saturation and lightness differences
   const satDiff = Math.abs(hsl1.s - hsl2.s);
   const lightDiff = Math.abs(hsl1.l - hsl2.l);
-  
+
   // Weighted distance (hue matters most for harmony)
-  return (hueDiff * 0.6) + (satDiff * 0.2) + (lightDiff * 0.2);
+  return hueDiff * 0.6 + satDiff * 0.2 + lightDiff * 0.2;
 };
 
 /**
@@ -328,7 +341,7 @@ export const getNextHarmoniousColor = (
 ): string => {
   // Get all available colors - prefer complementary palette if background is set
   let availableColors: string[] = [];
-  
+
   if (currentBackgroundColors.length > 0) {
     // Use complementary palette based on background
     availableColors = generateComplementaryPalette();
@@ -339,65 +352,79 @@ export const getNextHarmoniousColor = (
     // Fallback to all static categories
     availableColors = Object.values(SLEEP_COLOR_PALETTE).flat();
   }
-  
+
   // If no previous color, start with a random safe color
   if (!lastUsedColor) {
-    const randomColor = availableColors[Math.floor(Math.random() * availableColors.length)];
+    const randomColor =
+      availableColors[Math.floor(Math.random() * availableColors.length)];
     lastUsedColor = enforceBrightnessLimit(randomColor);
     colorTransitionHistory = [lastUsedColor];
     return lastUsedColor;
   }
-  
+
   // Find harmonious colors near the last used color
   const harmoniousColors = getHarmoniousColors(lastUsedColor, availableColors);
-  
+
   // Remove recently used colors to prevent immediate repetition
   const recentColors = colorTransitionHistory.slice(-3);
   const freshHarmoniousColors = harmoniousColors.filter(
     color => !recentColors.includes(color)
   );
-  
+
   let nextColor: string;
-  
+
   if (freshHarmoniousColors.length > 0) {
     // Select from harmonious colors
-    nextColor = freshHarmoniousColors[Math.floor(Math.random() * freshHarmoniousColors.length)];
+    nextColor =
+      freshHarmoniousColors[
+        Math.floor(Math.random() * freshHarmoniousColors.length)
+      ];
   } else if (harmoniousColors.length > 0) {
     // Fallback to any harmonious color
-    nextColor = harmoniousColors[Math.floor(Math.random() * harmoniousColors.length)];
+    nextColor =
+      harmoniousColors[Math.floor(Math.random() * harmoniousColors.length)];
   } else {
     // Last resort: pick a nearby hue manually
     nextColor = findNearbyHueColor(lastUsedColor, availableColors);
   }
-  
+
   // Ensure brightness compliance
   nextColor = enforceBrightnessLimit(nextColor);
-  
+
   // Update transition state
   lastUsedColor = nextColor;
   colorTransitionHistory.push(nextColor);
-  
+
   // Keep history manageable
   if (colorTransitionHistory.length > 10) {
     colorTransitionHistory = colorTransitionHistory.slice(-5);
   }
-  
+
   if (__DEV__) {
-    const distance = calculateColorDistance(colorTransitionHistory[colorTransitionHistory.length - 2] || nextColor, nextColor);
-    const source = currentBackgroundColors.length > 0 ? 'complementary' : 'static';
-    console.log(`🎨 Color transition (${source}): ${colorTransitionHistory[colorTransitionHistory.length - 2]} → ${nextColor} (distance: ${distance.toFixed(1)})`);
+    const distance = calculateColorDistance(
+      colorTransitionHistory[colorTransitionHistory.length - 2] || nextColor,
+      nextColor
+    );
+    const source =
+      currentBackgroundColors.length > 0 ? 'complementary' : 'static';
+    console.log(
+      `🎨 Color transition (${source}): ${colorTransitionHistory[colorTransitionHistory.length - 2]} → ${nextColor} (distance: ${distance.toFixed(1)})`
+    );
   }
-  
+
   return nextColor;
 };
 
 /**
  * Find color with nearby hue when no harmonious matches exist
  */
-const findNearbyHueColor = (baseColor: string, availableColors: string[]): string => {
+const findNearbyHueColor = (
+  baseColor: string,
+  availableColors: string[]
+): string => {
   const baseHSL = hexToHSL(baseColor);
   const targetHueRange = 30; // Within 30 degrees
-  
+
   const nearbyHues = availableColors.filter(color => {
     const colorHSL = hexToHSL(color);
     const hueDiff = Math.min(
@@ -406,11 +433,11 @@ const findNearbyHueColor = (baseColor: string, availableColors: string[]): strin
     );
     return hueDiff <= targetHueRange;
   });
-  
+
   if (nearbyHues.length > 0) {
     return nearbyHues[Math.floor(Math.random() * nearbyHues.length)];
   }
-  
+
   // Final fallback
   return availableColors[Math.floor(Math.random() * availableColors.length)];
 };
@@ -438,11 +465,11 @@ export const getPrimaryActionColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.excellent; // Fallback
   }
-  
+
   // Use the first background color to calculate complementary
   const primaryBg = currentBackgroundColors[0];
   const complementary = getComplementaryColor(primaryBg);
-  
+
   // Ensure it's dark enough for wellness design
   return enforceBrightnessLimit(complementary, 0.35); // Slightly brighter for actions
 };
@@ -454,10 +481,10 @@ export const getSecondaryActionColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.moderate; // Fallback
   }
-  
+
   const primaryBg = currentBackgroundColors[0];
   const [analogous1] = getAnalogousColors(primaryBg);
-  
+
   return enforceBrightnessLimit(analogous1, 0.4);
 };
 
@@ -468,10 +495,10 @@ export const getActiveStateColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.good; // Fallback
   }
-  
+
   const primaryBg = currentBackgroundColors[0];
   const [triadic1] = getTriadicColors(primaryBg);
-  
+
   return enforceBrightnessLimit(triadic1, 0.3); // Darker for active states
 };
 
@@ -481,10 +508,10 @@ export const getActiveStateColor = (): string => {
 export const getFocusStateColor = (): string => {
   const primary = getPrimaryActionColor();
   const hsl = hexToHSL(primary);
-  
+
   // Increase lightness by 10% for hover/focus
   const lighterL = Math.min(hsl.l + 10, 50); // Cap at 50% for wellness
-  
+
   return enforceBrightnessLimit(hslToHex(hsl.h, hsl.s, lighterL), 0.4);
 };
 
@@ -495,13 +522,16 @@ export const getDisabledStateColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.needsWork; // Fallback
   }
-  
+
   // Create a very muted version of the background
   const primaryBg = currentBackgroundColors[0];
   const hsl = hexToHSL(primaryBg);
-  
+
   // Low saturation, low lightness for disabled look
-  return enforceBrightnessLimit(hslToHex(hsl.h, Math.max(hsl.s - 40, 10), Math.max(hsl.l - 20, 15)), 0.25);
+  return enforceBrightnessLimit(
+    hslToHex(hsl.h, Math.max(hsl.s - 40, 10), Math.max(hsl.l - 20, 15)),
+    0.25
+  );
 };
 
 /**
@@ -511,11 +541,11 @@ export const getSuccessStateColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.excellent; // Fallback
   }
-  
+
   // Force green hue but harmonize saturation/lightness with background
   const primaryBg = currentBackgroundColors[0];
   const hsl = hexToHSL(primaryBg);
-  
+
   // Use green hue (120°) with background's saturation/lightness characteristics
   return enforceBrightnessLimit(hslToHex(120, hsl.s, hsl.l), 0.35);
 };
@@ -527,11 +557,11 @@ export const getWarningStateColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.needsWork; // Fallback
   }
-  
+
   // Force amber hue but harmonize with background
   const primaryBg = currentBackgroundColors[0];
   const hsl = hexToHSL(primaryBg);
-  
+
   // Use amber hue (45°) with background's characteristics
   return enforceBrightnessLimit(hslToHex(45, hsl.s, hsl.l), 0.35);
 };
@@ -543,13 +573,16 @@ export const getErrorStateColor = (): string => {
   if (currentBackgroundColors.length === 0) {
     return SLEEP_SEMANTIC_COLORS.challenging; // Fallback
   }
-  
+
   // Use neutral gray that harmonizes with background
   const primaryBg = currentBackgroundColors[0];
   const hsl = hexToHSL(primaryBg);
-  
+
   // Low saturation version for calm error states
-  return enforceBrightnessLimit(hslToHex(hsl.h, Math.max(hsl.s - 60, 5), hsl.l), 0.3);
+  return enforceBrightnessLimit(
+    hslToHex(hsl.h, Math.max(hsl.s - 60, 5), hsl.l),
+    0.3
+  );
 };
 
 /**
@@ -577,21 +610,21 @@ export const getUIColors = () => ({
   // Action colors
   primary: getPrimaryActionColor(),
   secondary: getSecondaryActionColor(),
-  
+
   // State colors
   active: getActiveStateColor(),
   focus: getFocusStateColor(),
   disabled: getDisabledStateColor(),
-  
+
   // Semantic colors
   success: getSuccessStateColor(),
   warning: getWarningStateColor(),
   error: getErrorStateColor(),
-  
+
   // Background colors for content styling
   backgroundPrimary: getPrimaryBackgroundColor(),
   backgroundColors: getCurrentBackgroundColors(),
-  
+
   // Additional harmony colors
   accent: getNextHarmoniousColor(),
   subtle: getDisabledStateColor(),
@@ -610,7 +643,9 @@ export const logCurrentUIColors = (): void => {
     Object.entries(colors).forEach(([name, color]) => {
       const hsl = hexToHSL(color);
       const brightness = (calculateBrightness(color) * 100).toFixed(1);
-      console.log(`  ${name}: ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%) [${brightness}%]`);
+      console.log(
+        `  ${name}: ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%) [${brightness}%]`
+      );
     });
   }
 };
@@ -728,19 +763,20 @@ export const validateGradient = (gradient: string[]): boolean => {
 export const calculateBrightness = (hexColor: string): number => {
   // Remove # if present
   const hex = hexColor.replace('#', '');
-  
+
   // Parse RGB values
   const r = parseInt(hex.substr(0, 2), 16) / 255;
   const g = parseInt(hex.substr(2, 2), 16) / 255;
   const b = parseInt(hex.substr(4, 2), 16) / 255;
-  
+
   // Apply gamma correction for sRGB
-  const toLinear = (c: number) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+
   const rLinear = toLinear(r);
   const gLinear = toLinear(g);
   const bLinear = toLinear(b);
-  
+
   // W3C relative luminance formula (accounts for human eye sensitivity)
   return 0.2126 * rLinear + 0.7152 * gLinear + 0.0722 * bLinear;
 };
@@ -765,15 +801,17 @@ export const filterByBrightness = (colors: readonly string[]): string[] => {
 /**
  * Get a random color from palette category that passes brightness check
  */
-export const getRandomDarkColor = (category: keyof typeof SLEEP_COLOR_PALETTE): string => {
+export const getRandomDarkColor = (
+  category: keyof typeof SLEEP_COLOR_PALETTE
+): string => {
   const colors = SLEEP_COLOR_PALETTE[category];
   const darkColors = filterByBrightness(colors);
-  
+
   if (darkColors.length === 0) {
     // Fallback to darkest neutral if no colors pass brightness test
     return SLEEP_COLOR_PALETTE.neutral[0]; // #374151
   }
-  
+
   return darkColors[Math.floor(Math.random() * darkColors.length)];
 };
 
@@ -781,10 +819,12 @@ export const getRandomDarkColor = (category: keyof typeof SLEEP_COLOR_PALETTE): 
  * AUTOMATIC RGB RECALCULATION - Get any color and auto-darken if too bright
  * This function ensures ANY input color will be automatically darkened to meet brightness limits
  */
-export const getRandomAutoAdjustedColor = (category: keyof typeof SLEEP_COLOR_PALETTE): string => {
+export const getRandomAutoAdjustedColor = (
+  category: keyof typeof SLEEP_COLOR_PALETTE
+): string => {
   const colors = SLEEP_COLOR_PALETTE[category];
   const randomColor = colors[Math.floor(Math.random() * colors.length)];
-  
+
   // Automatically adjust RGB values if color exceeds brightness threshold
   return enforceBrightnessLimit(randomColor);
 };
@@ -798,7 +838,7 @@ export const makeSafeColor = (hexColor: string): string => {
     console.warn(`⚠️  Aggressive color ${hexColor} replaced with safe neutral`);
     return SLEEP_COLOR_PALETTE.neutral[0]; // Use darkest neutral as replacement
   }
-  
+
   // Then automatically adjust brightness if needed
   return enforceBrightnessLimit(hexColor);
 };
@@ -807,31 +847,36 @@ export const makeSafeColor = (hexColor: string): string => {
  * Automatically reduce RGB values to meet brightness threshold
  * If color exceeds maxBrightness, all RGB values are proportionally reduced
  */
-export const enforceBrightnessLimit = (hexColor: string, maxBrightness: number = 0.4): string => {
+export const enforceBrightnessLimit = (
+  hexColor: string,
+  maxBrightness: number = 0.4
+): string => {
   const currentBrightness = calculateBrightness(hexColor);
-  
+
   // If color is already dark enough, return as-is
   if (currentBrightness <= maxBrightness) {
     return hexColor;
   }
-  
+
   // Calculate reduction factor needed to meet brightness limit
   const reductionFactor = Math.sqrt(maxBrightness / currentBrightness);
-  
+
   const hex = hexColor.replace('#', '');
   const r = Math.floor(parseInt(hex.substr(0, 2), 16) * reductionFactor);
   const g = Math.floor(parseInt(hex.substr(2, 2), 16) * reductionFactor);
   const b = Math.floor(parseInt(hex.substr(4, 2), 16) * reductionFactor);
-  
+
   const newColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-  
+
   // Verify the new color meets the brightness requirement
   const newBrightness = calculateBrightness(newColor);
-  
+
   if (__DEV__) {
-    console.log(`🔧 Auto-darkened: ${hexColor} (${(currentBrightness * 100).toFixed(1)}%) → ${newColor} (${(newBrightness * 100).toFixed(1)}%)`);
+    console.log(
+      `🔧 Auto-darkened: ${hexColor} (${(currentBrightness * 100).toFixed(1)}%) → ${newColor} (${(newBrightness * 100).toFixed(1)}%)`
+    );
   }
-  
+
   return newColor;
 };
 
@@ -840,7 +885,9 @@ export const enforceBrightnessLimit = (hexColor: string, maxBrightness: number =
  * @deprecated Use enforceBrightnessLimit for automatic brightness control
  */
 export const darkenColor = (hexColor: string, factor: number = 0.7): string => {
-  console.warn('⚠️  darkenColor is deprecated, use enforceBrightnessLimit for automatic brightness control');
+  console.warn(
+    '⚠️  darkenColor is deprecated, use enforceBrightnessLimit for automatic brightness control'
+  );
   return enforceBrightnessLimit(hexColor);
 };
 
@@ -854,43 +901,47 @@ export const testColorTransitions = () => {
   if (__DEV__) {
     console.log('\n🌈 TESTING COLOR HARMONY SYSTEM');
     console.log('================================');
-    
+
     resetColorTransitionState();
-    
+
     // Test 10 color transitions to see the smoothness
     const sequence: string[] = [];
     for (let i = 0; i < 10; i++) {
       const color = getNextHarmoniousColor();
       sequence.push(color);
     }
-    
+
     console.log('\nColor sequence generated:');
     let maxDistance = 0;
     let totalDistance = 0;
     let abruptTransitions = 0;
-    
+
     sequence.forEach((color, index) => {
       const hsl = hexToHSL(color);
-      console.log(`${index + 1}. ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%)`);
-      
+      console.log(
+        `${index + 1}. ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%)`
+      );
+
       if (index > 0) {
         const distance = calculateColorDistance(sequence[index - 1], color);
         totalDistance += distance;
         maxDistance = Math.max(maxDistance, distance);
-        
+
         if (distance > 40) abruptTransitions++;
-        
+
         const smoothness = distance <= 40 ? '✅' : '⚠️';
         console.log(`   → Distance: ${distance.toFixed(1)} ${smoothness}`);
       }
     });
-    
+
     const avgDistance = totalDistance / (sequence.length - 1);
     console.log(`\n📊 TRANSITION ANALYSIS:`);
     console.log(`Average distance: ${avgDistance.toFixed(1)} (target: ≤40)`);
     console.log(`Maximum distance: ${maxDistance.toFixed(1)}`);
-    console.log(`Abrupt transitions: ${abruptTransitions}/${sequence.length - 1}`);
-    
+    console.log(
+      `Abrupt transitions: ${abruptTransitions}/${sequence.length - 1}`
+    );
+
     if (avgDistance <= 40 && abruptTransitions === 0) {
       console.log('🎉 ALL TRANSITIONS ARE SMOOTH!');
     } else if (avgDistance <= 40) {
@@ -908,39 +959,42 @@ export const testComplementaryColors = () => {
   if (__DEV__) {
     console.log('\n🌈 TESTING COMPLEMENTARY COLOR SYSTEM');
     console.log('=====================================');
-    
+
     // Test with different background scenarios
     const testBackgrounds = [
       ['#7C2D12', '#92400E'], // Dark red/orange gradient
-      ['#1D4ED8', '#4338CA'], // Blue gradient  
+      ['#1D4ED8', '#4338CA'], // Blue gradient
       ['#166534', '#0F766E'], // Green/teal gradient
       ['#6B21A8', '#A21CAF'], // Purple gradient
     ];
-    
+
     testBackgrounds.forEach((bg, index) => {
       console.log(`\n🎨 Test ${index + 1}: Background ${bg.join(' → ')}`);
-      
+
       // Update background and generate palette
       updateBackgroundColors(bg);
       const palette = generateComplementaryPalette();
-      
+
       console.log(`Generated ${palette.length} complementary colors:`);
-      palette.slice(0, 8).forEach((color, i) => { // Show first 8
+      palette.slice(0, 8).forEach((color, i) => {
+        // Show first 8
         const hsl = hexToHSL(color);
         const brightness = (calculateBrightness(color) * 100).toFixed(1);
-        console.log(`  ${i + 1}. ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%) [${brightness}%]`);
+        console.log(
+          `  ${i + 1}. ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%) [${brightness}%]`
+        );
       });
-      
+
       // Test color harmony
       resetColorTransitionState();
       const sequence = [];
       for (let i = 0; i < 3; i++) {
         sequence.push(getNextHarmoniousColor());
       }
-      
+
       console.log(`Color sequence: ${sequence.join(' → ')}`);
     });
-    
+
     // Reset background
     updateBackgroundColors([]);
     console.log('\n✅ Complementary color system test complete');
@@ -951,10 +1005,10 @@ export const validateAppColors = () => {
   if (__DEV__) {
     let brightColorCount = 0;
     let totalColorCount = 0;
-    
+
     console.log('🎨 Sleep Color Validation & Transition Test');
     console.log('============================================');
-    
+
     // Check brightness of all colors in our palette
     Object.entries(SLEEP_COLOR_PALETTE).forEach(([category, colors]) => {
       console.log(`\n📂 ${category.toUpperCase()} category:`);
@@ -963,27 +1017,33 @@ export const validateAppColors = () => {
         const hsl = hexToHSL(color);
         const percentage = (brightness * 100).toFixed(1);
         const safe = brightness <= 0.4 ? '✅' : '❌';
-        
+
         if (brightness > 0.4) brightColorCount++;
         totalColorCount++;
-        
-        console.log(`  [${index}] ${color}: ${percentage}% ${safe} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%)`);
+
+        console.log(
+          `  [${index}] ${color}: ${percentage}% ${safe} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%)`
+        );
       });
     });
-    
+
     console.log(`\n📊 BRIGHTNESS SUMMARY:`);
-    console.log(`✅ Safe colors: ${totalColorCount - brightColorCount}/${totalColorCount}`);
+    console.log(
+      `✅ Safe colors: ${totalColorCount - brightColorCount}/${totalColorCount}`
+    );
     console.log(`❌ Too bright: ${brightColorCount}/${totalColorCount}`);
-    
+
     if (brightColorCount === 0) {
       console.log('🎉 ALL COLORS PASS BRIGHTNESS TEST (≤40%)');
     } else {
-      console.warn(`⚠️  ${brightColorCount} colors exceed 40% brightness threshold`);
+      console.warn(
+        `⚠️  ${brightColorCount} colors exceed 40% brightness threshold`
+      );
     }
-    
+
     // Run transition test
     testColorTransitions();
-    
+
     // Run complementary color test
     testComplementaryColors();
   }

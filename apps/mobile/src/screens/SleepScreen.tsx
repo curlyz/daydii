@@ -547,10 +547,20 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               );
               console.log('✅ Modal presented');
             }}
-            style={[styles.achievementsButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+            style={[
+              styles.achievementsButton,
+              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+            ]}
           >
             <View style={styles.buttonContent}>
-              <Text style={[styles.buttonText, { color: uiColors.backgroundPrimary }]}>View Achievements</Text>
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: uiColors.backgroundPrimary },
+                ]}
+              >
+                View Achievements
+              </Text>
               <Ionicons
                 name="chevron-forward"
                 size={20}
