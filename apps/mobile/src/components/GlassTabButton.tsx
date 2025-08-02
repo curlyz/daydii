@@ -214,32 +214,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  containerSmall: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 36,
-  },
-  containerMedium: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 44,
-  },
-  containerLarge: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    minHeight: 52,
-  },
-  variantDefault: {
-    backgroundColor: 'rgba(30, 41, 59, 0.95)',
-  },
-  variantProminent: {
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  variantSubtle: {
-    backgroundColor: 'rgba(30, 41, 59, 0.8)',
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
   backgroundContainer: {
     position: 'absolute',
     left: 0,
@@ -315,18 +289,6 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
-  },
-  textSmall: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  textMedium: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  textLarge: {
-    fontSize: 18,
-    lineHeight: 28,
   },
   textActive: {
     color: '#FFFFFF',

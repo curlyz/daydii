@@ -186,7 +186,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
   borderColor,
   accessibilityLabel,
   accessibilityHint,
-  accessibilityRole = 'button',
+  accessibilityRole,
 }) => {
   const [, setIsPressed] = useState(false);
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -246,7 +246,19 @@ export const GlassChip: React.FC<GlassChipProps> = ({
     });
   };
 
-  const chipVariant = selected ? 'primary' : variant;
+  const mapVariantToGlassVariant = (chipVariant: GlassChipVariant): GlassVariant => {
+    switch (chipVariant) {
+      case 'success':
+      case 'warning':
+      case 'error':
+      case 'info':
+        return 'primary'; // Map special variants to primary for GlassCard
+      default:
+        return chipVariant as GlassVariant;
+    }
+  };
+
+  const chipVariant = selected ? 'primary' : mapVariantToGlassVariant(variant);
   const chipDepth = selected ? 3 : depth;
 
   const customStyle = {
@@ -277,7 +289,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
         activeOpacity={1}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
-        accessibilityRole={accessibilityRole}
+        accessibilityRole={accessibilityRole as any}
         accessibilityState={{ selected, disabled }}
       >
         <GlassCard

@@ -20,7 +20,7 @@ const RadioDot: React.FC<{
   color: string;
   opacity: Animated.AnimatedValue;
   scale: Animated.AnimatedValue;
-}> = ({ selected, size, color, opacity, scale }) => (
+}> = ({ size, color, opacity, scale }) => (
   <Animated.View
     style={[
       styles.radioDot,

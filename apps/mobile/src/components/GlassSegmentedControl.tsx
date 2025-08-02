@@ -43,7 +43,6 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
   selectedTextStyle,
   animationDuration = 300,
   size = 'medium',
-  variant = 'default',
   disabled = false,
 }) => {
   const [selectedIndex, setSelectedIndex] = React.useState(
@@ -63,7 +62,7 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
       setSelectedIndex(newIndex);
       animateToIndex(newIndex);
     }
-  }, [selectedValue, items]);
+  }, [selectedValue, items, selectedIndex, animateToIndex]);
 
   React.useEffect(() => {
     Animated.timing(slideAnim, {
@@ -71,34 +70,37 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
       duration: 400,
       useNativeDriver: true,
     }).start();
-  }, []);
+  }, [slideAnim]);
 
-  const animateToIndex = (index: number) => {
-    if (segmentLayouts.length === 0) return;
+  const animateToIndex = React.useCallback(
+    (index: number) => {
+      if (segmentLayouts.length === 0) return;
 
-    const targetLayout = segmentLayouts[index];
-    if (!targetLayout) return;
+      const targetLayout = segmentLayouts[index];
+      if (!targetLayout) return;
 
-    Animated.parallel([
-      Animated.timing(translateX, {
-        toValue: targetLayout.x,
-        duration: animationDuration,
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(scaleX, {
-          toValue: 0.9,
-          duration: animationDuration / 2,
+      Animated.parallel([
+        Animated.timing(translateX, {
+          toValue: targetLayout.x,
+          duration: animationDuration,
           useNativeDriver: true,
         }),
-        Animated.timing(scaleX, {
-          toValue: 1,
-          duration: animationDuration / 2,
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-  };
+        Animated.sequence([
+          Animated.timing(scaleX, {
+            toValue: 0.9,
+            duration: animationDuration / 2,
+            useNativeDriver: true,
+          }),
+          Animated.timing(scaleX, {
+            toValue: 1,
+            duration: animationDuration / 2,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]).start();
+    },
+    [segmentLayouts, translateX, scaleX, animationDuration]
+  );
 
   const handleSegmentPress = (item: SegmentItem, index: number) => {
     if (disabled || item.disabled || index === selectedIndex) return;
@@ -119,33 +121,39 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
 
   const getContainerStyle = (): ViewStyle => {
     const baseStyle = styles.container;
-    const sizeStyle =
-      styles[
-        `container${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
-      ];
-    const variantStyle =
-      styles[
-        `container${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
-      ];
 
-    return [baseStyle, sizeStyle, variantStyle, style].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
-    );
+    // Size-specific styles
+    const sizeStyles = {
+      small: { borderRadius: 12, minHeight: 36 },
+      medium: { minHeight: 44 },
+      large: { borderRadius: 20, minHeight: 52 },
+    };
+
+    return {
+      ...baseStyle,
+      ...sizeStyles[size],
+      ...style,
+    };
   };
 
   const getSegmentStyle = (index: number, isSelected: boolean): ViewStyle => {
     const baseStyle = styles.segment;
-    const sizeStyle =
-      styles[
-        `segment${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
-      ];
+
+    // Size-specific styles
+    const sizeStyles = {
+      small: { paddingHorizontal: 8, paddingVertical: 6 },
+      medium: { paddingHorizontal: 12, paddingVertical: 8 },
+      large: { paddingHorizontal: 16, paddingVertical: 12 },
+    };
+
     const selectedStyle = isSelected ? styles.segmentSelected : {};
 
-    return [baseStyle, sizeStyle, selectedStyle, segmentStyle].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
-    );
+    return {
+      ...baseStyle,
+      ...sizeStyles[size],
+      ...selectedStyle,
+      ...segmentStyle,
+    };
   };
 
   const getTextStyle = (
@@ -154,22 +162,26 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
     isDisabled: boolean
   ): TextStyle => {
     const baseStyle = styles.segmentText;
-    const sizeStyle =
-      styles[
-        `segmentText${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
-      ];
+
+    // Size-specific styles
+    const sizeStyles = {
+      small: { fontSize: 12, lineHeight: 16 },
+      medium: { fontSize: 14, lineHeight: 20 },
+      large: { fontSize: 16, lineHeight: 24 },
+    };
+
     const selectedStyle = isSelected
       ? styles.segmentTextSelected
       : styles.segmentTextNormal;
     const disabledStyle = isDisabled ? styles.segmentTextDisabled : {};
 
-    return [
-      baseStyle,
-      sizeStyle,
-      selectedStyle,
-      disabledStyle,
-      isSelected ? selectedTextStyle : textStyle,
-    ].reduce((acc, curr) => ({ ...acc, ...curr }), {});
+    return {
+      ...baseStyle,
+      ...sizeStyles[size],
+      ...selectedStyle,
+      ...disabledStyle,
+      ...(isSelected ? selectedTextStyle : textStyle),
+    };
   };
 
   const renderActiveIndicator = () => {
@@ -286,17 +298,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.1)',
     position: 'relative',
   },
-  containerSmall: {
-    borderRadius: 12,
-    minHeight: 36,
-  },
-  containerMedium: {
-    minHeight: 44,
-  },
-  containerLarge: {
-    borderRadius: 20,
-    minHeight: 52,
-  },
   containerDisabled: {
     opacity: 0.6,
   },
@@ -384,18 +385,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  segmentSmall: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  segmentMedium: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  segmentLarge: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
   segmentSelected: {
     // Styles handled by active indicator
   },
@@ -418,18 +407,6 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
-  },
-  segmentTextSmall: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  segmentTextMedium: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  segmentTextLarge: {
-    fontSize: 16,
-    lineHeight: 24,
   },
   segmentTextNormal: {
     color: 'rgba(255, 255, 255, 0.7)',

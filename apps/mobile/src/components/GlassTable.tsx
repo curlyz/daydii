@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,11 +16,11 @@ export type GlassTableSortDirection = 'asc' | 'desc' | null;
 export type GlassTableCellAlignment = 'left' | 'center' | 'right';
 export type GlassTableSize = 'sm' | 'md' | 'lg';
 
-export interface GlassTableColumn<T = any> {
+export interface GlassTableColumn<T = Record<string, unknown>> {
   key: string;
   title: string;
   dataIndex?: keyof T;
-  render?: (value: any, record: T, index: number) => React.ReactNode;
+  render?: (value: unknown, record: T, index: number) => React.ReactNode;
   width?: number | string;
   minWidth?: number;
   maxWidth?: number;
@@ -34,7 +34,7 @@ export interface GlassTableColumn<T = any> {
 
 export interface GlassTableData {
   id: string | number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface GlassTableProps<T extends GlassTableData> {
@@ -269,29 +269,15 @@ export function GlassTable<T extends GlassTableData>({
   selectable = false,
   selectedRowKeys = [],
   onSelectRow,
-  onSelectAll,
   onRowPress,
   showHeader = true,
   striped = false,
   bordered = false,
-  sticky = false,
   horizontal = false,
   accessibilityLabel,
   accessibilityHint,
 }: GlassTableProps<T>) {
-  const [scrollY, setScrollY] = useState(0);
-
-  const sizeStyle = SizeStyles[size];
-
-  // Calculate column widths
-  const totalFixedWidth = useMemo(() => {
-    return columns.reduce((sum, col) => {
-      if (typeof col.width === 'number') {
-        return sum + col.width;
-      }
-      return sum;
-    }, 0);
-  }, [columns]);
+  // Layout calculations and state management would go here if needed
 
   const handleSort = useCallback(
     (columnKey: string) => {
@@ -500,7 +486,7 @@ export function GlassTable<T extends GlassTableData>({
 
 // Simple table variant for basic data display
 export const GlassSimpleTable: React.FC<{
-  data: Array<{ [key: string]: any }>;
+  data: Array<{ [key: string]: unknown }>;
   variant?: GlassVariant;
   depth?: GlassDepth;
   size?: GlassTableSize;

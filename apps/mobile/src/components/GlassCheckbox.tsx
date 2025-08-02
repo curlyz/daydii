@@ -74,7 +74,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   };
 
   const config = sizeConfig[size];
-  const currentStyles = getGlassFormStyles(false, error, disabled, variant);
+  const currentStyles = getGlassFormStyles(variant);
 
   // Animate checkbox state changes
   useEffect(() => {
@@ -116,7 +116,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
       }),
     ]).start();
 
-    onValueChange(!checked);
+    onValueChange?.(!checked);
   };
 
   // Animated styles

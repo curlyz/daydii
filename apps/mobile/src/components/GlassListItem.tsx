@@ -190,7 +190,7 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
       },
       onPanResponderGrant: () => {
         // Store current value before starting gesture
-        const currentValue = (translateX as any)._value || 0;
+        const currentValue = translateX._value || 0;
         translateX.setOffset(currentValue);
         translateX.setValue(0);
       },
@@ -256,7 +256,14 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
     actions: SwipeAction[],
     direction: 'left' | 'right'
   ) => (
-    <View style={[styles.swipeActionsContainer, styles[`${direction}Actions`]]}>
+    <View
+      style={[
+        styles.swipeActionsContainer,
+        direction === 'left'
+          ? styles.leftActionsPosition
+          : styles.rightActionsPosition,
+      ]}
+    >
       {actions.map(action => (
         <SwipeActionComponent
           key={action.id}
@@ -424,10 +431,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 0,
   },
-  leftActions: {
+  leftActionsPosition: {
     left: 0,
   },
-  rightActions: {
+  rightActionsPosition: {
     right: 0,
   },
   swipeAction: {

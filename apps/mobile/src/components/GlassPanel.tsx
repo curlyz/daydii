@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -51,7 +51,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   const gestureState = useRef(new Animated.Value(0)).current;
 
   // Panel dimensions based on size and position
-  const getPanelDimensions = () => {
+  const getPanelDimensions = useCallback(() => {
     const isHorizontal = position === 'left' || position === 'right';
     const screenDimension = isHorizontal ? SCREEN_WIDTH : SCREEN_HEIGHT;
 
@@ -66,10 +66,10 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
       width: isHorizontal ? sizeMap[size] : SCREEN_WIDTH,
       height: isHorizontal ? SCREEN_HEIGHT : sizeMap[size],
     };
-  };
+  }, [position, size]);
 
   // Get hidden position for animation
-  const getHiddenPosition = () => {
+  const getHiddenPosition = useCallback(() => {
     const dimensions = getPanelDimensions();
 
     switch (position) {
@@ -84,7 +84,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
       default:
         return 0;
     }
-  };
+  }, [getPanelDimensions, position]);
 
   // Glass styles based on variant and depth
   const getGlassStyles = (): ViewStyle => {
@@ -155,7 +155,13 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
     const hiddenPosition = getHiddenPosition();
     translateValue.setValue(visible ? 0 : hiddenPosition);
     backdropOpacityValue.setValue(visible ? backdropOpacity : 0);
-  }, []);
+  }, [
+    backdropOpacity,
+    backdropOpacityValue,
+    getHiddenPosition,
+    translateValue,
+    visible,
+  ]);
 
   // Handle visibility changes
   useEffect(() => {
@@ -173,7 +179,14 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [visible, animationDuration, backdropOpacity]);
+  }, [
+    visible,
+    animationDuration,
+    backdropOpacity,
+    backdropOpacityValue,
+    getHiddenPosition,
+    translateValue,
+  ]);
 
   // Pan responder for gesture handling
   const panResponder = useRef(

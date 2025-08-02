@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Animated,
   StyleSheet,
-  LayoutChangeEvent,
 } from 'react-native';
 import { GlassTextAreaProps, getGlassFormStyles } from './GlassFormTypes';
 
@@ -80,7 +79,9 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
   };
 
   // Handle auto-expanding height
-  const handleContentSizeChange = (event: any) => {
+  const handleContentSizeChange = (event: {
+    nativeEvent: { contentSize: { height: number } };
+  }) => {
     if (autoExpand) {
       const { height } = event.nativeEvent.contentSize;
       const newHeight = Math.max(minHeight, Math.min(maxHeight, height + 20));
@@ -89,11 +90,6 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
   };
 
   const currentStyles = getGlassFormStyles(isFocused, error, disabled, variant);
-
-  const labelTop = labelAnimation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [floatingLabel ? 16 : 8, -8],
-  });
 
   const labelFontSize = labelAnimation.interpolate({
     inputRange: [0, 1],

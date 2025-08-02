@@ -281,12 +281,20 @@ export function GlassGridList<T>({
           styles.gridItem,
           {
             flex: 1 / numColumns,
-            marginRight: isLastInRow ? 0 : itemSpacing,
-            marginBottom: isLastRow ? 0 : itemSpacing,
           },
+          !isLastInRow && { marginRight: itemSpacing },
+          !isLastRow && { marginBottom: itemSpacing },
         ]}
       >
-        {renderItem({ item, index, separators: {} as any })}
+        {renderItem({
+          item,
+          index,
+          separators: {
+            highlight: () => {},
+            unhighlight: () => {},
+            updateProps: () => {},
+          },
+        })}
       </View>
     );
   };

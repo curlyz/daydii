@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import { View, ViewStyle } from 'react-native';
 import { GlassVariant } from './GlassCard';
 
 // Consistent spacing scale: 4, 8, 16, 24, 32, 48pt
@@ -257,7 +257,7 @@ export const GlassResponsiveSpacing: React.FC<{
 }) => {
   const [screenWidth, setScreenWidth] = React.useState(0);
 
-  const onLayout = (event: any) => {
+  const onLayout = (event: { nativeEvent: { layout: { width: number } } }) => {
     const { width } = event.nativeEvent.layout;
     setScreenWidth(width);
   };
@@ -303,9 +303,5 @@ export const createSpacingStyle = (
 
   return style;
 };
-
-const styles = StyleSheet.create({
-  // Base styles if needed
-});
 
 export default GlassSpacing;

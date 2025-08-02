@@ -5,7 +5,6 @@ import {
   Animated,
   View,
   StyleSheet,
-  Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -54,7 +53,6 @@ const VARIANT_CONFIG = {
 
 const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
   variant = 'default',
-  showProgress = true,
   animationType = 'rotate',
   glassBackground = true,
   refreshing,
@@ -72,7 +70,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
     if (refreshing) {
       // Start animations when refreshing
       switch (animationType) {
-        case 'rotate':
+        case 'rotate': {
           const rotateAnimation = Animated.loop(
             Animated.timing(rotateValue, {
               toValue: 1,
@@ -82,8 +80,9 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
           );
           rotateAnimation.start();
           return () => rotateAnimation.stop();
+        }
 
-        case 'scale':
+        case 'scale': {
           const scaleAnimation = Animated.loop(
             Animated.sequence([
               Animated.timing(scaleValue, {
@@ -100,8 +99,9 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
           );
           scaleAnimation.start();
           return () => scaleAnimation.stop();
+        }
 
-        case 'fade':
+        case 'fade': {
           const fadeAnimation = Animated.loop(
             Animated.sequence([
               Animated.timing(fadeValue, {
@@ -118,6 +118,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
           );
           fadeAnimation.start();
           return () => fadeAnimation.stop();
+        }
       }
     } else {
       // Reset animations when not refreshing
@@ -125,7 +126,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
       scaleValue.setValue(1);
       fadeValue.setValue(1);
     }
-  }, [refreshing, animationType]);
+  }, [refreshing, animationType, rotateValue, scaleValue, fadeValue]);
 
   // Handle progress animation
   useEffect(() => {
@@ -134,7 +135,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
       duration: 300,
       useNativeDriver: false,
     }).start();
-  }, [refreshing]);
+  }, [refreshing, animatedValue]);
 
   const getTransform = () => {
     const rotation = rotateValue.interpolate({
@@ -153,8 +154,6 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
 
     return transforms;
   };
-
-  const opacity = animationType === 'fade' ? fadeValue : 1;
 
   // Create custom refresh indicator if glass background is enabled
   const customRefreshIndicator = glassBackground ? (

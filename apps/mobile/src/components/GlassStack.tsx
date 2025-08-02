@@ -211,7 +211,7 @@ export const GlassResponsiveStack: React.FC<
 > = ({ breakpoint = 600, ...props }) => {
   const [screenWidth, setScreenWidth] = React.useState(0);
 
-  const onLayout = (event: any) => {
+  const onLayout = (event: { nativeEvent: { layout: { width: number } } }) => {
     const { width } = event.nativeEvent.layout;
     setScreenWidth(width);
   };

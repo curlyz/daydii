@@ -31,7 +31,6 @@ export interface GlassProgressCircleProps {
   animationDuration?: number;
   style?: ViewStyle;
   textStyle?: TextStyle;
-  clockwise?: boolean;
 }
 
 const VARIANT_CONFIG = {
@@ -91,7 +90,6 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   animationDuration = 1000,
   style,
   textStyle,
-  clockwise = true,
 }) => {
   const animatedProgress = useRef(new Animated.Value(0)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
@@ -99,8 +97,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   const variantConfig = VARIANT_CONFIG[variant];
   const sizeConfig = SIZE_CONFIG[size];
   const finalStrokeWidth = strokeWidth || sizeConfig.strokeWidth;
-  const radius = (sizeConfig.size - finalStrokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
+  // Radius and circumference calculations would be used for SVG stroke-based progress if needed
 
   useEffect(() => {
     if (animated) {
@@ -112,7 +109,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
     } else {
       animatedProgress.setValue(Math.max(0, Math.min(1, progress)));
     }
-  }, [progress, animated, animationDuration]);
+  }, [progress, animated, animationDuration, animatedProgress]);
 
   // Continuous rotation animation for indeterminate state
   useEffect(() => {
@@ -129,14 +126,9 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
     } else {
       rotateAnim.setValue(0);
     }
-  }, [progress]);
+  }, [progress, rotateAnim]);
 
-  const strokeDasharray = circumference;
-  const strokeDashoffset = animatedProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [circumference, 0],
-    extrapolate: 'clamp',
-  });
+  // SVG stroke properties would be used here if we were using SVG instead of sectors
 
   const rotation = rotateAnim.interpolate({
     inputRange: [0, 1],

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -203,7 +203,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
   ).current;
 
   // Animation functions
-  const openModal = () => {
+  const openModal = useCallback(() => {
     const animations = [];
 
     // Backdrop animation
@@ -262,7 +262,15 @@ const GlassModal: React.FC<GlassModalProps> = ({
     }
 
     Animated.parallel(animations).start();
-  };
+  }, [
+    animationType,
+    animationDuration,
+    backdropOpacity,
+    backdropOpacityValue,
+    opacityValue,
+    scaleValue,
+    translateYValue,
+  ]);
 
   const closeModal = () => {
     const animations = [];
@@ -326,7 +334,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
     if (visible) {
       openModal();
     }
-  }, [visible]);
+  }, [visible, openModal]);
 
   // Get transform style based on animation type
   const getTransformStyle = () => {

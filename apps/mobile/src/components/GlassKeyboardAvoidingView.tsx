@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -83,34 +83,38 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     return offset;
   };
 
-  const animateTransition = (toValue: number) => {
-    if (!animated) return;
+  const animateTransition = useCallback(
+    (toValue: number) => {
+      if (!animated) return;
 
-    Animated.timing(animatedValue, {
-      toValue,
-      duration: animationDuration,
-      useNativeDriver: repositionStrategy === 'fade',
-    }).start();
-  };
+      Animated.timing(animatedValue, {
+        toValue,
+        duration: animationDuration,
+        useNativeDriver: repositionStrategy === 'fade',
+      }).start();
+    },
+    [animated, animatedValue, animationDuration, repositionStrategy]
+  );
 
-  const handleKeyboardShow = (event: {
-    endCoordinates: { height: number };
-  }) => {
-    const { height: kbHeight } = event.endCoordinates;
-    setKeyboardHeight(kbHeight);
-    setIsKeyboardVisible(true);
+  const handleKeyboardShow = useCallback(
+    (event: { endCoordinates: { height: number } }) => {
+      const { height: kbHeight } = event.endCoordinates;
+      setKeyboardHeight(kbHeight);
+      setIsKeyboardVisible(true);
 
-    animateTransition(1);
-    onKeyboardShow?.(kbHeight);
-  };
+      animateTransition(1);
+      onKeyboardShow?.(kbHeight);
+    },
+    [animateTransition, onKeyboardShow]
+  );
 
-  const handleKeyboardHide = () => {
+  const handleKeyboardHide = useCallback(() => {
     setKeyboardHeight(0);
     setIsKeyboardVisible(false);
 
     animateTransition(0);
     onKeyboardHide?.();
-  };
+  }, [animateTransition, onKeyboardHide]);
 
   const handleDimensionsChange = ({
     window,
@@ -148,7 +152,7 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
       keyboardHideSubscription.current?.remove();
       dimensionSubscription?.remove();
     };
-  }, []);
+  }, [handleKeyboardShow, handleKeyboardHide]);
 
   const getAnimationStyle = (): ViewStyle => {
     if (!animated) return {};

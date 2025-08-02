@@ -36,6 +36,72 @@ export interface BaseGlassProps {
 }
 
 // Form input base props
+export interface BaseGlassFormProps extends BaseGlassProps {
+  error?: boolean;
+  errorMessage?: string;
+  label?: string;
+  required?: boolean;
+  disabled?: boolean;
+}
+
+export interface GlassInputProps extends BaseGlassFormProps {
+  value?: string;
+  onChangeText?: (text: string) => void;
+  placeholder?: string;
+  placeholderTextColor?: string;
+  editable?: boolean;
+  maxLength?: number;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoCorrect?: boolean;
+  keyboardType?:
+    | 'default'
+    | 'email-address'
+    | 'numeric'
+    | 'phone-pad'
+    | 'decimal-pad';
+  secureTextEntry?: boolean;
+  returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
+  onSubmitEditing?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+}
+
+export interface GlassTextAreaProps extends BaseGlassFormProps {
+  value?: string;
+  onChangeText?: (text: string) => void;
+  placeholder?: string;
+  placeholderTextColor?: string;
+  multiline?: boolean;
+  numberOfLines?: number;
+  maxLength?: number;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoCorrect?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+}
+
+export interface GlassSearchInputProps extends GlassInputProps {
+  onSearch?: (query: string) => void;
+  onClear?: () => void;
+  showClearButton?: boolean;
+  debounceMs?: number;
+  suggestions?: string[];
+  onSuggestionPress?: (suggestion: string) => void;
+}
+
+export interface GlassSwitchProps extends BaseGlassFormProps {
+  value?: boolean;
+  onValueChange?: (value: boolean) => void;
+  activeColor?: string;
+  inactiveColor?: string;
+  thumbColor?: string;
+  trackColor?: {
+    false?: string;
+    true?: string;
+  };
+  size?: 'small' | 'medium' | 'large';
+}
+
 export interface GlassInputBaseProps extends BaseGlassProps {
   value?: string;
   onChangeText?: (text: string) => void;
@@ -338,6 +404,22 @@ export interface GlassAnimationConfig {
   reverse?: boolean;
 }
 
+export interface GlassFormAnimations {
+  fadeIn?: GlassAnimationConfig;
+  slideIn?: GlassAnimationConfig;
+  scaleIn?: GlassAnimationConfig;
+  bounce?: GlassAnimationConfig;
+}
+
+export interface GlassFormStyles {
+  container?: ViewStyle;
+  input?: ViewStyle;
+  label?: TextStyle;
+  error?: TextStyle;
+  focused?: ViewStyle;
+  disabled?: ViewStyle;
+}
+
 // Theme context types
 export interface GlassTheme {
   colors: GlassColorScheme;
@@ -422,6 +504,38 @@ export interface GlassRadioOption {
   value: string | number;
   disabled?: boolean;
 }
+
+// Default form styles
+export const defaultGlassFormStyles: GlassFormStyles = {
+  container: {
+    marginVertical: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  input: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 6,
+  },
+  error: {
+    fontSize: 12,
+    color: '#FF3B30',
+    marginTop: 4,
+  },
+  focused: {
+    borderColor: 'rgba(59, 130, 246, 0.5)',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+};
 
 // Form styling utilities
 export const getGlassFormStyles = (

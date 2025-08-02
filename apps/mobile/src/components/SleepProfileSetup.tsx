@@ -224,8 +224,8 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
         {/* Educational Note */}
         <View style={styles.noteContainer}>
           <Text style={styles.noteText}>
-            We'll start with these settings and get smarter as we learn your
-            patterns.
+            We&apos;ll start with these settings and get smarter as we learn
+            your patterns.
           </Text>
         </View>
       </GlassCard>

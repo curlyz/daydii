@@ -185,8 +185,8 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
     return {
       ...sizeStyles[size],
       ...variantStyles[variant],
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.15,
@@ -358,7 +358,7 @@ export const withGlassBackground = <P extends object>(
     backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]];
   }
 > => {
-  const WithGlassBackground = ({ backgroundGradient, ...props }) => (
+  const WithGlassBackground = ({ backgroundGradient, ...props }: P & { backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]] }) => (
     <View style={styles.container}>
       <LinearGradient
         colors={
@@ -374,7 +374,7 @@ export const withGlassBackground = <P extends object>(
 
   WithGlassBackground.displayName = `withGlassBackground(${Component.displayName || Component.name || 'Component'})`;
 
-  return WithGlassBackground;
+  return WithGlassBackground as React.FC<P & { backgroundGradient?: readonly [ColorValue, ColorValue, ...ColorValue[]] }>;
 };
 
 const styles = StyleSheet.create({

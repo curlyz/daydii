@@ -13,9 +13,7 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
   gradient,
   style,
 }) => {
-  const { trackMount } = usePerformanceMonitor(
-    'AnimatedLinearGradient'
-  );
+  const { trackMount } = usePerformanceMonitor('AnimatedLinearGradient');
 
   useEffect(() => {
     const cleanup = trackMount();
@@ -63,7 +61,7 @@ const AnimatedLinearGradient: React.FC<AnimatedLinearGradientProps> = ({
       end?: LinearGradientPoint;
     } = {
       colors: convertToColorArray(gradient.colors),
-      style,
+      ...(style && { style }),
     };
     const startPoint = convertToGradientPoint(gradient.start);
     const endPoint = convertToGradientPoint(gradient.end);

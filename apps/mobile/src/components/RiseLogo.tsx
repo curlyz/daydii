@@ -116,7 +116,9 @@ const RiseLogo: React.FC<RiseLogoProps> = ({
 
         {/* Main gradient circle */}
         <LinearGradient
-          colors={currentGradient.colors as any}
+          colors={
+            currentGradient.colors as readonly [string, string, ...string[]]
+          }
           start={currentGradient.start || { x: 0, y: 0 }}
           end={currentGradient.end || { x: 1, y: 1 }}
           style={{

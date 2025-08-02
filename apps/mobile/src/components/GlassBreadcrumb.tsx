@@ -93,9 +93,8 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   };
 
   const getContainerStyle = (): ViewStyle => {
-    return [styles.container, style]
-      .filter(Boolean)
-      .reduce((acc, curr) => ({ ...acc, ...curr }), {} as ViewStyle);
+    const stylesToMerge = [styles.container, style].filter(Boolean) as ViewStyle[];
+    return stylesToMerge.reduce((acc, curr) => ({ ...acc, ...curr }), {} as ViewStyle);
   };
 
   const renderSeparator = (index: number) => {
@@ -221,7 +220,7 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
         {renderHomeItem()}
         {showHomeIcon && processedItems.length > 0 && renderSeparator(-1)}
         {processedItems
-          .filter(Boolean)
+          .filter((item): item is BreadcrumbItem => Boolean(item))
           .map((item, index) => renderItem(item, index))}
       </ScrollView>
     </Animated.View>
