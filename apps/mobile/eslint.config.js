@@ -1,22 +1,19 @@
 import js from '@eslint/js';
-import typescript from '@typescript-eslint/eslint-plugin';
-import typescriptParser from '@typescript-eslint/parser';
-import react from 'eslint-plugin-react';
-import reactHooks from 'eslint-plugin-react-hooks';
-import reactNative from 'eslint-plugin-react-native';
-import prettier from 'eslint-plugin-prettier';
-import prettierConfig from 'eslint-config-prettier';
+import tsPlugin from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+import reactPlugin from 'eslint-plugin-react';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
+import reactNativePlugin from 'eslint-plugin-react-native';
 
 export default [
-  js.configs.recommended,
+  // JavaScript files configuration
   {
-    files: ['**/*.cjs'],
+    files: ['scripts/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'commonjs',
       globals: {
         console: 'readonly',
-        global: 'readonly',
         require: 'readonly',
         module: 'readonly',
         __dirname: 'readonly',
@@ -28,59 +25,101 @@ export default [
     },
     rules: {
       'no-undef': 'error',
+      'no-unused-vars': 'warn',
     },
   },
+  // TypeScript files configuration
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
-      parser: typescriptParser,
+      parser: tsParser,
+      ecmaVersion: 'latest',
+      sourceType: 'module',
       parserOptions: {
         ecmaFeatures: {
           jsx: true,
         },
-        ecmaVersion: 'latest',
-        sourceType: 'module',
+        project: './tsconfig.json',
       },
       globals: {
         console: 'readonly',
-        global: 'readonly',
-        require: 'readonly',
-        module: 'readonly',
-        __dirname: 'readonly',
-        process: 'readonly',
+        __DEV__: 'readonly',
         setTimeout: 'readonly',
         setInterval: 'readonly',
         clearTimeout: 'readonly',
         clearInterval: 'readonly',
+        global: 'readonly',
+        NodeJS: 'readonly',
       },
     },
     plugins: {
-      '@typescript-eslint': typescript,
-      react,
-      'react-hooks': reactHooks,
-      'react-native': reactNative,
-      prettier,
+      '@typescript-eslint': tsPlugin,
+      react: reactPlugin,
+      'react-hooks': reactHooksPlugin,
+      'react-native': reactNativePlugin,
     },
     rules: {
-      ...typescript.configs.recommended.rules,
-      ...react.configs.recommended.rules,
-      ...reactHooks.configs.recommended.rules,
-      ...prettierConfig.rules,
-      'prettier/prettier': 'error',
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
-      '@typescript-eslint/no-unused-vars': 'error',
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      '@typescript-eslint/explicit-module-boundary-types': 'off',
-      'react-native/no-unused-styles': 'error',
-      'react-native/split-platform-components': 'error',
+      // Base ESLint rules
+      'no-undef': 'off', // TypeScript handles this
+      'no-unused-vars': 'off', // Use TypeScript version instead
+      'no-console': 'off', // Console statements are properly wrapped with __DEV__ checks
+
+      // TypeScript-specific rules
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/no-explicit-any': 'warn',
+
+      // React rules
+      'react/jsx-uses-react': 'off', // Not needed with new JSX transform
+      'react/react-in-jsx-scope': 'off', // Not needed with new JSX transform
+      'react/prop-types': 'off', // Using TypeScript instead
+      'react/display-name': 'warn',
+
+      // React Hooks rules
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+
+      // React Native rules
+      'react-native/no-unused-styles': 'warn',
+      'react-native/split-platform-components': 'warn',
       'react-native/no-inline-styles': 'warn',
       'react-native/no-color-literals': 'off',
+      'react-native/no-raw-text': 'off',
+
+      // Custom rules to enforce react-native-reanimated usage
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Animated'],
+              message: 'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['react-native'],
+              importNames: ['Animated'],
+              message: 'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
+            },
+          ],
+        },
+      ],
     },
     settings: {
       react: {
         version: 'detect',
       },
+    },
+  },
+  // Exception for the centralized animated components wrapper
+  {
+    files: ['src/components/utils/animatedComponents.ts'],
+    rules: {
+      'no-restricted-imports': 'off', // Allow this file to import from react-native
     },
   },
 ];

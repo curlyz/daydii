@@ -4,6 +4,25 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
+// Performance optimizations
+config.cacheStores = [
+  // Enable persistent caching
+  new (require('metro-cache/src/stores/FileStore'))({
+    root: path.join(__dirname, '.metro-cache'),
+  }),
+];
+
+// Enable advanced caching and optimization
+config.transformer.minifierConfig = {
+  // Reduce bundle size
+  keep_classnames: true,
+  keep_fnames: true,
+  mangle: {
+    keep_classnames: true,
+    keep_fnames: true,
+  },
+};
+
 // Add path alias resolution
 config.resolver.alias = {
   '@': path.resolve(__dirname, 'src'),

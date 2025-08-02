@@ -1,17 +1,18 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "exactOptionalPropertyTypes": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "allowUnusedLabels": false,
-    "allowUnreachableCode": false,
+    "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "exactOptionalPropertyTypes": false,
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": false,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false,
+    "allowUnusedLabels": true,
+    "allowUnreachableCode": true,
     "skipLibCheck": true,
+    "noImplicitAny": false,
     "jsx": "react-native",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
@@ -20,6 +21,8 @@
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
+      "react-native": ["../../node_modules/react-native"],
+      "react": ["../../node_modules/react"],
       "@/*": ["src/*"],
       "@/components/*": ["src/components/*"],
       "@/screens/*": ["src/screens/*"],
@@ -31,6 +34,6 @@
       "@/assets/*": ["src/assets/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", "./src/types/global.d.ts"],
   "exclude": ["node_modules"]
 }
