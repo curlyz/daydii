@@ -9,12 +9,11 @@ import {
   Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useBackground } from '../contexts/BackgroundContext';
-import { useShakeDetection } from '../hooks/useShakeDetection';
-import { useNavigation } from '../navigation/SwipeNavigator';
-import GlassCard, { GlassButton } from '../components/GlassCard';
-import LivingGradient from '../components/LivingGradient';
-import ScreenHeader from '../components/ScreenHeader';
+import { useBackground } from '@/contexts/BackgroundContext';
+import { useShakeDetection } from '@/hooks/useShakeDetection';
+import { useNavigation } from '@/navigation/SwipeNavigator';
+import GlassCard, { GlassButton } from '@/components/GlassCard';
+import { wakeUpService, WakeUpMethodType } from '@/services/WakeUpService';
 
 const SleepScreen: React.FC = () => {
   // Navigation and background
@@ -140,21 +139,23 @@ const SleepScreen: React.FC = () => {
     // TODO: Add toast notification or temporary success state
   };
 
-  return (
-    <View style={styles.container}>
-      <LivingGradient gradient={currentGradient} style={styles.background} />
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="light" />
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
-        >
-          <ScreenHeader 
-            title="Sleep" 
-            subtitle="Build better sleep habits"
-          />
+  const handleTestWakeUp = async () => {
+    try {
+      console.log(`Testing wake-up method: ${wakeUpMethod}`);
+      await wakeUpService.testWakeUpMethod(wakeUpMethod as WakeUpMethodType);
+    } catch (error) {
+      console.error('Failed to test wake-up method:', error);
+    }
+  };
 
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="light" />
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
           <View style={styles.content}>
             <GlassCard variant="primary" style={styles.setupCard}>
               <Text style={styles.sectionTitle}>Sleep Duration</Text>
@@ -431,31 +432,29 @@ const SleepScreen: React.FC = () => {
               </View>
             </GlassCard>
 
-            <GlassButton
-              title="Save Sleep Habit"
-              variant="primary"
-              size="large"
-              onPress={handleStartTraining}
-              style={styles.startButton}
-            />
+            <View style={styles.buttonContainer}>
+              <GlassButton
+                title="Test Wake-Up"
+                variant="secondary"
+                size="large"
+                onPress={handleTestWakeUp}
+                style={styles.testButton}
+              />
+              <GlassButton
+                title="Save Sleep Habit"
+                variant="primary"
+                size="large"
+                onPress={handleStartTraining}
+                style={styles.startButton}
+              />
+            </View>
           </View>
         </ScrollView>
-      </SafeAreaView>
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  background: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  },
   safeArea: {
     flex: 1,
   },
@@ -589,10 +588,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
+  buttonContainer: {
+    gap: 16,
+    marginTop: 20,
+  },
+  testButton: {
+    alignSelf: 'center',
+    minWidth: 220,
+  },
   startButton: {
     alignSelf: 'center',
     minWidth: 220,
-    marginTop: 20,
   },
 });
 
