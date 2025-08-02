@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
 import { BackgroundProvider } from './src/contexts/BackgroundContext';
 import LandingScreen from './src/components/LandingScreen';
-import TabNavigator from './src/navigation/TabNavigator';
+import SwipeNavigator from './src/navigation/SwipeNavigator';
 import { db } from './src/db/database';
 
 export default function App(): React.JSX.Element {
@@ -75,9 +74,7 @@ export default function App(): React.JSX.Element {
         {showLanding ? (
           <LandingScreen onAnimationComplete={handleAnimationComplete} />
         ) : (
-          <NavigationContainer>
-            <TabNavigator />
-          </NavigationContainer>
+          <SwipeNavigator />
         )}
       </View>
     </BackgroundProvider>

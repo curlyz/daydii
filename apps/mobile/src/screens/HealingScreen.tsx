@@ -87,6 +87,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 20,
     paddingBottom: 100,
+    marginTop: 40,
   },
   title: {
     fontSize: 34,

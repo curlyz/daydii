@@ -140,6 +140,50 @@ export type {
 // Utility functions
 export * from './utils/glassUtils';
 
+// Layout and Structure Components
+export { default as GlassGrid } from './GlassGrid';
+export {
+  default as GlassStack,
+  GlassVStack,
+  GlassHStack,
+  GlassSpaceBetween,
+  GlassCenter,
+  GlassFlexRow,
+  GlassFlexColumn,
+  GlassWrapStack,
+  GlassResponsiveStack,
+} from './GlassStack';
+
+export { default as GlassDivider } from './GlassDivider';
+
+export {
+  default as GlassSpacing,
+  GlassMargin,
+  GlassPadding,
+  GlassInset,
+  GlassGutter,
+  GlassSection,
+  GlassContainer as GlassSpacingContainer,
+  GlassSafeTop,
+  GlassSafeBottom,
+  GlassResponsiveSpacing,
+  getSpacingValue,
+  createSpacingStyle,
+} from './GlassSpacing';
+export type { SpacingSize, GlassSpacingProps } from './GlassSpacing';
+
+export { default as GlassScrollView } from './GlassScrollView';
+
+export {
+  default as GlassKeyboardAvoidingView,
+  useGlassKeyboard,
+} from './GlassKeyboardAvoidingView';
+export type { GlassKeyboardAvoidingViewProps } from './GlassKeyboardAvoidingView';
+
+// Alias exports for compatibility
+export { GlassDivider as GlassGradientDivider } from './GlassDivider';
+export { GlassKeyboardAvoidingView as GlassFormContainer } from './GlassKeyboardAvoidingView';
+
 // Brand Components
 export { default as RiseLogo } from './RiseLogo';
 export { default as AppLogo } from './AppLogo';

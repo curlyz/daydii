@@ -12,15 +12,19 @@ import {
   PanGestureHandler,
   GestureHandlerRootView,
   State,
+  HandlerStateChangeEvent,
+  PanGestureHandlerEventPayload,
 } from 'react-native-gesture-handler';
-import PagerView from 'react-native-pager-view';
+import PagerView, {
+  PagerViewOnPageSelectedEvent,
+} from 'react-native-pager-view';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
 import AlarmScreen from '../screens/AlarmScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 // Screen configuration for ambient navigation
 const SCREEN_CONFIG = [
@@ -69,11 +73,8 @@ const NavigationDots: React.FC<{
             key={index}
             style={[
               styles.dot,
+              index === currentIndex ? styles.dotActive : styles.dotInactive,
               {
-                backgroundColor:
-                  index === currentIndex
-                    ? 'rgba(255, 255, 255, 0.9)'
-                    : 'rgba(255, 255, 255, 0.3)',
                 transform: [
                   {
                     scale: index === currentIndex ? 1.2 : 1,
@@ -136,7 +137,9 @@ const GestureOverlay: React.FC<{
     { useNativeDriver: true }
   );
 
-  const onHandlerStateChange = (event: any) => {
+  const onHandlerStateChange = (
+    event: HandlerStateChangeEvent<PanGestureHandlerEventPayload>
+  ) => {
     const { state, translationX, velocityX } = event.nativeEvent;
 
     switch (state) {
@@ -154,7 +157,7 @@ const GestureOverlay: React.FC<{
         }
         break;
 
-      case State.END:
+      case State.END: {
         const gestureTime = Date.now() - gestureStartTime.current;
         const threshold = 50;
         const velocityThreshold = 500;
@@ -181,6 +184,7 @@ const GestureOverlay: React.FC<{
 
         setTimeout(onHideHints, 1500);
         break;
+      }
 
       case State.CANCELLED:
       case State.FAILED:
@@ -197,8 +201,8 @@ const GestureOverlay: React.FC<{
     <PanGestureHandler
       onGestureEvent={onGestureEvent}
       onHandlerStateChange={onHandlerStateChange}
-      activeOffsetX={[-15, 15]}
-      failOffsetY={[-50, 50]}
+      activeOffsetX={[-15, 15]} // Horizontal detection for hints
+      failOffsetY={[-30, 30]} // Less interference with vertical scrolls
     >
       <View style={styles.gestureOverlay} />
     </PanGestureHandler>
@@ -217,8 +221,12 @@ const SwipeNavigator: React.FC = () => {
   // Initialize with default screen
   useEffect(() => {
     const defaultScreen =
-      SCREEN_CONFIG.find(screen => screen.isDefault) || SCREEN_CONFIG[1];
-    setBackground(defaultScreen.backgroundType);
+      SCREEN_CONFIG.find(screen => screen.isDefault) ||
+      SCREEN_CONFIG[1] ||
+      SCREEN_CONFIG[0];
+    if (defaultScreen) {
+      setBackground(defaultScreen.backgroundType);
+    }
   }, [setBackground]);
 
   // Handle screen changes with smooth transitions
@@ -254,22 +262,6 @@ const SwipeNavigator: React.FC = () => {
     [setBackground, dotsOpacity]
   );
 
-  // Swipe handlers
-  const handleSwipeLeft = useCallback(() => {
-    const nextIndex = currentIndex + 1;
-    if (nextIndex < SCREEN_CONFIG.length) {
-      pagerRef.current?.setPage(nextIndex);
-      handleScreenChange(nextIndex);
-    }
-  }, [currentIndex, handleScreenChange]);
-
-  const handleSwipeRight = useCallback(() => {
-    const prevIndex = currentIndex - 1;
-    if (prevIndex >= 0) {
-      pagerRef.current?.setPage(prevIndex);
-      handleScreenChange(prevIndex);
-    }
-  }, [currentIndex, handleScreenChange]);
 
   // Show/hide hints
   const showHints = useCallback(() => {
@@ -289,7 +281,7 @@ const SwipeNavigator: React.FC = () => {
   }, [hintsOpacity]);
 
   // Handle pager view page selection
-  const onPageSelected = (event: any) => {
+  const onPageSelected = (event: PagerViewOnPageSelectedEvent) => {
     const index = event.nativeEvent.position;
     handleScreenChange(index);
   };
@@ -302,9 +294,11 @@ const SwipeNavigator: React.FC = () => {
         style={styles.pager}
         initialPage={1}
         onPageSelected={onPageSelected}
-        scrollEnabled={false} // We handle gestures manually for better control
+        scrollEnabled={true}
+        overdrag={true} // Better swipe sensitivity
+        offscreenPageLimit={1} // Preload adjacent screens for smoother swipes
       >
-        {SCREEN_CONFIG.map((screen, index) => (
+        {SCREEN_CONFIG.map(screen => (
           <View key={screen.name} style={styles.screenContainer}>
             <screen.component />
           </View>
@@ -325,10 +319,10 @@ const SwipeNavigator: React.FC = () => {
         opacity={hintsOpacity}
       />
 
-      {/* Gesture detection overlay */}
+      {/* Gesture detection overlay - only for hints */}
       <GestureOverlay
-        onSwipeLeft={handleSwipeLeft}
-        onSwipeRight={handleSwipeRight}
+        onSwipeLeft={() => {}} // Disable custom swipe handling
+        onSwipeRight={() => {}} // Let PagerView handle swipes natively
         onShowHints={showHints}
         onHideHints={hideHints}
       />
@@ -349,7 +343,7 @@ const styles = StyleSheet.create({
   // Ambient navigation dots
   dotsContainer: {
     position: 'absolute',
-    top: 60,
+    bottom: 0,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -366,7 +360,8 @@ const styles = StyleSheet.create({
   dotsWrapper: {
     flexDirection: 'row',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingTop: 20,
+    paddingBottom: 40,
   },
   dot: {
     width: 8,
@@ -378,6 +373,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 2,
     elevation: 2,
+  },
+  dotActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  dotInactive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
   },
   // Swipe hints
   hintsContainer: {
@@ -415,13 +416,13 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
-  // Gesture detection
+  // Gesture detection - smaller area for hints only
   gestureOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: height * 0.25, // Top 25% of screen for gestures
+    height: height * 0.15, // Smaller area just for showing hints
     zIndex: 99,
   },
 });

@@ -46,22 +46,29 @@ const GlassSlider: React.FC<GlassSliderProps> = ({
   );
 
   // Calculate position based on value
-  const getPositionFromValue = React.useCallback((val: number) => {
-    const percentage = (val - minimumValue) / (maximumValue - minimumValue);
-    return percentage * trackWidth;
-  }, [minimumValue, maximumValue, trackWidth]);
+  const getPositionFromValue = React.useCallback(
+    (val: number) => {
+      const percentage = (val - minimumValue) / (maximumValue - minimumValue);
+      return percentage * trackWidth;
+    },
+    [minimumValue, maximumValue, trackWidth]
+  );
 
   // Calculate value based on position
-  const getValueFromPosition = React.useCallback((position: number) => {
-    const percentage = Math.max(0, Math.min(1, position / trackWidth));
-    const rawValue = minimumValue + percentage * (maximumValue - minimumValue);
+  const getValueFromPosition = React.useCallback(
+    (position: number) => {
+      const percentage = Math.max(0, Math.min(1, position / trackWidth));
+      const rawValue =
+        minimumValue + percentage * (maximumValue - minimumValue);
 
-    // Apply step rounding
-    if (step > 0) {
-      return Math.round(rawValue / step) * step;
-    }
-    return rawValue;
-  }, [minimumValue, maximumValue, trackWidth, step]);
+      // Apply step rounding
+      if (step > 0) {
+        return Math.round(rawValue / step) * step;
+      }
+      return rawValue;
+    },
+    [minimumValue, maximumValue, trackWidth, step]
+  );
 
   // Update thumb position when value changes
   React.useEffect(() => {

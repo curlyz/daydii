@@ -451,16 +451,14 @@ export class SmartAlarmService {
 
     // Update sleep session with feedback
     if (alarm.actualBedtime) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const _sleepDuration = alarm.adaptedWakeTime
-        ? (new Date(alarm.adaptedWakeTime).getTime() -
-            new Date(alarm.actualBedtime).getTime()) /
-          (60 * 60 * 1000)
-        : null;
-
       // Create or update sleep session
       // This would integrate with your existing sleepSessions table
-      // TODO: Implement sleep session tracking with _sleepDuration
+      // TODO: Implement sleep session tracking with sleep duration calculation
+      // const sleepDuration = alarm.adaptedWakeTime
+      //   ? (new Date(alarm.adaptedWakeTime).getTime() -
+      //       new Date(alarm.actualBedtime).getTime()) /
+      //     (60 * 60 * 1000)
+      //   : null;
     }
 
     // Update profile learning data

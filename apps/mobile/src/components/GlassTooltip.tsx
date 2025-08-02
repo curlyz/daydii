@@ -422,7 +422,11 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
                   >
                     {showArrow && (
                       <View
-                        style={getArrowStyle(optimalPosition.arrowPosition) as ViewStyle}
+                        style={
+                          getArrowStyle(
+                            optimalPosition.arrowPosition
+                          ) as ViewStyle
+                        }
                       />
                     )}
 

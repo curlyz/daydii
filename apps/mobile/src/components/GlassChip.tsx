@@ -29,9 +29,9 @@ export interface GlassChipProps {
   textStyle?: TextStyle;
 
   // Interaction
-  onPress?: () => void;
-  onLongPress?: () => void;
-  disabled?: boolean;
+  onPress?: (() => void) | undefined;
+  onLongPress?: (() => void) | undefined;
+  disabled?: boolean | undefined;
 
   // Dismissible
   dismissible?: boolean;
@@ -48,8 +48,8 @@ export interface GlassChipProps {
 
   // Color customization
   color?: ColorValue;
-  backgroundColor?: ColorValue;
-  borderColor?: ColorValue;
+  backgroundColor?: ColorValue | undefined;
+  borderColor?: ColorValue | undefined;
 
   // Accessibility
   accessibilityLabel?: string;
@@ -308,14 +308,17 @@ export const GlassChip: React.FC<GlassChipProps> = ({
             customStyle,
             disabled && styles.disabled,
             style,
-          ] as ViewStyle}
+          ].filter(Boolean) as ViewStyle}
         >
           <View style={styles.content}>
             {avatar && <View style={styles.avatar}>{avatar}</View>}
 
             {LeftIcon && (
               <View style={styles.leftIcon}>
-                <LeftIcon size={sizeStyle.iconSize} color={textColor as string} />
+                <LeftIcon
+                  size={sizeStyle.iconSize}
+                  color={textColor as string}
+                />
               </View>
             )}
 
@@ -335,7 +338,10 @@ export const GlassChip: React.FC<GlassChipProps> = ({
 
             {RightIcon && !dismissible && (
               <View style={styles.rightIcon}>
-                <RightIcon size={sizeStyle.iconSize} color={textColor as string} />
+                <RightIcon
+                  size={sizeStyle.iconSize}
+                  color={textColor as string}
+                />
               </View>
             )}
 
@@ -387,17 +393,38 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
   };
 
   const enhancedChildren = React.Children.map(children, (child, index) => {
-    if (React.isValidElement<GlassChipProps>(child) && child.type === GlassChip) {
+    if (
+      React.isValidElement<GlassChipProps>(child) &&
+      child.type === GlassChip
+    ) {
       const chipId = child.props.accessibilityLabel || `chip-${index}`;
       const isSelected = internalSelected.includes(chipId);
 
       return React.cloneElement(child, {
-        ...child.props,
         selected: selectable ? isSelected : child.props.selected,
         onPress: selectable
           ? () => handleChipPress(chipId)
           : child.props.onPress,
         accessibilityLabel: child.props.accessibilityLabel || chipId,
+        children: child.props.children,
+        variant: child.props.variant,
+        depth: child.props.depth,
+        size: child.props.size,
+        style: child.props.style,
+        textStyle: child.props.textStyle,
+        onLongPress: child.props.onLongPress,
+        disabled: child.props.disabled,
+        dismissible: child.props.dismissible,
+        onDismiss: child.props.onDismiss,
+        leftIcon: child.props.leftIcon,
+        rightIcon: child.props.rightIcon,
+        avatar: child.props.avatar,
+        outlined: child.props.outlined,
+        color: child.props.color,
+        backgroundColor: child.props.backgroundColor,
+        borderColor: child.props.borderColor,
+        accessibilityHint: child.props.accessibilityHint,
+        accessibilityRole: child.props.accessibilityRole,
       });
     }
     return child;
@@ -451,9 +478,9 @@ export const GlassTagChip: React.FC<
   <GlassChip
     dismissible
     outlined
-    backgroundColor={color ? `${color}20` : undefined}
-    borderColor={color ? `${color}60` : undefined}
-    color={color as ColorValue}
+    backgroundColor={color ? (`${color}20` as ColorValue) : undefined}
+    borderColor={color ? (`${color}60` as ColorValue) : undefined}
+    color={color as ColorValue | undefined}
     {...props}
   />
 );

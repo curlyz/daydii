@@ -1,6 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { Accelerometer } from 'expo-sensors';
-import { Vibration, Platform } from 'react-native';
 
 interface ShakeDetectionOptions {
   threshold?: number;
@@ -14,7 +13,7 @@ export const useShakeDetection = ({
   onShake,
 }: ShakeDetectionOptions) => {
   const lastShake = useRef(0);
-  const subscription = useRef<any>(null);
+  const subscription = useRef<{ remove(): void } | null>(null);
 
   const handleAccelerometerData = useCallback(
     ({ x, y, z }: { x: number; y: number; z: number }) => {
@@ -29,12 +28,7 @@ export const useShakeDetection = ({
         if (now - lastShake.current > debounce) {
           lastShake.current = now;
 
-          // Haptic feedback for shake
-          if (Platform.OS === 'ios') {
-            Vibration.vibrate([10, 50, 10]); // Shake feedback pattern
-          } else {
-            Vibration.vibrate(100);
-          }
+          // No haptic feedback for shake - just visual response
 
           onShake();
         }

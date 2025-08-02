@@ -4,8 +4,6 @@ import {
   View,
   StyleSheet,
   Animated,
-  Vibration,
-  Platform,
   Text,
   TouchableOpacity,
 } from 'react-native';
@@ -296,22 +294,7 @@ const TabNavigator: React.FC = () => {
   // Enhanced tab press with haptic feedback
   const handleTabPress = useCallback(
     (routeName: string) => {
-      const config = TAB_CONFIG.find(tab => tab.name === routeName);
-
-      // Haptic feedback based on tab type
-      if (Platform.OS === 'ios' && config?.hapticType) {
-        switch (config.hapticType) {
-          case 'light':
-            Vibration.vibrate([5]);
-            break;
-          case 'medium':
-            Vibration.vibrate([10]);
-            break;
-          case 'heavy':
-            Vibration.vibrate([15]);
-            break;
-        }
-      }
+      // No haptic feedback for color changes - just visual
 
       const tabIndex = TAB_CONFIG.findIndex(tab => tab.name === routeName);
       setActiveTabIndex(tabIndex >= 0 ? tabIndex : 1);
@@ -341,10 +324,7 @@ const TabNavigator: React.FC = () => {
 
     console.log(`Quick action: ${currentTab.quickAction}`);
 
-    // Haptic feedback for FAB
-    if (Platform.OS === 'ios') {
-      Vibration.vibrate([8]);
-    }
+    // No haptic feedback for FAB actions
   }, [activeTabIndex]);
 
   // Enhanced tab bar background
@@ -367,8 +347,8 @@ const TabNavigator: React.FC = () => {
             {
               backgroundColor:
                 activeTab?.gradient[0] || (currentGradient.colors[0] as string),
-              opacity: 0.12,
             },
+            styles.opacity012,
           ]}
         />
 
@@ -391,7 +371,7 @@ const TabNavigator: React.FC = () => {
   };
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.flex1}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
@@ -637,6 +617,12 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
+  },
+  opacity012: {
+    opacity: 0.12,
+  },
+  flex1: {
+    flex: 1,
   },
 });
 

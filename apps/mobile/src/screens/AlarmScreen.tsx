@@ -206,6 +206,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 20,
     paddingBottom: 10,
+    marginTop: 40,
   },
   brandHeader: {
     flexDirection: 'row',

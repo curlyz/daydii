@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo, memo, useCallback } from 'react';
-import { Animated, ViewStyle, ColorValue } from 'react-native';
+import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
 import { performanceMonitor } from '../utils/performanceMonitor';
@@ -108,7 +108,7 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
           }
           start={gradientStart}
           end={gradientEnd}
-          style={{ flex: 1 }}
+          style={styles.flex1}
         />
       </Animated.View>
     );
@@ -128,16 +128,10 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
         }
         start={gradientStart}
         end={gradientEnd}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-        }}
+        style={styles.absoluteFill}
       />
       {/* New gradient (animated overlay) */}
-      <Animated.View style={[colorAnimatedStyle, { flex: 1 }]}>
+      <Animated.View style={[colorAnimatedStyle, styles.flex1]}>
         <LinearGradient
           colors={
             gradient.colors as readonly [
@@ -148,11 +142,24 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
           }
           start={gradientStart}
           end={gradientEnd}
-          style={{ flex: 1 }}
+          style={styles.flex1}
         />
       </Animated.View>
     </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  flex1: {
+    flex: 1,
+  },
+  absoluteFill: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+});
 
 export default memo(LivingGradient);

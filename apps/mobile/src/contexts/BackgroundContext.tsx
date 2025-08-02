@@ -171,51 +171,51 @@ const GRADIENT_DIRECTIONS = [
 ];
 
 const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
-  // Morning sunrise - warm oranges and golds
+  // Morning sunrise - warm oranges (2 colors only)
   morning: {
-    colors: ['#F16529', '#F89541', '#FFE4B5'] as const,
+    colors: ['#F16529', '#F89541'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Alarm - energizing dawn colors
+  // Alarm - energizing dawn colors (2 colors only)
   alarm: {
-    colors: ['#FF6B35', '#F16529', '#FF8C42'] as const,
+    colors: ['#FF6B35', '#F16529'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Habit - growth greens
+  // Habit - growth greens (2 colors only)
   habit: {
-    colors: ['#059669', '#0891b2', '#10B981'] as const,
+    colors: ['#059669', '#10B981'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Healing - calming purples and blues
+  // Healing - calming purples (2 colors only)
   healing: {
-    colors: ['#7c3aed', '#2563eb', '#4f46e5'] as const,
+    colors: ['#7c3aed', '#8b5cf6'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Progress - motivational blues
+  // Progress - motivational blues (2 colors only)
   progress: {
-    colors: ['#2563eb', '#1d4ed8', '#1e40af'] as const,
+    colors: ['#2563eb', '#1d4ed8'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Celebration - vibrant celebration colors
+  // Celebration - vibrant celebration colors (2 colors only)
   celebration: {
-    colors: ['#dc2626', '#ea580c', '#f97316'] as const,
+    colors: ['#dc2626', '#ea580c'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
-  // Default - gentle morning theme
+  // Default - gentle morning theme (2 colors only)
   default: {
-    colors: ['#87CEEB', '#98D8E8', '#FFE4B5'] as const,
+    colors: ['#87CEEB', '#98D8E8'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
@@ -293,35 +293,54 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     const colorsToUse =
       availableColors.length >= 3 ? availableColors : randomPalette;
 
-    // Select 2-4 colors for gradient
-    const colorCount = Math.min(
-      Math.floor(Math.random() * 3) + 2,
-      colorsToUse.length
-    );
+    // Always select exactly 2 colors for gradient
     const selectedColors: string[] = [];
-    const usedIndices = new Set<number>();
-
-    for (let i = 0; i < colorCount; i++) {
-      let randomIndex;
-      do {
-        randomIndex = Math.floor(Math.random() * colorsToUse.length);
-      } while (usedIndices.has(randomIndex));
-
-      usedIndices.add(randomIndex);
-      const selectedColor = colorsToUse[randomIndex];
-      if (selectedColor) {
-        selectedColors.push(selectedColor);
+    
+    // Pick first color randomly
+    const firstIndex = Math.floor(Math.random() * colorsToUse.length);
+    const firstColor = colorsToUse[firstIndex];
+    if (firstColor) {
+      selectedColors.push(firstColor);
+      
+      // Pick second color from nearby indices for harmony
+      const nearbyIndices: number[] = [];
+      const range = 2; // Look within 2 positions for similar colors
+      
+      for (let i = -range; i <= range; i++) {
+        const nearbyIndex = firstIndex + i;
+        if (nearbyIndex >= 0 && 
+            nearbyIndex < colorsToUse.length && 
+            nearbyIndex !== firstIndex) {
+          nearbyIndices.push(nearbyIndex);
+        }
+      }
+      
+      // If we have nearby colors, pick one; otherwise pick any other color
+      let secondIndex: number;
+      if (nearbyIndices.length > 0) {
+        secondIndex = nearbyIndices[Math.floor(Math.random() * nearbyIndices.length)]!;
+      } else {
+        // Fallback: pick any color except the first one
+        do {
+          secondIndex = Math.floor(Math.random() * colorsToUse.length);
+        } while (secondIndex === firstIndex);
+      }
+      
+      const secondColor = colorsToUse[secondIndex];
+      if (secondColor) {
+        selectedColors.push(secondColor);
       }
     }
 
-    // Validate brightness of selected colors
-    const darkEnoughColors = selectedColors.filter(
-      color => calculateBrightness(color) <= MAX_BRIGHTNESS_THRESHOLD + 20
-    );
-
-    // Use brightness-validated colors or fallback to darkest available
-    const finalColors =
-      darkEnoughColors.length >= 2 ? darkEnoughColors : selectedColors;
+    // Ensure we have exactly 2 colors, fallback if needed
+    let finalColors = selectedColors;
+    if (finalColors.length < 2) {
+      // Fallback: use first two colors from palette
+      finalColors = colorsToUse.slice(0, 2);
+    } else if (finalColors.length > 2) {
+      // Trim to exactly 2 colors
+      finalColors = finalColors.slice(0, 2);
+    }
 
     // Update last used colors (keep only last 5)
     finalColors.forEach(color => lastUsedColors.current.add(color));

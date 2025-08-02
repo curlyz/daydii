@@ -1,14 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useScreenBackground } from '../contexts/BackgroundContext';
+import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
 import RiseLogo from '../components/RiseLogo';
 
 const HomeScreen: React.FC = () => {
   // This will generate a new random gradient every time the screen is navigated to
-  const currentGradient = useScreenBackground('morning');
+  const { currentGradient } = useBackground();
 
   return (
     <View style={styles.container}>

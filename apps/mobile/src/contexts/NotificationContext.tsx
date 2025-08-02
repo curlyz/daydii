@@ -409,9 +409,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
             {...toast}
             visible={true}
             onDismiss={() => hideToast(toast.id)}
-            style={{
-              marginBottom: index > 0 ? 8 : 0,
-            }}
+            style={index > 0 ? styles.marginBottom8 : styles.marginBottom0}
           />
         ))}
       </View>
@@ -492,6 +490,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 9998,
+  },
+  marginBottom8: {
+    marginBottom: 8,
+  },
+  marginBottom0: {
+    marginBottom: 0,
   },
 });
 
