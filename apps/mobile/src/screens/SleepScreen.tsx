@@ -9,8 +9,10 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { NavigationProp } from '@react-navigation/native';
 import { useBackground } from '@/contexts/BackgroundContext';
 import { useShakeDetection } from '@/hooks/useShakeDetection';
+import { useAudioController } from '@/hooks/useAudioController';
 import { GlassButton } from '@/components/GlassCard';
 import { wakeUpService, WakeUpMethodType } from '@/services/WakeUpService';
 import {
@@ -20,12 +22,22 @@ import {
 } from '@/components/AnimatedWakeUpIcons';
 
 interface SleepScreenProps {
-  navigation?: any;
+  navigation?: NavigationProp<any>;
 }
 
 const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
   // Navigation and background
   const { setBackground } = useBackground();
+
+  // Centralized audio controller
+  const {
+    audioState,
+    playPreview,
+    stopPreview,
+    emergencyStop,
+    isMethodPlaying,
+    isSessionActive,
+  } = useAudioController();
 
   // Subtle haptic feedback utility
   const subtleHaptic = () => {
@@ -43,50 +55,28 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
     'gentle' | 'balanced' | 'strict'
   >('balanced');
 
-  // Audio preview state
-  const [isPlaying, setIsPlaying] = useState(false);
-
   // Animation for time transitions
   const timeOpacity = useRef(new Animated.Value(1)).current;
   const timeScale = useRef(new Animated.Value(1)).current;
 
   // SHAKE FOR SLEEP-THEMED COLORS AND PANIC AUDIO STOP!
-  const { triggerShake } = useShakeDetection({
+  useShakeDetection({
     threshold: 1.2, // Lower threshold for easier detection
     debounce: 500, // Shorter debounce
     onShake: async () => {
-      console.log('🔥 SHAKE DETECTED! isPlaying:', isPlaying);
+      console.log('🔥 SHAKE DETECTED! audioState:', audioState);
 
-      // Panic stop ANY audio - preview OR wake-up test
-      console.log('🚨 PANIC STOP - Checking all audio sources...');
+      // Panic stop ALL audio through centralized controller
+      console.log('🚨 PANIC STOP - Emergency audio shutdown...');
 
-      let audioStopped = false;
-
-      // Stop preview audio if playing
-      if (isPlaying) {
-        console.log('🎵 Stopping preview audio...');
-        try {
-          await stopPreview();
-          audioStopped = true;
-          console.log('✅ Preview audio stopped');
-        } catch (error) {
-          console.error('❌ Failed to stop preview:', error);
-        }
-      }
-
-      // Also stop wake-up service audio (test mode)
       try {
-        await wakeUpService.stopWakeUp();
-        audioStopped = true;
-        console.log('✅ Wake-up service audio stopped');
-      } catch (error) {
-        console.log('ℹ️ No wake-up service audio to stop');
-      }
+        await emergencyStop();
 
-      if (audioStopped) {
         // Give subtle haptic feedback to confirm stop
         subtleHaptic();
         console.log('🔇 PANIC STOP COMPLETE!');
+      } catch (error) {
+        console.error('❌ Failed emergency stop:', error);
       }
 
       // Change background colors
@@ -168,18 +158,6 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
     }, 100);
   };
 
-  const handleStartTraining = () => {
-    // TODO: Save sleep profile to database
-    console.log('Sleep habit configured:', {
-      sleepDuration,
-      targetWakeTime,
-      wakeUpMethod,
-      commitmentLevel,
-    });
-    // Show success feedback but stay on this screen
-    // TODO: Add toast notification or temporary success state
-  };
-
   const handleTestWakeUp = async () => {
     try {
       console.log(`Testing wake-up method: ${wakeUpMethod}`);
@@ -195,49 +173,29 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
     subtleHaptic();
 
     // If clicking the same method that's currently playing, just stop it
-    if (wakeUpMethod === method && isPlaying) {
+    if (wakeUpMethod === method && isMethodPlaying(method)) {
       await stopPreview();
       return;
     }
 
     // Stop current preview if playing (different method or starting new)
-    if (isPlaying) {
+    if (audioState.isPlaying) {
       await stopPreview();
     }
 
     setWakeUpMethod(method);
 
     // Start preview of selected method
-    await startPreview(method);
-  };
-
-  const startPreview = async (method: 'music' | 'podcast' | 'rain_sounds') => {
-    try {
-      setIsPlaying(true);
-      await wakeUpService.startPreview(method as WakeUpMethodType);
-    } catch (error) {
-      console.error('Failed to start preview:', error);
-      setIsPlaying(false);
-      // TODO: Show user-friendly error message or toast notification
-    }
-  };
-
-  const stopPreview = async () => {
-    try {
-      await wakeUpService.stopPreview();
-      setIsPlaying(false);
-    } catch (error) {
-      console.error('Failed to stop preview:', error);
-    }
+    await playPreview(method);
   };
 
   const togglePreview = async () => {
     subtleHaptic();
 
-    if (isPlaying) {
+    if (audioState.isPlaying && isSessionActive('preview')) {
       await stopPreview();
     } else {
-      await startPreview(wakeUpMethod);
+      await playPreview(wakeUpMethod);
     }
   };
 
@@ -375,7 +333,11 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
               activeOpacity={0.7}
             >
               <Ionicons
-                name={isPlaying ? 'stop' : 'play'}
+                name={
+                  audioState.isPlaying && isSessionActive('preview')
+                    ? 'stop'
+                    : 'play'
+                }
                 size={18}
                 color="#FFFFFF"
               />
@@ -394,7 +356,7 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
               <View style={styles.optionIconContainer}>
                 <MusicVisualizerIcon
                   isSelected={wakeUpMethod === 'music'}
-                  isPlaying={isPlaying && wakeUpMethod === 'music'}
+                  isPlaying={isMethodPlaying('music')}
                   size={40}
                 />
               </View>
@@ -427,7 +389,7 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
               <View style={styles.optionIconContainer}>
                 <PodcastMicrophoneIcon
                   isSelected={wakeUpMethod === 'podcast'}
-                  isPlaying={isPlaying && wakeUpMethod === 'podcast'}
+                  isPlaying={isMethodPlaying('podcast')}
                   size={40}
                 />
               </View>
@@ -460,7 +422,7 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
               <View style={styles.optionIconContainer}>
                 <RainDropsIcon
                   isSelected={wakeUpMethod === 'rain_sounds'}
-                  isPlaying={isPlaying && wakeUpMethod === 'rain_sounds'}
+                  isPlaying={isMethodPlaying('rain_sounds')}
                   size={40}
                 />
               </View>
@@ -585,7 +547,7 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
             onPress={handleTestWakeUp}
             style={styles.testButton}
           />
-          
+
           <GlassButton
             title="View Achievements"
             variant="primary"

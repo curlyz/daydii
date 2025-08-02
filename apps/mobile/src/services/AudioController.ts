@@ -1,0 +1,419 @@
+import { Audio } from 'expo-av';
+
+// Simple EventEmitter implementation for React Native
+class EventEmitter {
+  private listeners: Record<string, Function[]> = {};
+
+  emit(event: string, ...args: any[]): boolean {
+    const eventListeners = this.listeners[event];
+    if (eventListeners) {
+      eventListeners.forEach(listener => listener(...args));
+      return true;
+    }
+    return false;
+  }
+
+  on(event: string, listener: Function): this {
+    if (!this.listeners[event]) {
+      this.listeners[event] = [];
+    }
+    this.listeners[event].push(listener);
+    return this;
+  }
+
+  off(event: string, listener: Function): this {
+    const eventListeners = this.listeners[event];
+    if (eventListeners) {
+      const index = eventListeners.indexOf(listener);
+      if (index > -1) {
+        eventListeners.splice(index, 1);
+      }
+      if (eventListeners.length === 0) {
+        delete this.listeners[event];
+      }
+    }
+    return this;
+  }
+
+  removeAllListeners(event?: string): this {
+    if (event) {
+      delete this.listeners[event];
+    } else {
+      this.listeners = {};
+    }
+    return this;
+  }
+}
+
+// ES6 imports for audio assets
+import wakeUpMusicFile from '../assets/audio/wake-up-music.wav';
+import wakeUpPodcastFile from '../assets/audio/wake-up-podcast.wav';
+import rainSoundsFile from '../assets/audio/rain-sounds.wav';
+
+export type AudioMethodType = 'music' | 'podcast' | 'rain_sounds';
+export type AudioSessionType = 'preview' | 'wakeup' | 'background';
+
+interface AudioAsset {
+  local: any;
+  defaultVolume: number;
+  isLooping: boolean;
+}
+
+interface ActiveAudioSession {
+  sound: Audio.Sound;
+  type: AudioSessionType;
+  method: AudioMethodType;
+  startTime: number;
+  fadeInterval?: ReturnType<typeof setInterval>;
+}
+
+// Audio assets configuration
+const AUDIO_ASSETS: Record<AudioMethodType, AudioAsset> = {
+  music: {
+    local: wakeUpMusicFile,
+    defaultVolume: 0.3,
+    isLooping: true,
+  },
+  podcast: {
+    local: wakeUpPodcastFile,
+    defaultVolume: 0.4,
+    isLooping: false,
+  },
+  rain_sounds: {
+    local: rainSoundsFile,
+    defaultVolume: 0.2,
+    isLooping: true,
+  },
+};
+
+export interface AudioState {
+  isPlaying: boolean;
+  currentMethod: AudioMethodType | null;
+  currentSession: AudioSessionType | null;
+  volume: number;
+  isLoading: boolean;
+  error: string | null;
+}
+
+class AudioController extends EventEmitter {
+  private activeSession: ActiveAudioSession | null = null;
+  private isInitialized: boolean = false;
+  private fadeIntervals: Set<ReturnType<typeof setInterval>> = new Set();
+
+  // Audio state
+  private state: AudioState = {
+    isPlaying: false,
+    currentMethod: null,
+    currentSession: null,
+    volume: 0,
+    isLoading: false,
+    error: null,
+  };
+
+  constructor() {
+    super();
+    this.initializeAudio();
+  }
+
+  private async initializeAudio() {
+    if (this.isInitialized) return;
+
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        staysActiveInBackground: true,
+        playsInSilentModeIOS: true,
+        shouldDuckAndroid: true,
+        playThroughEarpieceAndroid: false,
+      });
+
+      this.isInitialized = true;
+      console.log('🎵 AudioController initialized successfully');
+    } catch (error) {
+      console.error('❌ Failed to initialize audio:', error);
+      this.setState({ error: 'Failed to initialize audio system' });
+    }
+  }
+
+  private setState(updates: Partial<AudioState>) {
+    this.state = { ...this.state, ...updates };
+    this.emit('stateChange', this.state);
+  }
+
+  public getState(): AudioState {
+    return { ...this.state };
+  }
+
+  // Clean up any existing audio session
+  private async cleanupSession(): Promise<void> {
+    if (!this.activeSession) return;
+
+    try {
+      // Clear any fade intervals
+      this.fadeIntervals.forEach(interval => clearInterval(interval));
+      this.fadeIntervals.clear();
+
+      if (this.activeSession.fadeInterval) {
+        clearInterval(this.activeSession.fadeInterval);
+      }
+
+      // Stop and unload the sound
+      const { sound } = this.activeSession;
+      await sound.stopAsync();
+      await sound.unloadAsync();
+
+      console.log('🧹 Audio session cleaned up successfully');
+    } catch (error) {
+      console.warn('⚠️ Error during audio cleanup:', error);
+    } finally {
+      this.activeSession = null;
+      this.setState({
+        isPlaying: false,
+        currentMethod: null,
+        currentSession: null,
+        volume: 0,
+      });
+    }
+  }
+
+  // Smooth fade in audio
+  private async fadeIn(
+    sound: Audio.Sound,
+    targetVolume: number,
+    durationMs: number
+  ): Promise<void> {
+    const steps = 20;
+    const stepDuration = durationMs / steps;
+    const volumeStep = targetVolume / steps;
+
+    return new Promise(resolve => {
+      let currentStep = 0;
+
+      const fadeInterval = setInterval(async () => {
+        if (currentStep >= steps) {
+          clearInterval(fadeInterval);
+          this.fadeIntervals.delete(fadeInterval);
+          resolve();
+          return;
+        }
+
+        const volume = currentStep * volumeStep;
+        try {
+          await sound.setVolumeAsync(volume);
+          currentStep++;
+        } catch (error) {
+          console.warn('Fade-in interrupted:', error);
+          clearInterval(fadeInterval);
+          this.fadeIntervals.delete(fadeInterval);
+          resolve();
+        }
+      }, stepDuration);
+
+      this.fadeIntervals.add(fadeInterval);
+    });
+  }
+
+  // Smooth fade out audio
+  private async fadeOut(sound: Audio.Sound, durationMs: number): Promise<void> {
+    const steps = 15;
+    const stepDuration = durationMs / steps;
+
+    try {
+      const status = await sound.getStatusAsync();
+      if (!status.isLoaded) return;
+
+      const currentVolume = status.volume || 0.3;
+      const volumeStep = currentVolume / steps;
+
+      return new Promise(resolve => {
+        let currentStep = steps;
+
+        const fadeInterval = setInterval(async () => {
+          if (currentStep <= 0) {
+            clearInterval(fadeInterval);
+            this.fadeIntervals.delete(fadeInterval);
+            resolve();
+            return;
+          }
+
+          const volume = currentStep * volumeStep;
+          try {
+            await sound.setVolumeAsync(volume);
+            currentStep--;
+          } catch (error) {
+            console.warn('Fade-out interrupted:', error);
+            clearInterval(fadeInterval);
+            this.fadeIntervals.delete(fadeInterval);
+            resolve();
+          }
+        }, stepDuration);
+
+        this.fadeIntervals.add(fadeInterval);
+      });
+    } catch (error) {
+      console.warn('Failed to fade out audio:', error);
+    }
+  }
+
+  // Start playing audio with specific session type
+  public async play(
+    method: AudioMethodType,
+    sessionType: AudioSessionType,
+    options: {
+      fadeInDuration?: number;
+      volume?: number;
+    } = {}
+  ): Promise<void> {
+    await this.initializeAudio();
+
+    // Clean up any existing session first
+    await this.cleanupSession();
+
+    this.setState({ isLoading: true, error: null });
+
+    try {
+      const asset = AUDIO_ASSETS[method];
+      const targetVolume = options.volume ?? asset.defaultVolume;
+      const fadeInDuration = options.fadeInDuration ?? 1000;
+
+      // Create new audio instance
+      const { sound } = await Audio.Sound.createAsync(asset.local, {
+        shouldPlay: true,
+        isLooping: asset.isLooping,
+        volume: 0.0, // Start silent for fade-in
+      });
+
+      // Create session
+      this.activeSession = {
+        sound,
+        type: sessionType,
+        method,
+        startTime: Date.now(),
+      };
+
+      // Update state
+      this.setState({
+        isPlaying: true,
+        currentMethod: method,
+        currentSession: sessionType,
+        isLoading: false,
+        volume: 0,
+      });
+
+      // Smooth fade-in
+      await this.fadeIn(sound, targetVolume, fadeInDuration);
+
+      this.setState({ volume: targetVolume });
+
+      console.log(
+        `🎵 Started ${sessionType} session: ${method} at volume ${targetVolume}`
+      );
+    } catch (error) {
+      console.error('❌ Failed to start audio:', error);
+      this.setState({
+        isLoading: false,
+        error: `Failed to play ${method}`,
+      });
+      throw error;
+    }
+  }
+
+  // Stop current audio session
+  public async stop(fadeOutDuration: number = 500): Promise<void> {
+    if (!this.activeSession) {
+      console.log('🔇 No active audio session to stop');
+      return;
+    }
+
+    try {
+      const { sound, type, method } = this.activeSession;
+
+      console.log(`🔇 Stopping ${type} session: ${method}`);
+
+      // Fade out if specified
+      if (fadeOutDuration > 0) {
+        await this.fadeOut(sound, fadeOutDuration);
+      }
+
+      // Cleanup session
+      await this.cleanupSession();
+
+      console.log('✅ Audio session stopped successfully');
+    } catch (error) {
+      console.error('❌ Failed to stop audio:', error);
+      // Force cleanup even if stop failed
+      this.activeSession = null;
+      this.setState({
+        isPlaying: false,
+        currentMethod: null,
+        currentSession: null,
+        volume: 0,
+        error: 'Failed to stop audio cleanly',
+      });
+    }
+  }
+
+  // Emergency stop - immediately stops all audio without fade
+  public async emergencyStop(): Promise<void> {
+    console.log('🚨 EMERGENCY AUDIO STOP');
+
+    try {
+      // Clear all fade intervals immediately
+      this.fadeIntervals.forEach(interval => clearInterval(interval));
+      this.fadeIntervals.clear();
+
+      if (this.activeSession) {
+        const { sound } = this.activeSession;
+        await sound.stopAsync();
+        await sound.unloadAsync();
+      }
+    } catch (error) {
+      console.warn('Emergency stop error (expected):', error);
+    } finally {
+      this.activeSession = null;
+      this.setState({
+        isPlaying: false,
+        currentMethod: null,
+        currentSession: null,
+        volume: 0,
+        error: null,
+      });
+    }
+  }
+
+  // Check if a specific method is currently playing
+  public isMethodPlaying(method: AudioMethodType): boolean {
+    return this.state.isPlaying && this.state.currentMethod === method;
+  }
+
+  // Check if a specific session type is active
+  public isSessionActive(sessionType: AudioSessionType): boolean {
+    return this.state.isPlaying && this.state.currentSession === sessionType;
+  }
+
+  // Get current audio session info
+  public getCurrentSession(): {
+    method: AudioMethodType | null;
+    type: AudioSessionType | null;
+    duration: number;
+  } {
+    return {
+      method: this.state.currentMethod,
+      type: this.state.currentSession,
+      duration: this.activeSession
+        ? Date.now() - this.activeSession.startTime
+        : 0,
+    };
+  }
+
+  // Cleanup on app termination
+  public async dispose(): Promise<void> {
+    console.log('🧹 Disposing AudioController');
+    await this.emergencyStop();
+    this.removeAllListeners();
+  }
+}
+
+// Singleton instance
+export const audioController = new AudioController();
+export default AudioController;
