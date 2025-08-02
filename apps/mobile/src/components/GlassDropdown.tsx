@@ -16,8 +16,13 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import GlassCard from './GlassCard';
+import GlassCard, { GlassVariant } from './GlassCard';
 import { getGlassStyle, GLASS_ANIMATIONS } from './utils/glassUtils';
+
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
 
 export interface DropdownOption {
   label: string;
@@ -421,7 +426,11 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   return (
     <>
       <TouchableOpacity
-        style={[getGlassStyle({ variant }), styles.trigger, style]}
+        style={[
+          getGlassStyle({ variant: variant as GlassVariant }),
+          styles.trigger,
+          style,
+        ]}
         onPress={openModal}
         disabled={disabled}
         accessible
@@ -465,7 +474,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <Animated.View
+            <AnimatedView
               style={[
                 styles.modalContainer,
                 {
@@ -644,7 +653,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                   )}
                 </GlassCard>
               </Pressable>
-            </Animated.View>
+            </AnimatedView>
           </BlurView>
         </Pressable>
       </Modal>

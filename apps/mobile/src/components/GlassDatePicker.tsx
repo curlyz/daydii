@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import GlassCard from './GlassCard';
+import GlassCard, { GlassVariant } from './GlassCard';
 import {
   formatDate,
   getDaysInMonth,
@@ -21,6 +21,11 @@ import {
   getGlassStyle,
   GLASS_ANIMATIONS,
 } from './utils/glassUtils';
+
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
 
 export interface GlassDatePickerProps {
   value?: Date;
@@ -331,7 +336,11 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   return (
     <>
       <TouchableOpacity
-        style={[getGlassStyle({ variant }), styles.trigger, style]}
+        style={[
+          getGlassStyle({ variant: variant as GlassVariant }),
+          styles.trigger,
+          style,
+        ]}
         onPress={openModal}
         disabled={disabled}
         accessible
@@ -374,7 +383,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
       >
         <Pressable style={styles.modalOverlay} onPress={closeModal}>
           <BlurView intensity={20} style={styles.modalOverlay}>
-            <Animated.View
+            <AnimatedView
               style={[styles.modalContainer, { opacity: fadeAnim }]}
             >
               <Pressable onPress={e => e.stopPropagation()}>
@@ -459,7 +468,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
                   )}
                 </GlassCard>
               </Pressable>
-            </Animated.View>
+            </AnimatedView>
           </BlurView>
         </Pressable>
       </Modal>

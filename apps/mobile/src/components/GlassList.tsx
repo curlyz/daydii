@@ -242,7 +242,9 @@ export function GlassHorizontalList<T>({
           { paddingHorizontal: itemSpacing },
           contentContainerStyle,
         ]}
-        ItemSeparatorComponent={() => <View style={{ width: itemSpacing }} />}
+        ItemSeparatorComponent={() => (
+          <View style={[styles.horizontalSeparator, { width: itemSpacing }]} />
+        )}
         snapToInterval={itemWidth + itemSpacing}
         decelerationRate="fast"
         removeClippedSubviews={true}
@@ -345,6 +347,9 @@ const styles = StyleSheet.create({
   },
   horizontalContentContainer: {
     alignItems: 'center',
+  },
+  horizontalSeparator: {
+    // Dynamic width will be set inline
   },
   gridContentContainer: {
     flexGrow: 1,

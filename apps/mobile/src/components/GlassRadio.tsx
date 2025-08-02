@@ -13,6 +13,11 @@ import {
   getGlassFormStyles,
 } from './GlassFormTypes';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 // Radio Dot Component
 const RadioDot: React.FC<{
   selected: boolean;
@@ -21,7 +26,7 @@ const RadioDot: React.FC<{
   opacity: Animated.AnimatedValue;
   scale: Animated.AnimatedValue;
 }> = ({ size, color, opacity, scale }) => (
-  <Animated.View
+  <AnimatedView
     style={[
       styles.radioDot,
       {
@@ -175,7 +180,7 @@ const GlassRadio: React.FC<GlassRadioProps> = ({
         testID={`${testID}-option-${index}`}
       >
         {/* Radio Circle */}
-        <Animated.View
+        <AnimatedView
           style={[
             styles.radioCircle,
             {
@@ -198,7 +203,7 @@ const GlassRadio: React.FC<GlassRadioProps> = ({
             opacity={animations.dotOpacity}
             scale={animations.dotScale}
           />
-        </Animated.View>
+        </AnimatedView>
 
         {/* Option Label */}
         <View

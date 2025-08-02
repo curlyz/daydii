@@ -58,7 +58,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   const [currentScrollY, setCurrentScrollY] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const [scrollViewHeight, setScrollViewHeight] = useState(0);
-  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const getFadeColors = () => {
     const colors = {
@@ -255,7 +255,7 @@ export const GlassSnapScrollView: React.FC<
     <GlassScrollView
       snapToPoints={snapPoints}
       snapToAlignment="start"
-      style={{ height: itemHeight * visibleItems }}
+      style={[styles.pickerContainer, { height: itemHeight * visibleItems }]}
       {...props}
     >
       {children}
@@ -373,6 +373,9 @@ const styles = StyleSheet.create({
     width: 4,
     borderRadius: 2,
     position: 'absolute',
+  },
+  pickerContainer: {
+    // Dynamic height will be set inline
   },
 });
 

@@ -13,6 +13,11 @@ import {
 } from 'react-native';
 import { GlassVariant } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 export interface GlassKeyboardAvoidingViewProps
   extends Omit<KeyboardAvoidingViewProps, 'behavior'> {
   children: React.ReactNode;
@@ -58,8 +63,8 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
   });
 
   const animatedValue = useRef(new Animated.Value(0)).current;
-  const keyboardShowSubscription = useRef<EmitterSubscription>();
-  const keyboardHideSubscription = useRef<EmitterSubscription>();
+  const keyboardShowSubscription = useRef<EmitterSubscription | null>(null);
+  const keyboardHideSubscription = useRef<EmitterSubscription | null>(null);
 
   const getBehavior = (): KeyboardAvoidingViewProps['behavior'] => {
     if (behavior === 'smart') {
@@ -228,10 +233,10 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     if (repositionStrategy === 'scroll') {
       // For scroll strategy, we don't use KeyboardAvoidingView
       return (
-        <Animated.View style={[containerStyle, animationStyle]}>
+        <AnimatedView style={[containerStyle, animationStyle]}>
           {children}
           {renderKeyboardHeightIndicator()}
-        </Animated.View>
+        </AnimatedView>
       );
     }
 
@@ -242,10 +247,10 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
         style={containerStyle}
         {...keyboardAvoidingProps}
       >
-        <Animated.View style={[styles.flex1, animationStyle]}>
+        <AnimatedView style={[styles.flex1, animationStyle]}>
           {children}
           {renderKeyboardHeightIndicator()}
-        </Animated.View>
+        </AnimatedView>
       </KeyboardAvoidingView>
     );
   };
@@ -334,27 +339,14 @@ export const GlassSmartKeyboardView: React.FC<{
   focusedInputOffset?: number;
   style?: ViewStyle;
 }> = ({ children, inputRefs = [], focusedInputOffset = 20, style }) => {
-  const [focusedInput, setFocusedInput] = useState<number | null>(null);
+  const [focusedInput] = useState<number | null>(null);
 
   useEffect(() => {
-    const focusSubscriptions = inputRefs.map((ref, index) => {
-      if (!ref.current) return null;
-
-      const focusListener = () => setFocusedInput(index);
-      const blurListener = () => setFocusedInput(null);
-
-      ref.current.addListener?.('focus', focusListener);
-      ref.current.addListener?.('blur', blurListener);
-
-      return () => {
-        ref.current?.removeListener?.('focus', focusListener);
-        ref.current?.removeListener?.('blur', blurListener);
-      };
-    });
-
-    return () => {
-      focusSubscriptions.forEach(cleanup => cleanup?.());
-    };
+    // React Native TextInput refs don't have addListener/removeListener
+    // Focus/blur handling should be done through onFocus/onBlur props on the TextInput components
+    // This component tracks keyboard state, not individual input focus
+    // If we need to track specific input focus, it should be passed as props
+    // from the parent component that owns the TextInput components
   }, [inputRefs]);
 
   const getKeyboardOffset = () => {
@@ -367,7 +359,7 @@ export const GlassSmartKeyboardView: React.FC<{
       behavior="smart"
       repositionStrategy="slide"
       keyboardVerticalOffset={getKeyboardOffset()}
-      style={style}
+      style={style || undefined}
     >
       {children}
     </GlassKeyboardAvoidingView>

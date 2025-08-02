@@ -14,6 +14,11 @@ import {
 import { BlurView } from 'expo-blur';
 import { GlassVariant, GlassDepth } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export type GlassModalSize = 'small' | 'medium' | 'large' | 'fullscreen';
@@ -384,7 +389,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
         <TouchableWithoutFeedback
           onPress={dismissible ? closeModal : undefined}
         >
-          <Animated.View
+          <AnimatedView
             style={[
               styles.backdrop,
               {
@@ -393,7 +398,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
             ]}
           >
             <BlurView style={styles.blurView} intensity={30} tint="dark" />
-          </Animated.View>
+          </AnimatedView>
         </TouchableWithoutFeedback>
 
         {/* Modal Content */}
@@ -403,7 +408,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
             isFullscreen && styles.fullscreenContainer,
           ]}
         >
-          <Animated.View
+          <AnimatedView
             style={[
               styles.modal,
               {
@@ -428,7 +433,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
             ) : (
               children
             )}
-          </Animated.View>
+          </AnimatedView>
         </View>
       </View>
     </Modal>

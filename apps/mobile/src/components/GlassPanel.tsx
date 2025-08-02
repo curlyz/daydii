@@ -11,6 +11,11 @@ import {
 import { BlurView } from 'expo-blur';
 import { GlassVariant, GlassDepth } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export type GlassPanelPosition = 'left' | 'right' | 'top' | 'bottom';
@@ -321,7 +326,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
     <View style={styles.overlay} testID={testID}>
       {/* Backdrop */}
       <TouchableWithoutFeedback onPress={onClose}>
-        <Animated.View
+        <AnimatedView
           style={[
             styles.backdrop,
             {
@@ -330,11 +335,11 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
           ]}
         >
           <BlurView style={styles.blurView} intensity={20} tint="dark" />
-        </Animated.View>
+        </AnimatedView>
       </TouchableWithoutFeedback>
 
       {/* Panel */}
-      <Animated.View
+      <AnimatedView
         style={[
           styles.panel,
           getPanelPositionStyle(),
@@ -345,7 +350,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         {...(gestureEnabled ? panResponder.panHandlers : {})}
       >
         {children}
-      </Animated.View>
+      </AnimatedView>
     </View>
   );
 };

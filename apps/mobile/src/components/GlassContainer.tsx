@@ -14,6 +14,8 @@ import {
   AnimatedBackgroundGradient,
 } from '../contexts/BackgroundContext';
 
+import { AnimatedView } from './utils/animatedComponents';
+
 export interface GlassContainerProps {
   children: React.ReactNode;
   style?: ViewStyle;
@@ -60,7 +62,7 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
     // If we have animation data, render animated gradient
     if (animatedGradient.animationProgress && animatedGradient.previousColors) {
       return (
-        <Animated.View style={styles.gradientContainer}>
+        <AnimatedView style={styles.gradientContainer}>
           {/* Previous gradient (fading out) */}
           <LinearGradient
             colors={animatedGradient.previousColors}
@@ -91,20 +93,20 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
               },
             ]}
           />
-        </Animated.View>
+        </AnimatedView>
       );
     }
 
     // Static gradient
     return (
-      <Animated.View style={[styles.gradientContainer, { opacity: fadeAnim }]}>
+      <AnimatedView style={[styles.gradientContainer, { opacity: fadeAnim }]}>
         <LinearGradient
           colors={currentGradient.colors}
           start={currentGradient.start || { x: 0, y: 0 }}
           end={currentGradient.end || { x: 0, y: 1 }}
           style={styles.gradient}
         />
-      </Animated.View>
+      </AnimatedView>
     );
   };
 

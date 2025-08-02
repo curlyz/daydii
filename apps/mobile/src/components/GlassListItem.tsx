@@ -12,6 +12,11 @@ import {
 } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 export type GlassListItemSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface SwipeAction {
@@ -309,7 +314,7 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
       {leftActions.length > 0 && renderSwipeActions(leftActions, 'left')}
 
       {/* Main content */}
-      <Animated.View
+      <AnimatedView
         style={[styles.contentWrapper, { transform: [{ translateX }] }]}
       >
         <TouchableOpacity
@@ -334,7 +339,7 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
             {children}
           </GlassCard>
         </TouchableOpacity>
-      </Animated.View>
+      </AnimatedView>
 
       {/* Right swipe actions */}
       {rightActions.length > 0 && renderSwipeActions(rightActions, 'right')}
