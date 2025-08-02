@@ -82,19 +82,19 @@ const HeroSummary: React.FC<{
     if (score >= 6.5)
       return {
         text: 'Blooming',
-        color: '#FDE047',
+        color: '#10B981',
         description: 'Steady improvement',
       };
     if (score >= 5.5)
       return {
         text: 'Taking Root',
-        color: '#F59E0B',
+        color: '#4b5563',
         description: 'Building foundations',
       };
     if (score >= 4.5)
       return {
         text: 'Sprouting',
-        color: '#EF4444',
+        color: '#64748b',
         description: 'Early growth',
       };
     return {
@@ -122,7 +122,7 @@ const HeroSummary: React.FC<{
   ): { text: string; color: string } => {
     if (change >= 1.0) return { text: 'Rapid Growth', color: '#4ADE80' };
     if (change >= 0.5) return { text: 'Steady Progress', color: '#84CC16' };
-    if (change >= 0.1) return { text: 'Gentle Rise', color: '#FDE047' };
+    if (change >= 0.1) return { text: 'Gentle Rise', color: '#10B981' };
     if (change >= -0.1) return { text: 'Stable Ground', color: '#60A5FA' };
     return { text: 'Resting Phase', color: '#A78BFA' };
   };
@@ -218,6 +218,54 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
     improvement: 0.8,
   });
 
+  // Background color transition state
+  const [currentChapter, setCurrentChapter] = useState(0);
+  const backgroundColorAnim = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  // Chapter color themes that match the story narrative
+  const chapterColors = [
+    { primary: '#6366F1', secondary: '#8B5CF6' }, // Chapter 1: Hero - Purple (Beginning)
+    { primary: '#3B82F6', secondary: '#60A5FA' }, // Chapter 2: River - Blue (Flow)
+    { primary: '#059669', secondary: '#10B981' }, // Chapter 3: Landscape - Green (Growth)
+    { primary: '#78716c', secondary: '#4b5563' }, // Chapter 4: Fortress - Orange (Building)
+    { primary: '#7C3AED', secondary: '#A855F7' }, // Chapter 5: Signature - Purple (Personal)
+    { primary: '#0EA5E9', secondary: '#38BDF8' }, // Chapter 6: Rhythm - Light Blue (Waves)
+    { primary: '#16A34A', secondary: '#22C55E' }, // Chapter 7: Garden - Bright Green (Blooming)
+    { primary: '#374151', secondary: '#64748b' }, // Chapter 8: Future - Red (Energy)
+  ];
+
+  // Handle scroll and determine current chapter
+  const handleScroll = (event: any) => {
+    const { contentOffset, layoutMeasurement } = event.nativeEvent;
+    const scrollY = contentOffset.y;
+    const screenHeight = layoutMeasurement.height;
+
+    // Calculate which chapter is most visible (each chapter ~800px)
+    const chapterHeight = 800; // Increased height per chapter
+    const newChapter = Math.min(
+      Math.max(0, Math.floor((scrollY + screenHeight / 3) / chapterHeight)),
+      chapterColors.length - 1
+    );
+
+    console.log(`Scroll Y: ${scrollY}, Current Chapter: ${newChapter}`); // Debug log
+
+    if (newChapter !== currentChapter) {
+      console.log(`Chapter transition: ${currentChapter} -> ${newChapter}`); // Debug log
+      setCurrentChapter(newChapter);
+
+      // Animate background color transition
+      Animated.timing(backgroundColorAnim, {
+        toValue: newChapter,
+        duration: 600,
+        useNativeDriver: false,
+      }).start();
+
+      // Subtle haptic feedback for chapter transitions
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
+
   // View state for component props
   const [viewState] = useState<SleepHistoryViewState>({
     currentView: 'timeline',
@@ -250,7 +298,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
     },
   });
 
-  // Initialize mock data on component mount
+  // Initialize mock data and background animation on component mount
   useEffect(() => {
     const initializeMockData = async () => {
       try {
@@ -263,7 +311,10 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
     };
 
     initializeMockData();
-  }, []);
+
+    // Initialize background color animation to start with first chapter
+    backgroundColorAnim.setValue(0);
+  }, [backgroundColorAnim]);
 
   const goBack = () => {
     subtleHaptic();
@@ -274,9 +325,42 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
     }
   };
 
+  // Generate animated background colors
+  const animatedBackgroundColor = backgroundColorAnim.interpolate({
+    inputRange: chapterColors.map((_, index) => index),
+    outputRange: chapterColors.map(color => color.primary),
+    extrapolate: 'clamp',
+  });
+
+  const animatedSecondaryColor = backgroundColorAnim.interpolate({
+    inputRange: chapterColors.map((_, index) => index),
+    outputRange: chapterColors.map(color => color.secondary),
+    extrapolate: 'clamp',
+  });
+
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
+
+      {/* Animated Background */}
+      <Animated.View
+        style={[
+          styles.animatedBackground,
+          {
+            backgroundColor: animatedBackgroundColor,
+          },
+        ]}
+      />
+
+      {/* Secondary gradient overlay */}
+      <Animated.View
+        style={[
+          styles.gradientOverlay,
+          {
+            backgroundColor: animatedSecondaryColor,
+          },
+        ]}
+      />
 
       {/* Header */}
       <View style={styles.header}>
@@ -288,16 +372,24 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Your Sleep Journey</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Your Sleep Journey</Text>
+          <Text style={styles.chapterIndicator}>
+            Chapter {currentChapter + 1} of {chapterColors.length}
+          </Text>
+        </View>
 
         <View style={styles.headerSpacer} />
       </View>
 
       {/* Story Scroll */}
       <ScrollView
+        ref={scrollViewRef}
         style={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        onScroll={handleScroll}
+        scrollEventThrottle={8}
       >
         {/* Chapter 1: Hero Summary */}
         <SleepStorySection
@@ -511,6 +603,23 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  animatedBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
+  },
+  gradientOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.3,
+    zIndex: 2,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -518,6 +627,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 60,
     paddingBottom: 20,
+    zIndex: 10,
   },
   backButton: {
     width: 44,
@@ -529,17 +639,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
+  chapterIndicator: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 2,
+  },
   headerSpacer: {
     width: 44,
   },
   scrollContainer: {
     flex: 1,
+    zIndex: 5,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -549,41 +670,51 @@ const styles = StyleSheet.create({
   heroContainer: {
     alignItems: 'center',
   },
-  scoreContainer: {
+  wellnessContainer: {
     position: 'relative',
-    marginBottom: 30,
+    marginBottom: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  scoreCircle: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  wellnessCircle: {
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: '#4ADE80',
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 2,
   },
-  progressRing: {
-    position: 'absolute',
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 3,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    top: -5,
-    left: -5,
+  wellnessText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#4ADE80',
+    textAlign: 'center',
+    marginBottom: 4,
   },
-  scoreNumber: {
-    fontSize: 32,
-    fontWeight: '300',
-    color: '#FFFFFF',
-  },
-  scoreLabel: {
+  wellnessDescription: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
     color: 'rgba(255, 255, 255, 0.7)',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    textAlign: 'center',
+  },
+  petalsContainer: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  petal: {
+    position: 'absolute',
+    width: 12,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#4ADE80',
+    opacity: 0.6,
   },
   metricsRow: {
     flexDirection: 'row',
@@ -595,9 +726,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   metricValue: {
-    fontSize: 24,
+    fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
+    textAlign: 'center',
   },
   metricLabel: {
     fontSize: 12,
