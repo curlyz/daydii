@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import MorningLogo from './MorningLogo';
+import ClerkUserButton from './ClerkUserButton';
 
 interface ScreenHeaderProps {
   title: string;
@@ -15,7 +15,7 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({ title, subtitle }) => {
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
-        <MorningLogo size={48} style={styles.logo} />
+        <ClerkUserButton />
       </View>
     </View>
   );

@@ -191,6 +191,10 @@ export { default as LivingGradient } from './LivingGradient';
 export { default as AnimatedLinearGradient } from './AnimatedLinearGradient';
 export { default as ScreenHeader } from './ScreenHeader';
 
+// Authentication Components
+export { default as ClerkUserButton } from './ClerkUserButton';
+export { default as AuthScreen } from './AuthScreen';
+
 // Skia Graphics Components
 export { default as GlassCanvas } from './GlassCanvas';
 export type { GlassCanvasProps } from './GlassCanvas';

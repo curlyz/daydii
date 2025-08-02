@@ -1,13 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
+import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
 import { BackgroundProvider } from './src/contexts/BackgroundContext';
 import { ModalNavigationProvider } from './src/contexts/ModalNavigationContext';
 import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferencesContext';
+import { MusicPlayerProvider } from './src/contexts/MusicPlayerContext';
 import SwipeNavigator from './src/navigation/SwipeNavigator';
 import ModalNavigator from './src/components/ModalNavigator';
+import AuthScreen from './src/components/AuthScreen';
 import { db } from './src/db/database';
 
-export default function App(): React.JSX.Element {
+// Replace with your actual Clerk publishable key
+const CLERK_PUBLISHABLE_KEY =
+  process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_placeholder';
+
+// Main app component that handles authentication state
+const MainApp: React.FC = () => {
+  const { isSignedIn, isLoaded } = useAuth();
   const [isDbInitialized, setIsDbInitialized] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
@@ -17,15 +26,16 @@ export default function App(): React.JSX.Element {
 
     const initializeDatabase = async () => {
       try {
-        console.log('App: Starting database initialization...');
+        if (__DEV__) console.log('App: Starting database initialization...');
         await db.initialize();
 
         if (isMounted) {
           setIsDbInitialized(true);
-          console.log('App: Database initialized successfully');
+          if (__DEV__) console.log('App: Database initialized successfully');
         }
       } catch (error) {
-        console.error('App: Database initialization failed:', error);
+        if (__DEV__)
+          console.error('App: Database initialization failed:', error);
         if (isMounted) {
           setDbError(
             error instanceof Error
@@ -42,6 +52,20 @@ export default function App(): React.JSX.Element {
       isMounted = false;
     };
   }, []);
+
+  // Show loading state while Clerk is loading
+  if (!isLoaded) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+
+  // Show auth screen if not signed in
+  if (!isSignedIn) {
+    return <AuthScreen />;
+  }
 
   // Show error state if database fails to initialize
   if (dbError) {
@@ -65,17 +89,28 @@ export default function App(): React.JSX.Element {
     );
   }
 
+  // Show main app
   return (
     <NavigationPreferencesProvider>
       <BackgroundProvider initialBackground="sleep">
-        <ModalNavigationProvider>
-          <View style={styles.container}>
-            <SwipeNavigator />
-            <ModalNavigator />
-          </View>
-        </ModalNavigationProvider>
+        <MusicPlayerProvider>
+          <ModalNavigationProvider>
+            <View style={styles.container}>
+              <SwipeNavigator />
+              <ModalNavigator />
+            </View>
+          </ModalNavigationProvider>
+        </MusicPlayerProvider>
       </BackgroundProvider>
     </NavigationPreferencesProvider>
+  );
+};
+
+export default function App(): React.JSX.Element {
+  return (
+    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
+      <MainApp />
+    </ClerkProvider>
   );
 }
 
