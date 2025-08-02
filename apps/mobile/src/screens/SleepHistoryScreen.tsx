@@ -18,6 +18,7 @@ import SleepRiverTimeline from '@/components/sleep/SleepRiverTimeline';
 import SleepMandala from '@/components/sleep/SleepMandala';
 import SleepLandscape from '@/components/sleep/SleepLandscape';
 import SleepWavePatterns from '@/components/sleep/SleepWavePatterns';
+import { useUIColors } from '@/hooks/useUIColors';
 import SleepArchitecture from '@/components/sleep/SleepArchitecture';
 import SleepGarden from '@/components/sleep/SleepGarden';
 import { sleepDataService } from '@/services/SleepDataService';
@@ -206,6 +207,9 @@ const HeroSummary: React.FC<{
 const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   navigation,
 }) => {
+  // Dynamic colors based on background
+  const uiColors = useUIColors();
+
   // Subtle haptic feedback utility
   const subtleHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -365,11 +369,11 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          style={styles.backButton}
+          style={[styles.backButton, { backgroundColor: `${uiColors.primary}40`, borderColor: uiColors.primary }]}
           onPress={goBack}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={24} color={uiColors.primary} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
@@ -591,7 +595,8 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
               subtleHaptic();
               console.log('Set sleep intention');
             }}
-            style={styles.footerButton}
+            style={[styles.footerButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+            textStyle={{ color: uiColors.backgroundPrimary }}
           />
         </View>
       </ScrollView>
