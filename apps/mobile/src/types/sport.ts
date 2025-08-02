@@ -99,6 +99,17 @@ export interface ClubFilter {
   hasSpace?: boolean; // Not full
   isPublic?: boolean;
   searchQuery?: string;
+  country?: string;
+  city?: string;
+  ward?: string;
+}
+
+export interface UserLocation {
+  country: string;
+  city: string;
+  ward?: string;
+  displayName: string;
+  coordinates?: Coordinates;
 }
 
 export interface LocationPermission {
@@ -128,7 +139,7 @@ export interface MockDataConfig {
 export interface SportControllerInterface {
   // Club discovery
   getNearbyClubs(
-    userLocation?: Coordinates,
+    userLocation?: UserLocation,
     filter?: ClubFilter
   ): Promise<SportClub[]>;
   getMyClubs(userId: string): Promise<SportClub[]>;
