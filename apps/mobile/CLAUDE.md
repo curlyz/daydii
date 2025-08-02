@@ -25,7 +25,7 @@ npm run dev:tunnel       # With tunnel for physical devices
 
 # Platform-specific
 npm run ios             # iOS simulator
-npm run android         # Android emulator  
+npm run android         # Android emulator
 npm run web             # Web browser (testing only)
 
 # Code Quality (ALWAYS run before committing)
@@ -49,19 +49,23 @@ npm run build:dev:android # Android development build
 ## Architecture Highlights
 
 ### Smart Navigation System
+
 - **Custom Swipe Navigation**: Uses PagerView with 4 main screens (Sleep, Focus, Habit, Sport)
 - **Navigation Persistence**: SQLite-based system remembers last screen and tracks usage analytics
 - **Context-Driven**: NavigationContext provides screen state to all components
 - **Scroll-to-Top**: Automatic scroll reset when switching screens
 
 ### Sophisticated Background System
+
 - **Dynamic Gradients**: BackgroundContext manages living, animated gradients
 - **Brightness-Filtered Palettes**: Automatically filters colors by brightness for dark theme consistency
 - **Animation Types**: heartbeat, wave, wind, breathing animations
 - **Screen-Specific**: Each screen has its own gradient theme
 
 ### Database Architecture (Drizzle ORM)
+
 Key tables in `src/db/schema.ts`:
+
 - **sleepProfiles**: Smart sleep profiling (replaces traditional alarms)
 - **smartAlarms**: AI-generated wake times based on sleep patterns
 - **alarms**: Legacy alarm support
@@ -71,12 +75,15 @@ Key tables in `src/db/schema.ts`:
 - **syncStatus**: Offline-first sync management
 
 ### Component System (Glass Design)
+
 Comprehensive glass morphism component library in `src/components/`:
+
 - All components prefixed with "Glass" (GlassButton, GlassModal, etc.)
 - Consistent theming through `useUIColors` hook
 - Advanced animations with Skia canvas integration
 
 ### Modal Navigation
+
 - **ModalNavigator**: Sophisticated modal presentation system
 - **Context-Based**: useModalNavigation for presenting/dismissing modals
 - **Full-Screen Support**: Seamless modal transitions
@@ -90,6 +97,7 @@ Comprehensive glass morphism component library in `src/components/`:
 ## Code Style & Patterns
 
 ### Import Organization
+
 ```typescript
 // External libraries first
 import React from 'react';
@@ -101,17 +109,20 @@ import GlassButton from '@/components/GlassButton';
 ```
 
 ### Component Patterns
+
 - **Functional Components**: All components use function syntax
 - **Custom Hooks**: Extensive use of custom hooks for logic separation
 - **Memoization**: React.memo and useMemo for performance optimization
 - **Context Integration**: Most components consume background/navigation contexts
 
 ### Database Patterns
+
 - **Drizzle ORM**: Type-safe SQL with `src/db/schema.ts`
 - **Hook-Based**: Database operations wrapped in custom hooks (`useAlarms`, `useDatabase`)
 - **Offline-First**: Local SQLite with Supabase sync via `syncStatus` table
 
 ### Animation Patterns
+
 - **Native Driver**: Always use `useNativeDriver: true` where possible
 - **Reanimated**: Complex animations use react-native-reanimated
 - **Skia Integration**: Advanced graphics use @shopify/react-native-skia
@@ -119,21 +130,25 @@ import GlassButton from '@/components/GlassButton';
 ## Key Architectural Decisions
 
 ### Swipe Navigation vs Tab Navigation
+
 - Custom swipe-based navigation for smooth UX
 - No traditional tab bar - uses collapsible header with screen indicators
 - Screen persistence remembers user's last location
 
 ### Glass Morphism Design System
+
 - Consistent visual language across all components
 - Dynamic color adaptation based on background gradients
 - Performance-optimized with proper memoization
 
 ### Smart Alarm Architecture
+
 - **Sleep Profiles**: Replace traditional alarms with AI-driven wake times
 - **Adaptive Learning**: System learns user's sleep patterns over time
 - **Legacy Support**: Traditional alarms still supported for compatibility
 
 ### Context-Heavy State Management
+
 - **BackgroundContext**: Manages dynamic gradients and screen themes
 - **ModalNavigationContext**: Handles modal presentation/dismissal
 - **NavigationPreferencesContext**: User navigation settings and persistence
@@ -141,11 +156,13 @@ import GlassButton from '@/components/GlassButton';
 ## Platform-Specific Considerations
 
 ### iOS
+
 - Background audio processing for alarm functionality
 - HealthKit integration ready (permissions configured)
 - Full-screen intent handling for alarms
 
 ### Android
+
 - Wake lock permissions for reliable alarms
 - Foreground service capabilities
 - Edge-to-edge display support
@@ -161,17 +178,20 @@ import GlassButton from '@/components/GlassButton';
 ## Common Development Patterns
 
 ### Adding a New Screen
+
 1. Create component in `src/screens/`
 2. Add to `SCREEN_CONFIG` in `SwipeNavigator.tsx`
 3. Define background gradient in `BackgroundContext.tsx`
 
 ### Adding Glass Components
+
 1. Follow naming pattern: `Glass[ComponentName].tsx`
 2. Use `useUIColors()` for theming
 3. Implement consistent props interface
 4. Export from `src/components/index.ts`
 
 ### Database Operations
+
 1. Define schema in `src/db/schema.ts`
 2. Create service in `src/db/services/`
 3. Wrap in custom hook in `src/db/hooks/`
@@ -199,16 +219,19 @@ import GlassButton from '@/components/GlassButton';
 ## Critical Integration Points
 
 ### Supabase Integration
+
 - Real-time subscriptions for live data
 - File storage for user-generated content
 - Authentication system ready for implementation
 
 ### Expo Configuration
+
 - Push notifications configured
 - Camera/microphone permissions for sleep analysis
 - Background processing for alarm reliability
 
 ### Native Modules
+
 - expo-haptics for tactile feedback
-- expo-sensors for device motion detection  
+- expo-sensors for device motion detection
 - expo-sqlite for local database storage

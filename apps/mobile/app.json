@@ -33,8 +33,14 @@
         "CFBundleName": "Rise",
         "NSCameraUsageDescription": "This app uses the camera for profile pictures and sleep environment analysis.",
         "NSMicrophoneUsageDescription": "This app uses the microphone to detect sleep patterns and ambient noise levels.",
-        "NSUserNotificationSettings": "This app uses notifications to wake you up at optimal times.",
-        "UIBackgroundModes": ["audio", "background-processing"],
+        "NSUserNotificationSettings": "This app uses notifications to wake you up at optimal times and control music playback.",
+        "NSUserTrackingUsageDescription": "This app uses tracking for personalized sleep and wellness recommendations.",
+        "UIBackgroundModes": [
+          "audio",
+          "background-processing",
+          "background-app-refresh",
+          "remote-notification"
+        ],
         "CFBundleShortVersionString": "1.0.0"
       },
       "config": {
@@ -58,7 +64,12 @@
         "RECORD_AUDIO",
         "CAMERA",
         "WRITE_EXTERNAL_STORAGE",
-        "READ_EXTERNAL_STORAGE"
+        "READ_EXTERNAL_STORAGE",
+        "FOREGROUND_SERVICE",
+        "POST_NOTIFICATIONS",
+        "ACCESS_NOTIFICATION_POLICY",
+        "MODIFY_AUDIO_SETTINGS",
+        "SYSTEM_ALERT_WINDOW"
       ],
       "intentFilters": [
         {

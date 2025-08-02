@@ -1,0 +1,500 @@
+import * as Notifications from 'expo-notifications';
+import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
+
+// Background task identifiers
+const ALARM_BACKGROUND_TASK = 'alarm-background-task';
+const NOTIFICATION_BACKGROUND_TASK = 'notification-background-task';
+
+export interface AlarmNotification {
+  id: string;
+  title: string;
+  body: string;
+  scheduledFor: Date;
+  soundName?: string;
+  isRecurring?: boolean;
+  recurringDays?: number[]; // 0 = Sunday, 1 = Monday, etc.
+  snoozeMinutes?: number;
+}
+
+export interface MusicControlNotification {
+  trackTitle: string;
+  artistName: string;
+  isPlaying: boolean;
+  artworkUri?: string;
+}
+
+class NotificationService {
+  private isInitialized = false;
+  private scheduledAlarms = new Map<string, string>(); // alarmId -> notificationId
+
+  /**
+   * Initialize notification service
+   */
+  async initialize(): Promise<void> {
+    if (this.isInitialized) return;
+
+    try {
+      // Request permissions
+      await this.requestPermissions();
+
+      // Set notification handler
+      this.setupNotificationHandler();
+
+      // Set notification categories for interactive notifications
+      await this.setupNotificationCategories();
+
+      // Register background tasks
+      await this.registerBackgroundTasks();
+
+      this.isInitialized = true;
+      console.log('🔔 NotificationService initialized successfully');
+    } catch (error) {
+      console.error('❌ Failed to initialize NotificationService:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Request notification permissions
+   */
+  private async requestPermissions(): Promise<boolean> {
+    const { status: existingStatus } =
+      await Notifications.getPermissionsAsync();
+
+    let finalStatus = existingStatus;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync({
+        ios: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+          allowCriticalAlerts: true,
+        },
+        android: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+        },
+      });
+      finalStatus = status;
+    }
+
+    if (finalStatus !== 'granted') {
+      console.warn('⚠️ Notification permissions not granted');
+      return false;
+    }
+
+    // Configure notification channel for Android
+    if (Platform.OS === 'android') {
+      await this.setupAndroidChannels();
+    }
+
+    return true;
+  }
+
+  /**
+   * Set up notification handler
+   */
+  private setupNotificationHandler(): void {
+    Notifications.setNotificationHandler({
+      handleNotification: async notification => {
+        // Handle different types of notifications
+        const type = notification.request.content.data?.type;
+
+        switch (type) {
+          case 'alarm':
+            return {
+              shouldShowAlert: true,
+              shouldPlaySound: true,
+              shouldSetBadge: true,
+              shouldShowBanner: true,
+              shouldShowList: true,
+              priority: Notifications.AndroidNotificationPriority.MAX,
+            };
+          case 'media-control':
+            return {
+              shouldShowAlert: false,
+              shouldPlaySound: false,
+              shouldSetBadge: false,
+              shouldShowBanner: false,
+              shouldShowList: false,
+              priority: Notifications.AndroidNotificationPriority.HIGH,
+            };
+          default:
+            return {
+              shouldShowAlert: true,
+              shouldPlaySound: true,
+              shouldSetBadge: false,
+              shouldShowBanner: true,
+              shouldShowList: true,
+            };
+        }
+      },
+    });
+
+    // Handle notification responses
+    Notifications.addNotificationResponseReceivedListener(response => {
+      this.handleNotificationResponse(response);
+    });
+  }
+
+  /**
+   * Set up notification categories for interactive notifications
+   */
+  private async setupNotificationCategories(): Promise<void> {
+    await Notifications.setNotificationCategoryAsync('ALARM', [
+      {
+        identifier: 'SNOOZE',
+        buttonTitle: 'Snooze',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: 'DISMISS',
+        buttonTitle: 'Dismiss',
+        options: { opensAppToForeground: false },
+      },
+    ]);
+
+    await Notifications.setNotificationCategoryAsync('MEDIA_CONTROL', [
+      {
+        identifier: 'PLAY_PAUSE',
+        buttonTitle: '⏯️',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: 'NEXT',
+        buttonTitle: '⏭️',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: 'PREVIOUS',
+        buttonTitle: '⏮️',
+        options: { opensAppToForeground: false },
+      },
+    ]);
+  }
+
+  /**
+   * Set up Android notification channels
+   */
+  private async setupAndroidChannels(): Promise<void> {
+    if (Platform.OS !== 'android') return;
+
+    await Notifications.setNotificationChannelAsync('alarms', {
+      name: 'Alarms',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#FF6B35',
+      sound: 'default',
+      enableLights: true,
+      enableVibrate: true,
+      bypassDnd: true,
+    });
+
+    await Notifications.setNotificationChannelAsync('music', {
+      name: 'Music Controls',
+      importance: Notifications.AndroidImportance.LOW,
+      vibrationPattern: [0],
+      sound: null,
+      enableLights: false,
+      enableVibrate: false,
+    });
+
+    await Notifications.setNotificationChannelAsync('general', {
+      name: 'General Notifications',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: [0, 250],
+      lightColor: '#7C3AED',
+      sound: 'default',
+    });
+  }
+
+  /**
+   * Register background tasks
+   */
+  private async registerBackgroundTasks(): Promise<void> {
+    // Alarm background task
+    if (!TaskManager.isTaskDefined(ALARM_BACKGROUND_TASK)) {
+      TaskManager.defineTask(ALARM_BACKGROUND_TASK, async ({ data, error }) => {
+        if (error) {
+          console.error('Alarm background task error:', error);
+          return;
+        }
+        console.log('⏰ Alarm background task executing:', data);
+      });
+    }
+
+    // Notification background task
+    if (!TaskManager.isTaskDefined(NOTIFICATION_BACKGROUND_TASK)) {
+      TaskManager.defineTask(
+        NOTIFICATION_BACKGROUND_TASK,
+        async ({ data, error }) => {
+          if (error) {
+            console.error('Notification background task error:', error);
+            return;
+          }
+          console.log('🔔 Notification background task executing:', data);
+        }
+      );
+    }
+  }
+
+  /**
+   * Schedule an alarm notification
+   */
+  async scheduleAlarm(alarm: AlarmNotification): Promise<string> {
+    try {
+      const notificationId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: alarm.title,
+          body: alarm.body,
+          data: {
+            type: 'alarm',
+            alarmId: alarm.id,
+            snoozeMinutes: alarm.snoozeMinutes || 5,
+          },
+          categoryIdentifier: 'ALARM',
+          priority: Notifications.AndroidNotificationPriority.MAX,
+          sound: alarm.soundName || 'default',
+        },
+        trigger:
+          alarm.isRecurring && alarm.recurringDays
+            ? this.createRecurringTrigger(
+                alarm.scheduledFor,
+                alarm.recurringDays
+              )
+            : ({
+                date: alarm.scheduledFor,
+              } as Notifications.NotificationTriggerInput),
+      });
+
+      this.scheduledAlarms.set(alarm.id, notificationId);
+      console.log(
+        `⏰ Alarm scheduled: ${alarm.title} for ${alarm.scheduledFor}`
+      );
+
+      return notificationId;
+    } catch (error) {
+      console.error('❌ Failed to schedule alarm:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Create recurring trigger for alarms
+   */
+  private createRecurringTrigger(
+    date: Date,
+    recurringDays: number[]
+  ): Notifications.NotificationTriggerInput {
+    return {
+      repeats: true,
+      hour: date.getHours(),
+      minute: date.getMinutes(),
+      weekday: recurringDays.length === 7 ? undefined : recurringDays[0],
+    } as Notifications.NotificationTriggerInput;
+  }
+
+  /**
+   * Cancel an alarm
+   */
+  async cancelAlarm(alarmId: string): Promise<void> {
+    const notificationId = this.scheduledAlarms.get(alarmId);
+    if (notificationId) {
+      await Notifications.cancelScheduledNotificationAsync(notificationId);
+      this.scheduledAlarms.delete(alarmId);
+      console.log(`⏰ Alarm cancelled: ${alarmId}`);
+    }
+  }
+
+  /**
+   * Show music control notification
+   */
+  async showMusicControlNotification(
+    music: MusicControlNotification
+  ): Promise<void> {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: music.trackTitle,
+          body: music.artistName,
+          data: {
+            type: 'media-control',
+            isPlaying: music.isPlaying,
+          },
+          categoryIdentifier: 'MEDIA_CONTROL',
+          priority: Notifications.AndroidNotificationPriority.LOW,
+          sticky: true,
+        },
+        trigger: null, // Show immediately
+      });
+    } catch (error) {
+      console.error('❌ Failed to show music control notification:', error);
+    }
+  }
+
+  /**
+   * Hide music control notification
+   */
+  async hideMusicControlNotification(): Promise<void> {
+    // Cancel all media control notifications
+    const notifications =
+      await Notifications.getAllScheduledNotificationsAsync();
+    const mediaNotifications = notifications.filter(
+      n => n.content.data?.type === 'media-control'
+    );
+
+    for (const notification of mediaNotifications) {
+      await Notifications.cancelScheduledNotificationAsync(
+        notification.identifier
+      );
+    }
+  }
+
+  /**
+   * Snooze an alarm
+   */
+  async snoozeAlarm(alarmId: string, snoozeMinutes = 5): Promise<void> {
+    const snoozeTime = new Date(Date.now() + snoozeMinutes * 60 * 1000);
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Snoozed Alarm',
+        body: `Alarm snoozed for ${snoozeMinutes} minutes`,
+        data: {
+          type: 'alarm',
+          alarmId: `${alarmId}-snooze`,
+          isSnooze: true,
+        },
+        categoryIdentifier: 'ALARM',
+        priority: Notifications.AndroidNotificationPriority.MAX,
+      },
+      trigger: { date: snoozeTime } as Notifications.NotificationTriggerInput,
+    });
+
+    console.log(`😴 Alarm snoozed: ${alarmId} for ${snoozeMinutes} minutes`);
+  }
+
+  /**
+   * Show general notification
+   */
+  async showNotification(
+    title: string,
+    body: string,
+    data?: Record<string, unknown>
+  ): Promise<string> {
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data: { type: 'general', ...data },
+        priority: Notifications.AndroidNotificationPriority.DEFAULT,
+      },
+      trigger: null,
+    });
+  }
+
+  /**
+   * Handle notification responses
+   */
+  private handleNotificationResponse(
+    response: Notifications.NotificationResponse
+  ): void {
+    const { notification, actionIdentifier } = response;
+    const data = notification.request.content.data;
+
+    console.log('🔔 Notification response:', { actionIdentifier, data });
+
+    switch (data?.type) {
+      case 'alarm':
+        this.handleAlarmResponse(actionIdentifier, data);
+        break;
+      case 'media-control':
+        this.handleMediaControlResponse(actionIdentifier, data);
+        break;
+      default:
+        console.log('📱 General notification tapped');
+    }
+  }
+
+  /**
+   * Handle alarm notification responses
+   */
+  private handleAlarmResponse(
+    actionIdentifier: string,
+    data: Record<string, unknown>
+  ): void {
+    const alarmId = data.alarmId as string;
+
+    switch (actionIdentifier) {
+      case 'SNOOZE':
+        this.snoozeAlarm(alarmId, (data.snoozeMinutes as number) || 5);
+        break;
+      case 'DISMISS':
+        console.log(`⏰ Alarm dismissed: ${alarmId}`);
+        break;
+      default:
+        // Notification was tapped (not action button)
+        console.log(`⏰ Alarm notification opened: ${alarmId}`);
+    }
+  }
+
+  /**
+   * Handle media control responses
+   */
+  private handleMediaControlResponse(
+    actionIdentifier: string,
+    _data: Record<string, unknown>
+  ): void {
+    switch (actionIdentifier) {
+      case 'PLAY_PAUSE':
+        // Emit event for audio player to handle
+        console.log('🎵 Play/Pause from notification');
+        break;
+      case 'NEXT':
+        console.log('🎵 Next track from notification');
+        break;
+      case 'PREVIOUS':
+        console.log('🎵 Previous track from notification');
+        break;
+      default:
+        console.log('🎵 Music notification tapped');
+    }
+  }
+
+  /**
+   * Get all scheduled notifications
+   */
+  async getScheduledNotifications(): Promise<
+    Notifications.NotificationRequest[]
+  > {
+    return await Notifications.getAllScheduledNotificationsAsync();
+  }
+
+  /**
+   * Cancel all notifications
+   */
+  async cancelAllNotifications(): Promise<void> {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    this.scheduledAlarms.clear();
+  }
+
+  /**
+   * Get notification permissions status
+   */
+  async getPermissionsStatus(): Promise<Notifications.NotificationPermissionsStatus> {
+    return await Notifications.getPermissionsAsync();
+  }
+
+  /**
+   * Cleanup service
+   */
+  cleanup(): void {
+    this.scheduledAlarms.clear();
+    console.log('🔔 NotificationService cleaned up');
+  }
+}
+
+// Export singleton instance
+export const notificationService = new NotificationService();
