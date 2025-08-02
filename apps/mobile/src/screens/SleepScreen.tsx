@@ -20,6 +20,7 @@ import {
   PodcastMicrophoneIcon,
   RainDropsIcon,
 } from '@/components/AnimatedWakeUpIcons';
+import { useUIColors } from '@/hooks/useUIColors';
 
 interface SleepScreenProps {
   navigation?: NavigationProp<Record<string, unknown>>;
@@ -28,6 +29,9 @@ interface SleepScreenProps {
 const SleepScreen: React.FC<SleepScreenProps> = () => {
   // Navigation and background
   const { presentModal } = useModalNavigation();
+
+  // Dynamic colors based on background
+  const uiColors = useUIColors();
 
   // Centralized audio controller
   const {
@@ -543,14 +547,14 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               );
               console.log('✅ Modal presented');
             }}
-            style={styles.achievementsButton}
+            style={[styles.achievementsButton, { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
           >
             <View style={styles.buttonContent}>
-              <Text style={styles.buttonText}>View Achievements</Text>
+              <Text style={[styles.buttonText, { color: uiColors.backgroundPrimary }]}>View Achievements</Text>
               <Ionicons
                 name="chevron-forward"
                 size={20}
-                color="#FFFFFF"
+                color={uiColors.backgroundPrimary}
                 style={styles.buttonIcon}
               />
             </View>
