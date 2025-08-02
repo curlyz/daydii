@@ -24,10 +24,7 @@ import {
 import GlassCard, { GlassVariant } from './GlassCard';
 import { GLASS_ANIMATIONS } from './utils/glassUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
+// Use Animated components from react-native-reanimated
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -359,7 +356,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.container}>
-        <AnimatedView
+        <Animated.View
           style={[
             styles.backdrop,
             {
@@ -377,9 +374,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
             style={styles.backdropPressable}
             onPress={handleBackdropPress}
           />
-        </AnimatedView>
+        </Animated.View>
 
-        <AnimatedView
+        <Animated.View
           style={[
             styles.sheet,
             {
@@ -421,7 +418,7 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
 
             {footer && <View style={styles.footer}>{footer}</View>}
           </GlassCard>
-        </AnimatedView>
+        </Animated.View>
       </View>
     </Modal>
   );

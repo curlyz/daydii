@@ -17,11 +17,6 @@ import {
 import { BlurView } from 'expo-blur';
 import { State, GestureHandlerRootView } from 'react-native-gesture-handler';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface DrawerItem {
   id: string;
   label: string;
@@ -250,7 +245,7 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
               {item.badge && item.badge > 0 && renderBadge(item.badge)}
 
               {hasChildren && (
-                <AnimatedView
+                <Animated.View
                   style={[
                     styles.expandIcon,
                     {
@@ -263,21 +258,21 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
                   ]}
                 >
                   <View style={styles.chevron} />
-                </AnimatedView>
+                </Animated.View>
               )}
             </View>
           </View>
         </TouchableOpacity>
 
         {hasChildren && isExpanded && (
-          <AnimatedView
+          <Animated.View
             style={[
               styles.childrenContainer,
               isExpanded ? styles.expandedOpacity : styles.collapsedOpacity,
             ]}
           >
             {item.children!.map(child => renderDrawerItem(child, level + 1))}
-          </AnimatedView>
+          </Animated.View>
         )}
       </View>
     );
@@ -302,7 +297,7 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
   return (
     <GestureHandlerRootView>
       <View style={styles.overlay}>
-        <AnimatedView
+        <Animated.View
           style={[
             styles.backdrop,
             {
@@ -315,14 +310,14 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
             onPress={onClose}
             activeOpacity={1}
           />
-        </AnimatedView>
+        </Animated.View>
 
         <PanGestureHandler
           ref={gestureRef}
           onGestureEvent={handleGesture}
           enabled={swipeToClose}
         >
-          <AnimatedView
+          <Animated.View
             style={[
               getContainerStyle(),
               {
@@ -356,7 +351,7 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
                 {footerComponent}
               </View>
             )}
-          </AnimatedView>
+          </Animated.View>
         </PanGestureHandler>
       </View>
     </GestureHandlerRootView>

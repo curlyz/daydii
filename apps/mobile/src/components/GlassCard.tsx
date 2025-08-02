@@ -14,8 +14,7 @@ import type { ColorValue } from 'react-native';
 import { GlassVariant, GlassDepth } from './GlassFormTypes';
 import HapticFeedback from '../utils/hapticUtils';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View;
+// Use Animated components from react-native-reanimated
 
 export type { GlassVariant, GlassDepth };
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -278,7 +277,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       testID={testID}
       style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
     >
-      <AnimatedView
+      <Animated.View
         style={[
           getButtonStyles(),
           {
@@ -300,7 +299,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
             {children}
           </>
         )}
-      </AnimatedView>
+      </Animated.View>
     </Pressable>
   );
 };

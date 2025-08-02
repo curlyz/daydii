@@ -13,11 +13,6 @@ import {
 } from 'react-native';
 import { GlassVariant } from './GlassCard';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface GlassKeyboardAvoidingViewProps
   extends Omit<KeyboardAvoidingViewProps, 'behavior'> {
   children: React.ReactNode;
@@ -233,10 +228,10 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     if (repositionStrategy === 'scroll') {
       // For scroll strategy, we don't use KeyboardAvoidingView
       return (
-        <AnimatedView style={[containerStyle, animationStyle]}>
+        <Animated.View style={[containerStyle, animationStyle]}>
           {children}
           {renderKeyboardHeightIndicator()}
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
@@ -247,10 +242,10 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
         style={containerStyle}
         {...keyboardAvoidingProps}
       >
-        <AnimatedView style={[styles.flex1, animationStyle]}>
+        <Animated.View style={[styles.flex1, animationStyle]}>
           {children}
           {renderKeyboardHeightIndicator()}
-        </AnimatedView>
+        </Animated.View>
       </KeyboardAvoidingView>
     );
   };

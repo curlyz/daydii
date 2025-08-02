@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,15 +6,13 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
-  Animated,
 } from 'react-native';
+import Animated, { useAnimatedStyle, interpolate, useSharedValue, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   useBackground,
   AnimatedBackgroundGradient,
 } from '../contexts/BackgroundContext';
-
-import { AnimatedView } from './utils/animatedComponents';
 
 export interface GlassContainerProps {
   children: React.ReactNode;
@@ -36,23 +34,15 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
   testID,
 }) => {
   const { currentGradient, isTransitioning } = useBackground();
-  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const fadeAnim = useSharedValue(1);
 
   // Handle animated gradient transitions
   useEffect(() => {
     if (isTransitioning) {
-      Animated.sequence([
-        Animated.timing(fadeAnim, {
-          toValue: 0.8,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-      ]).start();
+      fadeAnim.value = withTiming(0.8, { duration: 150 }, () => {
+        'worklet';
+        fadeAnim.value = withTiming(1, { duration: 150 });
+      });
     }
   }, [isTransitioning, fadeAnim]);
 
@@ -62,7 +52,7 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
     // If we have animation data, render animated gradient
     if (animatedGradient.animationProgress && animatedGradient.previousColors) {
       return (
-        <AnimatedView style={styles.gradientContainer}>
+        <Animated.View style={styles.gradientContainer}>
           {/* Previous gradient (fading out) */}
           <LinearGradient
             colors={animatedGradient.previousColors}
@@ -71,10 +61,9 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
             style={[
               styles.gradient,
               {
-                opacity: animatedGradient.animationProgress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [1, 0],
-                }),
+                opacity: animatedGradient.animationProgress 
+                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [1, 0])
+                  : 1,
               },
             ]}
           />
@@ -86,27 +75,30 @@ const GlassContainer: React.FC<GlassContainerProps> = ({
             style={[
               styles.gradient,
               {
-                opacity: animatedGradient.animationProgress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 1],
-                }),
+                opacity: animatedGradient.animationProgress 
+                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [0, 1])
+                  : 1,
               },
             ]}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
     // Static gradient
+    const fadeStyle = useAnimatedStyle(() => ({
+      opacity: fadeAnim.value,
+    }), [fadeAnim]);
+
     return (
-      <AnimatedView style={[styles.gradientContainer, { opacity: fadeAnim }]}>
+      <Animated.View style={[styles.gradientContainer, fadeStyle]}>
         <LinearGradient
           colors={currentGradient.colors}
           start={currentGradient.start || { x: 0, y: 0 }}
           end={currentGradient.end || { x: 0, y: 1 }}
           style={styles.gradient}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 

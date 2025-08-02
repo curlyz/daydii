@@ -1,21 +1,18 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   StyleSheet,
   ViewStyle,
   StatusBar,
   Platform,
   Dimensions,
-  Animated,
 } from 'react-native';
+import Animated, { useAnimatedStyle, interpolate, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   useBackground,
   AnimatedBackgroundGradient,
 } from '../contexts/BackgroundContext';
-
-// Type assertion for Animated components
-const AnimatedView = Animated.View;
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -43,23 +40,15 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
   testID,
 }) => {
   const { currentGradient, isTransitioning } = useBackground();
-  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const fadeAnim = useSharedValue(1);
 
   // Handle animated gradient transitions
   useEffect(() => {
     if (animated && isTransitioning) {
-      Animated.sequence([
-        Animated.timing(fadeAnim, {
-          toValue: 0.9,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-      ]).start();
+      fadeAnim.value = withTiming(0.9, { duration: 150 }, () => {
+        'worklet';
+        fadeAnim.value = withTiming(1, { duration: 150 });
+      });
     }
   }, [isTransitioning, fadeAnim, animated]);
 
@@ -75,7 +64,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
       animatedGradient.previousColors
     ) {
       return (
-        <AnimatedView style={styles.backgroundContainer}>
+        <Animated.View style={styles.backgroundContainer}>
           {/* Previous gradient (fading out) */}
           <LinearGradient
             colors={animatedGradient.previousColors}
@@ -84,10 +73,9 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             style={[
               styles.background,
               {
-                opacity: animatedGradient.animationProgress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [1, 0],
-                }),
+                opacity: animatedGradient.animationProgress 
+                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [1, 0])
+                  : 1,
               },
             ]}
           />
@@ -99,21 +87,24 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             style={[
               styles.background,
               {
-                opacity: animatedGradient.animationProgress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 1],
-                }),
+                opacity: animatedGradient.animationProgress 
+                  ? interpolate(animatedGradient.animationProgress.value, [0, 1], [0, 1])
+                  : 1,
               },
             ]}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
     // Static gradient
+    const fadeStyle = useAnimatedStyle(() => ({
+      opacity: animated ? fadeAnim.value : 1,
+    }), [animated, fadeAnim]);
+
     return (
-      <AnimatedView
-        style={[styles.backgroundContainer, animated && { opacity: fadeAnim }]}
+      <Animated.View
+        style={[styles.backgroundContainer, fadeStyle]}
       >
         <LinearGradient
           colors={currentGradient.colors}
@@ -121,7 +112,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
           end={currentGradient.end}
           style={styles.background}
         />
-      </AnimatedView>
+      </Animated.View>
     );
   };
 
@@ -134,7 +125,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
     // Top safe area (for status bar area)
     if (edges.includes('top')) {
       overlays.push(
-        <AnimatedView
+        <Animated.View
           key="top-overlay"
           style={[
             styles.topOverlay,
@@ -151,14 +142,14 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             end={{ x: 0, y: 1 }}
             style={styles.overlayGradient}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
     // Bottom safe area (for home indicator area)
     if (edges.includes('bottom')) {
       overlays.push(
-        <AnimatedView
+        <Animated.View
           key="bottom-overlay"
           style={[
             styles.bottomOverlay,
@@ -175,7 +166,7 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
             end={{ x: 0, y: 1 }}
             style={styles.overlayGradient}
           />
-        </AnimatedView>
+        </Animated.View>
       );
     }
 
@@ -201,9 +192,11 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
       {renderSafeAreaOverlays()}
 
       {/* Content */}
-      <AnimatedView style={[styles.content, animated && { opacity: fadeAnim }]}>
+      <Animated.View
+        style={[styles.content, animated && { opacity: fadeAnim }]}
+      >
         {children}
-      </AnimatedView>
+      </Animated.View>
     </SafeAreaView>
   );
 };
