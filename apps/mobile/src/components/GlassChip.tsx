@@ -12,11 +12,6 @@ import {
 } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export type GlassChipSize = 'xs' | 'sm' | 'md' | 'lg';
 export type GlassChipVariant =
   | GlassVariant
@@ -287,7 +282,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
   const textColor = color || variantStyle.textColor;
 
   return (
-    <AnimatedView
+    <Animated.View
       style={[
         {
           transform: [{ scale: scaleAnim }],
@@ -369,7 +364,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
           </View>
         </GlassCard>
       </TouchableOpacity>
-    </AnimatedView>
+    </Animated.View>
   );
 };
 

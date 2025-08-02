@@ -80,7 +80,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { y } = event.nativeEvent.contentOffset;
+      const { y } = (event as any).nativeEvent.contentOffset;
       setCurrentScrollY(y);
 
       // Clear previous timeout
@@ -140,7 +140,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   );
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
+    const { height } = (event as any).nativeEvent.layout;
     setScrollViewHeight(height);
   }, []);
 

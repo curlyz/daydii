@@ -11,11 +11,6 @@ import {
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 export interface BreadcrumbItem {
   label: string;
   id?: string;
@@ -207,7 +202,7 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   };
 
   return (
-    <AnimatedView
+    <Animated.View
       style={[
         getContainerStyle(),
         {
@@ -233,7 +228,7 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
           .filter((item): item is BreadcrumbItem => Boolean(item))
           .map((item, index) => renderItem(item, index))}
       </ScrollView>
-    </AnimatedView>
+    </Animated.View>
   );
 };
 

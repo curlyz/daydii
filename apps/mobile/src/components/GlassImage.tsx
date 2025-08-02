@@ -15,11 +15,6 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-
 const { width: screenWidth } = Dimensions.get('window');
 
 export interface GlassImageProps {
@@ -170,7 +165,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
   };
 
   const imageContent = (
-    <AnimatedView
+    <Animated.View
       style={[
         styles.imageContainer,
         {
@@ -193,7 +188,7 @@ const GlassImage: React.FC<GlassImageProps> = ({
       />
       {renderOverlayText()}
       {children}
-    </AnimatedView>
+    </Animated.View>
   );
 
   const gestureContent = imageContent;

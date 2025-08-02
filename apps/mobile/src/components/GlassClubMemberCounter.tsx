@@ -1,15 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useUIColors } from '../hooks/useUIColors';
-
-// Create Animated component aliases to fix TypeScript JSX errors
-const AnimatedView = Animated.View as React.ComponentType<
-  import('react-native').ViewProps
->;
-const AnimatedText = Animated.Text as React.ComponentType<
-  import('react-native').TextProps
->;
 
 interface GlassClubMemberCounterProps {
   count: number;
@@ -109,7 +102,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
   const countColor = getCountColor();
 
   return (
-    <AnimatedView
+    <Animated.View
       style={[
         styles.container,
         currentSize.container,
@@ -128,7 +121,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
         )}
 
         {animated ? (
-          <AnimatedText
+          <Animated.Text
             style={[styles.text, currentSize.text, { color: countColor }]}
           >
             {animatedValue.interpolate({
@@ -136,7 +129,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
               outputRange: ['0', formatMemberCount(count)],
               extrapolate: 'clamp',
             })}
-          </AnimatedText>
+          </Animated.Text>
         ) : (
           <Text style={[styles.text, currentSize.text, { color: countColor }]}>
             {formatMemberCount(count)}
@@ -153,7 +146,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
               { height: currentSize.progressHeight },
             ]}
           >
-            <AnimatedView
+            <Animated.View
               style={[
                 styles.progressFill,
                 {
@@ -167,7 +160,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
           {maxCount && <Text style={styles.maxCountText}>/{maxCount} max</Text>}
         </View>
       )}
-    </AnimatedView>
+    </Animated.View>
   );
 };
 
