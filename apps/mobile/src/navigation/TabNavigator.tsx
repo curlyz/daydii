@@ -1,6 +1,15 @@
-import React from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, StyleSheet } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Animated,
+  Vibration,
+  Platform,
+  Text,
+  TouchableOpacity,
+} from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
 import AlarmScreen from '../screens/AlarmScreen';
@@ -9,14 +18,168 @@ import HealingScreen from '../screens/HealingScreen';
 
 const Tab = createBottomTabNavigator();
 
-// Glassmorphism tab bar icons following speakup-web patterns
-const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
-  focused,
-  name,
-}) => {
-  const getGlassStyles = () => {
+// Enhanced tab configuration with UX improvements
+const TAB_CONFIG = [
+  {
+    name: 'Alarm',
+    component: AlarmScreen,
+    gradient: ['#FF6B35', '#F16529'],
+    description: 'Morning routines',
+    quickAction: 'Add Alarm',
+    hapticType: 'light' as const,
+  },
+  {
+    name: 'Habit',
+    component: HabitScreen,
+    gradient: ['#059669', '#10B981'],
+    description: 'Daily progress',
+    quickAction: 'Check Habit',
+    hapticType: 'medium' as const,
+    isCenter: true,
+  },
+  {
+    name: 'Healing',
+    component: HealingScreen,
+    gradient: ['#7c3aed', '#8b5cf6'],
+    description: 'Mindfulness',
+    quickAction: 'Start Session',
+    hapticType: 'heavy' as const,
+  },
+];
+
+// Floating Action Button - contextual quick actions
+const FloatingActionButton: React.FC<{
+  activeTab: string;
+  onPress: () => void;
+}> = ({ activeTab, onPress }) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  const rotation = useRef(new Animated.Value(0)).current;
+  const { currentGradient } = useBackground();
+
+  useEffect(() => {
+    // Subtle rotation animation
+    Animated.loop(
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 8000,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, [rotation]);
+
+  const handlePress = () => {
+    // Scale animation feedback
+    Animated.sequence([
+      Animated.spring(scale, {
+        toValue: 0.9,
+        useNativeDriver: true,
+        tension: 300,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 300,
+      }),
+    ]).start();
+
+    onPress();
+  };
+
+  const getActionIcon = () => {
+    switch (activeTab) {
+      case 'Alarm':
+        return '+';
+      case 'Habit':
+        return '✓';
+      case 'Healing':
+        return '◦';
+      default:
+        return '+';
+    }
+  };
+
+  const spin = rotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  return (
+    <Animated.View
+      style={[styles.fab, { transform: [{ scale }, { rotate: spin }] }]}
+    >
+      <TouchableOpacity
+        style={styles.fabButton}
+        onPress={handlePress}
+        activeOpacity={0.8}
+      >
+        <BlurView intensity={30} tint="dark" style={styles.fabBlur} />
+        <View
+          style={[
+            styles.fabGradient,
+            { backgroundColor: currentGradient.colors[0] as string },
+          ]}
+        />
+        <Text style={styles.fabText}>{getActionIcon()}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
+// Enhanced glassmorphism icons with micro-interactions
+const TabIcon: React.FC<{
+  focused: boolean;
+  name: string;
+  index: number;
+}> = ({ focused, name, index }) => {
+  const scaleAnim = useRef(new Animated.Value(focused ? 1.1 : 1)).current;
+  const glowAnim = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const { currentGradient } = useBackground();
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: focused ? 1.15 : 1,
+        useNativeDriver: true,
+        tension: 300,
+        friction: 8,
+      }),
+      Animated.timing(glowAnim, {
+        toValue: focused ? 1 : 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Subtle pulse for focused icon
     if (focused) {
-      return tabIconStyles.focusedGlass;
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, {
+            toValue: 1.08,
+            duration: 1200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulseAnim, {
+            toValue: 1,
+            duration: 1200,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    }
+  }, [focused, scaleAnim, glowAnim, pulseAnim]);
+  const getGlassStyles = () => {
+    const config = TAB_CONFIG.find(tab => tab.name === name);
+
+    if (focused) {
+      return {
+        ...tabIconStyles.focusedGlass,
+        shadowColor: config?.gradient[0] || '#FF6B35',
+        backgroundColor:
+          `${config?.gradient[0]}30` || 'rgba(255, 107, 53, 0.19)',
+        borderColor: `${config?.gradient[0]}50` || 'rgba(255, 107, 53, 0.31)',
+      };
     }
     return tabIconStyles.unfocusedGlass;
   };
@@ -68,82 +231,190 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
     }
   };
 
-  return <View style={styles.tabIconContainer}>{getIconShape()}</View>;
+  return (
+    <Animated.View
+      style={[styles.tabIconContainer, { transform: [{ scale: scaleAnim }] }]}
+    >
+      {/* Dynamic glow effect */}
+      <Animated.View
+        style={[
+          styles.iconGlow,
+          {
+            opacity: glowAnim,
+            backgroundColor:
+              TAB_CONFIG.find(tab => tab.name === name)?.gradient[0] ||
+              '#FF6B35',
+            transform: [{ scale: pulseAnim }],
+          },
+        ]}
+      />
+
+      {/* Enhanced icon shape */}
+      <Animated.View
+        style={{ transform: [{ scale: focused ? pulseAnim : 1 }] }}
+      >
+        {getIconShape()}
+      </Animated.View>
+
+      {/* Active indicator */}
+      {focused && (
+        <Animated.View
+          style={[
+            styles.activeIndicator,
+            {
+              backgroundColor:
+                TAB_CONFIG.find(tab => tab.name === name)?.gradient[0] ||
+                '#FF6B35',
+              opacity: glowAnim,
+            },
+          ]}
+        />
+      )}
+    </Animated.View>
+  );
 };
 
 const TabNavigator: React.FC = () => {
-  const { setBackground } = useBackground();
+  const { setBackground, currentGradient } = useBackground();
+  const [activeTabIndex, setActiveTabIndex] = useState(1); // Start with center (Habit)
+  const [showFAB, setShowFAB] = useState(true);
+  const tabBarTranslateY = useRef(new Animated.Value(0)).current;
 
-  // Trigger new gradient on EVERY tab press - exactly what you wanted!
-  const handleTabPress = (routeName: string) => {
-    switch (routeName) {
-      case 'Alarm':
-        setBackground('alarm');
-        break;
-      case 'Habit':
-        setBackground('habit');
-        break;
-      case 'Healing':
-        setBackground('healing');
-        break;
-      default:
-        setBackground('default');
+  // Enhanced tab press with haptic feedback
+  const handleTabPress = useCallback(
+    (routeName: string) => {
+      const config = TAB_CONFIG.find(tab => tab.name === routeName);
+
+      // Haptic feedback based on tab type
+      if (Platform.OS === 'ios' && config?.hapticType) {
+        switch (config.hapticType) {
+          case 'light':
+            Vibration.vibrate([5]);
+            break;
+          case 'medium':
+            Vibration.vibrate([10]);
+            break;
+          case 'heavy':
+            Vibration.vibrate([15]);
+            break;
+        }
+      }
+
+      const tabIndex = TAB_CONFIG.findIndex(tab => tab.name === routeName);
+      setActiveTabIndex(tabIndex >= 0 ? tabIndex : 1);
+
+      // Set background theme
+      switch (routeName) {
+        case 'Alarm':
+          setBackground('alarm');
+          break;
+        case 'Habit':
+          setBackground('habit');
+          break;
+        case 'Healing':
+          setBackground('healing');
+          break;
+        default:
+          setBackground('default');
+      }
+    },
+    [setBackground]
+  );
+
+  // FAB quick actions
+  const handleFABPress = useCallback(() => {
+    const currentTab = TAB_CONFIG[activeTabIndex];
+    if (!currentTab) return;
+
+    console.log(`Quick action: ${currentTab.quickAction}`);
+
+    // Haptic feedback for FAB
+    if (Platform.OS === 'ios') {
+      Vibration.vibrate([8]);
     }
+  }, [activeTabIndex]);
+
+  // Enhanced tab bar background
+  const renderTabBar = () => {
+    const activeTab = TAB_CONFIG[activeTabIndex];
+
+    return (
+      <Animated.View
+        style={[
+          styles.enhancedTabBar,
+          { transform: [{ translateY: tabBarTranslateY }] },
+        ]}
+      >
+        <BlurView intensity={45} tint="dark" style={styles.blurView} />
+
+        {/* Dynamic gradient overlay */}
+        <View
+          style={[
+            styles.dynamicBackground,
+            {
+              backgroundColor:
+                activeTab?.gradient[0] || (currentGradient.colors[0] as string),
+              opacity: 0.12,
+            },
+          ]}
+        />
+
+        <View style={styles.glassOverlay} />
+
+        {/* Animated tab indicator */}
+        <Animated.View
+          style={[
+            styles.activeTabIndicator,
+            {
+              left: `${(activeTabIndex * 100) / TAB_CONFIG.length}%`,
+              width: `${100 / TAB_CONFIG.length}%`,
+              backgroundColor:
+                activeTab?.gradient[0] || (currentGradient.colors[0] as string),
+            },
+          ]}
+        />
+      </Animated.View>
+    );
   };
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarBackground: () => (
-          <View style={styles.tabBarBackground}>
-            <BlurView intensity={30} tint="dark" style={styles.blurView} />
-            <View style={styles.glassOverlay} />
-          </View>
-        ),
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.6)',
-      }}
-    >
-      <Tab.Screen
-        name="Alarm"
-        component={AlarmScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="Alarm" />
-          ),
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: styles.tabBar,
+          tabBarBackground: renderTabBar,
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: '#FFFFFF',
+          tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.6)',
         }}
-        listeners={{
-          tabPress: () => handleTabPress('Alarm'),
-        }}
-      />
-      <Tab.Screen
-        name="Habit"
-        component={HabitScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="Habit" />
-          ),
-        }}
-        listeners={{
-          tabPress: () => handleTabPress('Habit'),
-        }}
-      />
-      <Tab.Screen
-        name="Healing"
-        component={HealingScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="Healing" />
-          ),
-        }}
-        listeners={{
-          tabPress: () => handleTabPress('Healing'),
-        }}
-      />
-    </Tab.Navigator>
+      >
+        {TAB_CONFIG.map((tab, index) => (
+          <Tab.Screen
+            key={tab.name}
+            name={tab.name}
+            component={tab.component}
+            options={{
+              tabBarIcon: ({ focused }) => (
+                <TabIcon focused={focused} name={tab.name} index={index} />
+              ),
+            }}
+            listeners={{
+              tabPress: () => handleTabPress(tab.name),
+              focus: () => setActiveTabIndex(index),
+            }}
+          />
+        ))}
+      </Tab.Navigator>
+
+      {/* Floating Action Button */}
+      {showFAB && (
+        <FloatingActionButton
+          activeTab={TAB_CONFIG[activeTabIndex]?.name || 'Habit'}
+          onPress={handleFABPress}
+        />
+      )}
+    </GestureHandlerRootView>
   );
 };
 
@@ -188,24 +459,33 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 80,
+    height: 88,
     paddingBottom: 34,
     paddingTop: 8,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     borderTopWidth: 0,
     backgroundColor: 'transparent',
     elevation: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  tabBarBackground: {
+  enhancedTabBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: 28,
+    marginHorizontal: 16,
+    marginBottom: 34,
+    overflow: 'hidden',
+  },
+  blurView: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
     bottom: 0,
   },
-  blurView: {
+  dynamicBackground: {
     position: 'absolute',
     left: 0,
     right: 0,
@@ -218,45 +498,76 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.15)',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 28,
+  },
+  activeTabIndicator: {
+    position: 'absolute',
+    top: 0,
+    height: 4,
+    borderRadius: 2,
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    elevation: 6,
   },
   tabIconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingVertical: 6,
     paddingHorizontal: 12,
-    minHeight: 44,
+    minHeight: 50,
     flex: 1,
+    position: 'relative',
   },
-  // Glassmorphism icons with proper glass effects
+  iconGlow: {
+    position: 'absolute',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    opacity: 0.3,
+  },
+  activeIndicator: {
+    position: 'absolute',
+    bottom: -2,
+    width: 20,
+    height: 3,
+    borderRadius: 2,
+    shadowOpacity: 0.8,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  // Enhanced glassmorphism icons
   iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
   },
   clockHand: {
-    width: 12,
-    height: 2,
-    borderRadius: 1,
+    width: 14,
+    height: 2.5,
+    borderRadius: 2,
+    position: 'absolute',
   },
   iconSquare: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
   },
   checkMark: {
-    width: 10,
-    height: 8,
-    borderLeftWidth: 2,
-    borderBottomWidth: 2,
+    width: 12,
+    height: 10,
+    borderLeftWidth: 2.5,
+    borderBottomWidth: 2.5,
     transform: [{ rotate: '-45deg' }],
     marginTop: -2,
   },
@@ -270,6 +581,49 @@ const styles = StyleSheet.create({
     borderBottomWidth: 24,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
+  },
+  // Floating Action Button
+  fab: {
+    position: 'absolute',
+    bottom: 100,
+    right: 24,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    zIndex: 1000,
+  },
+  fabButton: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  fabBlur: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  fabGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    opacity: 0.3,
+  },
+  fabText: {
+    fontSize: 24,
+    fontWeight: '300',
+    color: '#FFFFFF',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
 });
 
