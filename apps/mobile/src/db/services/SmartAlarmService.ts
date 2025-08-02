@@ -423,7 +423,7 @@ export class SmartAlarmService {
     alarmId: string,
     sleepQuality: number, // 1-5
     moodRating: number, // 1-5
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _notes?: string
   ): Promise<void> {
     const db = getDb();
@@ -525,13 +525,12 @@ export class SmartAlarmService {
   }
 
   private static async scheduleWakeNotification(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _alarmId: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _wakeTime: Date,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _message: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _preferences: SleepProfile['preferences']
   ): Promise<string> {
     // TODO: Install expo-notifications and uncomment
@@ -582,9 +581,9 @@ export class SmartAlarmService {
   private static async updateLearningFromFeedback(
     profile: SleepProfile,
     alarm: SmartAlarm,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _sleepQuality: number,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     _moodRating: number
   ): Promise<void> {
     // Update average sleep onset based on actual vs planned bedtime

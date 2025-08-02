@@ -2,7 +2,7 @@ import { db } from '../db/database';
 import { eq, and } from 'drizzle-orm';
 import { settings } from '../db/schema';
 
-// Navigation preferences interface  
+// Navigation preferences interface
 export interface NavigationPreferences {
   startScreen: number;
   hapticEnabled: boolean;
@@ -37,7 +37,7 @@ class NavigationPersistenceService {
   async saveLastScreen(screenIndex: number): Promise<void> {
     try {
       const drizzleDb = db.getDb();
-      
+
       await drizzleDb
         .insert(settings)
         .values({
@@ -57,7 +57,7 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      console.error('Failed to save last screen:', error);
+      if (__DEV__) console.error('Failed to save last screen:', error);
     }
   }
 
@@ -67,7 +67,7 @@ class NavigationPersistenceService {
   async getLastScreen(): Promise<number> {
     try {
       const drizzleDb = db.getDb();
-      
+
       const result = await drizzleDb
         .select({ value: settings.value })
         .from(settings)
@@ -85,12 +85,12 @@ class NavigationPersistenceService {
           return screenIndex;
         }
       }
-      
+
       // Fallback to preferences default
       const preferences = await this.getNavigationPreferences();
       return preferences.startScreen;
     } catch (error) {
-      console.error('Failed to get last screen:', error);
+      if (__DEV__) console.error('Failed to get last screen:', error);
       return 2; // Default to Habit screen
     }
   }
@@ -102,7 +102,9 @@ class NavigationPersistenceService {
   /**
    * Save navigation preferences
    */
-  async saveNavigationPreferences(preferences: Partial<NavigationPreferences>): Promise<void> {
+  async saveNavigationPreferences(
+    preferences: Partial<NavigationPreferences>
+  ): Promise<void> {
     try {
       const drizzleDb = db.getDb();
       const current = await this.getNavigationPreferences();
@@ -171,7 +173,7 @@ class NavigationPersistenceService {
           });
       }
     } catch (error) {
-      console.error('Failed to save preferences:', error);
+      if (__DEV__) console.error('Failed to save preferences:', error);
       throw error;
     }
   }
@@ -182,7 +184,7 @@ class NavigationPersistenceService {
   async getNavigationPreferences(): Promise<NavigationPreferences> {
     try {
       const drizzleDb = db.getDb();
-      
+
       const results = await drizzleDb
         .select({ key: settings.key, value: settings.value })
         .from(settings)
@@ -224,7 +226,7 @@ class NavigationPersistenceService {
 
       return preferences;
     } catch (error) {
-      console.error('Failed to get preferences:', error);
+      if (__DEV__) console.error('Failed to get preferences:', error);
       // Return safe defaults
       return {
         startScreen: 2,
@@ -247,7 +249,7 @@ class NavigationPersistenceService {
     try {
       const drizzleDb = db.getDb();
       const settingId = `${this.USER_ID}-visit_count_${screenIndex}`;
-      
+
       // Get current count
       const result = await drizzleDb
         .select({ value: settings.value })
@@ -255,7 +257,8 @@ class NavigationPersistenceService {
         .where(eq(settings.id, settingId))
         .limit(1);
 
-      const currentCount = result.length > 0 ? parseInt(result[0].value, 10) : 0;
+      const currentCount =
+        result.length > 0 ? parseInt(result[0].value, 10) : 0;
       const newCount = currentCount + 1;
 
       await drizzleDb
@@ -277,7 +280,7 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      console.error('Failed to track screen visit:', error);
+      if (__DEV__) console.error('Failed to track screen visit:', error);
     }
   }
 
@@ -288,7 +291,7 @@ class NavigationPersistenceService {
     try {
       const drizzleDb = db.getDb();
       const settingId = `${this.USER_ID}-total_swipes`;
-      
+
       // Get current count
       const result = await drizzleDb
         .select({ value: settings.value })
@@ -296,7 +299,8 @@ class NavigationPersistenceService {
         .where(eq(settings.id, settingId))
         .limit(1);
 
-      const currentCount = result.length > 0 ? parseInt(result[0].value, 10) : 0;
+      const currentCount =
+        result.length > 0 ? parseInt(result[0].value, 10) : 0;
       const newCount = currentCount + 1;
 
       await drizzleDb
@@ -318,7 +322,7 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      console.error('Failed to track swipe:', error);
+      if (__DEV__) console.error('Failed to track swipe:', error);
     }
   }
 
@@ -329,7 +333,7 @@ class NavigationPersistenceService {
     try {
       const drizzleDb = db.getDb();
       const settingId = `${this.USER_ID}-time_spent_${screenIndex}`;
-      
+
       // Get current total
       const result = await drizzleDb
         .select({ value: settings.value })
@@ -337,7 +341,8 @@ class NavigationPersistenceService {
         .where(eq(settings.id, settingId))
         .limit(1);
 
-      const currentTotal = result.length > 0 ? parseInt(result[0].value, 10) : 0;
+      const currentTotal =
+        result.length > 0 ? parseInt(result[0].value, 10) : 0;
       const newTotal = currentTotal + seconds;
 
       await drizzleDb
@@ -359,7 +364,7 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      console.error('Failed to track time spent:', error);
+      if (__DEV__) console.error('Failed to track time spent:', error);
     }
   }
 
@@ -373,7 +378,7 @@ class NavigationPersistenceService {
   async clearAllData(): Promise<void> {
     try {
       const drizzleDb = db.getDb();
-      
+
       await drizzleDb
         .delete(settings)
         .where(
@@ -391,10 +396,35 @@ class NavigationPersistenceService {
             eq(settings.category, 'navigation_analytics')
           )
         );
-      
-      console.log('All navigation data cleared');
+
+      if (__DEV__) console.log('All navigation data cleared');
     } catch (error) {
-      console.error('Failed to clear navigation data:', error);
+      if (__DEV__) console.error('Failed to clear navigation data:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Reset navigation preferences to defaults
+   */
+  async resetNavigationPreferences(): Promise<void> {
+    try {
+      const drizzleDb = db.getDb();
+
+      // Delete all navigation preferences
+      await drizzleDb
+        .delete(settings)
+        .where(
+          and(
+            eq(settings.userId, this.USER_ID),
+            eq(settings.category, 'navigation')
+          )
+        );
+
+      if (__DEV__) console.log('Navigation preferences reset to defaults');
+    } catch (error) {
+      if (__DEV__)
+        console.error('Failed to reset navigation preferences:', error);
       throw error;
     }
   }
@@ -406,9 +436,14 @@ class NavigationPersistenceService {
     try {
       // Just ensure we have default preferences
       const prefs = await this.getNavigationPreferences();
-      console.log('Navigation persistence service initialized with preferences:', prefs);
+      if (__DEV__)
+        console.log(
+          'Navigation persistence service initialized with preferences:',
+          prefs
+        );
     } catch (error) {
-      console.error('Failed to initialize navigation service:', error);
+      if (__DEV__)
+        console.error('Failed to initialize navigation service:', error);
     }
   }
 }

@@ -8,7 +8,6 @@ import {
 import {
   SLEEP_SEMANTIC_COLORS,
   getRandomDarkColor,
-  SLEEP_COLOR_PALETTE,
 } from '@/constants/sleepColors';
 
 // Additional type definitions for the service
@@ -64,9 +63,9 @@ class SleepDataService {
       // Update streak information
       await this.updateStreakData(existingRecords);
 
-      console.log('Sleep record saved successfully');
+      if (__DEV__) console.log('Sleep record saved successfully');
     } catch (error) {
-      console.error('Failed to save sleep record:', error);
+      if (__DEV__) console.error('Failed to save sleep record:', error);
       throw error;
     }
   }
@@ -97,7 +96,7 @@ class SleepDataService {
 
       return limit ? processedRecords.slice(0, limit) : processedRecords;
     } catch (error) {
-      console.error('Failed to get sleep records:', error);
+      if (__DEV__) console.error('Failed to get sleep records:', error);
       return [];
     }
   }
@@ -110,7 +109,7 @@ class SleepDataService {
         null
       );
     } catch (error) {
-      console.error('Failed to get sleep record by date:', error);
+      if (__DEV__) console.error('Failed to get sleep record by date:', error);
       return null;
     }
   }
@@ -243,7 +242,7 @@ class SleepDataService {
       const streak = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_STREAK);
       return streak ? parseInt(streak, 10) : 0;
     } catch (error) {
-      console.error('Failed to get current streak:', error);
+      if (__DEV__) console.error('Failed to get current streak:', error);
       return 0;
     }
   }
@@ -253,7 +252,7 @@ class SleepDataService {
       const streak = await AsyncStorage.getItem(STORAGE_KEYS.BEST_STREAK);
       return streak ? parseInt(streak, 10) : 0;
     } catch (error) {
-      console.error('Failed to get best streak:', error);
+      if (__DEV__) console.error('Failed to get best streak:', error);
       return 0;
     }
   }
@@ -597,7 +596,7 @@ class SleepDataService {
       await this.saveDailySleepRecord(record);
     }
 
-    console.log(`Generated ${days} days of mock sleep data`);
+    if (__DEV__) console.log(`Generated ${days} days of mock sleep data`);
   }
 }
 
