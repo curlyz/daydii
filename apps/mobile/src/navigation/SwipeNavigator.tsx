@@ -1,4 +1,11 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, {
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  createContext,
+  useContext,
+} from 'react';
 import {
   View,
   StyleSheet,
@@ -20,21 +27,38 @@ import PagerView, {
 } from 'react-native-pager-view';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
-import AlarmScreen from '../screens/AlarmScreen';
+import { GlassCanvas } from '../components/GlassCanvas';
+import SleepScreen from '../screens/SleepScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
 
 const { height } = Dimensions.get('window');
 
+// Navigation context for screen communication
+interface NavigationContextType {
+  currentScreenIndex: number;
+  previousScreenIndex: number;
+}
+
+const NavigationContext = createContext<NavigationContextType>({
+  currentScreenIndex: 1,
+  previousScreenIndex: 1,
+});
+
+export const useNavigation = () => {
+  const context = useContext(NavigationContext);
+  return context;
+};
+
 // Screen configuration for ambient navigation
 const SCREEN_CONFIG = [
   {
-    name: 'Alarm',
-    component: AlarmScreen,
+    name: 'Sleep',
+    component: SleepScreen,
     gradient: ['#FF6B35', '#F16529'],
-    backgroundType: 'alarm' as const,
-    description: 'Wake up refreshed',
-    shortName: 'Alarm',
+    backgroundType: 'sleep' as const,
+    description: 'Train your sleep habits',
+    shortName: 'Sleep',
     hapticPattern: [5],
   },
   {
@@ -58,7 +82,7 @@ const SCREEN_CONFIG = [
   },
 ];
 
-// Ambient navigation dots - minimal and elegant
+// Enhanced navigation dots with particle effects
 const NavigationDots: React.FC<{
   currentIndex: number;
   totalScreens: number;
@@ -66,6 +90,14 @@ const NavigationDots: React.FC<{
 }> = ({ currentIndex, totalScreens, opacity }) => {
   return (
     <Animated.View style={[styles.dotsContainer, { opacity }]}>
+      {/* Particle effects behind dots */}
+      <GlassCanvas
+        style={styles.dotsParticleCanvas}
+        particleCount={5}
+        animationType="breathing"
+        enabled={true}
+      />
+
       <BlurView intensity={20} tint="light" style={styles.dotsBlur} />
       <View style={styles.dotsWrapper}>
         {Array.from({ length: totalScreens }).map((_, index) => (
@@ -106,6 +138,12 @@ const SwipeHints: React.FC<{
       {/* Left hint */}
       {leftScreen && (
         <View style={styles.leftHint}>
+          <GlassCanvas
+            style={styles.hintParticleCanvas}
+            particleCount={3}
+            animationType="swipe"
+            enabled={true}
+          />
           <BlurView intensity={15} tint="light" style={styles.hintBlur} />
           <Text style={styles.hintText}>← {leftScreen.shortName}</Text>
         </View>
@@ -114,6 +152,12 @@ const SwipeHints: React.FC<{
       {/* Right hint */}
       {rightScreen && (
         <View style={styles.rightHint}>
+          <GlassCanvas
+            style={styles.hintParticleCanvas}
+            particleCount={3}
+            animationType="swipe"
+            enabled={true}
+          />
           <BlurView intensity={15} tint="light" style={styles.hintBlur} />
           <Text style={styles.hintText}>{rightScreen.shortName} →</Text>
         </View>
@@ -211,6 +255,7 @@ const GestureOverlay: React.FC<{
 
 const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(1); // Start with Habit
+  const [previousIndex, setPreviousIndex] = useState(1);
   const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
 
@@ -237,6 +282,7 @@ const SwipeNavigator: React.FC = () => {
       const screen = SCREEN_CONFIG[index];
       if (!screen) return;
 
+      setPreviousIndex(currentIndex);
       setCurrentIndex(index);
       setBackground(screen.backgroundType);
 
@@ -259,9 +305,8 @@ const SwipeNavigator: React.FC = () => {
         }),
       ]).start();
     },
-    [setBackground, dotsOpacity]
+    [setBackground, dotsOpacity, currentIndex]
   );
-
 
   // Show/hide hints
   const showHints = useCallback(() => {
@@ -284,49 +329,63 @@ const SwipeNavigator: React.FC = () => {
   const onPageSelected = (event: PagerViewOnPageSelectedEvent) => {
     const index = event.nativeEvent.position;
     handleScreenChange(index);
+
+    // Scroll to top when changing screens
+    // Use a small delay to ensure the screen is fully rendered
+    setTimeout(() => {
+      // Trigger scroll to top for the new screen
+      // This will be handled by individual screens listening to screen changes
+    }, 100);
+  };
+
+  const contextValue = {
+    currentScreenIndex: currentIndex,
+    previousScreenIndex: previousIndex,
   };
 
   return (
-    <GestureHandlerRootView style={styles.container}>
-      {/* Main content pager */}
-      <PagerView
-        ref={pagerRef}
-        style={styles.pager}
-        initialPage={1}
-        onPageSelected={onPageSelected}
-        scrollEnabled={true}
-        overdrag={true} // Better swipe sensitivity
-        offscreenPageLimit={1} // Preload adjacent screens for smoother swipes
-      >
-        {SCREEN_CONFIG.map(screen => (
-          <View key={screen.name} style={styles.screenContainer}>
-            <screen.component />
-          </View>
-        ))}
-      </PagerView>
+    <NavigationContext.Provider value={contextValue}>
+      <GestureHandlerRootView style={styles.container}>
+        {/* Main content pager */}
+        <PagerView
+          ref={pagerRef}
+          style={styles.pager}
+          initialPage={1}
+          onPageSelected={onPageSelected}
+          scrollEnabled={true}
+          overdrag={true} // Better swipe sensitivity
+          offscreenPageLimit={1} // Preload adjacent screens for smoother swipes
+        >
+          {SCREEN_CONFIG.map(screen => (
+            <View key={screen.name} style={styles.screenContainer}>
+              <screen.component />
+            </View>
+          ))}
+        </PagerView>
 
-      {/* Ambient navigation UI */}
-      <NavigationDots
-        currentIndex={currentIndex}
-        totalScreens={SCREEN_CONFIG.length}
-        opacity={dotsOpacity}
-      />
+        {/* Ambient navigation UI */}
+        <NavigationDots
+          currentIndex={currentIndex}
+          totalScreens={SCREEN_CONFIG.length}
+          opacity={dotsOpacity}
+        />
 
-      {/* Contextual swipe hints */}
-      <SwipeHints
-        currentIndex={currentIndex}
-        totalScreens={SCREEN_CONFIG.length}
-        opacity={hintsOpacity}
-      />
+        {/* Contextual swipe hints */}
+        <SwipeHints
+          currentIndex={currentIndex}
+          totalScreens={SCREEN_CONFIG.length}
+          opacity={hintsOpacity}
+        />
 
-      {/* Gesture detection overlay - only for hints */}
-      <GestureOverlay
-        onSwipeLeft={() => {}} // Disable custom swipe handling
-        onSwipeRight={() => {}} // Let PagerView handle swipes natively
-        onShowHints={showHints}
-        onHideHints={hideHints}
-      />
-    </GestureHandlerRootView>
+        {/* Gesture detection overlay - only for hints */}
+        <GestureOverlay
+          onSwipeLeft={() => {}} // Disable custom swipe handling
+          onSwipeRight={() => {}} // Let PagerView handle swipes natively
+          onShowHints={showHints}
+          onHideHints={hideHints}
+        />
+      </GestureHandlerRootView>
+    </NavigationContext.Provider>
   );
 };
 
@@ -424,6 +483,21 @@ const styles = StyleSheet.create({
     right: 0,
     height: height * 0.15, // Smaller area just for showing hints
     zIndex: 99,
+  },
+  // Particle canvas styles
+  dotsParticleCanvas: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  hintParticleCanvas: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
   },
 });
 

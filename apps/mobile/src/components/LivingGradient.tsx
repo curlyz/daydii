@@ -3,6 +3,7 @@ import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
 import { performanceMonitor } from '../utils/performanceMonitor';
+import { GlassCanvas } from './GlassCanvas';
 
 interface LivingGradientProps {
   gradient: AnimatedBackgroundGradient;
@@ -94,7 +95,7 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
     };
   }, [gradient.isLiving, breathingAnim]);
 
-  // If no animation in progress, render single gradient - ALWAYS fills container
+  // If no animation in progress, render single gradient with floating orbs - ALWAYS fills container
   if (!gradient.animationProgress || !gradient.previousColors) {
     return (
       <Animated.View style={[style, breathingStyle]}>
@@ -110,11 +111,20 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
           end={gradientEnd}
           style={styles.flex1}
         />
+        {/* Floating orbs synchronized with breathing animation */}
+        {gradient.isLiving && (
+          <GlassCanvas
+            style={styles.orbsCanvas}
+            particleCount={4}
+            animationType="breathing"
+            enabled={true}
+          />
+        )}
       </Animated.View>
     );
   }
 
-  // Render two gradients with animated opacity for smooth transition - ALWAYS fills container
+  // Render two gradients with animated opacity for smooth transition with floating orbs - ALWAYS fills container
   return (
     <Animated.View style={[style, breathingStyle]}>
       {/* Previous gradient (background layer) */}
@@ -145,6 +155,15 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
           style={styles.flex1}
         />
       </Animated.View>
+      {/* Floating orbs synchronized with breathing animation */}
+      {gradient.isLiving && (
+        <GlassCanvas
+          style={styles.orbsCanvas}
+          particleCount={4}
+          animationType="breathing"
+          enabled={true}
+        />
+      )}
     </Animated.View>
   );
 };
@@ -159,6 +178,14 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
+  },
+  orbsCanvas: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 1, // Above gradients but below content
   },
 });
 
