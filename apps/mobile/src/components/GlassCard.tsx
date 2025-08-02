@@ -8,12 +8,12 @@ import {
   Text,
   TextStyle,
   Pressable,
-  Vibration,
   Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ColorValue } from 'react-native';
 import { GlassVariant, GlassDepth } from './GlassFormTypes';
+import HapticFeedback from '../utils/hapticUtils';
 
 export type { GlassVariant, GlassDepth };
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -237,8 +237,8 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       }),
     ]).start();
 
-    if (hapticEnabled && Platform.OS === 'ios') {
-      Vibration.vibrate([1]);
+    if (hapticEnabled) {
+      HapticFeedback.selection();
     }
   };
 

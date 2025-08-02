@@ -1,4 +1,4 @@
-import { Vibration, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 
 export type HapticFeedbackType =
   | 'light'
@@ -10,29 +10,41 @@ export type HapticFeedbackType =
   | 'selection';
 
 /**
- * Provides haptic feedback using React Native's Vibration API
- * This is a fallback implementation that works across platforms
+ * Provides haptic feedback using Expo's Haptic Engine
+ * This provides much more subtle and precise haptic feedback
  */
 export class HapticFeedback {
   static isAvailable(): boolean {
-    return Platform.OS === 'ios' || Platform.OS === 'android';
+    return true; // expo-haptics handles platform detection
   }
 
   static impact(type: HapticFeedbackType = 'medium'): void {
-    if (!this.isAvailable()) return;
-
-    const patterns = {
-      light: [10],
-      medium: [20],
-      heavy: [40],
-      success: [10, 50, 10],
-      warning: [20, 100, 20],
-      error: [50, 100, 50, 100, 50],
-      selection: [5],
-    };
-
     try {
-      Vibration.vibrate(patterns[type]);
+      switch (type) {
+        case 'light':
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          break;
+        case 'medium':
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          break;
+        case 'heavy':
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+          break;
+        case 'success':
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          break;
+        case 'warning':
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          break;
+        case 'error':
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          break;
+        case 'selection':
+          Haptics.selectionAsync();
+          break;
+        default:
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
     } catch (error) {
       console.warn('Haptic feedback failed:', error);
     }
@@ -43,7 +55,12 @@ export class HapticFeedback {
   }
 
   static selection(): void {
-    this.impact('selection');
+    try {
+      // This is the most subtle haptic feedback - like iOS picker selection
+      Haptics.selectionAsync();
+    } catch (error) {
+      console.warn('Selection haptic failed:', error);
+    }
   }
 }
 

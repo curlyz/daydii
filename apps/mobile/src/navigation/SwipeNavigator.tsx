@@ -11,13 +11,13 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
-  Vibration,
   Platform,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import PagerView, {
   PagerViewOnPageSelectedEvent,
 } from 'react-native-pager-view';
+import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
 import LivingGradient from '../components/LivingGradient';
 import CollapsibleHeader from '../components/CollapsibleHeader';
@@ -62,7 +62,6 @@ const SCREEN_CONFIG = [
     shortName: 'Sleep',
     title: 'Sleep',
     subtitle: 'Build better sleep habits',
-    hapticPattern: [5],
   },
   {
     name: 'Habit',
@@ -73,7 +72,6 @@ const SCREEN_CONFIG = [
     shortName: 'Habit',
     title: 'Habit',
     subtitle: 'Build your morning routine',
-    hapticPattern: [10],
     isDefault: true,
   },
   {
@@ -85,7 +83,6 @@ const SCREEN_CONFIG = [
     shortName: 'Healing',
     title: 'Healing',
     subtitle: 'Gentle care for your wellbeing',
-    hapticPattern: [15],
   },
 ];
 
@@ -163,10 +160,8 @@ const SwipeNavigator: React.FC = () => {
       // Reset scroll position when changing screens
       scrollY.setValue(0);
 
-      // Haptic feedback
-      if (Platform.OS === 'ios') {
-        Vibration.vibrate(screen.hapticPattern);
-      }
+      // Haptic feedback - lightest possible impact
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
       // Brief dots highlight
       Animated.sequence([

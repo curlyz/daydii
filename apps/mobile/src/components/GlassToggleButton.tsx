@@ -5,11 +5,11 @@ import {
   ViewStyle,
   TextStyle,
   Platform,
-  Vibration,
   View,
   StyleSheet,
 } from 'react-native';
 import { ButtonSize } from './GlassCard';
+import HapticFeedback from '../utils/hapticUtils';
 
 export interface GlassToggleButtonProps {
   children?: React.ReactNode;
@@ -136,8 +136,8 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
       friction: 10,
     }).start();
 
-    if (hapticEnabled && Platform.OS === 'ios') {
-      Vibration.vibrate([1]);
+    if (hapticEnabled) {
+      HapticFeedback.selection();
     }
   };
 

@@ -4,11 +4,11 @@ import {
   Pressable,
   ViewStyle,
   Platform,
-  Vibration,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { ButtonVariant, ButtonSize } from './GlassCard';
+import HapticFeedback from '../utils/hapticUtils';
 
 export interface GlassIconButtonProps {
   children: React.ReactNode; // Icon component
@@ -108,8 +108,8 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
       }),
     ]).start();
 
-    if (hapticEnabled && Platform.OS === 'ios') {
-      Vibration.vibrate([1]);
+    if (hapticEnabled) {
+      HapticFeedback.selection();
     }
   };
 

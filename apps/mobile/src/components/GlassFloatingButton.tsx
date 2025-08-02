@@ -4,11 +4,11 @@ import {
   Pressable,
   ViewStyle,
   Platform,
-  Vibration,
   ActivityIndicator,
   View,
   StyleSheet,
 } from 'react-native';
+import HapticFeedback from '../utils/hapticUtils';
 
 export type FABSize = 'small' | 'medium' | 'large';
 export type FABPosition = 'bottom-right' | 'bottom-left' | 'bottom-center';
@@ -149,8 +149,8 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
       friction: 10,
     }).start();
 
-    if (hapticEnabled && Platform.OS === 'ios') {
-      Vibration.vibrate([1]);
+    if (hapticEnabled) {
+      HapticFeedback.selection();
     }
   };
 
