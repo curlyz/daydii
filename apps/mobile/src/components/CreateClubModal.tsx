@@ -16,7 +16,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useClubManagement } from '../hooks/useSupabase';
 import { useImageUpload } from '../hooks/useImageUpload';
-import { useLocationHierarchy } from '../hooks/useSupabase';
 import { useUIColors } from '../hooks/useUIColors';
 import type {
   SportType as SupabaseSportType,
@@ -94,17 +93,26 @@ export default function CreateClubModal({
   const handleCreateClub = async () => {
     // Validation
     if (!clubName.trim()) {
-      Alert.alert('Error', 'Club name is required');
+      Alert.alert(
+        'Hold up!',
+        'Your crew needs a name! What should we call this awesome group?'
+      );
       return;
     }
 
     if (!description.trim()) {
-      Alert.alert('Error', 'Club description is required');
+      Alert.alert(
+        'Tell us more!',
+        "We're curious - what makes your group special? Share the vibe!"
+      );
       return;
     }
 
     if (!locationDescription.trim()) {
-      Alert.alert('Error', 'Location description is required');
+      Alert.alert(
+        "Where's the fun?",
+        'Let people know where you usually hang out and play!'
+      );
       return;
     }
 
@@ -125,7 +133,7 @@ export default function CreateClubModal({
       };
 
       // Create club
-      const newClub = await createClub(clubData);
+      const newClub = await createClub(clubData as Record<string, unknown>);
       if (!newClub) {
         Alert.alert('Error', 'Failed to create club');
         return;
@@ -141,11 +149,11 @@ export default function CreateClubModal({
       }
 
       Alert.alert(
-        'Success',
-        `Club "${clubName}" has been created successfully!`,
+        'Welcome to the club!',
+        `${clubName} is now live and ready for members to join!`,
         [
           {
-            text: 'OK',
+            text: 'Awesome!',
             onPress: () => {
               resetForm();
               onClose();
@@ -155,8 +163,11 @@ export default function CreateClubModal({
         ]
       );
     } catch (error) {
-      console.error('Error creating club:', error);
-      Alert.alert('Error', 'Failed to create club. Please try again.');
+      if (__DEV__) console.error('Error creating club:', error);
+      Alert.alert(
+        'Oops!',
+        'Something went wrong creating your club. Want to try again?'
+      );
     }
   };
 
@@ -167,8 +178,8 @@ export default function CreateClubModal({
       if (imageUri) {
         setSelectedImages(prev => [...prev, imageUri]);
       }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to select image');
+    } catch {
+      Alert.alert('Photo trouble!', "Couldn't grab that photo. Try again?");
     }
   };
 
@@ -178,8 +189,10 @@ export default function CreateClubModal({
   };
 
   // Get sport icon
-  const getSportIcon = (sport: SupabaseSportType): string => {
-    const iconMap: Record<SupabaseSportType, string> = {
+  const getSportIcon = (
+    sport: SupabaseSportType
+  ): keyof typeof Ionicons.glyphMap => {
+    const iconMap: Record<SupabaseSportType, keyof typeof Ionicons.glyphMap> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',
@@ -197,285 +210,319 @@ export default function CreateClubModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <KeyboardAvoidingView
-        style={[
-          styles.container,
-          { backgroundColor: uiColors.backgroundPrimary },
-        ]}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <ScrollView
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalContent}>
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerTop}>
-              <TouchableOpacity onPress={onClose} style={styles.backButton}>
-                <Ionicons name="close" size={24} color="#FFFFFF" />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Create New Club</Text>
-              <TouchableOpacity
-                onPress={handleCreateClub}
-                disabled={clubLoading || imageLoading}
-                style={[
-                  styles.createButton,
-                  { backgroundColor: uiColors.primary },
-                ]}
-              >
-                <Text style={styles.createButtonText}>
-                  {clubLoading ? 'Creating...' : 'Create'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Form Content */}
-          <View style={styles.formContainer}>
-            {/* Basic Information */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Basic Information</Text>
-
-              {/* Club Name */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Club Name *</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter club name..."
-                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                  value={clubName}
-                  onChangeText={setClubName}
-                  maxLength={50}
-                />
-              </View>
-
-              {/* Description */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Description *</Text>
-                <TextInput
-                  style={[styles.textInput, styles.textArea]}
-                  placeholder="Tell people what your club is about..."
-                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                  value={description}
-                  onChangeText={setDescription}
-                  multiline
-                  numberOfLines={4}
-                  maxLength={500}
-                />
-                <Text style={styles.characterCount}>
-                  {description.length}/500
-                </Text>
-              </View>
-
-              {/* Sport Type */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Sport Type</Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.sportTypesContainer}
-                >
-                  {sportTypes.map(sport => (
-                    <TouchableOpacity
-                      key={sport}
-                      style={[
-                        styles.sportTypeChip,
-                        selectedSport === sport && [
-                          styles.activeSportChip,
-                          { backgroundColor: uiColors.primary },
-                        ],
-                      ]}
-                      onPress={() => setSelectedSport(sport)}
-                    >
-                      <Ionicons
-                        name={getSportIcon(sport) as any}
-                        size={16}
-                        color={
-                          selectedSport === sport
-                            ? '#FFFFFF'
-                            : 'rgba(255, 255, 255, 0.7)'
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.sportTypeText,
-                          selectedSport === sport && styles.activeSportTypeText,
-                        ]}
-                      >
-                        {sport.replace('_', ' ')}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
+          <ScrollView
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.headerTop}>
+                <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                  <Ionicons name="close" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Start Your Squad!</Text>
+                <View style={styles.backButton} />
               </View>
             </View>
 
-            {/* Location */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Location</Text>
+            {/* Form Content */}
+            <View style={styles.formContainer}>
+              {/* Tell Us About Your Squad */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  Tell us about your squad!
+                </Text>
 
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Location Description *</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Where do you meet? (e.g., Central Park, Tennis Court 1)"
-                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                  value={locationDescription}
-                  onChangeText={setLocationDescription}
-                  maxLength={100}
-                />
-              </View>
-
-              <View style={styles.locationRow}>
-                <View style={[styles.inputGroup, styles.locationInput]}>
-                  <Text style={styles.inputLabel}>City</Text>
+                {/* Club Name */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>
+                    What should we call your crew?
+                  </Text>
                   <TextInput
                     style={styles.textInput}
-                    placeholder="City"
+                    placeholder="The Sunrise Runners, Weekend Warriors, etc..."
                     placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                    value={selectedCity}
-                    onChangeText={setSelectedCity}
+                    value={clubName}
+                    onChangeText={setClubName}
+                    maxLength={50}
                   />
                 </View>
 
-                <View style={[styles.inputGroup, styles.locationInput]}>
-                  <Text style={styles.inputLabel}>Ward/Area</Text>
+                {/* Description */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>
+                    What makes your group special?
+                  </Text>
                   <TextInput
-                    style={styles.textInput}
-                    placeholder="Optional"
+                    style={[styles.textInput, styles.textArea]}
+                    placeholder="We're all about fun workouts, good vibes, and maybe some post-game coffee! Everyone welcome - beginners to pros. Let's sweat and laugh together!"
                     placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                    value={selectedWard}
-                    onChangeText={setSelectedWard}
+                    value={description}
+                    onChangeText={setDescription}
+                    multiline
+                    numberOfLines={4}
+                    maxLength={500}
                   />
+                  <Text style={styles.characterCount}>
+                    {description.length}/500 (tell your story!)
+                  </Text>
                 </View>
-              </View>
-            </View>
 
-            {/* Club Photos */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Club Photos</Text>
-
-              <TouchableOpacity
-                style={styles.addImageButton}
-                onPress={handleAddImage}
-                disabled={imageLoading || selectedImages.length >= 5}
-              >
-                <Ionicons
-                  name={imageLoading ? 'hourglass' : 'camera'}
-                  size={20}
-                  color={uiColors.primary}
-                />
-                <Text
-                  style={[styles.addImageText, { color: uiColors.primary }]}
-                >
-                  {imageLoading ? 'Uploading...' : 'Add Photo'}
-                </Text>
-                <Text style={styles.imageLimit}>
-                  ({selectedImages.length}/5)
-                </Text>
-              </TouchableOpacity>
-
-              {selectedImages.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.imagesPreview}
-                >
-                  {selectedImages.map((imageUri, index) => (
-                    <View key={index} style={styles.imagePreviewContainer}>
-                      <Image
-                        source={{ uri: imageUri }}
-                        style={styles.imagePreview}
-                        contentFit="cover"
-                      />
+                {/* Sport Type */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Pick your sport!</Text>
+                  <View style={styles.sportTypesContainer}>
+                    {sportTypes.map(sport => (
                       <TouchableOpacity
-                        style={styles.removeImageButton}
-                        onPress={() => handleRemoveImage(index)}
+                        key={sport}
+                        style={[
+                          styles.sportTypeChip,
+                          selectedSport === sport && [
+                            styles.activeSportChip,
+                            { backgroundColor: uiColors.primary },
+                          ],
+                        ]}
+                        onPress={() => setSelectedSport(sport)}
                       >
                         <Ionicons
-                          name="close-circle"
-                          size={20}
-                          color="#FF3B30"
+                          name={getSportIcon(sport)}
+                          size={16}
+                          color={
+                            selectedSport === sport
+                              ? '#FFFFFF'
+                              : 'rgba(255, 255, 255, 0.7)'
+                          }
                         />
+                        <Text
+                          style={[
+                            styles.sportTypeText,
+                            selectedSport === sport &&
+                              styles.activeSportTypeText,
+                          ]}
+                        >
+                          {sport.replace('_', ' ')}
+                        </Text>
                       </TouchableOpacity>
-                    </View>
-                  ))}
-                </ScrollView>
-              )}
-            </View>
-
-            {/* Settings */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Club Settings</Text>
-
-              {/* Public/Private */}
-              <View style={styles.settingRow}>
-                <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Public Club</Text>
-                  <Text style={styles.settingDescription}>
-                    Anyone can discover and view your club
-                  </Text>
+                    ))}
+                  </View>
                 </View>
-                <Switch
-                  value={isPublic}
-                  onValueChange={setIsPublic}
-                  trackColor={{
-                    false: 'rgba(255, 255, 255, 0.3)',
-                    true: uiColors.primary,
-                  }}
-                  thumbColor="#FFFFFF"
-                />
               </View>
 
-              {/* Requires Approval */}
-              <View style={styles.settingRow}>
-                <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Approval Required</Text>
-                  <Text style={styles.settingDescription}>
-                    You'll review join requests before members are added
-                  </Text>
-                </View>
-                <Switch
-                  value={requiresApproval}
-                  onValueChange={setRequiresApproval}
-                  trackColor={{
-                    false: 'rgba(255, 255, 255, 0.3)',
-                    true: uiColors.primary,
-                  }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
-              {/* Max Members */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  Maximum Members (Optional)
+              {/* Where The Magic Happens */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  Where the magic happens!
                 </Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="No limit"
-                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
-                  value={maxMembers}
-                  onChangeText={setMaxMembers}
-                  keyboardType="numeric"
-                  maxLength={3}
-                />
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>
+                    Where do you usually meet up?
+                  </Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="Central Park entrance, Basketball Court 2, The beach volleyball nets..."
+                    placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                    value={locationDescription}
+                    onChangeText={setLocationDescription}
+                    maxLength={100}
+                  />
+                </View>
+
+                <View style={styles.locationRow}>
+                  <View style={[styles.inputGroup, styles.locationInput]}>
+                    <Text style={styles.inputLabel}>Your city</Text>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Ho Chi Minh City"
+                      placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                      value={selectedCity}
+                      onChangeText={setSelectedCity}
+                    />
+                  </View>
+
+                  <View style={[styles.inputGroup, styles.locationInput]}>
+                    <Text style={styles.inputLabel}>
+                      Neighborhood (optional)
+                    </Text>
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="District 1, etc."
+                      placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                      value={selectedWard}
+                      onChangeText={setSelectedWard}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Show Off Your Crew */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Show off your crew!</Text>
+
+                <TouchableOpacity
+                  style={styles.addImageButton}
+                  onPress={handleAddImage}
+                  disabled={imageLoading || selectedImages.length >= 5}
+                >
+                  <View style={styles.addImageContent}>
+                    <Ionicons
+                      name={imageLoading ? 'hourglass' : 'camera'}
+                      size={20}
+                      color={uiColors.primary}
+                    />
+                    <Text
+                      style={[styles.addImageText, { color: uiColors.primary }]}
+                    >
+                      {imageLoading
+                        ? 'Adding awesome pics...'
+                        : 'Add Some Photos'}
+                    </Text>
+                  </View>
+                  <Text style={styles.imageLimit}>
+                    ({selectedImages.length}/5 - action shots welcome!)
+                  </Text>
+                </TouchableOpacity>
+
+                {selectedImages.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.imagesPreview}
+                  >
+                    {selectedImages.map((imageUri, index) => (
+                      <View key={index} style={styles.imagePreviewContainer}>
+                        <Image
+                          source={{ uri: imageUri }}
+                          style={styles.imagePreview}
+                          contentFit="cover"
+                        />
+                        <TouchableOpacity
+                          style={styles.removeImageButton}
+                          onPress={() => handleRemoveImage(index)}
+                        >
+                          <Ionicons
+                            name="close-circle"
+                            size={20}
+                            color="#FF3B30"
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+
+              {/* The Fine Print (But Fun!) */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  The fine print (but fun!)
+                </Text>
+
+                {/* Public/Private */}
+                <View style={styles.settingRow}>
+                  <View style={styles.settingInfo}>
+                    <Text style={styles.settingTitle}>Open to everyone?</Text>
+                    <Text style={styles.settingDescription}>
+                      Let anyone discover your awesome group!
+                    </Text>
+                  </View>
+                  <Switch
+                    value={isPublic}
+                    onValueChange={setIsPublic}
+                    trackColor={{
+                      false: 'rgba(255, 255, 255, 0.3)',
+                      true: uiColors.primary,
+                    }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+
+                {/* Requires Approval */}
+                <View style={styles.settingRow}>
+                  <View style={styles.settingInfo}>
+                    <Text style={styles.settingTitle}>
+                      Want to meet people first?
+                    </Text>
+                    <Text style={styles.settingDescription}>
+                      You'll get to say hi before they join the fun
+                    </Text>
+                  </View>
+                  <Switch
+                    value={requiresApproval}
+                    onValueChange={setRequiresApproval}
+                    trackColor={{
+                      false: 'rgba(255, 255, 255, 0.3)',
+                      true: uiColors.primary,
+                    }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+
+                {/* Max Members */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>
+                    How big should the squad get? (optional)
+                  </Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="Sky's the limit! (or pick a number)"
+                    placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                    value={maxMembers}
+                    onChangeText={setMaxMembers}
+                    keyboardType="numeric"
+                    maxLength={3}
+                  />
+                </View>
               </View>
             </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Bottom Action Button - Fixed at bottom */}
+        <View style={styles.bottomButtonContainer}>
+          <TouchableOpacity
+            onPress={handleCreateClub}
+            disabled={clubLoading || imageLoading}
+            style={[
+              styles.bottomCreateButton,
+              { backgroundColor: uiColors.primary },
+            ]}
+          >
+            <Text style={styles.bottomCreateButtonText}>
+              {clubLoading ? 'Making magic happen...' : "Let's Go!"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  modalContent: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+  },
+  keyboardView: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20,
   },
   header: {
     paddingTop: 50,
@@ -490,38 +537,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    padding: 4,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
     color: '#FFFFFF',
   },
-  createButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  createButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
   formContainer: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 20,
   },
   section: {
-    marginBottom: 32,
+    marginBottom: 24,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   inputGroup: {
-    marginBottom: 16,
+    marginBottom: 12,
   },
   inputLabel: {
     fontSize: 14,
@@ -551,6 +593,9 @@ const styles = StyleSheet.create({
   },
   sportTypesContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
   },
   sportTypeChip: {
     flexDirection: 'row',
@@ -559,7 +604,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 16,
-    marginRight: 8,
     gap: 6,
   },
   activeSportChip: {
@@ -583,17 +627,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   addImageButton: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
+    paddingHorizontal: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
     borderStyle: 'dashed',
+    marginBottom: 12,
+  },
+  addImageContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 4,
   },
   addImageText: {
     fontSize: 16,
@@ -602,6 +651,7 @@ const styles = StyleSheet.create({
   imageLimit: {
     fontSize: 12,
     color: 'rgba(255, 255, 255, 0.6)',
+    textAlign: 'center',
   },
   imagesPreview: {
     flexDirection: 'row',
@@ -628,6 +678,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
+    marginBottom: 8,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
@@ -645,5 +696,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: 'rgba(255, 255, 255, 0.6)',
     lineHeight: 18,
+  },
+  bottomButtonContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    paddingBottom: 40,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+  },
+  bottomCreateButton: {
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomCreateButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

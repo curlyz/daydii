@@ -17,12 +17,11 @@ import GlassLocationModal from '../components/GlassLocationModal';
 import GlassSportModal from '../components/GlassSportModal';
 import CreateClubModal from '../components/CreateClubModal';
 import { useUIColors } from '../hooks/useUIColors';
-import { useModalNavigation } from '../contexts/ModalNavigationContext';
 
 const SportScreen: React.FC = () => {
   // Dynamic colors based on background
   const uiColors = useUIColors();
-  const { presentModal } = useModalNavigation();
+  // Note: Removed ModalNavigationContext usage for direct modal management
 
   // State management
   const [nearbyClubs, setNearbyClubs] = useState<SportClub[]>([]);
@@ -34,7 +33,7 @@ const SportScreen: React.FC = () => {
   const [showMyClubs, setShowMyClubs] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showSportModal, setShowSportModal] = useState(false);
-  const [showCreateClubModal, setShowCreateClubModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Mock user ID for testing
   const MOCK_USER_ID = 'user-123';
@@ -55,7 +54,7 @@ const SportScreen: React.FC = () => {
       setNearbyClubs(nearby);
       setMyClubs(my);
     } catch (error) {
-      console.error('Error loading clubs:', error);
+      if (__DEV__) console.error('Error loading clubs:', error);
       Alert.alert('Error', 'Failed to load clubs. Please try again.');
     } finally {
       setIsLoading(false);
@@ -119,30 +118,13 @@ const SportScreen: React.FC = () => {
   // Handle create club
   const handleCreateClub = () => {
     subtleHaptic();
-    presentModal(
-      <CreateClubModal
-        visible={true}
-        onClose={() => {}}
-        onClubCreated={clubId => {
-          console.log('New club created:', clubId);
-          // Refresh clubs list to show new club
-          loadClubs();
-        }}
-        defaultLocation={
-          userLocation
-            ? {
-                city: userLocation.city,
-                ward: userLocation.ward,
-              }
-            : undefined
-        }
-      />,
-      'create-club'
-    );
+    setShowCreateModal(true);
   };
 
   // Get sport icon
-  const getSportIcon = (sportType: SportType): keyof typeof Ionicons.glyphMap => {
+  const getSportIcon = (
+    sportType: SportType
+  ): keyof typeof Ionicons.glyphMap => {
     const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
       running: 'walk',
       cycling: 'bicycle',
@@ -368,10 +350,7 @@ const SportScreen: React.FC = () => {
               <TouchableOpacity
                 style={[
                   styles.quickFilterButton,
-                  showMyClubs && [
-                    styles.activeQuickFilter,
-                    { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-                  ],
+                  showMyClubs && [styles.activeQuickFilter, styles.whiteButton],
                 ]}
                 onPress={() => {
                   subtleHaptic();
@@ -412,10 +391,7 @@ const SportScreen: React.FC = () => {
         {/* Create Club Button - Only show when location is selected */}
         {userLocation && (
           <TouchableOpacity
-            style={[
-              styles.createClubButton,
-              { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-            ]}
+            style={[styles.createClubButton, styles.whiteButton]}
             onPress={handleCreateClub}
             activeOpacity={0.8}
           >
@@ -509,6 +485,27 @@ const SportScreen: React.FC = () => {
         onSportToggle={handleSportToggle}
         onClose={() => setShowSportModal(false)}
         onClearAll={handleClearAllSports}
+      />
+
+      {/* Create Club Modal */}
+      <CreateClubModal
+        visible={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onClubCreated={clubId => {
+          if (__DEV__) console.log('New club created:', clubId);
+          // Refresh clubs list to show new club
+          loadClubs();
+          // Close modal after successful creation
+          setShowCreateModal(false);
+        }}
+        defaultLocation={
+          userLocation
+            ? {
+                city: userLocation.city,
+                ward: userLocation.ward,
+              }
+            : undefined
+        }
       />
     </ScrollView>
   );
@@ -824,6 +821,10 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.6)',
     textAlign: 'center',
     lineHeight: 20,
+  },
+  whiteButton: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
   },
 });
 
