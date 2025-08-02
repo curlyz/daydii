@@ -5,10 +5,10 @@ import {
   useState,
   useCallback,
   ReactNode,
-  useRef,
   useMemo,
 } from 'react';
-import { Animated, ColorValue } from 'react-native';
+import { ColorValue } from 'react-native';
+import { useSharedValue, withTiming, SharedValue, runOnJS } from 'react-native-reanimated';
 
 // Color brightness calculation utilities
 const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
@@ -45,6 +45,7 @@ export type BackgroundType =
   | 'focus'
   | 'habit'
   | 'sport'
+  | 'healing'
   | 'progress'
   | 'celebration'
   | 'default';
@@ -58,7 +59,7 @@ export interface BackgroundGradient {
 }
 
 export interface AnimatedBackgroundGradient extends BackgroundGradient {
-  animationProgress?: Animated.Value;
+  animationProgress?: SharedValue<number>;
   previousColors?: readonly [ColorValue, ColorValue, ...ColorValue[]];
 }
 
@@ -207,6 +208,13 @@ const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
     end: { x: 0, y: 1 },
   },
 
+  // Healing - soothing and therapeutic colors (2 colors only)
+  healing: {
+    colors: ['#A7C2A9', '#7A9E7E'] as const,
+    start: { x: 0, y: 0 },
+    end: { x: 0, y: 1 },
+  },
+
   // Progress - motivational blues (2 colors only)
   progress: {
     colors: ['#2563eb', '#1d4ed8'] as const,
@@ -249,7 +257,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     useState<AnimatedBackgroundGradient | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const lastUsedColors = useRef<Set<string>>(new Set());
-  const animationProgress = useRef(new Animated.Value(0));
+  const animationProgress = useSharedValue(0);
   const currentColors = useRef<
     readonly [ColorValue, ColorValue, ...ColorValue[]]
   >(BACKGROUND_PRESETS[initialBackground].colors);
@@ -406,50 +414,48 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     };
   }, []);
 
-  // Optimize animation with native driver where possible
+  // Optimize animation with react-native-reanimated
   const animateToGradient = useCallback((newGradient: BackgroundGradient) => {
-    // Always allow new animations - stop existing ones
-    animationProgress.current.stopAnimation();
+    // Cancel any existing animation
+    animationProgress.value = 0;
 
     setIsTransitioning(true);
     const previousColors = currentColors.current;
 
-    // Reset animation
-    animationProgress.current.setValue(0);
-
     // Set up animated gradient with transition data
     const animatedGradient: AnimatedBackgroundGradient = {
       ...newGradient,
-      animationProgress: animationProgress.current,
+      animationProgress,
       previousColors,
     };
 
     setCustomGradient(animatedGradient);
 
-    // Animate transition with native driver when possible
-    Animated.timing(animationProgress.current, {
-      toValue: 1,
-      duration: 1000, // Reduced to 1 second for better performance
-      useNativeDriver: true, // Use native driver for better performance
-    }).start(finished => {
+    // Animate transition with react-native-reanimated
+    animationProgress.value = withTiming(1, {
+      duration: 1000, // 1 second for smooth performance
+    }, (finished) => {
+      'worklet';
       if (finished) {
-        // Update current colors and clean up
-        currentColors.current = newGradient.colors;
-        setIsTransitioning(false);
+        // Update current colors and clean up on JS thread
+        runOnJS((colors: readonly [ColorValue, ColorValue, ...ColorValue[]]) => {
+          currentColors.current = colors;
+          setIsTransitioning(false);
 
-        // Clean up animation data
-        const cleanedGradient: AnimatedBackgroundGradient = {
-          ...newGradient,
-        };
-        // Explicitly remove optional properties for exactOptionalPropertyTypes compatibility
-        delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
-          .animationProgress;
-        delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
-          .previousColors;
-        setCustomGradient(cleanedGradient);
+          // Clean up animation data
+          const cleanedGradient: AnimatedBackgroundGradient = {
+            ...newGradient,
+          };
+          // Explicitly remove optional properties for exactOptionalPropertyTypes compatibility
+          delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
+            .animationProgress;
+          delete (cleanedGradient as Partial<AnimatedBackgroundGradient>)
+            .previousColors;
+          setCustomGradient(cleanedGradient);
+        })(newGradient.colors);
       }
     });
-  }, []);
+  }, [animationProgress]);
 
   const setBackground = useCallback(
     (type: BackgroundType) => {
