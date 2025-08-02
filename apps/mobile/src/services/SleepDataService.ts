@@ -5,6 +5,28 @@ import {
   MonthlySleepAnalytics,
   SleepPattern,
 } from '@/types/sleep';
+import {
+  SLEEP_SEMANTIC_COLORS,
+  getRandomColor,
+  SLEEP_COLOR_PALETTE,
+} from '@/constants/sleepColors';
+
+// Additional type definitions for the service
+interface ColorProfile {
+  primary: string;
+  secondary: string;
+  accent: string;
+  intensity: number;
+}
+
+type GrowthStage = 'seeds' | 'sprouts' | 'saplings' | 'trees' | 'flowers';
+type Chronotype = 'early_bird' | 'night_owl' | 'flexible';
+
+interface CorrelationData {
+  strength: number;
+  description: string;
+  confidence: number;
+}
 
 const STORAGE_KEYS = {
   DAILY_RECORDS: '@sleep_daily_records',
@@ -190,9 +212,9 @@ class SleepDataService {
       optimalSleepDuration,
       naturalBedtime: this.calculateAverageBedtime(monthRecords),
       naturalWakeTime: this.calculateAverageWakeTime(monthRecords),
-      screenTimeImpact: this.calculateScreenTimeCorrelation(monthRecords),
-      exerciseImpact: this.calculateExerciseCorrelation(monthRecords),
-      caffeineImpact: this.calculateCaffeineCorrelation(monthRecords),
+      screenTimeImpact: this.calculateScreenTimeCorrelation(),
+      exerciseImpact: this.calculateExerciseCorrelation(),
+      caffeineImpact: this.calculateCaffeineCorrelation(),
       dominantColorScheme: this.generateColorProfile('consistent', 80),
       primaryVisualMotif: {
         type: 'flowing',
@@ -323,7 +345,7 @@ class SleepDataService {
     const consistencyScore = this.calculateConsistencyScore(records);
 
     if (successRate >= 0.8 && consistencyScore >= 80) return 'consistent';
-    if (successRate > records[0]?.weeklyConsistency || 0) return 'improving';
+    if (successRate > (records[0]?.weeklyConsistency || 0)) return 'improving';
     if (successRate < 0.4) return 'declining';
     if (consistencyScore < 50) return 'chaotic';
 
@@ -333,36 +355,36 @@ class SleepDataService {
   private generateColorProfile(
     pattern: SleepPattern,
     successRate: number
-  ): any {
+  ): ColorProfile {
     const intensity = Math.round(successRate);
 
     switch (pattern) {
       case 'consistent':
         return {
-          primary: '#4ADE80',
-          secondary: '#22C55E',
-          accent: '#FFD700',
+          primary: SLEEP_SEMANTIC_COLORS.excellent,
+          secondary: SLEEP_SEMANTIC_COLORS.good,
+          accent: getRandomColor('peaceful'),
           intensity,
         };
       case 'improving':
         return {
-          primary: '#3B82F6',
-          secondary: '#1D4ED8',
-          accent: '#FCD34D',
+          primary: SLEEP_SEMANTIC_COLORS.improving,
+          secondary: SLEEP_SEMANTIC_COLORS.moderate,
+          accent: getRandomColor('tranquil'),
           intensity,
         };
       case 'declining':
         return {
-          primary: '#F87171',
-          secondary: '#DC2626',
-          accent: '#FED7AA',
+          primary: SLEEP_SEMANTIC_COLORS.needsWork,
+          secondary: SLEEP_SEMANTIC_COLORS.challenging,
+          accent: getRandomColor('neutral'),
           intensity,
         };
       default:
         return {
-          primary: '#8B5CF6',
-          secondary: '#7C3AED',
-          accent: '#DDD6FE',
+          primary: getRandomColor('gentle'),
+          secondary: getRandomColor('gentle'),
+          accent: getRandomColor('earth'),
           intensity,
         };
     }
@@ -371,7 +393,7 @@ class SleepDataService {
   private determineGrowthStage(
     averageQuality: number,
     recordCount: number
-  ): any {
+  ): GrowthStage {
     if (recordCount < 7) return 'seeds';
     if (averageQuality < 2.5) return 'sprouts';
     if (averageQuality < 3.5) return 'saplings';
@@ -379,7 +401,7 @@ class SleepDataService {
     return 'flowers';
   }
 
-  private determineChronotype(records: DailySleepRecord[]): any {
+  private determineChronotype(records: DailySleepRecord[]): Chronotype {
     const avgBedtime = this.calculateAverageBedtime(records);
     const bedtimeHour = avgBedtime.getHours();
 
@@ -452,7 +474,7 @@ class SleepDataService {
       }
     }
 
-    return dayNames[bestDay];
+    return dayNames[bestDay] || 'Sunday';
   }
 
   private getChallengingDayOfWeek(records: DailySleepRecord[]): string {
@@ -487,10 +509,10 @@ class SleepDataService {
       }
     }
 
-    return dayNames[challengingDay];
+    return dayNames[challengingDay] || 'Monday';
   }
 
-  private calculateScreenTimeCorrelation(records: DailySleepRecord[]): any {
+  private calculateScreenTimeCorrelation(): CorrelationData {
     // Simplified correlation calculation
     return {
       strength: -0.6, // Negative correlation
@@ -499,7 +521,7 @@ class SleepDataService {
     };
   }
 
-  private calculateExerciseCorrelation(records: DailySleepRecord[]): any {
+  private calculateExerciseCorrelation(): CorrelationData {
     return {
       strength: 0.7, // Positive correlation
       description: 'More exercise → Better sleep quality',
@@ -507,7 +529,7 @@ class SleepDataService {
     };
   }
 
-  private calculateCaffeineCorrelation(records: DailySleepRecord[]): any {
+  private calculateCaffeineCorrelation(): CorrelationData {
     return {
       strength: -0.4, // Negative correlation
       description: 'Late caffeine → Longer sleep latency',
@@ -545,13 +567,13 @@ class SleepDataService {
         snoozeTotal: Math.floor(Math.random() * 15),
         wakeUpMethod: ['music', 'podcast', 'rain_sounds'][
           Math.floor(Math.random() * 3)
-        ] as any,
+        ] as 'music' | 'podcast' | 'rain_sounds',
         wakeUpSuccess: quality > 2.5,
-        sleepQuality: Math.round(quality) as any,
+        sleepQuality: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
         morningMood: ['okay', 'good', 'amazing'][
           Math.floor(Math.random() * 3)
-        ] as any,
-        energyLevel: Math.round(quality) as any,
+        ] as 'okay' | 'good' | 'amazing',
+        energyLevel: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
         screenTimeBeforeBed: Math.round(20 + Math.random() * 60),
         lastScreenUsage: new Date(
           bedtime.getTime() - Math.random() * 2 * 60 * 60 * 1000

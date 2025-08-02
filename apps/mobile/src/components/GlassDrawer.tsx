@@ -177,15 +177,13 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
     const baseStyle = styles.drawerContainer;
     const positionStyle =
       position === 'right' ? styles.drawerRight : styles.drawerLeft;
-    const variantStyle =
-      styles[
-        `drawer${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
-      ];
+    const variantStyleKey =
+      `drawer${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles;
+    const variantStyle = styles[variantStyleKey];
 
-    return [baseStyle, positionStyle, variantStyle, { width }, style].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
-    );
+    return [baseStyle, positionStyle, variantStyle, { width }, style]
+      .filter((s): s is ViewStyle => Boolean(s))
+      .reduce((acc, curr) => ({ ...acc, ...curr }), {} as ViewStyle);
   };
 
   const renderBadge = (count: number) => (

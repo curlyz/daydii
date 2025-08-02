@@ -1,10 +1,16 @@
 import { Audio } from 'expo-av';
 
+// Use React Native timer types
+type TimerHandle = ReturnType<typeof setTimeout>;
+
+// Type definitions for event listeners
+type EventListener = (...args: unknown[]) => void;
+
 // Simple EventEmitter implementation for React Native
 class EventEmitter {
-  private listeners: Record<string, Function[]> = {};
+  private listeners: Record<string, EventListener[]> = {};
 
-  emit(event: string, ...args: any[]): boolean {
+  emit(event: string, ...args: unknown[]): boolean {
     const eventListeners = this.listeners[event];
     if (eventListeners) {
       eventListeners.forEach(listener => listener(...args));
@@ -13,7 +19,7 @@ class EventEmitter {
     return false;
   }
 
-  on(event: string, listener: Function): this {
+  on(event: string, listener: EventListener): this {
     if (!this.listeners[event]) {
       this.listeners[event] = [];
     }
@@ -21,7 +27,7 @@ class EventEmitter {
     return this;
   }
 
-  off(event: string, listener: Function): this {
+  off(event: string, listener: EventListener): this {
     const eventListeners = this.listeners[event];
     if (eventListeners) {
       const index = eventListeners.indexOf(listener);
@@ -54,7 +60,7 @@ export type AudioMethodType = 'music' | 'podcast' | 'rain_sounds';
 export type AudioSessionType = 'preview' | 'wakeup' | 'background';
 
 interface AudioAsset {
-  local: any;
+  local: number; // Expo asset number from require()
   defaultVolume: number;
   isLooping: boolean;
 }
@@ -64,7 +70,7 @@ interface ActiveAudioSession {
   type: AudioSessionType;
   method: AudioMethodType;
   startTime: number;
-  fadeInterval?: ReturnType<typeof setInterval>;
+  fadeInterval?: TimerHandle;
 }
 
 // Audio assets configuration
@@ -98,7 +104,7 @@ export interface AudioState {
 class AudioController extends EventEmitter {
   private activeSession: ActiveAudioSession | null = null;
   private isInitialized: boolean = false;
-  private fadeIntervals: Set<ReturnType<typeof setInterval>> = new Set();
+  private fadeIntervals: Set<TimerHandle> = new Set();
 
   // Audio state
   private state: AudioState = {
@@ -150,11 +156,11 @@ class AudioController extends EventEmitter {
 
     try {
       // Clear any fade intervals
-      this.fadeIntervals.forEach(interval => clearInterval(interval));
+      this.fadeIntervals.forEach(interval => clearTimeout(interval));
       this.fadeIntervals.clear();
 
       if (this.activeSession.fadeInterval) {
-        clearInterval(this.activeSession.fadeInterval);
+        clearTimeout(this.activeSession.fadeInterval);
       }
 
       // Stop and unload the sound
@@ -207,7 +213,7 @@ class AudioController extends EventEmitter {
           this.fadeIntervals.delete(fadeInterval);
           resolve();
         }
-      }, stepDuration);
+      }, stepDuration) as TimerHandle;
 
       this.fadeIntervals.add(fadeInterval);
     });
@@ -246,7 +252,7 @@ class AudioController extends EventEmitter {
             this.fadeIntervals.delete(fadeInterval);
             resolve();
           }
-        }, stepDuration);
+        }, stepDuration) as TimerHandle;
 
         this.fadeIntervals.add(fadeInterval);
       });

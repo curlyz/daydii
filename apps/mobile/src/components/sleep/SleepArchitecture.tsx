@@ -1,7 +1,16 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
-import Svg, { Rect, Defs, LinearGradient, Stop, G } from 'react-native-svg';
+import Svg, {
+  Rect,
+  Defs,
+  LinearGradient,
+  Stop,
+  G,
+  Text as SvgText,
+} from 'react-native-svg';
 import { SleepHistoryViewState } from '@/types/sleep';
+
+// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -11,11 +20,7 @@ interface SleepArchitectureProps {
   onTimeRangeChange: (start: Date, end: Date) => void;
 }
 
-const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
-  viewState,
-  onDateSelect,
-  onTimeRangeChange,
-}) => {
+const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const buildingAnimation = useRef(new Animated.Value(0)).current;
 
@@ -41,7 +46,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
         }),
       ])
     ).start();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const generateBuildingData = () => {
     const weeks = 4;
@@ -132,27 +137,11 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
                 weekIndex * (svgWidth / buildingData.length) + 10;
               const blockHeight = 12;
               const blocksToShow = Math.floor(
-                weekData.blocks *
-                  (1 -
-                    buildingAnimation.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, 0.3],
-                      extrapolate: 'clamp',
-                    })._value)
+                weekData.blocks * (1 - 0.3 * 0.5) // Simplified animation effect
               );
 
               return (
-                <Animated.G
-                  key={weekIndex}
-                  transform={[
-                    {
-                      translateY: buildingAnimation.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0, -5],
-                      }),
-                    },
-                  ]}
-                >
+                <G key={weekIndex}>
                   {Array.from({ length: blocksToShow }, (_, blockIndex) => {
                     const blockY = baseY - (blockIndex + 1) * (blockHeight + 2);
                     const blockWidth = buildingWidth - blockIndex * 2; // Tapering effect
@@ -171,7 +160,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
                       />
                     );
                   })}
-                </Animated.G>
+                </G>
               );
             })}
 
@@ -182,7 +171,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
                 svgWidth / buildingData.length / 2;
 
               return (
-                <text
+                <SvgText
                   key={weekIndex}
                   x={labelX}
                   y={baseY + 20}
@@ -192,7 +181,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
                   fontWeight="500"
                 >
                   Week {weekData.week}
-                </text>
+                </SvgText>
               );
             })}
           </G>

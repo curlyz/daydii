@@ -418,7 +418,7 @@ export interface GlassFormAnimations {
 
 export interface GlassFormStyles {
   container?: ViewStyle;
-  input?: ViewStyle;
+  input?: TextStyle;
   label?: TextStyle;
   error?: TextStyle;
   focused?: ViewStyle;

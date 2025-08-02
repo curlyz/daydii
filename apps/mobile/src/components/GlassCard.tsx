@@ -8,7 +8,6 @@ import {
   Text,
   TextStyle,
   Pressable,
-  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ColorValue } from 'react-native';

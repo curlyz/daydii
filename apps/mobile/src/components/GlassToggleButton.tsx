@@ -4,7 +4,6 @@ import {
   Pressable,
   ViewStyle,
   TextStyle,
-  Platform,
   View,
   StyleSheet,
 } from 'react-native';

@@ -10,10 +10,10 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { NavigationProp } from '@react-navigation/native';
-import { useBackground } from '@/contexts/BackgroundContext';
-import { useShakeDetection } from '@/hooks/useShakeDetection';
+import { useModalNavigation } from '@/contexts/ModalNavigationContext';
 import { useAudioController } from '@/hooks/useAudioController';
 import { GlassButton } from '@/components/GlassCard';
+import SleepHistoryScreen from './SleepHistoryScreen';
 import { wakeUpService, WakeUpMethodType } from '@/services/WakeUpService';
 import {
   MusicVisualizerIcon,
@@ -22,19 +22,18 @@ import {
 } from '@/components/AnimatedWakeUpIcons';
 
 interface SleepScreenProps {
-  navigation?: NavigationProp<any>;
+  navigation?: NavigationProp<Record<string, unknown>>;
 }
 
-const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
+const SleepScreen: React.FC<SleepScreenProps> = () => {
   // Navigation and background
-  const { setBackground } = useBackground();
+  const { presentModal } = useModalNavigation();
 
   // Centralized audio controller
   const {
     audioState,
     playPreview,
     stopPreview,
-    emergencyStop,
     isMethodPlaying,
     isSessionActive,
   } = useAudioController();
@@ -58,31 +57,6 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
   // Animation for time transitions
   const timeOpacity = useRef(new Animated.Value(1)).current;
   const timeScale = useRef(new Animated.Value(1)).current;
-
-  // SHAKE FOR SLEEP-THEMED COLORS AND PANIC AUDIO STOP!
-  useShakeDetection({
-    threshold: 1.2, // Lower threshold for easier detection
-    debounce: 500, // Shorter debounce
-    onShake: async () => {
-      console.log('🔥 SHAKE DETECTED! audioState:', audioState);
-
-      // Panic stop ALL audio through centralized controller
-      console.log('🚨 PANIC STOP - Emergency audio shutdown...');
-
-      try {
-        await emergencyStop();
-
-        // Give subtle haptic feedback to confirm stop
-        subtleHaptic();
-        console.log('🔇 PANIC STOP COMPLETE!');
-      } catch (error) {
-        console.error('❌ Failed emergency stop:', error);
-      }
-
-      // Change background colors
-      setBackground('sleep');
-    },
-  });
 
   // Available wake times in 15-minute increments
   const WAKE_TIMES = [
@@ -549,21 +523,38 @@ const SleepScreen: React.FC<SleepScreenProps> = ({ navigation }) => {
           />
 
           <GlassButton
-            title="View Achievements"
             variant="primary"
             size="large"
             onPress={() => {
               subtleHaptic();
-              if (navigation) {
-                navigation.navigate('SleepHistory');
-              } else {
-                console.log(
-                  'Navigate to SleepHistory (navigation prop missing)'
-                );
-              }
+              console.log('🎯 Opening Sleep History modal...');
+              presentModal(
+                <SleepHistoryScreen
+                  navigation={
+                    {
+                      goBack: () => {
+                        console.log('Modal navigation: goBack called');
+                        // The modal will be closed by the ModalNavigator close button
+                      },
+                    } as NavigationProp<Record<string, unknown>>
+                  }
+                />,
+                'sleep-history'
+              );
+              console.log('✅ Modal presented');
             }}
             style={styles.achievementsButton}
-          />
+          >
+            <View style={styles.buttonContent}>
+              <Text style={styles.buttonText}>View Achievements</Text>
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color="#FFFFFF"
+                style={styles.buttonIcon}
+              />
+            </View>
+          </GlassButton>
         </View>
       </View>
     </View>
@@ -720,6 +711,19 @@ const styles = StyleSheet.create({
   achievementsButton: {
     alignSelf: 'center',
     minWidth: 220,
+  },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  buttonIcon: {
+    marginLeft: 8,
   },
   sectionHeader: {
     flexDirection: 'row',

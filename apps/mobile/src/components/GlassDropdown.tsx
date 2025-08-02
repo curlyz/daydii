@@ -93,8 +93,11 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
     if (multiSelect) {
       if (Array.isArray(value)) {
         // Filter to ensure all elements are primitive types
-        return value.filter((v): v is string | number | boolean => 
-          typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+        return value.filter(
+          (v): v is string | number | boolean =>
+            typeof v === 'string' ||
+            typeof v === 'number' ||
+            typeof v === 'boolean'
         );
       } else if (value !== undefined) {
         return [value];
@@ -549,7 +552,15 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                               </Text>
                             )}
                             {groupOptions.map((option, index) =>
-                              renderOptionItem({ item: option, index, separators: { highlight: () => {}, unhighlight: () => {}, updateProps: () => {} } })
+                              renderOptionItem({
+                                item: option,
+                                index,
+                                separators: {
+                                  highlight: () => {},
+                                  unhighlight: () => {},
+                                  updateProps: () => {},
+                                },
+                              })
                             )}
                           </View>
                         )
@@ -584,7 +595,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                       data={filteredOptions}
                       renderItem={renderOptionItem}
                       keyExtractor={keyExtractor || defaultKeyExtractor}
-                      style={[styles.optionsList, { maxHeight: 300 }]}
+                      style={[styles.optionsList, styles.optionsListMaxHeight]}
                       showsVerticalScrollIndicator={false}
                       ListEmptyComponent={() => (
                         <View>
@@ -723,6 +734,9 @@ const styles = StyleSheet.create({
   },
   optionsList: {
     paddingHorizontal: 8,
+  },
+  optionsListMaxHeight: {
+    maxHeight: 300,
   },
   option: {
     marginHorizontal: 8,

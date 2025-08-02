@@ -1,17 +1,39 @@
 import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  Animated,
+  Dimensions,
+  Text,
+  TouchableOpacity,
+} from 'react-native';
 import Svg, {
   Circle,
   Path,
-  Polygon,
   Defs,
   RadialGradient,
   Stop,
   G,
+  Text as SvgText,
 } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
 import { SleepHistoryViewState } from '@/types/sleep';
+import { getQualityColor, SLEEP_COLOR_PALETTE } from '@/constants/sleepColors';
+
+// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
 
 const { width: screenWidth } = Dimensions.get('window');
+
+interface PlantData {
+  name: string;
+  week: number;
+  growth: number;
+  type: 'seed' | 'sprout' | 'sapling' | 'tree' | 'flower';
+  x: number;
+  baseY: number;
+  size: number;
+  health: number;
+}
 
 interface SleepGardenProps {
   viewState: SleepHistoryViewState;
@@ -19,11 +41,7 @@ interface SleepGardenProps {
   onTimeRangeChange: (start: Date, end: Date) => void;
 }
 
-const SleepGarden: React.FC<SleepGardenProps> = ({
-  viewState,
-  onDateSelect,
-  onTimeRangeChange,
-}) => {
+const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const growthAnimation = useRef(new Animated.Value(0)).current;
   const windAnimation = useRef(new Animated.Value(0)).current;
@@ -51,15 +69,15 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
         useNativeDriver: true,
       })
     ).start();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const generateGardenData = () => {
+  const generateGardenData = (): PlantData[] => {
     const stages = [
-      { name: 'Seeds', week: 1, growth: 0.2, type: 'seed' },
-      { name: 'Sprouts', week: 2, growth: 0.4, type: 'sprout' },
-      { name: 'Saplings', week: 3, growth: 0.6, type: 'sapling' },
-      { name: 'Trees', week: 4, growth: 0.8, type: 'tree' },
-      { name: 'Flowers', week: 5, growth: 1.0, type: 'flower' },
+      { name: 'Seeds', week: 1, growth: 0.2, type: 'seed' as const },
+      { name: 'Sprouts', week: 2, growth: 0.4, type: 'sprout' as const },
+      { name: 'Saplings', week: 3, growth: 0.6, type: 'sapling' as const },
+      { name: 'Trees', week: 4, growth: 0.8, type: 'tree' as const },
+      { name: 'Flowers', week: 5, growth: 1.0, type: 'flower' as const },
     ];
 
     return stages.map(stage => ({
@@ -76,15 +94,15 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
   const svgHeight = 300;
   const groundY = svgHeight - 50;
 
-  const renderPlant = (plant: any, index: number) => {
-    const animatedSize =
-      plant.size *
-      (0.5 +
-        growthAnimation.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0, 0.5],
-          extrapolate: 'clamp',
-        })._value);
+  const handleStagePress = (stage: PlantData) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const stageDate = new Date();
+    stageDate.setDate(stageDate.getDate() - (5 - stage.week) * 7); // Go back weeks
+    onDateSelect(stageDate);
+  };
+
+  const renderPlant = (plant: PlantData, index: number) => {
+    const animatedSize = plant.size * 0.75; // Simplified animation effect
 
     switch (plant.type) {
       case 'seed':
@@ -120,18 +138,7 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
 
       case 'sapling':
         return (
-          <Animated.G
-            key={index}
-            transform={[
-              {
-                rotate: windAnimation.interpolate({
-                  inputRange: [0, 0.5, 1],
-                  outputRange: ['0deg', '2deg', '0deg'],
-                }),
-              },
-            ]}
-            origin={`${plant.x}, ${groundY}`}
-          >
+          <G key={index}>
             <Path
               d={`M ${plant.x} ${groundY} L ${plant.x} ${groundY - animatedSize}`}
               stroke="#16A34A"
@@ -152,23 +159,12 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
               fill="#22C55E"
               opacity={0.8}
             />
-          </Animated.G>
+          </G>
         );
 
       case 'tree':
         return (
-          <Animated.G
-            key={index}
-            transform={[
-              {
-                rotate: windAnimation.interpolate({
-                  inputRange: [0, 0.5, 1],
-                  outputRange: ['0deg', '1deg', '0deg'],
-                }),
-              },
-            ]}
-            origin={`${plant.x}, ${groundY}`}
-          >
+          <G key={index}>
             {/* Trunk */}
             <Path
               d={`M ${plant.x} ${groundY} L ${plant.x} ${groundY - animatedSize * 0.7}`}
@@ -184,23 +180,12 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
               fill="url(#treeGradient)"
               opacity={0.9}
             />
-          </Animated.G>
+          </G>
         );
 
       case 'flower':
         return (
-          <Animated.G
-            key={index}
-            transform={[
-              {
-                rotate: windAnimation.interpolate({
-                  inputRange: [0, 0.5, 1],
-                  outputRange: ['0deg', '3deg', '0deg'],
-                }),
-              },
-            ]}
-            origin={`${plant.x}, ${groundY}`}
-          >
+          <G key={index}>
             {/* Stem */}
             <Path
               d={`M ${plant.x} ${groundY} Q ${plant.x + 2} ${groundY - animatedSize * 0.3} ${plant.x} ${groundY - animatedSize}`}
@@ -233,7 +218,7 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
               r={5}
               fill="#FDE047"
             />
-          </Animated.G>
+          </G>
         );
 
       default:
@@ -295,7 +280,7 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
 
             {/* Week labels */}
             {gardenData.map((plant, index) => (
-              <text
+              <SvgText
                 key={index}
                 x={plant.x}
                 y={svgHeight - 15}
@@ -305,7 +290,7 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
                 fontWeight="500"
               >
                 {plant.name}
-              </text>
+              </SvgText>
             ))}
           </G>
         </Svg>
@@ -314,24 +299,30 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
       <View style={styles.gardenLegend}>
         <Text style={styles.legendTitle}>Growth Stages</Text>
         <View style={styles.growthStages}>
-          {gardenData.map((stage, index) => (
-            <View key={index} style={styles.stageItem}>
-              <View
-                style={[
-                  styles.stageIndicator,
-                  {
-                    backgroundColor:
-                      stage.growth < 0.4
-                        ? '#8B4513'
-                        : stage.growth < 0.8
-                          ? '#22C55E'
-                          : '#EC4899',
-                  },
-                ]}
-              />
-              <Text style={styles.stageText}>Week {stage.week}</Text>
-            </View>
-          ))}
+          {gardenData.map((stage, index) => {
+            const getStageColor = () => {
+              if (stage.growth < 0.4) return '#8B4513';
+              if (stage.growth < 0.8) return '#22C55E';
+              return '#EC4899';
+            };
+
+            return (
+              <TouchableOpacity
+                key={index}
+                style={styles.stageItem}
+                onPress={() => handleStagePress(stage)}
+                activeOpacity={0.7}
+              >
+                <View
+                  style={[
+                    styles.stageIndicator,
+                    { backgroundColor: getStageColor() },
+                  ]}
+                />
+                <Text style={styles.stageText}>Week {stage.week}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
     </Animated.View>

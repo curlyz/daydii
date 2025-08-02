@@ -1,9 +1,26 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, G } from 'react-native-svg';
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedG = Animated.createAnimatedComponent(G);
+
 import { SleepHistoryViewState } from '@/types/sleep';
+import {
+  getRandomColor,
+  SLEEP_COLOR_PALETTE,
+  generateHarmoniousScheme,
+} from '@/constants/sleepColors';
 
 const { width: screenWidth } = Dimensions.get('window');
+
+interface WaveDataPoint {
+  day: number;
+  date: Date;
+  bedtimeConsistency: number;
+  wakeTimeStability: number;
+  screenTimeImpact: number;
+  sleepQuality: number;
+}
 
 interface SleepWavePatternsProps {
   viewState: SleepHistoryViewState;
@@ -11,13 +28,12 @@ interface SleepWavePatternsProps {
   onTimeRangeChange: (start: Date, end: Date) => void;
 }
 
-const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
-  viewState,
-  onDateSelect,
-  onTimeRangeChange,
-}) => {
+const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const waveAnimation = useRef(new Animated.Value(0)).current;
+
+  // Generate harmonious color scheme for this instance
+  const colorScheme = useRef(generateHarmoniousScheme()).current;
 
   useEffect(() => {
     Animated.spring(animatedValue, {
@@ -34,25 +50,63 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
         useNativeDriver: false,
       })
     ).start();
-  }, []);
+  }, [animatedValue, waveAnimation]);
+
+  // Generate mock wave data based on sleep patterns
+  const generateWaveData = () => {
+    const days = 14; // 2 weeks
+    const data = [];
+
+    for (let i = 0; i < days; i++) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+
+      const baseQuality = 3 + Math.sin(i * 0.5) * 1.5;
+      const quality = Math.max(1, Math.min(5, baseQuality));
+
+      data.push({
+        day: i,
+        date,
+        bedtimeConsistency: 0.5 + (quality / 5) * 0.5,
+        wakeTimeStability: 0.4 + (quality / 5) * 0.6,
+        screenTimeImpact: 0.8 - (quality / 5) * 0.6, // Inverse correlation
+        sleepQuality: quality,
+      });
+    }
+
+    return data.reverse(); // Show chronologically
+  };
+
+  const waveData = generateWaveData();
 
   const generateWavePath = (
     amplitude: number,
     frequency: number,
     phase: number,
-    yOffset: number
+    yOffset: number,
+    dataPoints: WaveDataPoint[]
   ) => {
-    const points = 100;
     const svgWidth = screenWidth - 40;
     let path = '';
 
-    for (let i = 0; i <= points; i++) {
-      const x = (i / points) * svgWidth;
-      const y =
+    dataPoints.forEach((point, i) => {
+      const x = (i / (dataPoints.length - 1)) * svgWidth;
+
+      // Modify wave based on actual data
+      const dataInfluence = point.bedtimeConsistency || 0.5;
+      const adjustedAmplitude = amplitude * (0.5 + dataInfluence * 0.5);
+
+      const baseY =
         yOffset +
-        amplitude * Math.sin((i / points) * frequency * Math.PI * 2 + phase);
+        adjustedAmplitude *
+          Math.sin((i / dataPoints.length) * frequency * Math.PI * 2 + phase);
+
+      // Add some noise for realism
+      const noise = (Math.random() - 0.5) * 5;
+      const y = baseY + noise;
+
       path += `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
-    }
+    });
 
     return path;
   };
@@ -89,8 +143,16 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
               x2="100%"
               y2="0%"
             >
-              <Stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.8" />
-              <Stop offset="100%" stopColor="#3B82F6" stopOpacity="0.6" />
+              <Stop
+                offset="0%"
+                stopColor={colorScheme.primary}
+                stopOpacity="0.8"
+              />
+              <Stop
+                offset="100%"
+                stopColor={colorScheme.secondary}
+                stopOpacity="0.6"
+              />
             </LinearGradient>
             <LinearGradient
               id="waketimeGradient"
@@ -99,8 +161,16 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
               x2="100%"
               y2="0%"
             >
-              <Stop offset="0%" stopColor="#F59E0B" stopOpacity="0.8" />
-              <Stop offset="100%" stopColor="#EF4444" stopOpacity="0.6" />
+              <Stop
+                offset="0%"
+                stopColor={getRandomColor('neutral')}
+                stopOpacity="0.8"
+              />
+              <Stop
+                offset="100%"
+                stopColor={getRandomColor('tranquil')}
+                stopOpacity="0.6"
+              />
             </LinearGradient>
             <LinearGradient
               id="screenGradient"
@@ -109,16 +179,24 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
               x2="100%"
               y2="0%"
             >
-              <Stop offset="0%" stopColor="#10B981" stopOpacity="0.8" />
-              <Stop offset="100%" stopColor="#059669" stopOpacity="0.6" />
+              <Stop
+                offset="0%"
+                stopColor={colorScheme.accent}
+                stopOpacity="0.8"
+              />
+              <Stop
+                offset="100%"
+                stopColor={colorScheme.background}
+                stopOpacity="0.6"
+              />
             </LinearGradient>
           </Defs>
 
           <G>
             {/* Bedtime consistency wave */}
-            <Animated.G>
-              <Path
-                d={generateWavePath(20, 3, 0, 80)}
+            <AnimatedG>
+              <AnimatedPath
+                d={generateWavePath(20, 3, 0, 80, waveData)}
                 stroke="url(#bedtimeGradient)"
                 strokeWidth="3"
                 fill="none"
@@ -128,12 +206,12 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
                   outputRange: [0, -10],
                 })}
               />
-            </Animated.G>
+            </AnimatedG>
 
             {/* Wake time flow wave */}
-            <Animated.G>
-              <Path
-                d={generateWavePath(25, 2.5, Math.PI / 3, 150)}
+            <AnimatedG>
+              <AnimatedPath
+                d={generateWavePath(25, 2.5, Math.PI / 3, 150, waveData)}
                 stroke="url(#waketimeGradient)"
                 strokeWidth="4"
                 fill="none"
@@ -142,12 +220,12 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
                   outputRange: [0, 8],
                 })}
               />
-            </Animated.G>
+            </AnimatedG>
 
             {/* Screen time impact wave */}
-            <Animated.G>
-              <Path
-                d={generateWavePath(15, 4, Math.PI / 2, 220)}
+            <AnimatedG>
+              <AnimatedPath
+                d={generateWavePath(15, 4, Math.PI / 2, 220, waveData)}
                 stroke="url(#screenGradient)"
                 strokeWidth="2"
                 fill="none"
@@ -157,22 +235,22 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
                   outputRange: [0, -15],
                 })}
               />
-            </Animated.G>
+            </AnimatedG>
           </G>
         </Svg>
       </View>
 
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: '#8B5CF6' }]} />
+          <View style={[styles.legendLine, styles.legendLineBedtime]} />
           <Text style={styles.legendText}>Bedtime Consistency</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: '#F59E0B' }]} />
+          <View style={[styles.legendLine, styles.legendLineWakeTime]} />
           <Text style={styles.legendText}>Wake Time Flow</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: '#10B981' }]} />
+          <View style={[styles.legendLine, styles.legendLineScreen]} />
           <Text style={styles.legendText}>Screen Impact</Text>
         </View>
       </View>
@@ -210,6 +288,15 @@ const styles = StyleSheet.create({
     width: 30,
     height: 3,
     borderRadius: 2,
+  },
+  legendLineBedtime: {
+    backgroundColor: SLEEP_COLOR_PALETTE.gentle[1],
+  },
+  legendLineWakeTime: {
+    backgroundColor: SLEEP_COLOR_PALETTE.neutral[1],
+  },
+  legendLineScreen: {
+    backgroundColor: SLEEP_COLOR_PALETTE.peaceful[1],
   },
   legendText: {
     fontSize: 14,

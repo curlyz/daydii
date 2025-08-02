@@ -14,12 +14,24 @@ import Svg, {
   Stop,
   G,
   Circle,
-  Polygon,
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { SleepHistoryViewState } from '@/types/sleep';
 
+// const AnimatedG = Animated.createAnimatedComponent(G); // Not used in current implementation
+
 const { width: screenWidth } = Dimensions.get('window');
+
+interface DayData {
+  day: string;
+  date: Date;
+  quality: number;
+  mountainHeight: number;
+  smoothness: number;
+  peakCount: number;
+  sleepDuration: number;
+  consistency: number;
+}
 
 interface SleepLandscapeProps {
   viewState: SleepHistoryViewState;
@@ -27,11 +39,7 @@ interface SleepLandscapeProps {
   onTimeRangeChange: (start: Date, end: Date) => void;
 }
 
-const SleepLandscape: React.FC<SleepLandscapeProps> = ({
-  viewState,
-  onDateSelect,
-  onTimeRangeChange,
-}) => {
+const SleepLandscape: React.FC<SleepLandscapeProps> = ({ onDateSelect }) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const cloudDrift = useRef(new Animated.Value(0)).current;
 
@@ -52,12 +60,12 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
         useNativeDriver: true,
       })
     ).start();
-  }, []);
+  }, [animatedValue, cloudDrift]);
 
   // Generate landscape data for the week
-  const generateLandscapeData = () => {
+  const generateLandscapeData = (): DayData[] => {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const data = [];
+    const data: DayData[] = [];
 
     days.forEach((day, index) => {
       const date = new Date();
@@ -93,12 +101,12 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
   const baselineY = svgHeight - 50;
 
   // Generate mountain paths for each day
-  const generateMountainPath = (dayData: any, dayIndex: number) => {
+  const generateMountainPath = (dayData: DayData, dayIndex: number) => {
     const segmentWidth = svgWidth / landscapeData.length;
     const startX = dayIndex * segmentWidth;
     const endX = (dayIndex + 1) * segmentWidth;
 
-    const peaks = [];
+    const peaks: Array<{ x: number; y: number }> = [];
     const peakSpacing = segmentWidth / (dayData.peakCount + 1);
 
     // Generate peak points
@@ -118,8 +126,9 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
         const cp1x =
           index === 0
             ? startX + segmentWidth * 0.2
-            : peaks[index - 1].x + peakSpacing * 0.3;
-        const cp1y = index === 0 ? baselineY : peaks[index - 1].y;
+            : (peaks[index - 1]?.x ?? startX) + peakSpacing * 0.3;
+        const cp1y =
+          index === 0 ? baselineY : (peaks[index - 1]?.y ?? baselineY);
         const cp2x = peak.x - peakSpacing * 0.3;
         const cp2y = peak.y;
 
@@ -156,7 +165,7 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
 
   const handleDayPress = (dayIndex: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onDateSelect(landscapeData[dayIndex].date);
+    onDateSelect(landscapeData[dayIndex]?.date ?? new Date());
   };
 
   return (
@@ -191,14 +200,11 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
               <View
                 style={[
                   styles.qualityIndicator,
-                  {
-                    backgroundColor:
-                      day.quality >= 4
-                        ? '#4ADE80'
-                        : day.quality >= 3
-                          ? '#FDE047'
-                          : '#FB7185',
-                  },
+                  day.quality >= 4
+                    ? styles.qualityHigh
+                    : day.quality >= 3
+                      ? styles.qualityMedium
+                      : styles.qualityLow,
                 ]}
               />
             </TouchableOpacity>
@@ -238,16 +244,7 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
             />
 
             {/* Floating clouds */}
-            <Animated.G
-              transform={[
-                {
-                  translateX: cloudDrift.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, -20],
-                  }),
-                },
-              ]}
-            >
+            <G>
               {clouds.map((cloud, index) => (
                 <G key={index}>
                   <Circle
@@ -273,7 +270,7 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
                   />
                 </G>
               ))}
-            </Animated.G>
+            </G>
 
             {/* Mountain ranges for each day */}
             {landscapeData.map((dayData, index) => {
@@ -333,30 +330,15 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
       {/* Terrain legend */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendShape,
-              { backgroundColor: '#8B5CF6', height: 20 },
-            ]}
-          />
+          <View style={[styles.legendShape, styles.legendShapeHigh]} />
           <Text style={styles.legendText}>High peaks: Great sleep</Text>
         </View>
         <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendShape,
-              { backgroundColor: '#6366F1', height: 12 },
-            ]}
-          />
+          <View style={[styles.legendShape, styles.legendShapeMedium]} />
           <Text style={styles.legendText}>Rolling hills: Good sleep</Text>
         </View>
         <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendShape,
-              { backgroundColor: '#3B82F6', height: 6 },
-            ]}
-          />
+          <View style={[styles.legendShape, styles.legendShapeLow]} />
           <Text style={styles.legendText}>Flat plains: Needs improvement</Text>
         </View>
       </View>
@@ -398,6 +380,15 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
   },
+  qualityHigh: {
+    backgroundColor: '#4ADE80',
+  },
+  qualityMedium: {
+    backgroundColor: '#FDE047',
+  },
+  qualityLow: {
+    backgroundColor: '#FB7185',
+  },
   landscapeContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -420,6 +411,18 @@ const styles = StyleSheet.create({
   legendShape: {
     width: 30,
     borderRadius: 2,
+  },
+  legendShapeHigh: {
+    backgroundColor: '#8B5CF6',
+    height: 20,
+  },
+  legendShapeMedium: {
+    backgroundColor: '#6366F1',
+    height: 12,
+  },
+  legendShapeLow: {
+    backgroundColor: '#3B82F6',
+    height: 6,
   },
   legendText: {
     fontSize: 14,

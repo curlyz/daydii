@@ -6,13 +6,7 @@ import React, {
   createContext,
   useContext,
 } from 'react';
-import {
-  View,
-  StyleSheet,
-  Animated,
-  Dimensions,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, Animated, Dimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import PagerView, {
   PagerViewOnPageSelectedEvent,
@@ -21,9 +15,12 @@ import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
 import LivingGradient from '../components/LivingGradient';
 import CollapsibleHeader from '../components/CollapsibleHeader';
+import SwipeTrailProvider from '../components/SwipeTrailProvider';
 import SleepScreen from '../screens/SleepScreen';
+import FocusScreen from '../screens/FocusScreen';
 import HabitScreen from '../screens/HabitScreen';
-import HealingScreen from '../screens/HealingScreen';
+import SportScreen from '../screens/SportScreen';
+import { SLEEP_GRADIENTS } from '../constants/sleepColors';
 
 const { height } = Dimensions.get('window');
 
@@ -56,7 +53,7 @@ const SCREEN_CONFIG = [
   {
     name: 'Sleep',
     component: SleepScreen,
-    gradient: ['#FF6B35', '#F16529'],
+    gradient: SLEEP_GRADIENTS.peaceful, // Deep slate blue → Softer slate - Night sky calm
     backgroundType: 'sleep' as const,
     description: 'Train your sleep habits',
     shortName: 'Sleep',
@@ -64,9 +61,19 @@ const SCREEN_CONFIG = [
     subtitle: 'Build better sleep habits',
   },
   {
+    name: 'Focus',
+    component: FocusScreen,
+    gradient: SLEEP_GRADIENTS.soothing, // Cool gray → Warmer gray - Mental clarity
+    backgroundType: 'focus' as const,
+    description: 'Pomodoro focus sessions',
+    shortName: 'Focus',
+    title: 'Focus',
+    subtitle: 'Mindful productivity',
+  },
+  {
     name: 'Habit',
     component: HabitScreen,
-    gradient: ['#059669', '#10B981'],
+    gradient: SLEEP_GRADIENTS.growth, // Perfect for growth and habits
     backgroundType: 'habit' as const,
     description: 'Build momentum',
     shortName: 'Habit',
@@ -75,14 +82,14 @@ const SCREEN_CONFIG = [
     isDefault: true,
   },
   {
-    name: 'Healing',
-    component: HealingScreen,
-    gradient: ['#7c3aed', '#8b5cf6'],
-    backgroundType: 'healing' as const,
-    description: 'Find peace',
-    shortName: 'Healing',
-    title: 'Healing',
-    subtitle: 'Gentle care for your wellbeing',
+    name: 'Sport',
+    component: SportScreen,
+    gradient: SLEEP_GRADIENTS.achievement, // Energetic but calm greens - Growth and vitality
+    backgroundType: 'sport' as const,
+    description: 'Find your pack',
+    shortName: 'Sport',
+    title: 'Sport',
+    subtitle: 'Join sports clubs near you',
   },
 ];
 
@@ -131,11 +138,29 @@ const SwipeNavigator: React.FC = () => {
   const { setBackground, currentGradient } = useBackground();
   const pagerRef = useRef<PagerView>(null);
 
-  // Scroll tracking for collapsible header
+  // Scroll tracking for collapsible header and particle physics
   const scrollY = useRef(new Animated.Value(0)).current;
+  const [scrollVelocity, setScrollVelocity] = useState(0);
+  const lastScrollY = useRef(0);
+  const lastScrollTime = useRef(Date.now());
 
   // Animation values for ambient UI
   const dotsOpacity = useRef(new Animated.Value(0.8)).current;
+
+  // Calculate scroll velocity for particle physics
+  const calculateScrollVelocity = (y: number) => {
+    const currentTime = Date.now();
+    const timeDelta = currentTime - lastScrollTime.current;
+    const yDelta = y - lastScrollY.current;
+
+    if (timeDelta > 0) {
+      const velocity = yDelta / timeDelta; // pixels per millisecond
+      setScrollVelocity(velocity * 60); // Convert to pixels per frame (assuming 60fps)
+    }
+
+    lastScrollY.current = y;
+    lastScrollTime.current = currentTime;
+  };
 
   // Initialize with Sleep screen (first screen)
   useEffect(() => {
@@ -224,55 +249,68 @@ const SwipeNavigator: React.FC = () => {
   return (
     <NavigationContext.Provider value={contextValue}>
       <GestureHandlerRootView style={styles.container}>
-        {/* Full-screen background gradient */}
-        <LivingGradient gradient={currentGradient} style={styles.background} />
+        <SwipeTrailProvider enabled={true}>
+          {/* Full-screen background gradient */}
+          <LivingGradient
+            gradient={currentGradient}
+            style={styles.background}
+            scrollVelocity={scrollVelocity}
+          />
 
-        {/* Collapsible Header */}
-        <CollapsibleHeader
-          title={currentScreen?.title || 'Sleep'}
-          subtitle={currentScreen?.subtitle || 'Build better sleep habits'}
-          scrollY={scrollY}
-        />
+          {/* Collapsible Header */}
+          <CollapsibleHeader
+            title={currentScreen?.title || 'Sleep'}
+            subtitle={currentScreen?.subtitle || 'Build better sleep habits'}
+            scrollY={scrollY}
+          />
 
-        {/* Main content pager with unified scrolling */}
-        <PagerView
-          ref={pagerRef}
-          style={styles.pager}
-          initialPage={0}
-          onPageSelected={onPageSelected}
-          scrollEnabled={true}
-          overdrag={true}
-          offscreenPageLimit={1}
-        >
-          {SCREEN_CONFIG.map((screen, index) => (
-            <View key={screen.name} style={styles.screenContainer}>
-              <Animated.ScrollView
-                style={styles.unifiedScrollView}
-                showsVerticalScrollIndicator={false}
-                scrollEventThrottle={16}
-                onScroll={
-                  index === currentIndex
-                    ? Animated.event(
-                        [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                        { useNativeDriver: false }
-                      )
-                    : undefined
-                }
-              >
-                <View style={styles.scrollContent}>
-                  <screen.component />
-                </View>
-              </Animated.ScrollView>
-            </View>
-          ))}
-        </PagerView>
+          {/* Main content pager with unified scrolling */}
+          <PagerView
+            ref={pagerRef}
+            style={styles.pager}
+            initialPage={0}
+            onPageSelected={onPageSelected}
+            scrollEnabled={true}
+            overdrag={true}
+            offscreenPageLimit={1}
+          >
+            {SCREEN_CONFIG.map((screen, index) => (
+              <View key={screen.name} style={styles.screenContainer}>
+                <Animated.ScrollView
+                  style={styles.unifiedScrollView}
+                  showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={
+                    index === currentIndex
+                      ? Animated.event(
+                          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                          {
+                            useNativeDriver: false,
+                            listener: event => {
+                              calculateScrollVelocity(
+                                event.nativeEvent.contentOffset.y
+                              );
+                            },
+                          }
+                        )
+                      : undefined
+                  }
+                >
+                  <View style={styles.scrollContent}>
+                    <screen.component />
+                  </View>
+                </Animated.ScrollView>
+              </View>
+            ))}
+          </PagerView>
 
-        {/* Ambient navigation UI */}
-        {/* <NavigationDots
+          {/* Ambient navigation UI */}
+          {/* <NavigationDots
           currentIndex={currentIndex}
           totalScreens={SCREEN_CONFIG.length}
           opacity={dotsOpacity}
         /> */}
+        </SwipeTrailProvider>
       </GestureHandlerRootView>
     </NavigationContext.Provider>
   );

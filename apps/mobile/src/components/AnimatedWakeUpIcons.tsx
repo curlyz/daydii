@@ -60,14 +60,14 @@ export const MusicVisualizerIcon: React.FC<AnimatedIconProps> = ({
       bar5Height.value = withTiming(0.5, { duration: 300 });
       return undefined;
     }
-  }, [isPlaying, bar1Height, bar2Height, bar3Height, bar4Height, bar5Height]);
+  }, [isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected, progress]);
+  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const barWidth = size * 0.08;
   const barSpacing = size * 0.12;
@@ -155,14 +155,14 @@ export const PodcastMicrophoneIcon: React.FC<AnimatedIconProps> = ({
       waveScale3.value = withTiming(0, { duration: 200 });
       return undefined;
     }
-  }, [isPlaying, waveScale1, waveScale2, waveScale3]);
+  }, [isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected, progress]);
+  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const centerX = size / 2;
   const centerY = size / 2;
@@ -290,14 +290,14 @@ export const RainDropsIcon: React.FC<AnimatedIconProps> = ({
       });
       return undefined;
     }
-  }, [isPlaying, size, drop1Y, drop2Y, drop3Y, drop4Y, drop5Y]);
+  }, [isPlaying, size]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected, progress]);
+  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dropPositions = [
     { x: size * 0.2, delay: 0 },

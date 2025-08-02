@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import {
   View,
+  Text,
   StyleSheet,
   Animated,
   Dimensions,
@@ -15,9 +16,12 @@ import Svg, {
   Circle,
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
 import { SleepHistoryViewState } from '@/types/sleep';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 interface SleepRiverTimelineProps {
   viewState: SleepHistoryViewState;
@@ -26,9 +30,7 @@ interface SleepRiverTimelineProps {
 }
 
 const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
-  viewState,
   onDateSelect,
-  onTimeRangeChange,
 }) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const riverFlow = useRef(new Animated.Value(0)).current;
@@ -50,7 +52,7 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
       friction: 8,
       useNativeDriver: true,
     }).start();
-  }, []);
+  }, [riverFlow, animatedValue]);
 
   // Generate mock sleep data for demonstration
   const generateRiverData = () => {
@@ -119,7 +121,10 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
 
   const handleDayPress = (dayIndex: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onDateSelect(riverData[dayIndex].date);
+    const dayData = riverData[dayIndex];
+    if (dayData) {
+      onDateSelect(dayData.date);
+    }
   };
 
   const riverPath = generateRiverPath();
@@ -179,21 +184,19 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
             />
 
             {/* Flow animation overlay */}
-            <Animated.View>
-              <Path
-                d={riverPath}
-                stroke="url(#flowGradient)"
-                strokeWidth="20"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeDasharray="30 60"
-                strokeDashoffset={riverFlow.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -90],
-                })}
-              />
-            </Animated.View>
+            <AnimatedPath
+              d={riverPath}
+              stroke="url(#flowGradient)"
+              strokeWidth="20"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+              strokeDasharray="30 60"
+              strokeDashoffset={riverFlow.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, -90],
+              })}
+            />
 
             {/* Day markers */}
             {riverData.map((day, index) => {
@@ -213,7 +216,7 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
                     cy={y}
                     r={day.wakeUpSuccess ? 8 : 6}
                     fill={
-                      day.wakeUpSuccess ? '#FFD700' : 'rgba(255,255,255,0.6)'
+                      day.wakeUpSuccess ? '#4ADE80' : 'rgba(255,255,255,0.6)'
                     }
                     stroke="rgba(255,255,255,0.8)"
                     strokeWidth="2"
@@ -228,39 +231,24 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
       {/* River legend */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#FFD700' }]} />
-          <View style={styles.legendText}>Goal achieved</View>
+          <View style={[styles.legendDot, styles.legendDotGold]} />
+          <Text style={styles.legendText}>Goal achieved</Text>
         </View>
         <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendDot,
-              { backgroundColor: 'rgba(255,255,255,0.6)' },
-            ]}
-          />
-          <View style={styles.legendText}>Missed target</View>
+          <View style={[styles.legendDot, styles.legendDotWhite]} />
+          <Text style={styles.legendText}>Missed target</Text>
         </View>
       </View>
 
       {/* River quality indicators */}
       <View style={styles.qualityIndicators}>
         <View style={styles.qualityItem}>
-          <View
-            style={[
-              styles.qualityLine,
-              { backgroundColor: '#3B82F6', width: 60 },
-            ]}
-          />
-          <View style={styles.qualityLabel}>Smooth flow</View>
+          <View style={[styles.qualityLine, styles.qualityLineBlue]} />
+          <Text style={styles.qualityLabel}>Smooth flow</Text>
         </View>
         <View style={styles.qualityItem}>
-          <View
-            style={[
-              styles.qualityLine,
-              { backgroundColor: '#EF4444', width: 30 },
-            ]}
-          />
-          <View style={styles.qualityLabel}>Choppy waters</View>
+          <View style={[styles.qualityLine, styles.qualityLineRed]} />
+          <Text style={styles.qualityLabel}>Choppy waters</Text>
         </View>
       </View>
     </Animated.View>
@@ -320,6 +308,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(255, 255, 255, 0.7)',
     fontWeight: '500',
+  },
+  legendDotGold: {
+    backgroundColor: '#4ADE80',
+  },
+  legendDotWhite: {
+    backgroundColor: 'rgba(255,255,255,0.6)',
+  },
+  qualityLineBlue: {
+    backgroundColor: '#3B82F6',
+    width: 60,
+  },
+  qualityLineRed: {
+    backgroundColor: '#64748b',
+    width: 30,
   },
 });
 

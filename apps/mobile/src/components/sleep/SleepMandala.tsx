@@ -21,17 +21,25 @@ import { SleepHistoryViewState } from '@/types/sleep';
 
 const { width: screenWidth } = Dimensions.get('window');
 
+interface MandalaLayer {
+  type: string;
+  radius: number;
+  opacity?: number;
+  color?: string;
+  segments?: number;
+  thickness?: number;
+  strength?: number;
+  exercise?: number;
+  screenTime?: number;
+}
+
 interface SleepMandalaProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
 }
 
-const SleepMandala: React.FC<SleepMandalaProps> = ({
-  viewState,
-  onDateSelect,
-  onTimeRangeChange,
-}) => {
+const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
   const rotationValue = useRef(new Animated.Value(0)).current;
   const pulseValue = useRef(new Animated.Value(1)).current;
@@ -69,7 +77,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
         }),
       ])
     ).start();
-  }, []);
+  }, [animatedValue, rotationValue, pulseValue]);
 
   // Generate mock sleep data for today
   const generateMandalaData = () => {
@@ -108,7 +116,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
       type: 'core',
       radius: coreRadius,
       opacity: coreOpacity,
-      color: mandalaData.wakeUpSuccess ? '#FFD700' : '#FF6B6B',
+      color: mandalaData.wakeUpSuccess ? '#4ADE80' : '#64748b',
     });
 
     // First ring - sleep duration
@@ -151,7 +159,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
 
   const mandalaLayers = generateMandalaLayers();
 
-  const generateDurationSegments = (layer: any) => {
+  const generateDurationSegments = (layer: MandalaLayer) => {
     const segments = [];
     const angleStep = (2 * Math.PI) / 8; // 8 segments for hours
 
@@ -190,7 +198,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
     return segments;
   };
 
-  const generateConsistencyPattern = (layer: any) => {
+  const generateConsistencyPattern = (layer: MandalaLayer) => {
     const points = 16;
     const variations = [];
 
@@ -258,9 +266,9 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
             <Svg width={svgWidth} height={svgHeight} style={styles.mandalaSvg}>
               <Defs>
                 <RadialGradient id="coreGradient" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0%" stopColor="#FFD700" stopOpacity="0.8" />
-                  <Stop offset="70%" stopColor="#FFA500" stopOpacity="0.5" />
-                  <Stop offset="100%" stopColor="#FF6B6B" stopOpacity="0.2" />
+                  <Stop offset="0%" stopColor="#4ADE80" stopOpacity="0.8" />
+                  <Stop offset="70%" stopColor="#22C55E" stopOpacity="0.5" />
+                  <Stop offset="100%" stopColor="#1e293b" stopOpacity="0.2" />
                 </RadialGradient>
 
                 <RadialGradient id="outerGradient" cx="50%" cy="50%" r="50%">
@@ -290,7 +298,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
                         cy={centerY}
                         r={layer.radius}
                         fill="url(#coreGradient)"
-                        opacity={layer.opacity}
+                        opacity={layer.opacity ?? 1}
                       />
                     );
                   }
@@ -333,11 +341,13 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
 
       {/* Mandala interpretation */}
       <View style={styles.interpretation}>
-        <Text style={styles.interpretationTitle}>Today's Sleep Mandala</Text>
+        <Text style={styles.interpretationTitle}>
+          Today&apos;s Sleep Mandala
+        </Text>
         <View style={styles.interpretationItems}>
           <View style={styles.interpretationItem}>
             <View
-              style={[styles.interpretationDot, { backgroundColor: '#FFD700' }]}
+              style={[styles.interpretationDot, styles.interpretationDotCore]}
             />
             <Text style={styles.interpretationText}>
               Core:{' '}
@@ -348,7 +358,10 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
           </View>
           <View style={styles.interpretationItem}>
             <View
-              style={[styles.interpretationDot, { backgroundColor: '#4A90E2' }]}
+              style={[
+                styles.interpretationDot,
+                styles.interpretationDotDuration,
+              ]}
             />
             <Text style={styles.interpretationText}>
               Duration: {mandalaData.sleepDuration}h of rest
@@ -356,7 +369,7 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({
           </View>
           <View style={styles.interpretationItem}>
             <View
-              style={[styles.interpretationDot, { backgroundColor: '#7B68EE' }]}
+              style={[styles.interpretationDot, styles.interpretationDotRhythm]}
             />
             <Text style={styles.interpretationText}>
               Rhythm: {Math.round(mandalaData.bedtimeConsistency * 100)}%
@@ -405,6 +418,15 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
+  },
+  interpretationDotCore: {
+    backgroundColor: '#4ADE80',
+  },
+  interpretationDotDuration: {
+    backgroundColor: '#4A90E2',
+  },
+  interpretationDotRhythm: {
+    backgroundColor: '#7B68EE',
   },
   interpretationText: {
     fontSize: 14,

@@ -42,8 +42,9 @@ const filterByBrightness = (
 export type BackgroundType =
   | 'morning'
   | 'sleep'
+  | 'focus'
   | 'habit'
-  | 'healing'
+  | 'sport'
   | 'progress'
   | 'celebration'
   | 'default';
@@ -185,6 +186,13 @@ const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
     end: { x: 0, y: 1 },
   },
 
+  // Focus - warm lofi colors (dusty rose to soft brown)
+  focus: {
+    colors: ['#D4A574', '#8B6F47'] as const,
+    start: { x: 0, y: 0 },
+    end: { x: 0, y: 1 },
+  },
+
   // Habit - growth greens (2 colors only)
   habit: {
     colors: ['#059669', '#10B981'] as const,
@@ -192,9 +200,9 @@ const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
     end: { x: 0, y: 1 },
   },
 
-  // Healing - calming purples (2 colors only)
-  healing: {
-    colors: ['#7c3aed', '#8b5cf6'] as const,
+  // Sport - energetic orange (2 colors only)
+  sport: {
+    colors: ['#FF6B35', '#F7931E'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
@@ -514,11 +522,12 @@ export const BackgroundController = {
   ) => setBackground('morning'),
   setSleepBackground: (setBackground: BackgroundContextType['setBackground']) =>
     setBackground('sleep'),
+  setFocusBackground: (setBackground: BackgroundContextType['setBackground']) =>
+    setBackground('focus'),
   setHabitBackground: (setBackground: BackgroundContextType['setBackground']) =>
     setBackground('habit'),
-  setHealingBackground: (
-    setBackground: BackgroundContextType['setBackground']
-  ) => setBackground('healing'),
+  setSportBackground: (setBackground: BackgroundContextType['setBackground']) =>
+    setBackground('sport'),
   setProgressBackground: (
     setBackground: BackgroundContextType['setBackground']
   ) => setBackground('progress'),

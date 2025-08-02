@@ -23,7 +23,8 @@ export const useAudioController = (): AudioControllerHook => {
 
   useEffect(() => {
     // Listen to audio state changes
-    const handleStateChange = (newState: AudioState) => {
+    const handleStateChange = (...args: unknown[]) => {
+      const newState = args[0] as AudioState;
       setAudioState(newState);
     };
 
@@ -68,18 +69,15 @@ export const useAudioController = (): AudioControllerHook => {
     }
   }, []);
 
-  const isMethodPlaying = useCallback(
-    (method: AudioMethodType): boolean => {
-      return audioController.isMethodPlaying(method);
-    },
-    [audioState.currentMethod, audioState.isPlaying]
-  );
+  const isMethodPlaying = useCallback((method: AudioMethodType): boolean => {
+    return audioController.isMethodPlaying(method);
+  }, []);
 
   const isSessionActive = useCallback(
     (sessionType: 'preview' | 'wakeup' | 'background'): boolean => {
       return audioController.isSessionActive(sessionType);
     },
-    [audioState.currentSession, audioState.isPlaying]
+    []
   );
 
   return {

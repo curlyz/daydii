@@ -10,10 +10,10 @@ import {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
-import { useShakeDetection } from '../hooks/useShakeDetection';
 import SleepScreen from '../screens/SleepScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
+import FocusScreen from '../screens/FocusScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -26,6 +26,14 @@ const TAB_CONFIG = [
     description: 'Sleep training',
     quickAction: 'Sleep Goal',
     hapticType: 'light' as const,
+  },
+  {
+    name: 'Focus',
+    component: FocusScreen,
+    gradient: ['#D4A574', '#8B6F47'],
+    description: 'Pomodoro timer',
+    quickAction: 'Start Focus',
+    hapticType: 'medium' as const,
   },
   {
     name: 'Habit',
@@ -86,8 +94,10 @@ const FloatingActionButton: React.FC<{
 
   const getActionIcon = () => {
     switch (activeTab) {
-      case 'Alarm':
-        return '+';
+      case 'Sleep':
+        return '💤';
+      case 'Focus':
+        return '🎯';
       case 'Habit':
         return '✓';
       case 'Healing':
@@ -201,6 +211,21 @@ const TabIcon: React.FC<{
             />
           </View>
         );
+      case 'Focus':
+        return (
+          <View style={[styles.iconCircle, glassStyles]}>
+            <View style={styles.focusRing}>
+              <View
+                style={[
+                  styles.focusDot,
+                  focused
+                    ? tabIconStyles.focusedColor
+                    : tabIconStyles.unfocusedColor,
+                ]}
+              />
+            </View>
+          </View>
+        );
       case 'Habit':
         return (
           <View style={[styles.iconSquare, glassStyles]}>
@@ -275,21 +300,10 @@ const TabIcon: React.FC<{
 };
 
 const TabNavigator: React.FC = () => {
-  const { setBackground, currentGradient, generateRandomGradient } =
-    useBackground();
+  const { setBackground, currentGradient } = useBackground();
   const [activeTabIndex, setActiveTabIndex] = useState(1); // Start with center (Habit)
   const showFAB = true;
   const tabBarTranslateY = useRef(new Animated.Value(0)).current;
-
-  // 🔥 SHAKE TO CHANGE COLORS!
-  useShakeDetection({
-    threshold: 1.2, // Moderate shake intensity
-    debounce: 800, // Prevent rapid color changes
-    onShake: () => {
-      console.log('🔥 SHAKE DETECTED! Generating new gradient...');
-      generateRandomGradient(); // Fresh colors!
-    },
-  });
 
   // Enhanced tab press with haptic feedback
   const handleTabPress = useCallback(
@@ -303,6 +317,9 @@ const TabNavigator: React.FC = () => {
       switch (routeName) {
         case 'Sleep':
           setBackground('sleep');
+          break;
+        case 'Focus':
+          setBackground('focus');
           break;
         case 'Habit':
           setBackground('habit');
@@ -574,6 +591,20 @@ const styles = StyleSheet.create({
     borderBottomWidth: 24,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
+  },
+  focusRing: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  focusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   // Floating Action Button
   fab: {

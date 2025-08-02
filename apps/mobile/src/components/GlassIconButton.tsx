@@ -3,7 +3,6 @@ import {
   Animated,
   Pressable,
   ViewStyle,
-  Platform,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
@@ -81,8 +80,8 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
     return {
       ...sizeStyles[size],
       ...variantStyles[variant],
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.15,
