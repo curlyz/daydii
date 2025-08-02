@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,126 +11,109 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { SportClub, SportType, UserLocation } from '../types/sport';
-import { useNearbyClubs, useUserMemberships } from '../hooks/useSupabase';
-import { useModalNavigation } from '../contexts/ModalNavigationContext';
-import GlassLocationDropdown from '../components/GlassLocationDropdown';
-import ClubDetailsModal from '../components/ClubDetailsModal';
-import TestScreen from './TestScreen';
+import { SportClub, SportType, ClubFilter, UserLocation } from '../types/sport';
+import { sportController } from '../controllers/SportController';
+import GlassLocationModal from '../components/GlassLocationModal';
+import GlassSportModal from '../components/GlassSportModal';
 import { useUIColors } from '../hooks/useUIColors';
-import { PremiumSportsClubsSection } from '../components/PremiumSportsClubsSection';
-import { SubscriptionStatus } from '../components/SubscriptionStatus';
-import type { SportType as SupabaseSportType, NearbyClubResult } from '../types/supabase';
 
 const SportScreen: React.FC = () => {
   // Dynamic colors based on background
   const uiColors = useUIColors();
-  const { presentModal } = useModalNavigation();
   
   // State management
-  const [userLocation, setUserLocation] = useState<UserLocation | null>({ 
-    country: 'Vietnam', 
-    city: 'Thành phố Hồ Chí Minh',
-    ward: undefined,
-    displayName: 'Thành phố Hồ Chí Minh'
-  });
-  const [selectedSports, setSelectedSports] = useState<SupabaseSportType[]>([]);
+  const [nearbyClubs, setNearbyClubs] = useState<SportClub[]>([]);
+  const [myClubs, setMyClubs] = useState<SportClub[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [activeFilter, setActiveFilter] = useState<ClubFilter>({});
   const [showMyClubs, setShowMyClubs] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
-  const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
+  const [showSportModal, setShowSportModal] = useState(false);
 
-  // Sample user ID for testing
-  const SAMPLE_USER_ID = '11111111-1111-1111-1111-111111111111';
-  
-  // Supabase hooks
-  const { clubs: nearbyClubs, loading: clubsLoading, error: clubsError, refetch } = useNearbyClubs(
-    userLocation?.city,
-    userLocation?.ward,
-    selectedSports.length > 0 ? selectedSports : undefined
-  );
-  
-  const { memberships: myMemberships, loading: membershipsLoading } = useUserMemberships(SAMPLE_USER_ID);
+  // Mock user ID for testing
+  const MOCK_USER_ID = 'user-123';
 
   // Subtle haptic feedback utility
   const subtleHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  // Convert Supabase clubs to app format
-  const convertSupabaseClub = (club: NearbyClubResult): SportClub => {
-    return {
-      id: club.id,
-      name: club.name,
-      description: club.description || 'No description available',
-      sportType: club.sport_type as SportType,
-      location: {
-        city: club.location_city || '',
-        ward: club.location_ward,
-        description: club.location_description || ''
-      },
-      memberCount: club.member_count || 0,
-      distance: club.distance_score === 1 ? 0 : club.distance_score === 2 ? 5 : 10,
-      isPublic: club.is_public || true,
-      requiresApproval: club.requires_approval || false,
-      meetingTimes: [],
-      createdAt: new Date(club.created_at || Date.now()),
-      lastActive: new Date(club.created_at || Date.now())
-    };
-  };
-  
-  // Convert nearby clubs
-  const formattedNearbyClubs = nearbyClubs.map(convertSupabaseClub);
-  
-  // Convert user memberships to clubs
-  const myClubs = myMemberships.map(membership => {
-    const club = (membership as any).sport_clubs;
-    return convertSupabaseClub(club);
-  });
+  // Load clubs data
+  const loadClubs = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const [nearby, my] = await Promise.all([
+        sportController.getNearbyClubs(userLocation || undefined, activeFilter),
+        sportController.getMyClubs(MOCK_USER_ID),
+      ]);
+      setNearbyClubs(nearby);
+      setMyClubs(my);
+    } catch (error) {
+      console.error('Error loading clubs:', error);
+      Alert.alert('Error', 'Failed to load clubs. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userLocation, activeFilter]);
+
+  // Initial load
+  useEffect(() => {
+    loadClubs();
+  }, [loadClubs]);
 
 
   // Refresh handler
   const onRefresh = useCallback(async () => {
-    await refetch();
-  }, [refetch]);
+    setRefreshing(true);
+    await loadClubs();
+    setRefreshing(false);
+  }, [loadClubs]);
 
 
   // Location selection handler
   const handleLocationSelect = (location: UserLocation) => {
     subtleHaptic();
     setUserLocation(location);
+    const newFilter: ClubFilter = {
+      ...activeFilter,
+      country: location.country,
+      city: location.city,
+    };
+    if (location.ward) {
+      newFilter.ward = location.ward;
+    }
+    setActiveFilter(newFilter);
   };
+
 
   // Clear filters
   const clearFilters = () => {
     subtleHaptic();
-    setSelectedSports([]);
-  };
-
-  const showAccountSettings = () => {
-    presentModal(
-      <SubscriptionStatus />,
-      'subscription-status'
-    );
-  };
-
-  const showTestScreen = () => {
-    presentModal(
-      <TestScreen />,
-      'test-screen'
-    );
+    setActiveFilter({});
+    setUserLocation(null);
   };
 
   // Handle sport filter toggle
-  const handleSportToggle = (sport: SupabaseSportType) => {
-    setSelectedSports(prev => 
-      prev.includes(sport)
-        ? prev.filter(s => s !== sport)
-        : [...prev, sport]
-    );
+  const handleSportToggle = (sport: SportType) => {
+    const currentSports = activeFilter.sportTypes || [];
+    const updatedSports = currentSports.includes(sport)
+      ? currentSports.filter(s => s !== sport)
+      : [...currentSports, sport];
+
+    setActiveFilter({
+      ...activeFilter,
+      sportTypes: updatedSports.length > 0 ? updatedSports : undefined,
+    } as ClubFilter);
   };
 
-  // Available sport types
-  const availableSports: SupabaseSportType[] = ['running', 'cycling', 'tennis', 'basketball', 'volleyball', 'swimming', 'hiking', 'yoga', 'soccer', 'badminton', 'table_tennis', 'other'];
+  // Handle clear all sports
+  const handleClearAllSports = () => {
+    const newFilter = { ...activeFilter };
+    delete newFilter.sportTypes;
+    setActiveFilter(newFilter);
+  };
 
   // Get sport icon
   const getSportIcon = (sportType: SportType): string => {
@@ -171,7 +154,7 @@ const SportScreen: React.FC = () => {
       activeOpacity={0.8}
       onPress={() => {
         subtleHaptic();
-        setSelectedClubId(club.id);
+        Alert.alert('Club Details', `Opening details for ${club.name}`);
       }}
     >
       <View style={styles.clubCard}>
@@ -244,14 +227,10 @@ const SportScreen: React.FC = () => {
     </TouchableOpacity>
   );
 
-  const clubsToShow = showMyClubs ? myClubs : formattedNearbyClubs;
-  const hasActiveFilters = selectedSports.length > 0;
-  const isLoading = clubsLoading || membershipsLoading;
-  
-  // Show error if clubs failed to load
-  if (clubsError) {
-    console.error('Clubs error:', clubsError);
-  }
+  const clubsToShow = showMyClubs ? myClubs : nearbyClubs;
+  const hasActiveFilters = Object.keys(activeFilter).some(
+    key => activeFilter[key as keyof ClubFilter] !== undefined
+  );
 
 
   return (
@@ -260,7 +239,7 @@ const SportScreen: React.FC = () => {
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
-          refreshing={isLoading}
+          refreshing={refreshing}
           onRefresh={onRefresh}
           tintColor={uiColors.primary}
           colors={[uiColors.primary]}
@@ -271,19 +250,9 @@ const SportScreen: React.FC = () => {
       
       {/* Filter Section - Full Screen Height */}
       <View style={styles.filterSection}>
-        {/* Header with Account Button */}
+        {/* Hero Section */}
         <View style={styles.heroSection}>
-          <View style={styles.heroHeader}>
-            <Text style={styles.heroTitle}>Find Your Pack</Text>
-            <View style={styles.headerButtons}>
-              <TouchableOpacity style={styles.headerButton} onPress={showTestScreen}>
-                <Ionicons name="flask-outline" size={20} color="rgba(255, 255, 255, 0.8)" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.headerButton} onPress={showAccountSettings}>
-                <Ionicons name="person-circle-outline" size={24} color="rgba(255, 255, 255, 0.8)" />
-              </TouchableOpacity>
-            </View>
-          </View>
+          <Text style={styles.heroTitle}>Find Your Pack</Text>
           <Text style={styles.heroSubtitle}>
             Discover sports clubs and communities near you
           </Text>
@@ -319,32 +288,38 @@ const SportScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Sport Filters */}
+        {/* Sport Filters Button */}
         {userLocation && (
           <View style={styles.sportFilterSection}>
             <Text style={styles.filterSectionTitle}>Filter by Sports</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-              <View style={{ flexDirection: 'row', gap: 8, paddingRight: 20 }}>
-                {availableSports.map(sport => (
-                  <TouchableOpacity
-                    key={sport}
-                    style={[
-                      styles.sportChip,
-                      selectedSports.includes(sport) && [styles.activeSportChip, { backgroundColor: uiColors.primary }]
-                    ]}
-                    onPress={() => handleSportToggle(sport)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[
-                      styles.sportChipText,
-                      selectedSports.includes(sport) && styles.activeSportChipText
-                    ]}>
-                      {sport.replace('_', ' ')}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </ScrollView>
+            <TouchableOpacity
+              style={styles.sportFilterButton}
+              onPress={() => {
+                subtleHaptic();
+                setShowSportModal(true);
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="options"
+                size={20}
+                color={activeFilter.sportTypes?.length ? uiColors.primary : 'rgba(255, 255, 255, 0.6)'}
+              />
+              <Text style={[
+                styles.sportFilterButtonText,
+                !activeFilter.sportTypes?.length && styles.sportFilterButtonPlaceholder,
+              ]} numberOfLines={1}>
+                {activeFilter.sportTypes?.length 
+                  ? `${activeFilter.sportTypes.length} sport${activeFilter.sportTypes.length !== 1 ? 's' : ''} selected`
+                  : 'All sports - tap to filter'
+                }
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color="rgba(255, 255, 255, 0.6)"
+              />
+            </TouchableOpacity>
           </View>
         )}
 
@@ -456,59 +431,26 @@ const SportScreen: React.FC = () => {
             </Text>
           </View>
         ) : (
-          <>
-            {clubsToShow.map(club => renderClubCard(club))}
-            
-            {/* Premium Sports Clubs Section */}
-            {clubsToShow.length > 0 && (
-              <PremiumSportsClubsSection clubCount={15}>
-                <View style={styles.premiumClubsList}>
-                  <Text style={styles.premiumClubsTitle}>Premium Sports Clubs</Text>
-                  <Text style={styles.premiumClubsSubtitle}>
-                    Exclusive access to 15 premium clubs in {userLocation?.displayName}
-                  </Text>
-                  
-                  {/* Mock Premium Clubs */}
-                  <View style={styles.premiumClubCard}>
-                    <View style={styles.premiumClubHeader}>
-                      <Ionicons name="star" size={18} color="#FFD700" />
-                      <Text style={styles.premiumClubName}>Elite Tennis Academy</Text>
-                    </View>
-                    <Text style={styles.premiumClubDetails}>Professional coaches • Premium courts • Small groups</Text>
-                  </View>
-                  
-                  <View style={styles.premiumClubCard}>
-                    <View style={styles.premiumClubHeader}>
-                      <Ionicons name="star" size={18} color="#FFD700" />
-                      <Text style={styles.premiumClubName}>Platinum Fitness Club</Text>
-                    </View>
-                    <Text style={styles.premiumClubDetails}>Personal trainers • Advanced equipment • VIP amenities</Text>
-                  </View>
-                </View>
-              </PremiumSportsClubsSection>
-            )}
-          </>
+          clubsToShow.map(club => renderClubCard(club))
         )}
       </View>
       
       {/* Location Modal */}
-      {showLocationModal && (
-        <GlassLocationDropdown
-          selectedLocation={userLocation}
-          onLocationSelect={handleLocationSelect}
-          onClose={() => setShowLocationModal(false)}
-        />
-      )}
+      <GlassLocationModal
+        visible={showLocationModal}
+        value={userLocation}
+        onLocationSelect={handleLocationSelect}
+        onClose={() => setShowLocationModal(false)}
+      />
       
-      {/* Club Details Modal */}
-      {selectedClubId && (
-        <ClubDetailsModal
-          clubId={selectedClubId}
-          visible={!!selectedClubId}
-          onClose={() => setSelectedClubId(null)}
-          currentUserId={SAMPLE_USER_ID}
-        />
-      )}
+      {/* Sport Filter Modal */}
+      <GlassSportModal
+        visible={showSportModal}
+        selectedSports={activeFilter.sportTypes || []}
+        onSportToggle={handleSportToggle}
+        onClose={() => setShowSportModal(false)}
+        onClearAll={handleClearAllSports}
+      />
     </ScrollView>
   );
 };
@@ -527,30 +469,18 @@ const styles = StyleSheet.create({
 
   // Hero Section
   heroSection: {
-    marginBottom: 24,
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 24,
   },
   heroTitle: {
     fontSize: 28,
     fontWeight: '700',
     color: '#FFFFFF',
-    flex: 1,
+    textAlign: 'center',
+    marginBottom: 8,
     textShadowColor: 'rgba(255, 107, 53, 0.3)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
-  },
-  headerButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerButton: {
-    padding: 8,
   },
   heroSubtitle: {
     fontSize: 16,
@@ -618,29 +548,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
     marginBottom: 12,
-  },
-
-  // Sport Chips
-  sportChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  activeSportChip: {
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-  },
-  sportChipText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.8)',
-    textTransform: 'capitalize',
-  },
-  activeSportChipText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
 
   // Quick Filters Section
@@ -858,45 +765,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.6)',
     textAlign: 'center',
     lineHeight: 20,
-  },
-
-  // Premium Clubs Styles
-  premiumClubsList: {
-    padding: 20,
-  },
-  premiumClubsTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  premiumClubsSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginBottom: 16,
-  },
-  premiumClubCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 215, 0, 0.2)',
-  },
-  premiumClubHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  premiumClubName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  premiumClubDetails: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.7)',
   },
 
 });

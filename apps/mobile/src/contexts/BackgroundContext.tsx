@@ -99,15 +99,15 @@ const RAW_COLOR_PALETTES = {
     '#8B5CF6', // light purple
     '#6D28D9', // royal purple
   ],
-  calmEarth: [
-    '#78716c', // stone
-    '#57534e', // dark stone
-    '#44403c', // darker stone
-    '#374151', // cool gray
-    '#4b5563', // warmer gray
-    '#6b7280', // medium gray
-    '#9ca3af', // light gray
-    '#d1d5db', // very light gray
+  crimsonFire: [
+    '#7F1D1D', // dark red
+    '#991B1B', // deeper red
+    '#B91C1C', // rich red
+    '#DC2626', // vibrant red
+    '#EF4444', // bright red
+    '#F97316', // red-orange
+    '#EA580C', // deep orange
+    '#C2410C', // burnt orange
   ],
   oceanDepths: [
     '#0C4A6E', // deep blue
@@ -174,21 +174,21 @@ const GRADIENT_DIRECTIONS = [
 const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
   // Morning sunrise - warm oranges (2 colors only)
   morning: {
-    colors: ['#4b5563', '#6b7280'] as const,
+    colors: ['#F16529', '#F89541'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Sleep - calming evening colors (2 colors only)
   sleep: {
-    colors: ['#059669', '#4b5563'] as const,
+    colors: ['#FF6B35', '#F16529'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
 
   // Focus - warm lofi colors (dusty rose to soft brown)
   focus: {
-    colors: ['#374151', '#4b5563'] as const,
+    colors: ['#D4A574', '#8B6F47'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },
@@ -202,7 +202,7 @@ const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
 
   // Sport - energetic orange (2 colors only)
   sport: {
-    colors: ['#059669', '#10B981'] as const,
+    colors: ['#FF6B35', '#F7931E'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
   },

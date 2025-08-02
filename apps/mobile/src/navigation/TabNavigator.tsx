@@ -22,7 +22,7 @@ const TAB_CONFIG = [
   {
     name: 'Sleep',
     component: SleepScreen,
-    gradient: ['#059669', '#10B981'],
+    gradient: ['#FF6B35', '#F16529'],
     description: 'Sleep training',
     quickAction: 'Sleep Goal',
     hapticType: 'light' as const,
@@ -30,7 +30,7 @@ const TAB_CONFIG = [
   {
     name: 'Focus',
     component: FocusScreen,
-    gradient: ['#374151', '#4b5563'],
+    gradient: ['#D4A574', '#8B6F47'],
     description: 'Pomodoro timer',
     quickAction: 'Start Focus',
     hapticType: 'medium' as const,
@@ -182,7 +182,7 @@ const TabIcon: React.FC<{
     if (focused) {
       return {
         ...tabIconStyles.focusedGlass,
-        shadowColor: config?.gradient[0] || '#059669',
+        shadowColor: config?.gradient[0] || '#FF6B35',
         backgroundColor: config?.gradient[0]
           ? `${config.gradient[0]}30`
           : 'rgba(255, 107, 53, 0.19)',
@@ -268,7 +268,7 @@ const TabIcon: React.FC<{
             opacity: glowAnim,
             backgroundColor:
               TAB_CONFIG.find(tab => tab.name === name)?.gradient[0] ||
-              '#059669',
+              '#FF6B35',
             transform: [{ scale: pulseAnim }],
           },
         ]}
@@ -289,7 +289,7 @@ const TabIcon: React.FC<{
             {
               backgroundColor:
                 TAB_CONFIG.find(tab => tab.name === name)?.gradient[0] ||
-                '#059669',
+                '#FF6B35',
               opacity: glowAnim,
             },
           ]}
@@ -433,7 +433,7 @@ const tabIconStyles = StyleSheet.create({
   focusedGlass: {
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    shadowColor: '#059669',
+    shadowColor: '#FF6B35',
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,

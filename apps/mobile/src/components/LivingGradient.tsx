@@ -3,17 +3,14 @@ import { Animated, ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../contexts/BackgroundContext';
 import { performanceMonitor } from '../utils/performanceMonitor';
-import { updateBackgroundColors } from '../constants/sleepColors';
+import { GlassCanvas } from './GlassCanvas';
 
 interface LivingGradientProps {
   gradient: AnimatedBackgroundGradient;
   style?: ViewStyle;
 }
 
-const LivingGradient: React.FC<LivingGradientProps> = ({
-  gradient,
-  style,
-}) => {
+const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
   const animationEndRef = useRef<(() => void) | null>(null);
 
   // Memoized gradient points to avoid recalculation - NEVER change these to avoid white spaces
@@ -72,14 +69,6 @@ const LivingGradient: React.FC<LivingGradientProps> = ({
     };
   }, [createLivingAnimation]);
 
-  // Update background colors for complementary palette calculation
-  useEffect(() => {
-    if (gradient.colors) {
-      const colorStrings = gradient.colors.map(color => String(color));
-      updateBackgroundColors(colorStrings);
-    }
-  }, [gradient.colors]);
-
   // Color transition animation for smooth changes
   const colorAnimatedStyle = useMemo(() => {
     if (!gradient.animationProgress) {
@@ -122,7 +111,15 @@ const LivingGradient: React.FC<LivingGradientProps> = ({
           end={gradientEnd}
           style={styles.flex1}
         />
-        {/* Particles disabled for cleaner visual experience */}
+        {/* Floating orbs synchronized with breathing animation */}
+        {gradient.isLiving && (
+          <GlassCanvas
+            style={styles.orbsCanvas}
+            particleCount={4}
+            animationType="breathing"
+            enabled={true}
+          />
+        )}
       </Animated.View>
     );
   }
@@ -158,7 +155,15 @@ const LivingGradient: React.FC<LivingGradientProps> = ({
           style={styles.flex1}
         />
       </Animated.View>
-      {/* Particles disabled for cleaner visual experience */}
+      {/* Floating orbs synchronized with breathing animation */}
+      {gradient.isLiving && (
+        <GlassCanvas
+          style={styles.orbsCanvas}
+          particleCount={4}
+          animationType="breathing"
+          enabled={true}
+        />
+      )}
     </Animated.View>
   );
 };
@@ -173,6 +178,14 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
+  },
+  orbsCanvas: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 1, // Above gradients but below content
   },
 });
 

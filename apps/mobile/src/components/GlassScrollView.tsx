@@ -59,10 +59,6 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   const [contentHeight, setContentHeight] = useState(0);
   const [scrollViewHeight, setScrollViewHeight] = useState(0);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  
-  // Throttling for state updates to prevent excessive re-renders
-  const lastScrollUpdateTime = useRef(0);
-  const SCROLL_UPDATE_THROTTLE = 32; // 32ms = ~30fps to prevent infinite loops
 
   const getFadeColors = () => {
     const colors = {
@@ -85,13 +81,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { y } = event.nativeEvent.contentOffset;
-      const currentTime = Date.now();
-      
-      // Throttle state updates to prevent infinite loops
-      if (currentTime - lastScrollUpdateTime.current >= SCROLL_UPDATE_THROTTLE) {
-        setCurrentScrollY(y);
-        lastScrollUpdateTime.current = currentTime;
-      }
+      setCurrentScrollY(y);
 
       // Clear previous timeout
       if (scrollTimeoutRef.current) {
@@ -121,8 +111,8 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
         }
       }, 150);
 
-      // Handle scroll position change (throttled)
-      if (onScrollPositionChange && currentTime - lastScrollUpdateTime.current < SCROLL_UPDATE_THROTTLE) {
+      // Handle scroll position change
+      if (onScrollPositionChange) {
         const newPosition = getScrollPosition();
         if (newPosition !== scrollPosition) {
           onScrollPositionChange(newPosition);
@@ -139,7 +129,6 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
       scrollPosition,
       getScrollPosition,
       customOnScroll,
-      SCROLL_UPDATE_THROTTLE,
     ]
   );
 

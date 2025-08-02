@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
-import { AuthProvider } from './src/contexts/AuthProvider';
 import { BackgroundProvider } from './src/contexts/BackgroundContext';
 import { ModalNavigationProvider } from './src/contexts/ModalNavigationContext';
 import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferencesContext';
@@ -67,18 +66,16 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <AuthProvider>
-      <NavigationPreferencesProvider>
-        <BackgroundProvider initialBackground="sleep">
-          <ModalNavigationProvider>
-            <View style={styles.container}>
-              <SwipeNavigator />
-              <ModalNavigator />
-            </View>
-          </ModalNavigationProvider>
-        </BackgroundProvider>
-      </NavigationPreferencesProvider>
-    </AuthProvider>
+    <NavigationPreferencesProvider>
+      <BackgroundProvider initialBackground="sleep">
+        <ModalNavigationProvider>
+          <View style={styles.container}>
+            <SwipeNavigator />
+            <ModalNavigator />
+          </View>
+        </ModalNavigationProvider>
+      </BackgroundProvider>
+    </NavigationPreferencesProvider>
   );
 }
 

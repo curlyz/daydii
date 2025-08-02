@@ -13,7 +13,6 @@ import PagerView, {
 } from 'react-native-pager-view';
 import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
-import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import LivingGradient from '../components/LivingGradient';
 import CollapsibleHeader from '../components/CollapsibleHeader';
 import SleepScreen from '../screens/SleepScreen';
@@ -331,63 +330,61 @@ const SwipeNavigator: React.FC = () => {
 
   return (
     <NavigationContext.Provider value={contextValue}>
-      <ProtectedRoute>
-        <GestureHandlerRootView style={styles.container}>
-            {/* Full-screen background gradient */}
-            <LivingGradient
-              gradient={currentGradient}
-              style={styles.background}
-            />
+      <GestureHandlerRootView style={styles.container}>
+          {/* Full-screen background gradient */}
+          <LivingGradient
+            gradient={currentGradient}
+            style={styles.background}
+          />
 
-            {/* Collapsible Header */}
-            <CollapsibleHeader
-              title={currentScreen?.title || 'Sleep'}
-              subtitle={currentScreen?.subtitle || 'Build better sleep habits'}
-              scrollY={scrollY}
-            />
+          {/* Collapsible Header */}
+          <CollapsibleHeader
+            title={currentScreen?.title || 'Sleep'}
+            subtitle={currentScreen?.subtitle || 'Build better sleep habits'}
+            scrollY={scrollY}
+          />
 
-            {/* Main content pager with unified scrolling */}
-            <PagerView
-              ref={pagerRef}
-              style={styles.pager}
-              initialPage={currentIndex}
-              onPageSelected={onPageSelected}
-              scrollEnabled={true}
-              overdrag={true}
-              offscreenPageLimit={1}
-            >
-              {SCREEN_CONFIG.map((screen, index) => (
-                <View key={screen.name} style={styles.screenContainer}>
-                  <Animated.ScrollView
-                    ref={(ref) => {
-                      if (ref) {
-                        scrollViewRefs.current[index] = ref;
-                      }
-                    }}
-                    style={styles.unifiedScrollView}
-                    showsVerticalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    onScroll={
-                      index === currentIndex
-                        ? Animated.event(
-                            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                            {
-                              useNativeDriver: false,
-                              listener: (event) => handleScrollEvent(index, event),
-                            }
-                          )
-                        : undefined
+          {/* Main content pager with unified scrolling */}
+          <PagerView
+            ref={pagerRef}
+            style={styles.pager}
+            initialPage={currentIndex}
+            onPageSelected={onPageSelected}
+            scrollEnabled={true}
+            overdrag={true}
+            offscreenPageLimit={1}
+          >
+            {SCREEN_CONFIG.map((screen, index) => (
+              <View key={screen.name} style={styles.screenContainer}>
+                <Animated.ScrollView
+                  ref={(ref) => {
+                    if (ref) {
+                      scrollViewRefs.current[index] = ref;
                     }
-                  >
-                    <View style={styles.scrollContent}>
-                      <screen.component />
-                    </View>
-                  </Animated.ScrollView>
-                </View>
-              ))}
-            </PagerView>
-        </GestureHandlerRootView>
-      </ProtectedRoute>
+                  }}
+                  style={styles.unifiedScrollView}
+                  showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={
+                    index === currentIndex
+                      ? Animated.event(
+                          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                          {
+                            useNativeDriver: false,
+                            listener: (event) => handleScrollEvent(index, event),
+                          }
+                        )
+                      : undefined
+                  }
+                >
+                  <View style={styles.scrollContent}>
+                    <screen.component />
+                  </View>
+                </Animated.ScrollView>
+              </View>
+            ))}
+          </PagerView>
+      </GestureHandlerRootView>
     </NavigationContext.Provider>
   );
 };

@@ -1,9 +1,24 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useBackground } from '../contexts/BackgroundContext';
+import { useShakeDetection } from '../hooks/useShakeDetection';
 import GlassCard, { GlassProgressBar } from '../components/GlassCard';
 
 const HabitScreen: React.FC = () => {
+  // Tab navigator handles gradient changes
+  const { setBackground } = useBackground();
+
+  // 🔥 SHAKE FOR HABIT PROGRESS COLORS!
+  useShakeDetection({
+    threshold: 1.4,
+    debounce: 900,
+    onShake: () => {
+      console.log('📈 SHAKE in HabitScreen! New progress colors...');
+      setBackground('habit');
+    },
+  });
+
   return (
     <View style={styles.screenContent}>
       <StatusBar style="light" />
