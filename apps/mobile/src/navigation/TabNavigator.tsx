@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { useBackground } from '../contexts/BackgroundContext';
 import AlarmScreen from '../screens/AlarmScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
@@ -71,6 +72,25 @@ const TabIcon: React.FC<{ focused: boolean; name: string }> = ({
 };
 
 const TabNavigator: React.FC = () => {
+  const { setBackground } = useBackground();
+
+  // Trigger new gradient on EVERY tab press - exactly what you wanted!
+  const handleTabPress = (routeName: string) => {
+    switch (routeName) {
+      case 'Alarm':
+        setBackground('alarm');
+        break;
+      case 'Habit':
+        setBackground('habit');
+        break;
+      case 'Healing':
+        setBackground('healing');
+        break;
+      default:
+        setBackground('default');
+    }
+  };
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -95,6 +115,9 @@ const TabNavigator: React.FC = () => {
             <TabIcon focused={focused} name="Alarm" />
           ),
         }}
+        listeners={{
+          tabPress: () => handleTabPress('Alarm'),
+        }}
       />
       <Tab.Screen
         name="Habit"
@@ -104,6 +127,9 @@ const TabNavigator: React.FC = () => {
             <TabIcon focused={focused} name="Habit" />
           ),
         }}
+        listeners={{
+          tabPress: () => handleTabPress('Habit'),
+        }}
       />
       <Tab.Screen
         name="Healing"
@@ -112,6 +138,9 @@ const TabNavigator: React.FC = () => {
           tabBarIcon: ({ focused }) => (
             <TabIcon focused={focused} name="Healing" />
           ),
+        }}
+        listeners={{
+          tabPress: () => handleTabPress('Healing'),
         }}
       />
     </Tab.Navigator>

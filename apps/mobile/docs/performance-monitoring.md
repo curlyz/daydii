@@ -120,7 +120,7 @@ Flipper dependencies are already added to `package.json`:
 ### Available Flipper Plugins
 
 1. **Layout Inspector** - Visual component hierarchy
-2. **Network Inspector** - API calls and responses  
+2. **Network Inspector** - API calls and responses
 3. **Logs** - Console output and crash reports
 4. **Performance** - CPU, memory, and FPS monitoring
 5. **Database** - SQLite database inspection (for our Drizzle ORM)
@@ -177,7 +177,9 @@ animationEndRef.current = performanceMonitor.trackAnimation(
 Tracks mount and render performance for gradient transitions:
 
 ```typescript
-const { trackMount, trackRender } = usePerformanceMonitor('AnimatedLinearGradient');
+const { trackMount, trackRender } = usePerformanceMonitor(
+  'AnimatedLinearGradient'
+);
 
 useEffect(() => {
   const cleanup = trackMount();
@@ -195,7 +197,7 @@ useEffect(() => {
 ### 1. Monitor Key Performance Areas
 
 - **Screen transitions** - Track navigation performance
-- **List rendering** - Monitor ScrollView/FlatList performance  
+- **List rendering** - Monitor ScrollView/FlatList performance
 - **Animations** - Track complex gradient and UI animations
 - **User interactions** - Measure touch responsiveness
 
@@ -218,6 +220,7 @@ setInterval(() => {
 ### 4. Development vs Production
 
 The performance monitor automatically:
+
 - Only runs in `__DEV__` mode
 - Provides console warnings for slow operations
 - Can be enabled/disabled programmatically

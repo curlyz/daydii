@@ -5,27 +5,32 @@ This document contains instructions for generating all required app icons from t
 ## Required PNG Assets
 
 ### Main App Icon (`icon.png`)
+
 - **Size**: 1024x1024px
 - **Source**: `app-icon.svg`
 - **Usage**: Primary app icon for iOS App Store and Google Play Store
 
 ### Android Adaptive Icon (`adaptive-icon.png`)
+
 - **Size**: 1024x1024px (foreground only)
 - **Source**: `adaptive-icon.svg`
 - **Background**: #1E1B4B (set in app.json)
 - **Usage**: Android adaptive icon foreground
 
 ### Splash Screen (`splash-icon.png`)
+
 - **Size**: 1080x1920px (can be scaled to other splash sizes)
 - **Source**: `splash-screen.svg`
 - **Usage**: App loading screen
 
 ### Notification Icon (`notification-icon.png`)
+
 - **Size**: 96x96px
 - **Source**: `notification-icon.svg`
 - **Usage**: Push notifications and system tray
 
 ### Web Favicon (`favicon.png`)
+
 - **Size**: 32x32px
 - **Source**: `favicon.svg`
 - **Usage**: Web app favicon
@@ -122,6 +127,7 @@ inkscape --export-type=png --export-width=192 --export-height=192 --export-filen
 ## Quality Settings
 
 For best results:
+
 - Use **high-quality rendering** settings
 - Ensure **transparent backgrounds** where appropriate
 - **Optimize PNG files** after generation for smaller file sizes
@@ -140,26 +146,26 @@ echo "Generating Rise app icons..."
 # Check if inkscape is available
 if command -v inkscape &> /dev/null; then
     echo "Using Inkscape..."
-    
+
     inkscape --export-type=png --export-width=1024 --export-height=1024 --export-filename=icon.png app-icon.svg
     inkscape --export-type=png --export-width=1024 --export-height=1024 --export-filename=adaptive-icon.png adaptive-icon.svg
     inkscape --export-type=png --export-width=1080 --export-height=1920 --export-filename=splash-icon.png splash-screen.svg
     inkscape --export-type=png --export-width=96 --export-height=96 --export-filename=notification-icon.png notification-icon.svg
     inkscape --export-type=png --export-width=32 --export-height=32 --export-filename=favicon.png favicon.svg
-    
+
     echo "All icons generated successfully!"
-    
+
 elif command -v magick &> /dev/null; then
     echo "Using ImageMagick..."
-    
+
     magick -background transparent app-icon.svg -resize 1024x1024 icon.png
     magick -background transparent adaptive-icon.svg -resize 1024x1024 adaptive-icon.png
     magick -background transparent splash-screen.svg -resize 1080x1920 splash-icon.png
     magick -background transparent notification-icon.svg -resize 96x96 notification-icon.png
     magick -background transparent favicon.svg -resize 32x32 favicon.png
-    
+
     echo "All icons generated successfully!"
-    
+
 else
     echo "Please install Inkscape or ImageMagick to generate icons automatically."
     echo "Or use online converters as described in ICON_GENERATION.md"
@@ -171,6 +177,7 @@ Run with: `chmod +x generate-icons.sh && ./generate-icons.sh`
 ## Validation
 
 After generating icons, verify:
+
 - [ ] All files are created with correct dimensions
 - [ ] Icons look crisp and clear at all sizes
 - [ ] Colors match the brand identity

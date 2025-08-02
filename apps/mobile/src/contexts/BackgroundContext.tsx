@@ -258,7 +258,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       console.warn('No palette found, using fallback colors');
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3) as readonly [
+        colors: fallbackColors.slice(0, 3) as unknown as readonly [
           ColorValue,
           ColorValue,
           ...ColorValue[],
@@ -276,7 +276,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       );
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3) as readonly [
+        colors: fallbackColors.slice(0, 3) as unknown as readonly [
           ColorValue,
           ColorValue,
           ...ColorValue[],
@@ -338,7 +338,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     if (!direction) {
       // Fallback to default direction
       return {
-        colors: finalColors,
+        colors: finalColors as unknown as readonly [
+          ColorValue,
+          ColorValue,
+          ...ColorValue[],
+        ],
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
         isLiving: true,
@@ -360,7 +364,11 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       animationTypes[animationTypeIndex] || 'heartbeat';
 
     return {
-      colors: finalColors as readonly [ColorValue, ColorValue, ...ColorValue[]],
+      colors: finalColors as unknown as readonly [
+        ColorValue,
+        ColorValue,
+        ...ColorValue[],
+      ],
       start: direction.start,
       end: direction.end,
       isLiving: true,
@@ -440,21 +448,24 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     customGradient || BACKGROUND_PRESETS[currentBackground];
 
   // Memoize context value to prevent unnecessary re-renders
-  const value: BackgroundContextType = useMemo(() => ({
-    currentBackground,
-    currentGradient,
-    setBackground,
-    setCustomGradient: setCustomGradientCallback,
-    generateRandomGradient: generateRandomGradientCallback,
-    isTransitioning,
-  }), [
-    currentBackground,
-    currentGradient,
-    setBackground,
-    setCustomGradientCallback,
-    generateRandomGradientCallback,
-    isTransitioning,
-  ]);
+  const value: BackgroundContextType = useMemo(
+    () => ({
+      currentBackground,
+      currentGradient,
+      setBackground,
+      setCustomGradient: setCustomGradientCallback,
+      generateRandomGradient: generateRandomGradientCallback,
+      isTransitioning,
+    }),
+    [
+      currentBackground,
+      currentGradient,
+      setBackground,
+      setCustomGradientCallback,
+      generateRandomGradientCallback,
+      isTransitioning,
+    ]
+  );
 
   return (
     <BackgroundContext.Provider value={value}>
@@ -470,6 +481,9 @@ export const useBackground = (): BackgroundContextType => {
   }
   return context;
 };
+
+// Simple hook for accessing background context
+// Color changes are now handled by TabNavigator on tab press
 
 // Background controller for easy access
 export const BackgroundController = {

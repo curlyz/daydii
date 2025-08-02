@@ -10,16 +10,13 @@ import { SleepProfileSetup } from '../components/SleepProfileSetup';
 import { SmartAlarmService } from '../db/services/SmartAlarmService';
 
 const AlarmScreen: React.FC = () => {
-  const { generateRandomGradient, currentGradient } = useBackground();
+  // Tab navigator handles gradient changes
+  const { currentGradient } = useBackground();
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [showSetup, setShowSetup] = useState(false);
 
   // For demo purposes - in production you'd get this from auth context
   const userId = 'demo-user-1';
-
-  useEffect(() => {
-    generateRandomGradient();
-  }, [generateRandomGradient]);
 
   useEffect(() => {
     checkUserProfile();

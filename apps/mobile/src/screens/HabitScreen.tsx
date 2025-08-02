@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
@@ -6,11 +6,8 @@ import GlassCard, { GlassProgressBar } from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
 
 const HabitScreen: React.FC = () => {
-  const { generateRandomGradient, currentGradient } = useBackground();
-
-  useEffect(() => {
-    generateRandomGradient();
-  }, [generateRandomGradient]);
+  // Tab navigator handles gradient changes
+  const { currentGradient } = useBackground();
 
   return (
     <View style={styles.container}>
