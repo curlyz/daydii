@@ -142,5 +142,6 @@ export * from './utils/glassUtils';
 
 // Brand Components
 export { default as RiseLogo } from './RiseLogo';
+export { default as AppLogo } from './AppLogo';
 export { default as LivingGradient } from './LivingGradient';
 export { default as AnimatedLinearGradient } from './AnimatedLinearGradient';
