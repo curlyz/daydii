@@ -1,0 +1,155 @@
+/**
+ * Global type declarations for React Native environment
+ * This file ensures all React Native and browser globals are properly typed
+ */
+
+// React Native development mode global - avoid conflicts
+declare global {
+  var __DEV__: boolean;
+}
+
+// React Native performance API - extend existing interface
+declare global {
+  // Extend existing Performance interface if it exists
+  interface Performance {
+    now(): number;
+  }
+
+  // Declare performance variable if it doesn't exist
+  var performance: Performance | undefined;
+}
+
+// Animation frame globals - React Native specific
+declare global {
+  function requestAnimationFrame(callback: (timestamp: number) => void): number;
+
+  function cancelAnimationFrame(handle: number): void;
+}
+
+// React Native specific globals without conflicts
+declare global {
+  var __turboModuleProxy: unknown;
+  var nativeFabricUIManager:
+    | {
+        [key: string]: unknown;
+      }
+    | undefined;
+  var HermesInternal:
+    | {
+        [key: string]: unknown;
+      }
+    | undefined;
+  var __metro_require__: ((moduleId: number) => unknown) | undefined;
+  var __d:
+    | ((
+        factory: () => unknown,
+        moduleId: number,
+        dependencyMap?: readonly number[]
+      ) => void)
+    | undefined;
+}
+
+// Keyboard event types for React Native
+declare namespace Keyboard {
+  interface KeyboardEvent {
+    endCoordinates: {
+      height: number;
+      screenX: number;
+      screenY: number;
+      width: number;
+    };
+    startCoordinates?: {
+      height: number;
+      screenX: number;
+      screenY: number;
+      width: number;
+    };
+    duration?: number;
+    easing?: string;
+  }
+
+  interface KeyboardEventListener {
+    (event: KeyboardEvent): void;
+  }
+
+  interface KeyboardStatic {
+    addListener(
+      eventType:
+        | 'keyboardDidShow'
+        | 'keyboardDidHide'
+        | 'keyboardWillShow'
+        | 'keyboardWillHide',
+      listener: KeyboardEventListener
+    ): {
+      remove(): void;
+    };
+    removeListener(
+      eventType:
+        | 'keyboardDidShow'
+        | 'keyboardDidHide'
+        | 'keyboardWillShow'
+        | 'keyboardWillHide',
+      listener: KeyboardEventListener
+    ): void;
+    removeAllListeners(
+      eventType?:
+        | 'keyboardDidShow'
+        | 'keyboardDidHide'
+        | 'keyboardWillShow'
+        | 'keyboardWillHide'
+    ): void;
+    dismiss(): void;
+  }
+}
+
+// Make Keyboard available globally
+declare var Keyboard: Keyboard.KeyboardStatic;
+
+// React Native Metro module resolution helpers
+declare module '*.png' {
+  const value: number;
+  export = value;
+}
+
+declare module '*.jpg' {
+  const value: number;
+  export = value;
+}
+
+declare module '*.jpeg' {
+  const value: number;
+  export = value;
+}
+
+declare module '*.gif' {
+  const value: number;
+  export = value;
+}
+
+declare module '*.svg' {
+  const value: number;
+  export = value;
+}
+
+// Fix for React Native Animated component type issues
+declare module 'react-native' {
+  namespace Animated {
+    // Override Animated component types to fix JSX compilation issues
+    interface AnimatedComponent<T = Record<string, unknown>>
+      extends React.ComponentType<T> {}
+
+    const View: AnimatedComponent<import('react-native').ViewProps>;
+    const ScrollView: AnimatedComponent<import('react-native').ScrollViewProps>;
+    const Text: AnimatedComponent<import('react-native').TextProps>;
+    const Image: AnimatedComponent<import('react-native').ImageProps>;
+    const FlatList: AnimatedComponent<
+      import('react-native').FlatListProps<unknown>
+    >;
+    const SectionList: AnimatedComponent<
+      import('react-native').SectionListProps<unknown, unknown>
+    >;
+  }
+}
+
+// Ensure this file is treated as a module to make global declarations work
+export {};
