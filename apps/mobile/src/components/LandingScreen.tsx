@@ -28,18 +28,18 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
   const [animationPhase, setAnimationPhase] = useState(0);
   const [canSkip, setCanSkip] = useState(false);
 
-  // Animation color phases
+  // Animation color phases - softer, more elegant
   const colorPhases: readonly [string, string, ...string[]][] = [
     // Night
     ['#1A1A2E', '#16213E'],
     // Pre-dawn
-    ['#16213E', '#0F3460', '#533483'],
-    // Sunrise
-    ['#533483', '#E94560', '#F16529'],
-    // Early morning
-    ['#F16529', '#F89541', '#FFE4B5'],
-    // Full morning
-    ['#87CEEB', '#98D8E8', '#FFE4B5'],
+    ['#16213E', '#2D3748', '#4A5568'],
+    // Gentle sunrise
+    ['#4A5568', '#718096', '#A0AEC0'],
+    // Soft morning
+    ['#A0AEC0', '#CBD5E0', '#E2E8F0'],
+    // Peaceful daybreak
+    ['#E2E8F0', '#F7FAFC', '#EDF2F7'],
   ];
 
   const getCurrentGradient = (): readonly [string, string, ...string[]] => {
@@ -65,13 +65,13 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
     setTimeout(() => {
       setAnimationPhase(2);
       Animated.timing(sunOpacity, {
-        toValue: 0.3,
+        toValue: 0.4,
         duration: 500,
         useNativeDriver: true,
       }).start();
     }, 1500);
 
-    // Phase 2: Sunrise (1500-3000ms) - Sun rises and brightens
+    // Phase 2: Gentle sunrise (1500-3000ms) - Sun rises subtly
     setTimeout(() => {
       setAnimationPhase(3);
       Animated.parallel([
@@ -81,7 +81,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
           useNativeDriver: true,
         }),
         Animated.timing(sunOpacity, {
-          toValue: 0.9,
+          toValue: 0.6,
           duration: 1500,
           useNativeDriver: true,
         }),
@@ -125,7 +125,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
     setAnimationPhase(4);
     sunPosition.setValue(height * 0.3);
     sunScale.setValue(1.0);
-    sunOpacity.setValue(0.9);
+    sunOpacity.setValue(0.6);
     logoOpacity.setValue(1);
 
     setTimeout(onAnimationComplete, 300);
@@ -158,13 +158,13 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
         ]}
       >
         <LinearGradient
-          colors={['#FFF8DC', '#FFD700', '#FFA500']}
+          colors={['#F0F4F8', '#E2E8F0', '#CBD5E0']}
           style={styles.sunGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
         />
 
-        {/* Sun glow effect */}
+        {/* Subtle sun glow effect */}
         <View style={styles.sunGlow} />
       </Animated.View>
 
@@ -208,14 +208,14 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    shadowColor: '#FFD700',
+    shadowColor: '#A0AEC0',
     shadowOffset: {
       width: 0,
       height: 0,
     },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   sunGradient: {
     width: '100%',
@@ -229,8 +229,8 @@ const styles = StyleSheet.create({
     borderRadius: 70,
     top: -10,
     left: -10,
-    backgroundColor: '#FFD700',
-    opacity: 0.2,
+    backgroundColor: '#E2E8F0',
+    opacity: 0.1,
   },
   logoContainer: {
     position: 'absolute',

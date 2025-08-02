@@ -34,6 +34,11 @@ export const GLASS_VARIANTS = {
     borderColor: 'rgba(255, 255, 255, 0.15)',
     shadowOpacity: 0.1,
   },
+  primary: {
+    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+    borderColor: 'rgba(59, 130, 246, 0.4)',
+    shadowOpacity: 0.3,
+  },
 } as const;
 
 export const GLASS_DEPTHS = {
@@ -138,6 +143,7 @@ export const calculateBlurIntensity = (
     default: 20,
     lighter: 25,
     darker: 18,
+    primary: 22,
   };
 
   return intensityMap[variant];
@@ -419,7 +425,9 @@ export const adjustOpacity = (color: string, newOpacity: number): string => {
 export const isValidGlassVariant = (
   variant: string
 ): variant is GlassVariant => {
-  return ['default', 'lighter', 'darker', 'subtle'].includes(variant);
+  return ['default', 'lighter', 'darker', 'subtle', 'primary'].includes(
+    variant
+  );
 };
 
 export const isValidGlassDepth = (depth: number): depth is GlassDepth => {

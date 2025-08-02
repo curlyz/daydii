@@ -1,14 +1,28 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
 import { useShakeDetection } from '../hooks/useShakeDetection';
+import { useNavigation } from '../navigation/SwipeNavigator';
 import GlassCard from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
+import ScreenHeader from '../components/ScreenHeader';
 
 const HealingScreen: React.FC = () => {
   // Tab navigator handles gradient changes
   const { currentGradient, setBackground } = useBackground();
+  const { currentScreenIndex } = useNavigation();
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  // Healing screen index is 2 (last screen)
+  const HEALING_SCREEN_INDEX = 2;
+
+  // Scroll to top when this screen becomes active
+  useEffect(() => {
+    if (currentScreenIndex === HEALING_SCREEN_INDEX) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [currentScreenIndex]);
 
   // 🔥 SHAKE FOR HEALING COLORS!
   useShakeDetection({
@@ -26,12 +40,16 @@ const HealingScreen: React.FC = () => {
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="light" />
         <ScrollView
+          ref={scrollViewRef}
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
         >
+          <ScreenHeader 
+            title="Healing" 
+            subtitle="Gentle care for your wellbeing"
+          />
+
           <View style={styles.content}>
-            <Text style={styles.title}>Healing</Text>
-            <Text style={styles.subtitle}>Gentle care for your wellbeing</Text>
 
             <GlassCard variant="lighter" depth={3} style={styles.card}>
               <Text style={styles.cardTitle}>Mindful Moment</Text>

@@ -189,6 +189,7 @@ export { default as RiseLogo } from './RiseLogo';
 export { default as AppLogo } from './AppLogo';
 export { default as LivingGradient } from './LivingGradient';
 export { default as AnimatedLinearGradient } from './AnimatedLinearGradient';
+export { default as ScreenHeader } from './ScreenHeader';
 
 // Skia Graphics Components
 export { default as GlassCanvas } from './GlassCanvas';

@@ -117,7 +117,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   format = 'short',
   style,
   disabled = false,
-  variant = 'medium',
+  variant = 'default',
   accessibilityLabel,
   accessibilityHint,
   locale,
@@ -331,7 +331,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   return (
     <>
       <TouchableOpacity
-        style={[getGlassStyle({ variant: variant as any }), styles.trigger, style]}
+        style={[getGlassStyle({ variant }), styles.trigger, style]}
         onPress={openModal}
         disabled={disabled}
         accessible
@@ -378,7 +378,7 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
               style={[styles.modalContainer, { opacity: fadeAnim }]}
             >
               <Pressable onPress={e => e.stopPropagation()}>
-                <GlassCard variant={variant as any} depth={4} style={styles.calendar}>
+                <GlassCard variant={variant} depth={4} style={styles.calendar}>
                   {/* Header */}
                   <View style={styles.calendarHeader}>
                     <TouchableOpacity

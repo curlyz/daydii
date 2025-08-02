@@ -1,5 +1,13 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, Text, TextStyle } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  ViewStyle,
+  Text,
+  TextStyle,
+  DimensionValue,
+  ColorValue,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassVariant } from './GlassCard';
 
@@ -9,7 +17,7 @@ export interface GlassDividerProps {
   opacity?: number;
   orientation?: 'horizontal' | 'vertical';
   style?: ViewStyle;
-  length?: number | string; // for vertical dividers
+  length?: DimensionValue; // for vertical dividers
   margin?: number;
   gradient?: boolean;
   label?: string;
@@ -44,14 +52,15 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
     return thicknesses[thickness];
   };
 
-  const getVariantColors = () => {
+  const getVariantColors = (): [ColorValue, ColorValue, ...ColorValue[]] => {
     const colors = {
       default: ['rgba(255, 255, 255, 0.3)', 'rgba(255, 255, 255, 0.1)'],
       darker: ['rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.2)'],
       lighter: ['rgba(255, 255, 255, 0.5)', 'rgba(255, 255, 255, 0.3)'],
+      subtle: ['rgba(255, 255, 255, 0.2)', 'rgba(255, 255, 255, 0.05)'],
       primary: ['rgba(59, 130, 246, 0.6)', 'rgba(96, 165, 250, 0.3)'],
     };
-    return colors[variant];
+    return colors[variant] as [ColorValue, ColorValue, ...ColorValue[]];
   };
 
   const getDividerStyle = (): ViewStyle => {
@@ -102,7 +111,7 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
   };
 
   const renderFadeDivider = () => {
-    const fadeColors =
+    const fadeColors: [ColorValue, ColorValue, ColorValue] =
       orientation === 'horizontal'
         ? ['transparent', getVariantColors()[0], 'transparent']
         : ['transparent', getVariantColors()[0], 'transparent'];

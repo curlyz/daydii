@@ -41,7 +41,7 @@ const filterByBrightness = (
 
 export type BackgroundType =
   | 'morning'
-  | 'alarm'
+  | 'sleep'
   | 'habit'
   | 'healing'
   | 'progress'
@@ -178,8 +178,8 @@ const BACKGROUND_PRESETS: Record<BackgroundType, BackgroundGradient> = {
     end: { x: 0, y: 1 },
   },
 
-  // Alarm - energizing dawn colors (2 colors only)
-  alarm: {
+  // Sleep - calming evening colors (2 colors only)
+  sleep: {
     colors: ['#FF6B35', '#F16529'] as const,
     start: { x: 0, y: 0 },
     end: { x: 0, y: 1 },
@@ -295,37 +295,40 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
     // Always select exactly 2 colors for gradient
     const selectedColors: string[] = [];
-    
+
     // Pick first color randomly
     const firstIndex = Math.floor(Math.random() * colorsToUse.length);
     const firstColor = colorsToUse[firstIndex];
     if (firstColor) {
       selectedColors.push(firstColor);
-      
+
       // Pick second color from nearby indices for harmony
       const nearbyIndices: number[] = [];
       const range = 2; // Look within 2 positions for similar colors
-      
+
       for (let i = -range; i <= range; i++) {
         const nearbyIndex = firstIndex + i;
-        if (nearbyIndex >= 0 && 
-            nearbyIndex < colorsToUse.length && 
-            nearbyIndex !== firstIndex) {
+        if (
+          nearbyIndex >= 0 &&
+          nearbyIndex < colorsToUse.length &&
+          nearbyIndex !== firstIndex
+        ) {
           nearbyIndices.push(nearbyIndex);
         }
       }
-      
+
       // If we have nearby colors, pick one; otherwise pick any other color
       let secondIndex: number;
       if (nearbyIndices.length > 0) {
-        secondIndex = nearbyIndices[Math.floor(Math.random() * nearbyIndices.length)]!;
+        secondIndex =
+          nearbyIndices[Math.floor(Math.random() * nearbyIndices.length)]!;
       } else {
         // Fallback: pick any color except the first one
         do {
           secondIndex = Math.floor(Math.random() * colorsToUse.length);
         } while (secondIndex === firstIndex);
       }
-      
+
       const secondColor = colorsToUse[secondIndex];
       if (secondColor) {
         selectedColors.push(secondColor);
@@ -509,8 +512,8 @@ export const BackgroundController = {
   setMorningBackground: (
     setBackground: BackgroundContextType['setBackground']
   ) => setBackground('morning'),
-  setAlarmBackground: (setBackground: BackgroundContextType['setBackground']) =>
-    setBackground('alarm'),
+  setSleepBackground: (setBackground: BackgroundContextType['setBackground']) =>
+    setBackground('sleep'),
   setHabitBackground: (setBackground: BackgroundContextType['setBackground']) =>
     setBackground('habit'),
   setHealingBackground: (

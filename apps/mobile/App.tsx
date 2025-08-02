@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { BackgroundProvider } from './src/contexts/BackgroundContext';
-import LandingScreen from './src/components/LandingScreen';
 import SwipeNavigator from './src/navigation/SwipeNavigator';
 import { db } from './src/db/database';
 
 export default function App(): React.JSX.Element {
-  const [showLanding, setShowLanding] = useState(true);
   const [isDbInitialized, setIsDbInitialized] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
@@ -42,10 +40,6 @@ export default function App(): React.JSX.Element {
     };
   }, []);
 
-  const handleAnimationComplete = () => {
-    setShowLanding(false);
-  };
-
   // Show error state if database fails to initialize
   if (dbError) {
     return (
@@ -69,13 +63,9 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <BackgroundProvider initialBackground="morning">
+    <BackgroundProvider initialBackground="sleep">
       <View style={styles.container}>
-        {showLanding ? (
-          <LandingScreen onAnimationComplete={handleAnimationComplete} />
-        ) : (
-          <SwipeNavigator />
-        )}
+        <SwipeNavigator />
       </View>
     </BackgroundProvider>
   );

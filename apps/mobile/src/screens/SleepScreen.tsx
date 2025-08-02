@@ -25,6 +25,9 @@ const SleepScreen: React.FC = () => {
   // Sleep training state
   const [sleepDuration, setSleepDuration] = useState<6 | 7 | 8>(7);
   const [targetWakeTime, setTargetWakeTime] = useState('07:00');
+  const [wakeUpMethod, setWakeUpMethod] = useState<
+    'music' | 'podcast' | 'rain_sounds'
+  >('music');
   const [commitmentLevel, setCommitmentLevel] = useState<
     'gentle' | 'balanced' | 'strict'
   >('balanced');
@@ -130,6 +133,7 @@ const SleepScreen: React.FC = () => {
     console.log('Sleep habit configured:', {
       sleepDuration,
       targetWakeTime,
+      wakeUpMethod,
       commitmentLevel,
     });
     // Show success feedback but stay on this screen
@@ -261,6 +265,87 @@ const SleepScreen: React.FC = () => {
               </View>
             </GlassCard>
 
+            <GlassCard variant="lighter" style={styles.setupCard}>
+              <Text style={styles.sectionTitle}>Wake-Up Method</Text>
+              <Text style={styles.sectionSubtitle}>
+                How do you want to be awakened?
+              </Text>
+
+              <View style={styles.optionGroup}>
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    wakeUpMethod === 'music' && styles.optionButtonSelected
+                  ]}
+                  onPress={() => setWakeUpMethod('music')}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.optionTextContainer}>
+                    <Text style={[
+                      styles.optionText,
+                      wakeUpMethod === 'music' && styles.optionTextSelected
+                    ]}>
+                      Music
+                    </Text>
+                    <Text style={styles.optionDescription}>
+                      Gradual volume increase
+                    </Text>
+                  </View>
+                  {wakeUpMethod === 'music' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    wakeUpMethod === 'podcast' && styles.optionButtonSelected
+                  ]}
+                  onPress={() => setWakeUpMethod('podcast')}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.optionTextContainer}>
+                    <Text style={[
+                      styles.optionText,
+                      wakeUpMethod === 'podcast' && styles.optionTextSelected
+                    ]}>
+                      Podcast
+                    </Text>
+                    <Text style={styles.optionDescription}>
+                      Educational wake-up
+                    </Text>
+                  </View>
+                  {wakeUpMethod === 'podcast' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    wakeUpMethod === 'rain_sounds' && styles.optionButtonSelected
+                  ]}
+                  onPress={() => setWakeUpMethod('rain_sounds')}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.optionTextContainer}>
+                    <Text style={[
+                      styles.optionText,
+                      wakeUpMethod === 'rain_sounds' && styles.optionTextSelected
+                    ]}>
+                      Rain Sounds
+                    </Text>
+                    <Text style={styles.optionDescription}>
+                      Natural soundscape
+                    </Text>
+                  </View>
+                  {wakeUpMethod === 'rain_sounds' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            </GlassCard>
+
             <GlassCard variant="default" style={styles.setupCard}>
               <Text style={styles.sectionTitle}>Commitment Level</Text>
               <Text style={styles.sectionSubtitle}>
@@ -382,21 +467,6 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 100,
   },
-  title: {
-    fontSize: 34,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 4,
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-  },
-  subtitle: {
-    fontSize: 17,
-    fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginBottom: 4,
-  },
   // Setup screen styles
   setupCard: {
     padding: 24,
@@ -440,7 +510,7 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   optionText: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.7)',
   },
@@ -458,6 +528,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.8,
     shadowRadius: 6,
     elevation: 6,
+  },
+  optionTextContainer: {
+    flex: 1,
+  },
+  optionDescription: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.5)',
+    marginTop: 2,
   },
   timePickerContainer: {
     flexDirection: 'row',

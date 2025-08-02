@@ -108,6 +108,25 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
     }
   }, []);
 
+  const hideTooltip = useCallback(() => {
+    clearAutoHideTimeout();
+
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: GLASS_ANIMATIONS.fadeOut.duration,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 0.8,
+        duration: GLASS_ANIMATIONS.fadeOut.duration,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setVisible(false);
+    });
+  }, [clearAutoHideTimeout, fadeAnim, scaleAnim, setVisible]);
+
   const showTooltip = useCallback(() => {
     if (disabled) return;
 
@@ -143,26 +162,8 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
     scaleAnim,
     autoHide,
     autoHideDelay,
+    hideTooltip,
   ]);
-
-  const hideTooltip = useCallback(() => {
-    clearAutoHideTimeout();
-
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: GLASS_ANIMATIONS.fadeOut.duration,
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 0.8,
-        duration: GLASS_ANIMATIONS.fadeOut.duration,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setVisible(false);
-    });
-  }, [clearAutoHideTimeout, fadeAnim, scaleAnim, setVisible]);
 
   const handleTriggerPress = useCallback(() => {
     if (trigger === 'press') {

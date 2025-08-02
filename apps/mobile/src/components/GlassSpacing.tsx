@@ -43,6 +43,7 @@ const GlassSpacing: React.FC<GlassSpacingProps> = ({
       default: 'rgba(255, 0, 0, 0.1)',
       darker: 'rgba(0, 255, 0, 0.1)',
       lighter: 'rgba(0, 0, 255, 0.1)',
+      subtle: 'rgba(128, 128, 128, 0.1)',
       primary: 'rgba(255, 255, 0, 0.1)',
     };
 

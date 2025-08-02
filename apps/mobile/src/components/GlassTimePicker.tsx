@@ -70,7 +70,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   onClear,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
-  const [selectedHour, setSelectedHour] = useState(() => {
+  const [selectedHour] = useState(() => {
     if (!value) return format === '12h' ? 12 : 0;
     const hour = value.getHours();
     return format === '12h'
@@ -81,15 +81,15 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
           : hour
       : hour;
   });
-  const [selectedMinute, setSelectedMinute] = useState(() => {
+  const [selectedMinute] = useState(() => {
     if (!value) return 0;
     return Math.floor(value.getMinutes() / minuteInterval) * minuteInterval;
   });
-  const [selectedSecond, setSelectedSecond] = useState(() => {
+  const [selectedSecond] = useState(() => {
     if (!value) return 0;
     return value.getSeconds();
   });
-  const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>(() => {
+  const [selectedPeriod] = useState<'AM' | 'PM'>(() => {
     if (!value || format === '24h') return 'AM';
     return value.getHours() >= 12 ? 'PM' : 'AM';
   });
@@ -260,7 +260,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
     (
       items: (number | string)[],
       selectedValue: number | string,
-      onSelect: (value: number | string) => void,
       scrollRef: React.RefObject<ScrollView>,
       formatter?: (value: number | string) => string
     ) => {
@@ -410,7 +409,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                     {renderWheel(
                       hours,
                       selectedHour,
-                      setSelectedHour,
                       hourScrollRef,
                       formatHour
                     )}
@@ -421,7 +419,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                     {renderWheel(
                       minutes,
                       selectedMinute,
-                      setSelectedMinute,
                       minuteScrollRef,
                       formatMinute
                     )}
@@ -433,7 +430,6 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                         {renderWheel(
                           seconds,
                           selectedSecond,
-                          setSelectedSecond,
                           secondScrollRef,
                           formatMinute
                         )}
@@ -444,12 +440,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
                     {format === '12h' && (
                       <>
                         <View style={styles.periodSeparator} />
-                        {renderWheel(
-                          periods,
-                          selectedPeriod,
-                          setSelectedPeriod,
-                          periodScrollRef
-                        )}
+                        {renderWheel(periods, selectedPeriod, periodScrollRef)}
                       </>
                     )}
                   </View>

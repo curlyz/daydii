@@ -65,6 +65,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
       default: ['rgba(255, 255, 255, 0.3)', 'transparent'],
       darker: ['rgba(0, 0, 0, 0.4)', 'transparent'],
       lighter: ['rgba(255, 255, 255, 0.5)', 'transparent'],
+      subtle: ['rgba(255, 255, 255, 0.2)', 'transparent'],
       primary: ['rgba(59, 130, 246, 0.6)', 'transparent'],
     };
     return colors[variant];

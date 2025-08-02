@@ -137,6 +137,11 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         borderColor: 'rgba(255, 255, 255, 0.4)',
         shadowOpacity: 0.1,
       },
+      subtle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+        borderColor: 'rgba(255, 255, 255, 0.12)',
+        shadowOpacity: 0.08,
+      },
       primary: {
         backgroundColor: 'rgba(59, 130, 246, 0.3)',
         borderColor: 'rgba(96, 165, 250, 0.5)',

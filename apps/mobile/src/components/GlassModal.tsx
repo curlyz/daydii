@@ -151,6 +151,11 @@ const GlassModal: React.FC<GlassModalProps> = ({
         borderColor: 'rgba(255, 255, 255, 0.5)',
         shadowOpacity: 0.15,
       },
+      subtle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.12)',
+        borderColor: 'rgba(255, 255, 255, 0.18)',
+        shadowOpacity: 0.12,
+      },
       primary: {
         backgroundColor: 'rgba(59, 130, 246, 0.4)',
         borderColor: 'rgba(96, 165, 250, 0.6)',

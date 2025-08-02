@@ -149,7 +149,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
+      onMoveShouldSetPanResponder: (_, gestureState) => {
         return Math.abs(gestureState.dx) > 10;
       },
       onPanResponderGrant: () => {
@@ -158,7 +158,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
           clearTimeout(timeoutRef.current);
         }
       },
-      onPanResponderMove: (evt, gestureState) => {
+      onPanResponderMove: (_, gestureState) => {
         const { dx } = gestureState;
 
         // Update translation
@@ -171,7 +171,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
         );
         scale.setValue(scaleFactor);
       },
-      onPanResponderRelease: (evt, gestureState) => {
+      onPanResponderRelease: (_, gestureState) => {
         const { dx, vx } = gestureState;
 
         const shouldDismiss =

@@ -116,6 +116,11 @@ const VariantStyles = {
     borderColor: 'rgba(255, 255, 255, 0.4)',
     textColor: 'rgba(255, 255, 255, 0.9)',
   },
+  subtle: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    textColor: 'rgba(255, 255, 255, 0.8)',
+  },
   primary: {
     backgroundColor: 'rgba(59, 130, 246, 0.3)',
     borderColor: 'rgba(96, 165, 250, 0.5)',
@@ -298,17 +303,19 @@ export const GlassChip: React.FC<GlassChipProps> = ({
         <GlassCard
           variant={outlined ? 'lighter' : chipVariant}
           depth={chipDepth}
-          style={[
-            styles.chip,
-            {
-              height: sizeStyle.height,
-              paddingHorizontal: sizeStyle.paddingHorizontal,
-              borderRadius: sizeStyle.borderRadius,
-            },
-            customStyle,
-            disabled && styles.disabled,
-            style,
-          ].filter(Boolean) as ViewStyle}
+          style={
+            [
+              styles.chip,
+              {
+                height: sizeStyle.height,
+                paddingHorizontal: sizeStyle.paddingHorizontal,
+                borderRadius: sizeStyle.borderRadius,
+              },
+              customStyle,
+              disabled && styles.disabled,
+              style,
+            ].filter(Boolean) as unknown as ViewStyle
+          }
         >
           <View style={styles.content}>
             {avatar && <View style={styles.avatar}>{avatar}</View>}
@@ -407,24 +414,48 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
           : child.props.onPress,
         accessibilityLabel: child.props.accessibilityLabel || chipId,
         children: child.props.children,
-        variant: child.props.variant,
-        depth: child.props.depth,
-        size: child.props.size,
-        style: child.props.style,
-        textStyle: child.props.textStyle,
-        onLongPress: child.props.onLongPress,
-        disabled: child.props.disabled,
-        dismissible: child.props.dismissible,
-        onDismiss: child.props.onDismiss,
-        leftIcon: child.props.leftIcon,
-        rightIcon: child.props.rightIcon,
-        avatar: child.props.avatar,
-        outlined: child.props.outlined,
-        color: child.props.color,
-        backgroundColor: child.props.backgroundColor,
-        borderColor: child.props.borderColor,
-        accessibilityHint: child.props.accessibilityHint,
-        accessibilityRole: child.props.accessibilityRole,
+        ...(child.props.variant && { variant: child.props.variant }),
+        ...(child.props.depth !== undefined && { depth: child.props.depth }),
+        ...(child.props.size !== undefined && { size: child.props.size }),
+        ...(child.props.style !== undefined && { style: child.props.style }),
+        ...(child.props.textStyle !== undefined && {
+          textStyle: child.props.textStyle,
+        }),
+        ...(child.props.onLongPress !== undefined && {
+          onLongPress: child.props.onLongPress,
+        }),
+        ...(child.props.disabled !== undefined && {
+          disabled: child.props.disabled,
+        }),
+        ...(child.props.dismissible !== undefined && {
+          dismissible: child.props.dismissible,
+        }),
+        ...(child.props.onDismiss !== undefined && {
+          onDismiss: child.props.onDismiss,
+        }),
+        ...(child.props.leftIcon !== undefined && {
+          leftIcon: child.props.leftIcon,
+        }),
+        ...(child.props.rightIcon !== undefined && {
+          rightIcon: child.props.rightIcon,
+        }),
+        ...(child.props.avatar !== undefined && { avatar: child.props.avatar }),
+        ...(child.props.outlined !== undefined && {
+          outlined: child.props.outlined,
+        }),
+        ...(child.props.color !== undefined && { color: child.props.color }),
+        ...(child.props.backgroundColor !== undefined && {
+          backgroundColor: child.props.backgroundColor,
+        }),
+        ...(child.props.borderColor !== undefined && {
+          borderColor: child.props.borderColor,
+        }),
+        ...(child.props.accessibilityHint !== undefined && {
+          accessibilityHint: child.props.accessibilityHint,
+        }),
+        ...(child.props.accessibilityRole !== undefined && {
+          accessibilityRole: child.props.accessibilityRole,
+        }),
       });
     }
     return child;
@@ -480,7 +511,7 @@ export const GlassTagChip: React.FC<
     outlined
     backgroundColor={color ? (`${color}20` as ColorValue) : undefined}
     borderColor={color ? (`${color}60` as ColorValue) : undefined}
-    color={color as ColorValue | undefined}
+    {...(color && { color: color as ColorValue })}
     {...props}
   />
 );

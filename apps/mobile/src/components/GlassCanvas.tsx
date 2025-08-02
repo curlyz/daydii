@@ -1,17 +1,10 @@
-import React, { useEffect, useRef, useState, useMemo, memo } from 'react';
-import { View, ViewStyle, Dimensions } from 'react-native';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { View, ViewStyle, Dimensions, StyleSheet } from 'react-native';
 import { Canvas, Circle } from '@shopify/react-native-skia';
-import {
-  useSharedValue,
-  withTiming,
-  withRepeat,
-} from 'react-native-reanimated';
 import { useBackground } from '../contexts/BackgroundContext';
 import { performanceMonitor } from '../utils/performanceMonitor';
 
 const { width, height } = Dimensions.get('window');
-
-const canvasStyle = { position: 'absolute' as const, width, height };
 
 export interface GlassCanvasProps {
   style?: ViewStyle;
@@ -47,6 +40,7 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
   style,
   particleCount: requestedCount = 8,
   enabled = true,
+  animationType = 'floating',
   children,
 }) => {
   const { currentGradient } = useBackground();
@@ -101,55 +95,41 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Generate particles based on current gradient colors
+  // Generate particles based on animation type and current state
   const particles = useMemo((): Particle[] => {
     if (!isEnabled || !currentGradient.colors.length) return [];
+
+    const baseOpacity = animationType === 'breathing' ? 0.2 : 0.15;
+    const sizeRange: [number, number] =
+      animationType === 'swipe' ? [2, 6] : [4, 12];
 
     return Array.from({ length: safeParticleCount }, (_, i) => ({
       id: i,
       x: Math.random() * width,
       y: Math.random() * height,
-      size: Math.random() * 8 + 4, // 4-12px particles
-      speed: Math.random() * 0.5 + 0.2, // Very slow movement
+      size:
+        Math.random() * ((sizeRange[1] ?? 12) - (sizeRange[0] ?? 4)) +
+        (sizeRange[0] ?? 4),
+      speed: Math.random() * 0.5 + 0.2,
       direction: Math.random() * Math.PI * 2,
-      opacity: Math.random() * 0.3 + 0.1, // Very subtle
+      opacity: Math.random() * 0.2 + baseOpacity,
     }));
-  }, [safeParticleCount, isEnabled, currentGradient.colors.length]);
-
-  // Animation timing values
-  const animationTime = useSharedValue(0);
-  const breathingPhase = useSharedValue(0);
+  }, [
+    safeParticleCount,
+    isEnabled,
+    currentGradient.colors.length,
+    animationType,
+  ]);
 
   // Primary particle color from gradient
-  const primaryColor = useMemo(() => {
-    const colors = currentGradient.colors;
-    return colors[0] || '#FFFFFF';
-  }, [currentGradient.colors]);
-
-  // Start animation loops
-  useEffect(() => {
-    if (!isEnabled) return;
-
-    // Main animation loop
-    animationTime.value = withRepeat(
-      withTiming(1, { duration: 4000 }),
-      -1,
-      true
-    );
-
-    // Breathing animation for organic feel
-    breathingPhase.value = withRepeat(
-      withTiming(1, { duration: 3000 }),
-      -1,
-      true
-    );
-  }, [isEnabled, animationTime, breathingPhase]);
-
-  // Use a simplified approach without useDerivedValue for individual particles
-  // Create static color for particles based on current gradient
-  const particleColor = useMemo(() => {
-    return primaryColor;
-  }, [primaryColor]);
+  const particleColor: string = (() => {
+    const firstColor = currentGradient.colors[0];
+    if (firstColor && typeof firstColor === 'string') {
+      return firstColor;
+    }
+    // Fallback if first color is undefined or not a string
+    return '#FFFFFF';
+  })();
 
   // Don't render anything if disabled or no particles
   if (!isEnabled || particles.length === 0) {
@@ -158,7 +138,7 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
 
   return (
     <View style={style}>
-      <Canvas style={canvasStyle}>
+      <Canvas style={styles.canvas}>
         {particles.map(particle => (
           <Circle
             key={particle.id}
@@ -175,4 +155,12 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
   );
 };
 
-export default memo(GlassCanvas);
+const styles = StyleSheet.create({
+  canvas: {
+    position: 'absolute',
+    width,
+    height,
+  },
+});
+
+export default GlassCanvas;

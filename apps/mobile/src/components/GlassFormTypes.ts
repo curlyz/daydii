@@ -2,7 +2,12 @@ import React from 'react';
 import { ViewStyle, TextStyle, ImageStyle } from 'react-native';
 
 // Base glass component variant types
-export type GlassVariant = 'default' | 'lighter' | 'darker' | 'subtle';
+export type GlassVariant =
+  | 'default'
+  | 'lighter'
+  | 'darker'
+  | 'subtle'
+  | 'primary';
 export type GlassDepth = 1 | 2 | 3 | 4 | 5;
 
 // Color types for glass theming
@@ -571,6 +576,13 @@ export const getGlassFormStyles = (
       backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier - 0.02})`,
       borderColor: `rgba(255, 255, 255, ${0.1 + depthMultiplier})`,
       baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier - 0.02})`,
+      borderWidth: 1,
+      textColor: 'rgba(255, 255, 255, 0.9)',
+    },
+    primary: {
+      backgroundColor: `rgba(59, 130, 246, ${baseOpacity + depthMultiplier})`,
+      borderColor: `rgba(59, 130, 246, ${0.4 + depthMultiplier})`,
+      baseBackground: `rgba(59, 130, 246, ${baseOpacity + depthMultiplier})`,
       borderWidth: 1,
       textColor: 'rgba(255, 255, 255, 0.9)',
     },

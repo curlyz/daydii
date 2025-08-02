@@ -13,9 +13,9 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ColorValue } from 'react-native';
+import { GlassVariant, GlassDepth } from './GlassFormTypes';
 
-export type GlassVariant = 'default' | 'darker' | 'lighter' | 'primary';
-export type GlassDepth = 1 | 2 | 3 | 4 | 5;
+export type { GlassVariant, GlassDepth };
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export type ButtonSize = 'small' | 'medium' | 'large';
 
@@ -88,6 +88,11 @@ const GlassCard: React.FC<GlassCardProps> = ({
         backgroundColor: 'rgba(255, 255, 255, 0.25)',
         borderColor: 'rgba(255, 255, 255, 0.4)',
         shadowOpacity: 0.08,
+      },
+      subtle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        borderColor: 'rgba(255, 255, 255, 0.15)',
+        shadowOpacity: 0.05,
       },
       primary: {
         backgroundColor: 'rgba(59, 130, 246, 0.3)',

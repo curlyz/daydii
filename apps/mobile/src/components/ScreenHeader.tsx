@@ -8,7 +8,6 @@ import {
   Platform,
   Vibration,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { useNavigation } from '../navigation/SwipeNavigator';
 import RiseLogo from './RiseLogo';
 
@@ -90,58 +89,12 @@ const ScreenHeader: React.FC<ScreenHeaderProps> = ({ title, subtitle }) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.topRow}>
-        {/* Left Navigation Arrow */}
-        {canNavigateLeft && (
-          <Animated.View
-            style={[
-              styles.arrowContainer,
-              { transform: [{ scale: leftArrowScale }] }
-            ]}
-          >
-            <TouchableOpacity
-              style={styles.arrowButton}
-              onPress={handleLeftPress}
-              activeOpacity={0.8}
-            >
-              <BlurView intensity={20} tint="light" style={styles.arrowBlur} />
-              <Text style={styles.arrowText}>‹</Text>
-              <Text style={styles.arrowLabel}>{leftScreenName}</Text>
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-
-        {/* Logo */}
-        <View style={styles.logoContainer}>
-          <RiseLogo size={48} style={styles.logo} />
+      <View style={styles.headerRow}>
+        <RiseLogo size={48} style={styles.logo} />
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
-
-        {/* Right Navigation Arrow */}
-        {canNavigateRight && (
-          <Animated.View
-            style={[
-              styles.arrowContainer,
-              styles.rightArrow,
-              { transform: [{ scale: rightArrowScale }] }
-            ]}
-          >
-            <TouchableOpacity
-              style={[styles.arrowButton, styles.rightArrowButton]}
-              onPress={handleRightPress}
-              activeOpacity={0.8}
-            >
-              <BlurView intensity={20} tint="light" style={styles.arrowBlur} />
-              <Text style={styles.arrowLabel}>{rightScreenName}</Text>
-              <Text style={styles.arrowText}>›</Text>
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-      </View>
-
-      {/* Title and Subtitle */}
-      <View style={[styles.titleContainer, { alignItems: getTitleAlignment() }]}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
     </View>
   );
@@ -154,70 +107,16 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     marginTop: 40,
   },
-  topRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     marginBottom: 20,
-    minHeight: 48,
-  },
-  logoContainer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 1,
   },
   logo: {
-    // Logo styling inherited from RiseLogo component
-  },
-  arrowContainer: {
-    zIndex: 2,
-  },
-  rightArrow: {
-    alignSelf: 'flex-end',
-  },
-  arrowButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    overflow: 'hidden',
-    minWidth: 80,
-  },
-  rightArrowButton: {
-    justifyContent: 'flex-end',
-  },
-  arrowBlur: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  },
-  arrowText: {
-    fontSize: 24,
-    fontWeight: '300',
-    color: 'rgba(255, 255, 255, 0.9)',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
-  },
-  arrowLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginHorizontal: 8,
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    marginRight: 16,
   },
   titleContainer: {
-    width: '100%',
+    flex: 1,
   },
   title: {
     fontSize: 34,
