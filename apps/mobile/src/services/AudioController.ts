@@ -134,9 +134,9 @@ class AudioController extends EventEmitter {
       });
 
       this.isInitialized = true;
-      console.log('🎵 AudioController initialized successfully');
+      if (__DEV__) console.log('🎵 AudioController initialized successfully');
     } catch (error) {
-      console.error('❌ Failed to initialize audio:', error);
+      if (__DEV__) console.error('❌ Failed to initialize audio:', error);
       this.setState({ error: 'Failed to initialize audio system' });
     }
   }
@@ -168,9 +168,9 @@ class AudioController extends EventEmitter {
       await sound.stopAsync();
       await sound.unloadAsync();
 
-      console.log('🧹 Audio session cleaned up successfully');
+      if (__DEV__) console.log('🧹 Audio session cleaned up successfully');
     } catch (error) {
-      console.warn('⚠️ Error during audio cleanup:', error);
+      if (__DEV__) console.warn('⚠️ Error during audio cleanup:', error);
     } finally {
       this.activeSession = null;
       this.setState({
@@ -208,7 +208,7 @@ class AudioController extends EventEmitter {
           await sound.setVolumeAsync(volume);
           currentStep++;
         } catch (error) {
-          console.warn('Fade-in interrupted:', error);
+          if (__DEV__) console.warn('Fade-in interrupted:', error);
           clearInterval(fadeInterval);
           this.fadeIntervals.delete(fadeInterval);
           resolve();
@@ -247,7 +247,7 @@ class AudioController extends EventEmitter {
             await sound.setVolumeAsync(volume);
             currentStep--;
           } catch (error) {
-            console.warn('Fade-out interrupted:', error);
+            if (__DEV__) console.warn('Fade-out interrupted:', error);
             clearInterval(fadeInterval);
             this.fadeIntervals.delete(fadeInterval);
             resolve();
@@ -257,7 +257,7 @@ class AudioController extends EventEmitter {
         this.fadeIntervals.add(fadeInterval);
       });
     } catch (error) {
-      console.warn('Failed to fade out audio:', error);
+      if (__DEV__) console.warn('Failed to fade out audio:', error);
     }
   }
 
@@ -311,11 +311,12 @@ class AudioController extends EventEmitter {
 
       this.setState({ volume: targetVolume });
 
-      console.log(
-        `🎵 Started ${sessionType} session: ${method} at volume ${targetVolume}`
-      );
+      if (__DEV__)
+        console.log(
+          `🎵 Started ${sessionType} session: ${method} at volume ${targetVolume}`
+        );
     } catch (error) {
-      console.error('❌ Failed to start audio:', error);
+      if (__DEV__) console.error('❌ Failed to start audio:', error);
       this.setState({
         isLoading: false,
         error: `Failed to play ${method}`,
@@ -327,14 +328,14 @@ class AudioController extends EventEmitter {
   // Stop current audio session
   public async stop(fadeOutDuration: number = 500): Promise<void> {
     if (!this.activeSession) {
-      console.log('🔇 No active audio session to stop');
+      if (__DEV__) console.log('🔇 No active audio session to stop');
       return;
     }
 
     try {
       const { sound, type, method } = this.activeSession;
 
-      console.log(`🔇 Stopping ${type} session: ${method}`);
+      if (__DEV__) console.log(`🔇 Stopping ${type} session: ${method}`);
 
       // Fade out if specified
       if (fadeOutDuration > 0) {
@@ -344,9 +345,9 @@ class AudioController extends EventEmitter {
       // Cleanup session
       await this.cleanupSession();
 
-      console.log('✅ Audio session stopped successfully');
+      if (__DEV__) console.log('✅ Audio session stopped successfully');
     } catch (error) {
-      console.error('❌ Failed to stop audio:', error);
+      if (__DEV__) console.error('❌ Failed to stop audio:', error);
       // Force cleanup even if stop failed
       this.activeSession = null;
       this.setState({
@@ -361,7 +362,7 @@ class AudioController extends EventEmitter {
 
   // Emergency stop - immediately stops all audio without fade
   public async emergencyStop(): Promise<void> {
-    console.log('🚨 EMERGENCY AUDIO STOP');
+    if (__DEV__) console.log('🚨 EMERGENCY AUDIO STOP');
 
     try {
       // Clear all fade intervals immediately
@@ -374,7 +375,7 @@ class AudioController extends EventEmitter {
         await sound.unloadAsync();
       }
     } catch (error) {
-      console.warn('Emergency stop error (expected):', error);
+      if (__DEV__) console.warn('Emergency stop error (expected):', error);
     } finally {
       this.activeSession = null;
       this.setState({
@@ -414,7 +415,7 @@ class AudioController extends EventEmitter {
 
   // Cleanup on app termination
   public async dispose(): Promise<void> {
-    console.log('🧹 Disposing AudioController');
+    if (__DEV__) console.log('🧹 Disposing AudioController');
     await this.emergencyStop();
     this.removeAllListeners();
   }

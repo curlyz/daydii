@@ -60,14 +60,14 @@ export const MusicVisualizerIcon: React.FC<AnimatedIconProps> = ({
       bar5Height.value = withTiming(0.5, { duration: 300 });
       return undefined;
     }
-  }, [isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isPlaying, bar1Height, bar2Height, bar3Height, bar4Height, bar5Height]);
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSelected, progress]);
 
   const barWidth = size * 0.08;
   const barSpacing = size * 0.12;
@@ -75,7 +75,7 @@ export const MusicVisualizerIcon: React.FC<AnimatedIconProps> = ({
 
   return (
     <View style={[styles.iconContainer, { width: size, height: size }]}>
-      <Canvas style={{ width: size, height: size }}>
+      <Canvas style={[styles.canvas, { width: size, height: size }]}>
         <Group>
           {/* 5 animated bars */}
           {[bar1Height, bar2Height, bar3Height, bar4Height, bar5Height].map(
@@ -85,20 +85,18 @@ export const MusicVisualizerIcon: React.FC<AnimatedIconProps> = ({
                 index * (barWidth + barSpacing);
 
               return (
-                <Group key={index}>
-                  <RoundedRect
-                    x={x}
-                    y={size - size * 0.15 - maxBarHeight * barHeight.value}
-                    width={barWidth}
-                    height={maxBarHeight * barHeight.value}
-                    r={barWidth / 2}
-                    color={
-                      isSelected
-                        ? `rgba(255, 255, 255, ${0.9 - index * 0.1})`
-                        : `rgba(255, 255, 255, ${0.4 - index * 0.05})`
-                    }
-                  />
-                </Group>
+                <RoundedRect
+                  x={x}
+                  y={size - size * 0.15 - maxBarHeight * barHeight.value}
+                  width={barWidth}
+                  height={maxBarHeight * barHeight.value}
+                  r={barWidth / 2}
+                  color={
+                    isSelected
+                      ? `rgba(255, 255, 255, ${0.9 - index * 0.1})`
+                      : `rgba(255, 255, 255, ${0.4 - index * 0.05})`
+                  }
+                />
               );
             }
           )}
@@ -155,14 +153,14 @@ export const PodcastMicrophoneIcon: React.FC<AnimatedIconProps> = ({
       waveScale3.value = withTiming(0, { duration: 200 });
       return undefined;
     }
-  }, [isPlaying]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isPlaying, waveScale1, waveScale2, waveScale3]);
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSelected, progress]);
 
   const centerX = size / 2;
   const centerY = size / 2;
@@ -170,7 +168,7 @@ export const PodcastMicrophoneIcon: React.FC<AnimatedIconProps> = ({
 
   return (
     <View style={[styles.iconContainer, { width: size, height: size }]}>
-      <Canvas style={{ width: size, height: size }}>
+      <Canvas style={[styles.canvas, { width: size, height: size }]}>
         <Group>
           {/* Sound waves */}
           <Circle
@@ -215,7 +213,6 @@ export const PodcastMicrophoneIcon: React.FC<AnimatedIconProps> = ({
           {/* Microphone grille lines */}
           {Array.from({ length: 3 }, (_, i) => (
             <RoundedRect
-              key={i}
               x={centerX - micSize * 0.3}
               y={centerY - micSize * 0.5 + i * micSize * 0.25}
               width={micSize * 0.6}
@@ -290,14 +287,14 @@ export const RainDropsIcon: React.FC<AnimatedIconProps> = ({
       });
       return undefined;
     }
-  }, [isPlaying, size]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isPlaying, size, drop1Y, drop2Y, drop3Y, drop4Y, drop5Y]);
 
   useEffect(() => {
     progress.value = withTiming(isSelected ? 1 : 0, {
       duration: 300,
       easing: Easing.inOut(Easing.ease),
     });
-  }, [isSelected]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSelected, progress]);
 
   const dropPositions = [
     { x: size * 0.2, delay: 0 },
@@ -309,7 +306,7 @@ export const RainDropsIcon: React.FC<AnimatedIconProps> = ({
 
   return (
     <View style={[styles.iconContainer, { width: size, height: size }]}>
-      <Canvas style={{ width: size, height: size }}>
+      <Canvas style={[styles.canvas, { width: size, height: size }]}>
         <Group>
           {/* Cloud */}
           <Group>
@@ -350,20 +347,18 @@ export const RainDropsIcon: React.FC<AnimatedIconProps> = ({
             const pos = dropPositions[index];
             if (!pos) return null;
             return (
-              <Group key={index}>
-                <RoundedRect
-                  x={pos.x - 1}
-                  y={size * 0.35 + dropY.value}
-                  width={2}
-                  height={size * 0.06}
-                  r={1}
-                  color={
-                    isSelected
-                      ? `rgba(255, 255, 255, ${0.8 - dropY.value / size})`
-                      : `rgba(255, 255, 255, ${0.4 - dropY.value / size})`
-                  }
-                />
-              </Group>
+              <RoundedRect
+                x={pos.x - 1}
+                y={size * 0.35 + dropY.value}
+                width={2}
+                height={size * 0.06}
+                r={1}
+                color={
+                  isSelected
+                    ? `rgba(255, 255, 255, ${0.8 - dropY.value / size})`
+                    : `rgba(255, 255, 255, ${0.4 - dropY.value / size})`
+                }
+              />
             );
           })}
         </Group>
@@ -376,5 +371,8 @@ const styles = StyleSheet.create({
   iconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  canvas: {
+    position: 'absolute',
   },
 });

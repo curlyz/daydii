@@ -32,9 +32,10 @@ class WakeUpService {
     const { method, commitmentLevel } = config;
 
     try {
-      console.log(
-        `Starting wake-up with ${method.type} (${commitmentLevel} mode)`
-      );
+      if (__DEV__)
+        console.log(
+          `Starting wake-up with ${method.type} (${commitmentLevel} mode)`
+        );
 
       // Start audio with AudioController
       await audioController.play(method.type, 'wakeup', {
@@ -45,7 +46,7 @@ class WakeUpService {
       // Start volume ramping
       await this.startVolumeRamp(commitmentLevel);
     } catch (error) {
-      console.error('Wake-up execution failed:', error);
+      if (__DEV__) console.error('Wake-up execution failed:', error);
       throw error;
     }
   }
@@ -92,10 +93,10 @@ class WakeUpService {
       try {
         // Note: This would require extending AudioController to support volume changes
         // For now, we'll log the volume progression
-        console.log(`Volume ramp: ${targetVolume.toFixed(2)}`);
+        if (__DEV__) console.log(`Volume ramp: ${targetVolume.toFixed(2)}`);
         currentStep++;
       } catch (error) {
-        console.error('Volume adjustment failed:', error);
+        if (__DEV__) console.error('Volume adjustment failed:', error);
       }
     }, intervalMs);
   }
@@ -139,7 +140,7 @@ class WakeUpService {
       // Stop audio through centralized controller
       await audioController.stop(500);
     } catch (error) {
-      console.error('Failed to stop wake-up:', error);
+      if (__DEV__) console.error('Failed to stop wake-up:', error);
     }
   }
 
@@ -151,7 +152,8 @@ class WakeUpService {
         volume: 0.3,
       });
     } catch (error) {
-      console.warn(`Preview for ${methodType} not available:`, error);
+      if (__DEV__)
+        console.warn(`Preview for ${methodType} not available:`, error);
       throw error;
     }
   }
@@ -161,7 +163,7 @@ class WakeUpService {
       // Stop preview through centralized controller
       await audioController.stop(500);
     } catch (error) {
-      console.error('Failed to stop preview:', error);
+      if (__DEV__) console.error('Failed to stop preview:', error);
     }
   }
 
