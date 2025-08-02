@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo, memo, useCallback } from 'react';
+import React, { useEffect, useRef, useMemo, memo } from 'react';
 import { ViewStyle, ColorValue, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, interpolate, withRepeat, withTiming, useSharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';

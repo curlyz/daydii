@@ -4,8 +4,8 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Animated,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import {
   PanGestureHandler,
   State,
