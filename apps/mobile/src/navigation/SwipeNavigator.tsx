@@ -70,13 +70,15 @@ const NavigationDots: React.FC<{
             style={[
               styles.dot,
               {
-                backgroundColor: 
-                  index === currentIndex 
-                    ? 'rgba(255, 255, 255, 0.9)' 
+                backgroundColor:
+                  index === currentIndex
+                    ? 'rgba(255, 255, 255, 0.9)'
                     : 'rgba(255, 255, 255, 0.3)',
-                transform: [{ 
-                  scale: index === currentIndex ? 1.2 : 1 
-                }],
+                transform: [
+                  {
+                    scale: index === currentIndex ? 1.2 : 1,
+                  },
+                ],
               },
             ]}
           />
@@ -94,7 +96,7 @@ const SwipeHints: React.FC<{
 }> = ({ currentIndex, totalScreens, opacity }) => {
   const canSwipeLeft = currentIndex > 0;
   const canSwipeRight = currentIndex < totalScreens - 1;
-  
+
   const leftScreen = canSwipeLeft ? SCREEN_CONFIG[currentIndex - 1] : null;
   const rightScreen = canSwipeRight ? SCREEN_CONFIG[currentIndex + 1] : null;
 
@@ -107,7 +109,7 @@ const SwipeHints: React.FC<{
           <Text style={styles.hintText}>← {leftScreen.shortName}</Text>
         </View>
       )}
-      
+
       {/* Right hint */}
       {rightScreen && (
         <View style={styles.rightHint}>
@@ -156,9 +158,10 @@ const GestureOverlay: React.FC<{
         const gestureTime = Date.now() - gestureStartTime.current;
         const threshold = 50;
         const velocityThreshold = 500;
-        
+
         if (
-          (Math.abs(translationX) > threshold || Math.abs(velocityX) > velocityThreshold) &&
+          (Math.abs(translationX) > threshold ||
+            Math.abs(velocityX) > velocityThreshold) &&
           gestureTime > 100 // Prevent accidental swipes
         ) {
           if (translationX > 0) {
@@ -167,7 +170,7 @@ const GestureOverlay: React.FC<{
             onSwipeLeft();
           }
         }
-        
+
         // Reset and hide hints
         Animated.spring(translateX, {
           toValue: 0,
@@ -175,7 +178,7 @@ const GestureOverlay: React.FC<{
           tension: 300,
           friction: 30,
         }).start();
-        
+
         setTimeout(onHideHints, 1500);
         break;
 
@@ -206,46 +209,50 @@ const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(1); // Start with Habit
   const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
-  
+
   // Animation values for ambient UI
   const dotsOpacity = useRef(new Animated.Value(0.8)).current;
   const hintsOpacity = useRef(new Animated.Value(0)).current;
 
   // Initialize with default screen
   useEffect(() => {
-    const defaultScreen = SCREEN_CONFIG.find(screen => screen.isDefault) || SCREEN_CONFIG[1];
+    const defaultScreen =
+      SCREEN_CONFIG.find(screen => screen.isDefault) || SCREEN_CONFIG[1];
     setBackground(defaultScreen.backgroundType);
   }, [setBackground]);
 
   // Handle screen changes with smooth transitions
-  const handleScreenChange = useCallback((index: number) => {
-    if (index < 0 || index >= SCREEN_CONFIG.length) return;
-    
-    const screen = SCREEN_CONFIG[index];
-    if (!screen) return;
+  const handleScreenChange = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= SCREEN_CONFIG.length) return;
 
-    setCurrentIndex(index);
-    setBackground(screen.backgroundType);
-    
-    // Haptic feedback
-    if (Platform.OS === 'ios') {
-      Vibration.vibrate(screen.hapticPattern);
-    }
+      const screen = SCREEN_CONFIG[index];
+      if (!screen) return;
 
-    // Brief dots highlight
-    Animated.sequence([
-      Animated.timing(dotsOpacity, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(dotsOpacity, {
-        toValue: 0.8,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [setBackground, dotsOpacity]);
+      setCurrentIndex(index);
+      setBackground(screen.backgroundType);
+
+      // Haptic feedback
+      if (Platform.OS === 'ios') {
+        Vibration.vibrate(screen.hapticPattern);
+      }
+
+      // Brief dots highlight
+      Animated.sequence([
+        Animated.timing(dotsOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(dotsOpacity, {
+          toValue: 0.8,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    },
+    [setBackground, dotsOpacity]
+  );
 
   // Swipe handlers
   const handleSwipeLeft = useCallback(() => {

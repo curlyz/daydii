@@ -2,12 +2,23 @@ import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
+import { useShakeDetection } from '../hooks/useShakeDetection';
 import GlassCard from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
 
 const HealingScreen: React.FC = () => {
   // Tab navigator handles gradient changes
-  const { currentGradient } = useBackground();
+  const { currentGradient, setBackground } = useBackground();
+
+  // 🔥 SHAKE FOR HEALING COLORS!
+  useShakeDetection({
+    threshold: 1.3,
+    debounce: 1200, // Slower for peaceful healing vibes
+    onShake: () => {
+      console.log('🌸 SHAKE in HealingScreen! New healing colors...');
+      setBackground('healing');
+    },
+  });
 
   return (
     <View style={styles.container}>

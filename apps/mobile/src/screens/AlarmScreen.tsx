@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
+import { useShakeDetection } from '../hooks/useShakeDetection';
 import GlassCard, { GlassButton } from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
 import RiseLogo from '../components/RiseLogo';
@@ -11,12 +12,22 @@ import { SmartAlarmService } from '../db/services/SmartAlarmService';
 
 const AlarmScreen: React.FC = () => {
   // Tab navigator handles gradient changes
-  const { currentGradient } = useBackground();
+  const { currentGradient, setBackground } = useBackground();
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [showSetup, setShowSetup] = useState(false);
 
   // For demo purposes - in production you'd get this from auth context
   const userId = 'demo-user-1';
+
+  // 🔥 SHAKE FOR ALARM-THEMED COLORS!
+  useShakeDetection({
+    threshold: 1.5, // Slightly stronger shake for screen-level changes
+    debounce: 1000,
+    onShake: () => {
+      console.log('⏰ SHAKE in AlarmScreen! New alarm colors...');
+      setBackground('alarm'); // Always generates new random alarm-themed gradient
+    },
+  });
 
   useEffect(() => {
     checkUserProfile();

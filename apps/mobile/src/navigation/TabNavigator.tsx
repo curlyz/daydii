@@ -12,6 +12,7 @@ import {
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
+import { useShakeDetection } from '../hooks/useShakeDetection';
 import AlarmScreen from '../screens/AlarmScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
@@ -129,12 +130,10 @@ const FloatingActionButton: React.FC<{
 const TabIcon: React.FC<{
   focused: boolean;
   name: string;
-  index: number;
-}> = ({ focused, name, index }) => {
+}> = ({ focused, name }) => {
   const scaleAnim = useRef(new Animated.Value(focused ? 1.1 : 1)).current;
   const glowAnim = useRef(new Animated.Value(focused ? 1 : 0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const { currentGradient } = useBackground();
 
   useEffect(() => {
     Animated.parallel([
@@ -176,9 +175,12 @@ const TabIcon: React.FC<{
       return {
         ...tabIconStyles.focusedGlass,
         shadowColor: config?.gradient[0] || '#FF6B35',
-        backgroundColor:
-          `${config?.gradient[0]}30` || 'rgba(255, 107, 53, 0.19)',
-        borderColor: `${config?.gradient[0]}50` || 'rgba(255, 107, 53, 0.31)',
+        backgroundColor: config?.gradient[0]
+          ? `${config.gradient[0]}30`
+          : 'rgba(255, 107, 53, 0.19)',
+        borderColor: config?.gradient[0]
+          ? `${config.gradient[0]}50`
+          : 'rgba(255, 107, 53, 0.31)',
       };
     }
     return tabIconStyles.unfocusedGlass;
@@ -275,10 +277,21 @@ const TabIcon: React.FC<{
 };
 
 const TabNavigator: React.FC = () => {
-  const { setBackground, currentGradient } = useBackground();
+  const { setBackground, currentGradient, generateRandomGradient } =
+    useBackground();
   const [activeTabIndex, setActiveTabIndex] = useState(1); // Start with center (Habit)
-  const [showFAB, setShowFAB] = useState(true);
+  const showFAB = true;
   const tabBarTranslateY = useRef(new Animated.Value(0)).current;
+
+  // 🔥 SHAKE TO CHANGE COLORS!
+  useShakeDetection({
+    threshold: 1.2, // Moderate shake intensity
+    debounce: 800, // Prevent rapid color changes
+    onShake: () => {
+      console.log('🔥 SHAKE DETECTED! Generating new gradient...');
+      generateRandomGradient(); // Fresh colors!
+    },
+  });
 
   // Enhanced tab press with haptic feedback
   const handleTabPress = useCallback(
@@ -396,7 +409,7 @@ const TabNavigator: React.FC = () => {
             component={tab.component}
             options={{
               tabBarIcon: ({ focused }) => (
-                <TabIcon focused={focused} name={tab.name} index={index} />
+                <TabIcon focused={focused} name={tab.name} />
               ),
             }}
             listeners={{
