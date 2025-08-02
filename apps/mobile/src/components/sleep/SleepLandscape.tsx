@@ -2,11 +2,11 @@ import React, { useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
-  Animated,
   Dimensions,
   TouchableOpacity,
   Text,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, {
   Path,
   Defs,

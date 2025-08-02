@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  Animated,
   Dimensions,
   TouchableOpacity,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, {
   Path,
   Defs,

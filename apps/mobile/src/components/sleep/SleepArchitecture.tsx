@@ -1,6 +1,14 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, Dimensions, Text } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withRepeat,
+  withSequence,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import Svg, {
   Rect,
   Defs,
@@ -20,32 +28,24 @@ interface SleepArchitectureProps {
 }
 
 const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const buildingAnimation = useRef(new Animated.Value(0)).current;
+  const animatedValue = useSharedValue(0);
+  const buildingAnimation = useSharedValue(0);
 
   useEffect(() => {
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 30,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
+    animatedValue.value = withSpring(1, {
+      damping: 15,
+      stiffness: 80,
+    });
 
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(buildingAnimation, {
-          toValue: 1,
-          duration: 3000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buildingAnimation, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [buildingAnimation, animatedValue]);
+    buildingAnimation.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 3000 }),
+        withTiming(0, { duration: 2000 })
+      ),
+      -1,
+      false
+    );
+  }, []);
 
   const generateBuildingData = () => {
     const weeks = 4;
@@ -74,23 +74,19 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
   const svgHeight = 300;
   const baseY = svgHeight - 30;
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              scale: animatedValue.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.8, 1],
-              }),
-            },
-          ],
+          scale: 0.8 + animatedValue.value * 0.2,
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       <Text style={styles.title}>Sleep Architecture Building</Text>
 
       <View style={styles.architectureContainer}>
@@ -136,7 +132,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
                 weekIndex * (svgWidth / buildingData.length) + 10;
               const blockHeight = 12;
               const blocksToShow = Math.floor(
-                weekData.blocks * (1 - 0.3 * 0.5) // Simplified animation effect
+                weekData.blocks * 0.85 // Static for now, can be enhanced with useAnimatedReaction later
               );
 
               return (
@@ -178,7 +174,6 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
                     textAnchor="middle"
                     fill="rgba(255,255,255,0.8)"
                     fontSize="12"
-                    fontWeight="500"
                     fontWeight="500"
                   >
                     Week {weekData.week}

@@ -1,6 +1,11 @@
 import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  runOnJS,
+} from 'react-native-reanimated';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -21,36 +26,25 @@ const SleepStorySection: React.FC<SleepStorySectionProps> = ({
   encouragingMessage,
   isVisible = true,
 }) => {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
+  const fadeAnim = useSharedValue(0);
+  const slideAnim = useSharedValue(30);
 
   useEffect(() => {
     if (isVisible) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 800,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      fadeAnim.value = withTiming(1, { duration: 800 });
+      slideAnim.value = withTiming(0, { duration: 600 });
     }
-  }, [isVisible, fadeAnim, slideAnim]);
+  }, [isVisible]);
+
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: fadeAnim.value,
+      transform: [{ translateY: slideAnim.value }],
+    };
+  });
 
   return (
-    <Animated.View
-      style={[
-        styles.container,
-        {
-          opacity: fadeAnim,
-          transform: [{ translateY: slideAnim }],
-        },
-      ]}
-    >
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       {/* Chapter Header */}
       <View style={styles.header}>
         <View style={styles.chapterBadge}>

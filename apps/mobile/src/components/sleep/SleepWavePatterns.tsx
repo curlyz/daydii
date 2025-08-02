@@ -1,6 +1,14 @@
 import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, Dimensions, Text } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useAnimatedProps,
+  withTiming,
+  withRepeat,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import Svg, { Path, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G);
@@ -29,28 +37,24 @@ interface SleepWavePatternsProps {
 }
 
 const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const waveAnimation = useRef(new Animated.Value(0)).current;
+  const animatedValue = useSharedValue(0);
+  const waveAnimation = useSharedValue(0);
 
   // Generate harmonious color scheme for this instance
   const colorScheme = useRef(generateHarmoniousScheme()).current;
 
   useEffect(() => {
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 40,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
+    animatedValue.value = withSpring(1, {
+      damping: 12,
+      stiffness: 100,
+    });
 
-    Animated.loop(
-      Animated.timing(waveAnimation, {
-        toValue: 1,
-        duration: 4000,
-        useNativeDriver: false,
-      })
-    ).start();
-  }, [animatedValue, waveAnimation]);
+    waveAnimation.value = withRepeat(
+      withTiming(1, { duration: 4000 }),
+      -1,
+      false
+    );
+  }, []);
 
   // Generate mock wave data based on sleep patterns
   const generateWaveData = () => {
@@ -114,23 +118,37 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
   const svgWidth = screenWidth - 40;
   const svgHeight = 300;
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              translateY: animatedValue.interpolate({
-                inputRange: [0, 1],
-                outputRange: [30, 0],
-              }),
-            },
-          ],
+          translateY: (1 - animatedValue.value) * 30,
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  const animatedWave1Props = useAnimatedProps(() => {
+    return {
+      strokeDashoffset: -waveAnimation.value * 10,
+    };
+  });
+
+  const animatedWave2Props = useAnimatedProps(() => {
+    return {
+      strokeDashoffset: waveAnimation.value * 8,
+    };
+  });
+
+  const animatedWave3Props = useAnimatedProps(() => {
+    return {
+      strokeDashoffset: -waveAnimation.value * 15,
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       <Text style={styles.title}>Sleep Rhythm Patterns</Text>
 
       <View style={styles.waveContainer}>
@@ -201,10 +219,7 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
                 strokeWidth="3"
                 fill="none"
                 strokeDasharray="5 5"
-                strokeDashoffset={waveAnimation.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -10],
-                })}
+                animatedProps={animatedWave1Props}
               />
             </AnimatedG>
 
@@ -215,10 +230,7 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
                 stroke="url(#waketimeGradient)"
                 strokeWidth="4"
                 fill="none"
-                strokeDashoffset={waveAnimation.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 8],
-                })}
+                animatedProps={animatedWave2Props}
               />
             </AnimatedG>
 
@@ -230,10 +242,7 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
                 strokeWidth="2"
                 fill="none"
                 strokeDasharray="3 7"
-                strokeDashoffset={waveAnimation.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -15],
-                })}
+                animatedProps={animatedWave3Props}
               />
             </AnimatedG>
           </G>
