@@ -4,9 +4,17 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Animated,
   Pressable,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  withSequence,
+  interpolate,
+  runOnJS,
+} from 'react-native-reanimated';
 
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +27,55 @@ import { useUIColors } from '../hooks/useUIColors';
 const FocusScreen: React.FC = () => {
   // Dynamic colors based on background
   const uiColors = useUIColors();
+
+  // Animated styles
+  const timeDisplayAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: timeOpacity.value,
+      transform: [{ scale: timeScale.value }],
+    };
+  });
+
+  const progressBarAnimatedStyle = useAnimatedStyle(() => {
+    const width = interpolate(
+      progressAnimation.value,
+      [0, 1],
+      [0, 100]
+    );
+    return {
+      width: `${width}%`,
+    };
+  });
+
+  const lofiAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: vibeScales.lofi_hip_hop.value }],
+    };
+  });
+
+  const binauralAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: vibeScales.binaural_beats.value }],
+    };
+  });
+
+  const ambientAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: vibeScales.ambient.value }],
+    };
+  });
+
+  const natureAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: vibeScales.nature.value }],
+    };
+  });
+
+  const offAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: vibeScales.off.value }],
+    };
+  });
 
   // Audio controller for focus sounds
   const { audioState, playPreview, stopPreview } = useAudioController();
@@ -39,12 +96,10 @@ const FocusScreen: React.FC = () => {
   };
 
   const animateVibePress = (vibeKey: string, scale: number) => {
-    Animated.spring(vibeScales[vibeKey as keyof typeof vibeScales], {
-      toValue: scale,
-      useNativeDriver: true,
-      tension: 300,
-      friction: 10,
-    }).start();
+    vibeScales[vibeKey as keyof typeof vibeScales].value = withSpring(scale, {
+      damping: 15,
+      stiffness: 300,
+    });
   };
 
   const handleVibeLongPress = async (vibeKey: string) => {
@@ -128,19 +183,19 @@ const FocusScreen: React.FC = () => {
   const [, setCompletedCycles] = useState(0);
   const cycles = 4; // Total cycles for a complete pomodoro session
 
-  // Animation refs
-  const timeOpacity = useRef(new Animated.Value(1)).current;
-  const timeScale = useRef(new Animated.Value(1)).current;
-  const progressAnimation = useRef(new Animated.Value(0)).current;
+  // Animation values
+  const timeOpacity = useSharedValue(1);
+  const timeScale = useSharedValue(1);
+  const progressAnimation = useSharedValue(0);
 
-  // Vibe card animation refs for long press interactions
-  const vibeScales = useRef({
-    lofi_hip_hop: new Animated.Value(1),
-    binaural_beats: new Animated.Value(1),
-    ambient: new Animated.Value(1),
-    nature: new Animated.Value(1),
-    off: new Animated.Value(1),
-  }).current;
+  // Vibe card animation values for long press interactions
+  const vibeScales = {
+    lofi_hip_hop: useSharedValue(1),
+    binaural_beats: useSharedValue(1),
+    ambient: useSharedValue(1),
+    nature: useSharedValue(1),
+    off: useSharedValue(1),
+  };
 
   // Ref to store the latest handleTimerComplete function
   const handleTimerCompleteRef = useRef<(() => void) | null>(null);
@@ -250,11 +305,9 @@ const FocusScreen: React.FC = () => {
       : focusDuration * 60;
     const progress = 1 - timeLeft / totalDuration;
 
-    Animated.timing(progressAnimation, {
-      toValue: progress,
+    progressAnimation.value = withTiming(progress, {
       duration: 100,
-      useNativeDriver: false,
-    }).start();
+    });
   }, [
     timeLeft,
     isBreak,
@@ -329,34 +382,16 @@ const FocusScreen: React.FC = () => {
   };
 
   const animateTimeChange = (callback: () => void) => {
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(timeOpacity, {
-          toValue: 0.3,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-        Animated.timing(timeScale, {
-          toValue: 0.95,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(timeOpacity, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-        Animated.timing(timeScale, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-
-    setTimeout(callback, 100);
+    timeOpacity.value = withSequence(
+      withTiming(0.3, { duration: 100 }),
+      withTiming(1, { duration: 150 })
+    );
+    timeScale.value = withSequence(
+      withTiming(0.95, { duration: 100 }),
+      withTiming(1, { duration: 150 }, () => {
+        runOnJS(callback)();
+      })
+    );
   };
 
   const startTimer = async () => {
@@ -432,7 +467,7 @@ const FocusScreen: React.FC = () => {
     setCurrentCycle(1);
     setIsBreak(false);
     setCompletedCycles(0);
-    progressAnimation.setValue(0);
+    progressAnimation.value = 0;
   };
 
   const formatTime = (seconds: number): string => {
@@ -469,10 +504,7 @@ const FocusScreen: React.FC = () => {
             <Animated.View
               style={[
                 styles.timeDisplay,
-                {
-                  opacity: timeOpacity,
-                  transform: [{ scale: timeScale }],
-                },
+                timeDisplayAnimatedStyle,
               ]}
             >
               <Text style={styles.timeText}>{formatTime(timeLeft)}</Text>
@@ -486,12 +518,7 @@ const FocusScreen: React.FC = () => {
                 style={[
                   styles.progressBarFill,
                   isBreak ? styles.progressBarBreak : styles.progressBarFocus,
-                  {
-                    width: progressAnimation.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: ['0%', '100%'],
-                    }),
-                  },
+                  progressBarAnimatedStyle,
                 ]}
               />
             </View>
@@ -645,9 +672,7 @@ const FocusScreen: React.FC = () => {
                     styles.vibeCard,
                     styles.vibeWarmth,
                     focusSound === 'lofi_hip_hop' && styles.vibeSelected,
-                    {
-                      transform: [{ scale: vibeScales.lofi_hip_hop }],
-                    },
+                    lofiAnimatedStyle,
                   ]}
                 >
                   <Pressable
@@ -677,9 +702,7 @@ const FocusScreen: React.FC = () => {
                     styles.vibeCard,
                     styles.vibeResonance,
                     focusSound === 'binaural_beats' && styles.vibeSelected,
-                    {
-                      transform: [{ scale: vibeScales.binaural_beats }],
-                    },
+                    binauralAnimatedStyle,
                   ]}
                 >
                   <Pressable
@@ -713,9 +736,7 @@ const FocusScreen: React.FC = () => {
                     styles.vibeCard,
                     styles.vibeFloating,
                     focusSound === 'ambient' && styles.vibeSelected,
-                    {
-                      transform: [{ scale: vibeScales.ambient }],
-                    },
+                    ambientAnimatedStyle,
                   ]}
                 >
                   <Pressable
@@ -745,9 +766,7 @@ const FocusScreen: React.FC = () => {
                     styles.vibeCard,
                     styles.vibeNature,
                     focusSound === 'nature' && styles.vibeSelected,
-                    {
-                      transform: [{ scale: vibeScales.nature }],
-                    },
+                    natureAnimatedStyle,
                   ]}
                 >
                   <Pressable
@@ -777,9 +796,7 @@ const FocusScreen: React.FC = () => {
                     styles.vibeCard,
                     styles.vibeClarity,
                     focusSound === 'off' && styles.vibeSelected,
-                    {
-                      transform: [{ scale: vibeScales.off }],
-                    },
+                    offAnimatedStyle,
                   ]}
                 >
                   <Pressable
