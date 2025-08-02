@@ -17,7 +17,6 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
   subtitle,
   scrollY,
 }) => {
-
   // Header height animation based on scroll
   const headerHeight = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE],
@@ -43,21 +42,21 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
     inputRange: [0, HEADER_SCROLL_DISTANCE / 2, HEADER_SCROLL_DISTANCE],
     outputRange: [1, 0.7, 0.3],
     extrapolate: 'clamp',
-    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
+    easing: t => t * t * (3 - 2 * t), // smooth ease in-out
   });
 
   const titleTranslateY = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE],
     outputRange: [0, -10],
     extrapolate: 'clamp',
-    easing: (t) => t * t, // ease in
+    easing: t => t * t, // ease in
   });
 
   const headerOpacity = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE / 2, HEADER_SCROLL_DISTANCE],
     outputRange: [1, 0.8, 0],
     extrapolate: 'clamp',
-    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
+    easing: t => t * t * (3 - 2 * t), // smooth ease in-out
   });
 
   // Subtitle animations - fade with easing
@@ -65,14 +64,14 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
     inputRange: [0, HEADER_SCROLL_DISTANCE / 3, HEADER_SCROLL_DISTANCE / 2],
     outputRange: [1, 0.5, 0],
     extrapolate: 'clamp',
-    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
+    easing: t => t * t * (3 - 2 * t), // smooth ease in-out
   });
 
   const subtitleTranslateY = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE / 2],
     outputRange: [0, -8],
     extrapolate: 'clamp',
-    easing: (t) => t * t, // ease in
+    easing: t => t * t, // ease in
   });
 
   return (

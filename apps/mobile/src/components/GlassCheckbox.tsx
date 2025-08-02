@@ -8,6 +8,7 @@ import {
   Platform,
 } from 'react-native';
 import { GlassCheckboxProps, getGlassFormStyles } from './GlassFormTypes';
+import { useUIColors } from '../hooks/useUIColors';
 
 // Checkmark Icon Component
 const CheckmarkIcon: React.FC<{
@@ -39,13 +40,18 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   errorMessage,
   title,
   label,
-  checkColor = '#30D158',
+  checkColor,
   uncheckedColor = 'rgba(255, 255, 255, 0.3)',
   titleStyle,
   containerStyle,
   style,
   testID,
 }) => {
+  // Use dynamic colors based on background
+  const uiColors = useUIColors();
+  const dynamicCheckColor = checkColor || uiColors.primary;
+  const dynamicErrorColor = uiColors.error;
+  
   const checkOpacity = useRef(new Animated.Value(checked ? 1 : 0)).current;
   const checkScale = useRef(new Animated.Value(checked ? 1 : 0)).current;
   const boxScale = useRef(new Animated.Value(1)).current;
@@ -122,12 +128,12 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   // Animated styles
   const boxBackgroundColor = boxAnimation.interpolate({
     inputRange: [0, 1],
-    outputRange: [currentStyles.baseBackground!, checkColor],
+    outputRange: [currentStyles.baseBackground!, dynamicCheckColor],
   });
 
   const boxBorderColor = boxAnimation.interpolate({
     inputRange: [0, 1],
-    outputRange: [uncheckedColor, checkColor],
+    outputRange: [uncheckedColor, dynamicCheckColor],
   });
 
   const displayTitle = title || label;
@@ -155,7 +161,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
               transform: [{ scale: boxScale }],
             },
             disabled && styles.checkboxDisabled,
-            error && styles.checkboxError,
+            error && [styles.checkboxError, { borderColor: dynamicErrorColor }],
           ]}
         >
           {/* Checkmark */}
@@ -178,7 +184,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
                   color: currentStyles.textColor,
                 },
                 disabled && styles.titleDisabled,
-                error && styles.titleError,
+                error && [styles.titleError, { color: dynamicErrorColor }],
                 titleStyle,
               ]}
             >
@@ -190,7 +196,7 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
 
       {/* Error Message */}
       {error && errorMessage && (
-        <Text style={styles.errorText} testID={`${testID}-error`}>
+        <Text style={[styles.errorText, { color: dynamicErrorColor }]} testID={`${testID}-error`}>
           {errorMessage}
         </Text>
       )}
@@ -221,7 +227,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
   },
   checkboxError: {
-    borderColor: '#FF3B30',
     borderWidth: 2,
   },
   checkmarkContainer: {
@@ -255,11 +260,10 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.3)',
   },
   titleError: {
-    color: '#FF3B30',
+    // color will be set inline
   },
   errorText: {
     fontSize: 12,
-    color: '#FF3B30',
     fontWeight: '500',
     marginTop: 4,
     marginLeft: 36, // Align with title text

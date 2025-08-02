@@ -46,6 +46,6 @@
   </g>
   
   <!-- App name -->
-  <text x="540" y="1200" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" text-anchor="middle" opacity="0.9">Rise</text>
-  <text x="540" y="1260" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="400" fill="rgba(255,255,255,0.7)" text-anchor="middle">Intelligent Sleep Companion</text>
+  <text x="540" y="1200" font-family="system-ui, -apple-system, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" text-anchor="middle" opacity="0.9">The Morning You</text>
+  <text x="540" y="1260" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="400" fill="rgba(255,255,255,0.7)" text-anchor="middle">Your Daily Companion</text>
 </svg>

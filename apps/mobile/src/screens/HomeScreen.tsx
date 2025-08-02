@@ -23,11 +23,11 @@ const HomeScreen: React.FC = () => {
             <View style={styles.header}>
               <RiseLogo size={80} style={styles.logo} />
               <Text style={styles.title}>Good Morning!</Text>
-              <Text style={styles.subtitle}>Ready to rise with purpose?</Text>
+              <Text style={styles.subtitle}>Ready to embrace your morning?</Text>
             </View>
 
             <GlassCard variant="lighter" depth={3} style={styles.card}>
-              <Text style={styles.cardTitle}>Welcome to Rise</Text>
+              <Text style={styles.cardTitle}>Welcome to The Morning You</Text>
               <Text style={styles.cardContent}>
                 Your intelligent sleep companion is here to optimize your
                 circadian rhythm and transform your mornings.

@@ -49,6 +49,12 @@ export type { GlassTimePickerProps } from './GlassTimePicker';
 export { default as GlassDropdown } from './GlassDropdown';
 export type { GlassDropdownProps, DropdownOption } from './GlassDropdown';
 
+export { default as GlassLocationDropdown } from './GlassLocationDropdown';
+
+export { default as GlassLocationModal } from './GlassLocationModal';
+
+export { default as GlassSportModal } from './GlassSportModal';
+
 export { default as GlassPopover } from './GlassPopover';
 export type { GlassPopoverProps } from './GlassPopover';
 

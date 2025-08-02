@@ -14,14 +14,32 @@ export type SportType =
   | 'table_tennis'
   | 'other';
 
-export interface Coordinates {
-  latitude: number;
-  longitude: number;
+// Privacy-focused location system - no GPS coordinates
+export interface UserLocation {
+  country: string;
+  city: string; 
+  ward: string; // District/ward/neighborhood
+  displayName: string; // "Ward 1, Ho Chi Minh City, Vietnam"
 }
 
 export interface Location {
   description: string; // "Central Park Entrance"
-  coordinates?: Coordinates;
+  userLocation: UserLocation;
+  distance?: number; // Calculated relative distance from user's location
+}
+
+export interface LocationOption {
+  id: string;
+  name: string;
+  parentId?: string; // For hierarchical structure
+  type: 'country' | 'city' | 'province' | 'ward';
+  searchTerms?: string[]; // Additional search terms for fuzzy matching
+}
+
+// Legacy coordinates interface - will be phased out
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
 }
 
 export interface MeetingTime {
@@ -99,6 +117,10 @@ export interface ClubFilter {
   hasSpace?: boolean; // Not full
   isPublic?: boolean;
   searchQuery?: string;
+  // Location-based filters
+  country?: string;
+  city?: string;
+  ward?: string;
 }
 
 export interface LocationPermission {
@@ -125,10 +147,27 @@ export interface MockDataConfig {
   sportDistribution: Partial<Record<SportType, number>>; // percentage weights
 }
 
+export interface LocationServiceInterface {
+  // Location selection
+  getCountries(): Promise<LocationOption[]>;
+  getCities(countryId: string): Promise<LocationOption[]>;
+  getWards(cityId: string): Promise<LocationOption[]>;
+  
+  // User location management
+  getUserLocation(userId: string): Promise<UserLocation | null>;
+  setUserLocation(userId: string, location: UserLocation): Promise<boolean>;
+  
+  // Distance calculation (relative, not GPS-based)
+  calculateRelativeDistance(
+    location1: UserLocation, 
+    location2: UserLocation
+  ): number;
+}
+
 export interface SportControllerInterface {
   // Club discovery
   getNearbyClubs(
-    userLocation?: Coordinates,
+    userLocation?: UserLocation,
     filter?: ClubFilter
   ): Promise<SportClub[]>;
   getMyClubs(userId: string): Promise<SportClub[]>;
@@ -157,10 +196,6 @@ export interface SportControllerInterface {
   // Preferences
   getUserPreferences(userId: string): Promise<SportPreferences>;
   updateUserPreferences(preferences: SportPreferences): Promise<boolean>;
-
-  // Location
-  getCurrentLocation(): Promise<LocationPermission>;
-  calculateDistance(point1: Coordinates, point2: Coordinates): number;
 
   // Utilities
   getSportTypeInfo(): SportTypeInfo[];

@@ -136,6 +136,20 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
   const lastGesturePos = useRef({ x: gestureX, y: gestureY });
   const trailCounter = useRef(0);
 
+  // Use refs for frequently changing values to avoid useEffect restarts
+  const scrollVelocityRef = useRef(scrollVelocity);
+  const gestureActiveRef = useRef(gestureActive);
+  const gestureXRef = useRef(gestureX);
+  const gestureYRef = useRef(gestureY);
+  const animationTypeRef = useRef(animationType);
+
+  // Update refs when props change
+  scrollVelocityRef.current = scrollVelocity;
+  gestureActiveRef.current = gestureActive;
+  gestureXRef.current = gestureX;
+  gestureYRef.current = gestureY;
+  animationTypeRef.current = animationType;
+
   // Initialize particles
   useEffect(() => {
     if (!isEnabled || !currentGradient.colors.length) {
@@ -171,12 +185,12 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
     animationType,
   ]);
 
-  // Create swipe trail particles
+  // Create swipe trail particles with throttling
   useEffect(() => {
-    if (!enableSwipeTrails || !gestureActive) return;
+    if (!enableSwipeTrails || !gestureActiveRef.current) return;
 
-    const dx = gestureX - lastGesturePos.current.x;
-    const dy = gestureY - lastGesturePos.current.y;
+    const dx = gestureXRef.current - lastGesturePos.current.x;
+    const dy = gestureYRef.current - lastGesturePos.current.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     // Only create trail particles if finger moved enough
@@ -184,8 +198,8 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
       const currentTime = Date.now();
       const newTrailParticle: Particle = {
         id: trailCounter.current++,
-        x: gestureX + (Math.random() - 0.5) * 10, // Slight randomness
-        y: gestureY + (Math.random() - 0.5) * 10,
+        x: gestureXRef.current + (Math.random() - 0.5) * 10, // Slight randomness
+        y: gestureYRef.current + (Math.random() - 0.5) * 10,
         size: Math.random() * 3 + 2, // Small trail particles
         speed: 0,
         direction: 0,
@@ -199,9 +213,9 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
       };
 
       setTrailParticles(prev => [...prev, newTrailParticle].slice(-20)); // Max 20 trail particles
-      lastGesturePos.current = { x: gestureX, y: gestureY };
+      lastGesturePos.current = { x: gestureXRef.current, y: gestureYRef.current };
     }
-  }, [enableSwipeTrails, gestureActive, gestureX, gestureY]);
+  }, [enableSwipeTrails]); // Removed frequently changing dependencies
 
   // Physics animation loop
   useEffect(() => {
@@ -214,9 +228,9 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
           let { x, y, vx, vy, dragFactor } = particle;
 
           // GESTURE RESPONSE: Particles react to touch/swipe
-          if (gestureActive) {
-            const dx = gestureX - x;
-            const dy = gestureY - y;
+          if (gestureActiveRef.current) {
+            const dx = gestureXRef.current - x;
+            const dy = gestureYRef.current - y;
             const distance = Math.sqrt(dx * dx + dy * dy);
 
             if (distance < 100) {
@@ -228,12 +242,12 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
           }
 
           // SCROLL RESPONSE: Particles follow scroll momentum
-          if (Math.abs(scrollVelocity) > 0.1) {
+          if (Math.abs(scrollVelocityRef.current) > 0.1) {
             // Convert scroll velocity to particle movement
-            vy += scrollVelocity * 0.001; // Scale down
+            vy += scrollVelocityRef.current * 0.001; // Scale down
 
             // Add perpendicular drift for natural feel
-            vx += (Math.random() - 0.5) * Math.abs(scrollVelocity) * 0.0005;
+            vx += (Math.random() - 0.5) * Math.abs(scrollVelocityRef.current) * 0.0005;
           }
 
           // Apply velocity
@@ -245,7 +259,7 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
           vy *= dragFactor;
 
           // Gentle floating motion for breathing animation
-          if (animationType === 'breathing') {
+          if (animationTypeRef.current === 'breathing') {
             const time = Date.now() * 0.001;
             x += Math.sin(time + particle.id) * 0.1;
             y += Math.cos(time + particle.id * 0.7) * 0.1;
@@ -314,11 +328,7 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
     isEnabled,
     particles.length,
     trailParticles.length,
-    gestureActive,
-    gestureX,
-    gestureY,
-    scrollVelocity,
-    animationType,
+    // Removed frequently changing dependencies to prevent useEffect restarts
   ]);
 
   // Primary particle color from gradient
@@ -349,8 +359,8 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
             color={particleColor}
             opacity={
               particle.opacity *
-              (gestureActive ? 0.9 : 0.8) * // Brighten on gesture
-              (Math.abs(scrollVelocity) > 1 ? 1.1 : 1) // Brighten on fast scroll
+              (gestureActiveRef.current ? 0.9 : 0.8) * // Brighten on gesture
+              (Math.abs(scrollVelocityRef.current) > 1 ? 1.1 : 1) // Brighten on fast scroll
             }
           />
         ))}

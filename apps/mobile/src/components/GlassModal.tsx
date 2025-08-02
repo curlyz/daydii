@@ -172,7 +172,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
   // Pan responder for swipe to close
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
+      onMoveShouldSetPanResponder: (_evt, gestureState) => {
         if (!swipeToClose) return false;
         return Math.abs(gestureState.dy) > 10;
       },
@@ -181,13 +181,13 @@ const GlassModal: React.FC<GlassModalProps> = ({
         swipeValue.setOffset(swipeValue._value);
       },
 
-      onPanResponderMove: (evt, gestureState) => {
+      onPanResponderMove: (_evt, gestureState) => {
         // Only allow downward swipes
         const deltaY = Math.max(0, gestureState.dy);
         swipeValue.setValue(deltaY);
       },
 
-      onPanResponderRelease: (evt, gestureState) => {
+      onPanResponderRelease: (_evt, gestureState) => {
         swipeValue.flattenOffset();
 
         const threshold = 100;

@@ -171,7 +171,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
       {/* App Logo/Title */}
       <Animated.View style={[styles.logoContainer, { opacity: logoOpacity }]}>
         <Text style={styles.appTitle}>Wake Up</Text>
-        <Text style={styles.appSubtitle}>Rise with your community</Text>
+        <Text style={styles.appSubtitle}>Start your morning right</Text>
       </Animated.View>
 
       {/* Skip Button */}

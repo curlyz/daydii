@@ -41,8 +41,11 @@ const ModalNavigator: React.FC = () => {
     if (nativeEvent.state === State.END) {
       const { translationY, velocityY } = nativeEvent;
 
-      // If user swiped down significantly or with high velocity, close modal
-      if (translationY > 150 || (translationY > 50 && velocityY > 500)) {
+      // Only close on downward swipes, with more sensitive thresholds
+      if (
+        translationY > 0 &&
+        (translationY > 100 || (translationY > 40 && velocityY > 600))
+      ) {
         // Animate out and close
         Animated.parallel([
           Animated.timing(translateY, {
@@ -78,9 +81,14 @@ const ModalNavigator: React.FC = () => {
         ]).start();
       }
     } else if (nativeEvent.state === State.ACTIVE) {
-      // Update opacity based on swipe progress
-      const progress = Math.max(0, Math.min(1, nativeEvent.translationY / 300));
-      opacity.setValue(1 - progress * 0.3);
+      // Only show visual feedback for downward swipes
+      if (nativeEvent.translationY > 0) {
+        const progress = Math.max(
+          0,
+          Math.min(1, nativeEvent.translationY / 250)
+        );
+        opacity.setValue(1 - progress * 0.4);
+      }
     }
   };
 
@@ -95,8 +103,9 @@ const ModalNavigator: React.FC = () => {
         <PanGestureHandler
           onGestureEvent={onPanGestureEvent}
           onHandlerStateChange={onPanHandlerStateChange}
-          activeOffsetY={10}
-          failOffsetY={-10}
+          activeOffsetY={20}
+          activeOffsetX={[-50, 50]}
+          shouldCancelWhenOutside={false}
         >
           <Animated.View
             style={[

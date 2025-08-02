@@ -1,20 +1,23 @@
 {
   "expo": {
-    "name": "Rise",
-    "slug": "rise-app",
+    "name": "The Morning You",
+    "slug": "the-morning-you-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "scheme": "rise",
+    "scheme": "themorningyou",
     "privacy": "public",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "notification": {
       "icon": "./assets/notification-icon.png",
       "color": "#7C3AED",
       "androidMode": "default",
-      "androidCollapsedTitle": "Rise - Smart Alarm"
+      "androidCollapsedTitle": "The Morning You - Your Daily Companion"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -26,15 +29,18 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anatalab.rise",
+      "bundleIdentifier": "com.anatalab.themorningyou",
       "buildNumber": "1.0.0",
       "infoPlist": {
-        "CFBundleDisplayName": "Rise",
-        "CFBundleName": "Rise",
+        "CFBundleDisplayName": "The Morning You",
+        "CFBundleName": "The Morning You",
         "NSCameraUsageDescription": "This app uses the camera for profile pictures and sleep environment analysis.",
         "NSMicrophoneUsageDescription": "This app uses the microphone to detect sleep patterns and ambient noise levels.",
         "NSUserNotificationSettings": "This app uses notifications to wake you up at optimal times.",
-        "UIBackgroundModes": ["audio", "background-processing"],
+        "UIBackgroundModes": [
+          "audio",
+          "background-processing"
+        ],
         "CFBundleShortVersionString": "1.0.0"
       },
       "config": {
@@ -42,7 +48,7 @@
       }
     },
     "android": {
-      "package": "com.anatalab.rise",
+      "package": "com.anatalab.themorningyou",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -64,7 +70,7 @@
         {
           "action": "android.intent.action.VIEW",
           "data": {
-            "scheme": "rise"
+            "scheme": "themorningyou"
           },
           "category": [
             "android.intent.category.DEFAULT",
@@ -75,6 +81,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser"
+    ]
   }
 }

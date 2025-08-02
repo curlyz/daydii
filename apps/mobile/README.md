@@ -1,6 +1,6 @@
-# Wake Up Mobile App
+# Daydii Mobile App
 
-The React Native mobile application for the Wake Up community alarm platform.
+The React Native mobile application for the Daydii habit formation and sleep wellness platform.
 
 ## Quick Start
 
@@ -21,15 +21,50 @@ npm run web      # Web browser (for testing)
 
 ```
 mobile/
-├── App.js              # Main app entry point
-├── index.js            # Expo entry point
-├── app.json            # Expo configuration
-├── package.json        # Dependencies and scripts
-└── assets/             # App icons and splash screens
-    ├── icon.png        # App icon
-    ├── splash-icon.png # Splash screen icon
-    ├── adaptive-icon.png # Android adaptive icon
-    └── favicon.png     # Web favicon
+├── App.js                          # Main app entry point
+├── index.js                        # Expo entry point
+├── app.json                        # Expo configuration
+├── package.json                    # Dependencies and scripts
+├── docs/                           # Feature documentation
+│   ├── sleep.md                    # Sleep system documentation
+│   └── focus.md                    # Focus system documentation
+├── src/
+│   ├── components/                 # Reusable UI components
+│   │   ├── sleep/                  # Sleep visualization components
+│   │   │   ├── SleepRiverTimeline.tsx
+│   │   │   ├── SleepMandala.tsx
+│   │   │   ├── SleepLandscape.tsx
+│   │   │   ├── SleepWavePatterns.tsx
+│   │   │   ├── SleepArchitecture.tsx
+│   │   │   └── SleepGarden.tsx
+│   │   ├── AnimatedWakeUpIcons.tsx
+│   │   ├── GlassCard.tsx
+│   │   ├── GlassCanvas.tsx
+│   │   └── LivingGradient.tsx
+│   ├── screens/                    # App screens
+│   │   ├── SleepScreen.tsx         # Sleep configuration
+│   │   ├── SleepHistoryScreen.tsx  # Visual sleep history
+│   │   ├── FocusScreen.tsx         # Pomodoro timer
+│   │   ├── HabitScreen.tsx         # Habit tracking
+│   │   └── HealingScreen.tsx       # Wellness features
+│   ├── services/                   # Business logic
+│   │   ├── WakeUpService.ts        # Audio wake-up system
+│   │   └── SleepDataService.ts     # Sleep data storage
+│   ├── types/                      # TypeScript interfaces
+│   │   └── sleep.ts                # Sleep data schemas
+│   ├── contexts/                   # React contexts
+│   │   └── BackgroundContext.tsx   # Background management
+│   ├── hooks/                      # Custom React hooks
+│   │   └── useShakeDetection.ts    # Shake gesture detection
+│   └── navigation/                 # Navigation configuration
+│       ├── SwipeNavigator.tsx      # Swipe-based navigation
+│       └── TabNavigator.tsx        # Tab-based navigation
+└── assets/                         # Static assets
+    ├── audio/                      # Audio files for wake-up
+    ├── icon.png                    # App icon
+    ├── splash-icon.png             # Splash screen icon
+    ├── adaptive-icon.png           # Android adaptive icon
+    └── favicon.png                 # Web favicon
 ```
 
 ## Development Environment
@@ -57,47 +92,63 @@ mobile/
 
 ## Key Features Implementation
 
-### 🗺️ Community Map Integration
+### 💤 Visual Sleep History System
 
-- Location services for activity discovery
-- Real-time user positioning
-- Activity join/leave functionality
-- Push notifications for nearby activities
+- Art-over-analytics philosophy with 6 unique visualization types
+- Sleep River Timeline: flowing water patterns showing consistency
+- Sleep Mandala: circular patterns representing daily sleep harmony  
+- Sleep Landscape: mountain terrain showing weekly sleep quality
+- Sleep Wave Patterns: abstract rhythms of sleep habits
+- Sleep Architecture: building blocks of habit formation
+- Sleep Garden: growth metaphor from seeds to flowers
 
-### ⏰ Alarm Clock System
+### ⏰ Smart Wake-Up System
 
-- Background task execution
-- Audio streaming for custom radio
-- Local notification scheduling
-- Wake-up sequence management
+- Intelligent audio wake-up with gradual volume ramping
+- Multiple wake-up methods: Music, Podcast, Rain Sounds
+- Commitment levels: Gentle, Balanced, Strict training
+- Shake-to-stop panic audio control
+- Smooth fade-in/fade-out audio transitions
 
-### 🎨 Minimalistic UI Design
+### 🎯 Focus & Productivity (Coming Soon)
 
-- Large touch targets for morning usability
-- High contrast colors for visibility
-- Simplified navigation structure
-- Dark mode optimization
+- Pomodoro timer with lofi aesthetics
+- Ambient background environments
+- Deep work session tracking
+- Mindful productivity approach
+
+### 🎨 Glassmorphism UI Design
+
+- Living gradient backgrounds with particle effects
+- Gesture-responsive visual elements
+- Smooth swipe navigation between screens
+- Haptic feedback for subtle user interaction
+- No overwhelming metrics - pure visual storytelling
 
 ## Technical Considerations
 
 ### Performance Optimization
 
-- Lazy loading for community features
-- Efficient map rendering
-- Background audio handling
-- Battery usage optimization
+- SVG-based visualizations for smooth 60fps animations
+- Particle system optimization based on device capability
+- Lazy loading for visual components
+- Efficient gesture handling with React Native Reanimated
+- Battery usage optimization for background audio
 
 ### Platform-Specific Features
 
-- iOS: HealthKit integration for activity tracking
-- Android: Foreground services for reliable alarms
-- Push notifications via Expo Notifications
+- iOS: Expo Haptics for subtle feedback
+- Android: Foreground services for reliable wake-up alarms
+- Cross-platform audio handling with expo-av
+- Platform-adaptive UI components
 
-### Offline Functionality
+### Data Privacy & Storage
 
-- Cached alarm schedules
-- Offline activity history
-- Local user preferences storage
+- Local-first architecture with AsyncStorage
+- No cloud sync of sensitive sleep data
+- Optional anonymous analytics for app improvement
+- User controls all data sharing preferences
+- Encrypted storage for sensitive information
 
 ## Development Scripts
 
@@ -122,19 +173,21 @@ npm run build     # Build for production (Expo export)
 
 Create `.env` file for:
 
-- API endpoints
-- Maps API keys
-- Radio streaming URLs
-- Analytics keys
+- Analytics keys (optional)
+- Audio streaming URLs (for wake-up sounds)
+- Any future cloud service endpoints
+- Feature flags for experimental features
 
 ## Testing Strategy
 
 ### Manual Testing
 
-- Morning usage scenarios
-- Alarm reliability tests
-- Community feature integration
-- Cross-platform consistency
+- Morning wake-up scenarios with different audio methods
+- Sleep history visualization accuracy
+- Gesture responsiveness and haptic feedback
+- Cross-platform visual consistency
+- Audio fade-in/fade-out smoothness
+- Shake-to-stop functionality
 
 ### Recommended Testing Tools
 
@@ -163,42 +216,68 @@ eas submit --platform android
 
 ## Common Issues
 
-### Location Services
+### Audio System
 
-- Ensure proper permissions in app.json
-- Test on physical devices for GPS accuracy
-- Handle permission denied scenarios
+- Test embedded audio files vs. fallback URLs
+- Ensure proper audio session management for iOS
+- Handle audio interruptions (calls, other apps)
+- Test volume ramping on different devices
 
-### Background Tasks
+### Visual Performance
 
-- iOS: Configure background modes
-- Android: Implement foreground services
-- Test alarm reliability across platforms
+- Monitor particle count on lower-end devices
+- Test SVG rendering performance
+- Ensure smooth animations at 60fps
+- Handle memory usage with complex visualizations
 
-### Audio Streaming
+### Platform Differences
 
-- Handle network interruptions
-- Implement proper audio session management
-- Test with various radio stream formats
+- iOS: Haptic feedback intensity variations
+- Android: Audio latency differences
+- Cross-platform gesture detection consistency
+- Background processing limitations
 
 ## Architecture Notes
 
 ### State Management
 
-Currently using React's built-in state. Consider Redux Toolkit or Zustand for complex state as the app grows.
+React's built-in state with Context API for global background management. Sleep data managed through dedicated service layer with AsyncStorage persistence.
 
 ### Navigation
 
-Using React Navigation for screen transitions. Optimized for minimal navigation depth to match minimalistic design.
+Custom SwipeNavigator for gesture-based screen transitions. Minimalist approach with swipe navigation between main features: Sleep, Focus, Habit, Healing.
 
 ### Data Persistence
 
-AsyncStorage for local data. Consider SQLite for complex relational data in future versions.
+- **AsyncStorage** for sleep records and user preferences
+- **Local-first approach** for privacy and offline functionality
+- **Service layer pattern** for data operations (SleepDataService)
+- **Structured data schemas** with TypeScript interfaces
 
 ## Contributing
 
-1. Follow minimalistic design principles
-2. Test on both iOS and Android
-3. Consider morning usage context in all UX decisions
-4. Optimize for low-light conditions
-5. Ensure alarm functionality is bulletproof
+1. **Art Over Analytics**: Prioritize visual storytelling over numerical data
+2. **Gesture-First Design**: Make interactions feel natural and fluid
+3. **Test on both iOS and Android**: Ensure cross-platform consistency
+4. **Morning Context**: Consider low-light, drowsy-user scenarios
+5. **Performance**: Maintain 60fps animations and smooth interactions
+6. **Privacy by Design**: Keep data local and give users control
+7. **Haptic Feedback**: Use subtle tactile responses appropriately
+
+## Sleep History Visualization Guide
+
+### Adding New Visualization Types
+
+1. Create component in `src/components/sleep/`
+2. Follow the interface: `{ viewState, onDateSelect, onTimeRangeChange }`
+3. Use SVG for scalable graphics
+4. Implement smooth entrance animations
+5. Add to `SleepHistoryScreen` view configs
+6. Update documentation
+
+### Design Principles
+
+- **No raw numbers**: Transform data into visual metaphors
+- **Organic motion**: Use natural animation curves and physics
+- **Color consistency**: Follow the sleep color palette
+- **Touch responsiveness**: Provide immediate visual feedback
