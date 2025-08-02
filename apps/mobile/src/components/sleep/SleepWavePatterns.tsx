@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, Dimensions, Text } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, { Path, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G);

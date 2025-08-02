@@ -6,7 +6,15 @@ import React, {
   createContext,
   useContext,
 } from 'react';
-import { View, StyleSheet, Animated, Dimensions } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+  useAnimatedScrollHandler,
+  runOnJS,
+} from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import PagerView, {
@@ -16,6 +24,7 @@ import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
 import LivingGradient from '../components/LivingGradient';
 import CollapsibleHeader from '../components/CollapsibleHeader';
+import { AnimatedScrollView } from '../components/utils/animatedComponents';
 import SleepScreen from '../screens/SleepScreen';
 import FocusScreen from '../screens/FocusScreen';
 import HabitScreen from '../screens/HabitScreen';
@@ -144,7 +153,7 @@ const SwipeNavigator: React.FC = () => {
   const screenStartTime = useRef<number>(Date.now());
 
   // Scroll tracking for collapsible header
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollY = useSharedValue(0);
 
   // Screen refs for scrolling to top
   const scrollViewRefs = useRef<{
@@ -152,16 +161,14 @@ const SwipeNavigator: React.FC = () => {
   }>({});
 
   // Animation values for ambient UI
-  const dotsOpacity = useRef(new Animated.Value(0.8)).current;
+  const dotsOpacity = useSharedValue(0.8);
 
-  // Handle scroll events for current screen (just for header animation)
-  const handleScrollEvent = useCallback(
-    (screenIndex: number) => {
-      if (screenIndex !== currentIndex) return;
-      // Scroll Y is handled by Animated.event automatically for header animation
+  // Create animated scroll handler for reanimated
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
     },
-    [currentIndex]
-  );
+  });
 
   // Initialize navigation from persistence
   useEffect(() => {
@@ -271,7 +278,7 @@ const SwipeNavigator: React.FC = () => {
       });
 
       // Always scroll to top when changing screens
-      scrollY.setValue(0);
+      scrollY.value = 0;
       setTimeout(() => {
         const scrollView = scrollViewRefs.current[index];
         if (scrollView && scrollView.scrollTo) {
@@ -287,18 +294,10 @@ const SwipeNavigator: React.FC = () => {
       }
 
       // Brief dots highlight
-      Animated.sequence([
-        Animated.timing(dotsOpacity, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(dotsOpacity, {
-          toValue: 0.8,
-          duration: 800,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      dotsOpacity.value = withSequence(
+        withTiming(1, { duration: 200 }),
+        withTiming(0.8, { duration: 800 })
+      );
 
       if (__DEV__) console.log(`Navigated to screen ${index} (${screen.name})`);
     },
@@ -314,7 +313,7 @@ const SwipeNavigator: React.FC = () => {
 
   // Handle pager view page selection
   const onPageSelected = (event: PagerViewOnPageSelectedEvent) => {
-    const index = (event as any).nativeEvent.position;
+    const index = event.nativeEvent.position;
     handleScreenChange(index);
 
     // Scroll to top when changing screens
@@ -382,7 +381,7 @@ const SwipeNavigator: React.FC = () => {
           >
             {SCREEN_CONFIG.map((screen, index) => (
               <View key={screen.name} style={styles.screenContainer}>
-                <Animated.ScrollView
+                <AnimatedScrollView
                   ref={ref => {
                     if (ref) {
                       scrollViewRefs.current[index] = ref;
@@ -391,22 +390,12 @@ const SwipeNavigator: React.FC = () => {
                   style={styles.unifiedScrollView}
                   showsVerticalScrollIndicator={false}
                   scrollEventThrottle={16}
-                  onScroll={
-                    index === currentIndex
-                      ? Animated.event(
-                          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                          {
-                            useNativeDriver: false,
-                            listener: () => handleScrollEvent(index),
-                          }
-                        )
-                      : undefined
-                  }
+                  onScroll={index === currentIndex ? scrollHandler : undefined}
                 >
                   <View style={styles.scrollContent}>
                     <screen.component />
                   </View>
-                </Animated.ScrollView>
+                </AnimatedScrollView>
               </View>
             ))}
           </PagerView>

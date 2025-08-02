@@ -1,4 +1,4 @@
-import { Animated } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 // Create properly typed animated components to fix TypeScript JSX errors
 // These are simply re-exports of the native Animated components with proper typing

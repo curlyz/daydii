@@ -1,5 +1,14 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Animated, ViewStyle } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, ViewStyle } from 'react-native';
+import Animated, { 
+  useSharedValue, 
+  useAnimatedStyle, 
+  withTiming, 
+  withRepeat, 
+  withSequence,
+  interpolate,
+  Extrapolate
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBackground } from '../contexts/BackgroundContext';
 
@@ -71,87 +80,69 @@ const MorningLogo: React.FC<MorningLogoProps> = ({
   const { currentGradient } = useBackground();
 
   // Animation values for organic breathing effect
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
-  const opacityAnim = useRef(new Animated.Value(0.8)).current;
+  const scaleAnim = useSharedValue(1);
+  const rotateAnim = useSharedValue(0);
+  const opacityAnim = useSharedValue(0.8);
 
   useEffect(() => {
     if (!animated) return;
 
     // Create organic breathing animation
-    const breathingAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(scaleAnim, {
-            toValue: 1.08,
-            duration: 3000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(opacityAnim, {
-            toValue: 1,
-            duration: 3000,
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(scaleAnim, {
-            toValue: 0.95,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(opacityAnim, {
-            toValue: 0.7,
-            duration: 2000,
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(scaleAnim, {
-            toValue: 1,
-            duration: 2500,
-            useNativeDriver: true,
-          }),
-          Animated.timing(opacityAnim, {
-            toValue: 0.8,
-            duration: 2500,
-            useNativeDriver: true,
-          }),
-        ]),
-      ])
+    scaleAnim.value = withRepeat(
+      withSequence(
+        withTiming(1.08, { duration: 3000 }),
+        withTiming(0.95, { duration: 2000 }),
+        withTiming(1, { duration: 2500 })
+      ),
+      -1, // infinite repeat
+      false
+    );
+
+    opacityAnim.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 3000 }),
+        withTiming(0.7, { duration: 2000 }),
+        withTiming(0.8, { duration: 2500 })
+      ),
+      -1, // infinite repeat
+      false
     );
 
     // Gentle rotation animation
-    const rotationAnimation = Animated.loop(
-      Animated.timing(rotateAnim, {
-        toValue: 1,
-        duration: 30000, // 30 second slow rotation
-        useNativeDriver: true,
-      })
+    rotateAnim.value = withRepeat(
+      withTiming(1, { duration: 30000 }), // 30 second slow rotation
+      -1, // infinite repeat
+      false
     );
-
-    breathingAnimation.start();
-    rotationAnimation.start();
-
-    return () => {
-      breathingAnimation.stop();
-      rotationAnimation.stop();
-    };
   }, [animated, scaleAnim, rotateAnim, opacityAnim]);
 
-  const rotation = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
+  const animatedStyle = useAnimatedStyle(() => {
+    const rotation = interpolate(
+      rotateAnim.value,
+      [0, 1],
+      [0, 360],
+      Extrapolate.CLAMP
+    );
+
+    return {
+      transform: [
+        { scale: scaleAnim.value },
+        { rotate: `${rotation}deg` }
+      ],
+      opacity: opacityAnim.value,
+    };
   });
 
   return (
     <View style={[{ width: size, height: size }, style]}>
       <Animated.View
-        style={{
-          width: size,
-          height: size,
-          transform: [{ scale: scaleAnim }, { rotate: rotation }],
-          opacity: opacityAnim,
-        }}
+        style={[
+          {
+            width: size,
+            height: size,
+          },
+          animatedStyle,
+        ]}
       >
         {/* Outer glow ring */}
         <View style={getOuterGlowStyle(size)} />

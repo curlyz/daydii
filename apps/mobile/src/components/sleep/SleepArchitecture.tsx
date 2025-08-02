@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, Dimensions, Text } from 'react-native';
+import Animated from 'react-native-reanimated';
 import Svg, {
   Rect,
   Defs,
