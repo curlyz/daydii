@@ -2,7 +2,7 @@
 
 ## Overview
 
-Enhanced glassmorphism navigation with premium micro-interactions, haptic feedback, and contextual adaptability for the Rise wellness app.
+Enhanced glassmorphism navigation with premium micro-interactions, haptic feedback, and contextual adaptability for The Morning You wellness app.
 
 ## Core Principles
 

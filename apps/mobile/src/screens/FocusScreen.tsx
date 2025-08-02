@@ -84,6 +84,9 @@ const FocusScreen: React.FC = () => {
   const timeOpacity = useRef(new Animated.Value(1)).current;
   const timeScale = useRef(new Animated.Value(1)).current;
   const progressAnimation = useRef(new Animated.Value(0)).current;
+  
+  // Ref to store the latest handleTimerComplete function
+  const handleTimerCompleteRef = useRef<() => void>();
 
   // Available focus durations in minutes
   const FOCUS_DURATIONS = [15, 20, 25, 30, 35, 40, 45, 50, 60];
@@ -154,6 +157,9 @@ const FocusScreen: React.FC = () => {
     exitZenMode,
   ]);
 
+  // Update ref with latest handleTimerComplete function
+  handleTimerCompleteRef.current = handleTimerComplete;
+
   // Timer effect
   useEffect(() => {
     let interval: number | null = null;
@@ -162,7 +168,8 @@ const FocusScreen: React.FC = () => {
       interval = setInterval(() => {
         setTimeLeft(time => {
           if (time <= 1) {
-            handleTimerComplete();
+            // Use ref to avoid dependency on handleTimerComplete function
+            handleTimerCompleteRef.current?.();
             return 0;
           }
           return time - 1;
@@ -175,7 +182,7 @@ const FocusScreen: React.FC = () => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isActive, isPaused, timeLeft, handleTimerComplete]);
+  }, [isActive, isPaused, timeLeft]); // Remove handleTimerComplete dependency
 
   // Update progress animation
   useEffect(() => {
@@ -196,7 +203,7 @@ const FocusScreen: React.FC = () => {
     breakDuration,
     longBreakDuration,
     currentCycle,
-    progressAnimation,
+    // Remove progressAnimation from dependencies as it's a useRef value
   ]);
 
   // Cleanup on unmount
@@ -208,7 +215,8 @@ const FocusScreen: React.FC = () => {
         exitZenMode();
       }
     };
-  }, [isActive, isBreak, isPaused, exitZenMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, isBreak, isPaused]); // Exclude exitZenMode to prevent infinite loops
 
   const changeFocusDuration = (direction: 'prev' | 'next') => {
     if (isActive) return;

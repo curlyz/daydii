@@ -50,7 +50,7 @@ const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
         }),
       ])
     );
-  }, [gradient.animationType, gradient.isLiving, breathingAnim]);
+  }, [gradient.animationType, gradient.isLiving]); // Remove breathingAnim from dependencies
 
   useEffect(() => {
     const animation = createLivingAnimation();

@@ -62,7 +62,7 @@ const HeroSummary: React.FC<{
         }),
       ])
     ).start();
-  }, [sleepScore, progressAnim, pulseAnim]);
+  }, [sleepScore]); // Remove animated refs from dependencies as they don't change
 
   // Convert score to natural language
   const getSleepWellness = (
@@ -318,7 +318,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
 
     // Initialize background color animation to start with first chapter
     backgroundColorAnim.setValue(0);
-  }, [backgroundColorAnim]);
+  }, []); // Remove backgroundColorAnim from dependencies as it doesn't change
 
   const goBack = () => {
     subtleHaptic();

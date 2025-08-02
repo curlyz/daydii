@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
-import RiseLogo from './RiseLogo';
+import MorningLogo from './MorningLogo';
 
 interface CollapsibleHeaderProps {
   title: string;
@@ -114,7 +114,7 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
               opacity: logoOpacity,
             }}
           >
-            <RiseLogo size={48} style={styles.logo} />
+            <MorningLogo size={48} style={styles.logo} />
           </Animated.View>
         </View>
       </Animated.View>

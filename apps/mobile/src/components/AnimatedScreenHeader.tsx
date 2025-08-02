@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
-import RiseLogo from './RiseLogo';
+import MorningLogo from './MorningLogo';
 
 interface AnimatedScreenHeaderProps {
   title: string;
@@ -108,7 +108,7 @@ const AnimatedScreenHeader: React.FC<AnimatedScreenHeaderProps> = ({
             <Text style={styles.subtitle}>{subtitle}</Text>
           </Animated.View>
         </View>
-        <RiseLogo size={48} style={styles.logo} />
+        <MorningLogo size={48} style={styles.logo} />
       </View>
     </View>
   );

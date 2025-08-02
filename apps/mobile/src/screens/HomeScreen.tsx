@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useBackground } from '../contexts/BackgroundContext';
 import GlassCard from '../components/GlassCard';
 import LivingGradient from '../components/LivingGradient';
-import RiseLogo from '../components/RiseLogo';
+import MorningLogo from '../components/MorningLogo';
 
 const HomeScreen: React.FC = () => {
   // This will generate a new random gradient every time the screen is navigated to
@@ -21,7 +21,7 @@ const HomeScreen: React.FC = () => {
         >
           <View style={styles.content}>
             <View style={styles.header}>
-              <RiseLogo size={80} style={styles.logo} />
+              <MorningLogo size={80} style={styles.logo} />
               <Text style={styles.title}>Good Morning!</Text>
               <Text style={styles.subtitle}>Ready to rise with purpose?</Text>
             </View>

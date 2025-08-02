@@ -3,7 +3,7 @@ import { View, Animated, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBackground } from '../contexts/BackgroundContext';
 
-interface RiseLogoProps {
+interface MorningLogoProps {
   size?: number;
   style?: ViewStyle;
   animated?: boolean;
@@ -63,7 +63,7 @@ const getCentralSpotStyle = (size: number) => ({
   shadowRadius: size * 0.08,
 });
 
-const RiseLogo: React.FC<RiseLogoProps> = ({
+const MorningLogo: React.FC<MorningLogoProps> = ({
   size = 60,
   style,
   animated = true,
@@ -176,4 +176,4 @@ const RiseLogo: React.FC<RiseLogoProps> = ({
   );
 };
 
-export default RiseLogo;
+export default MorningLogo;

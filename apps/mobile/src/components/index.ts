@@ -185,7 +185,7 @@ export { default as GlassGradientDivider } from './GlassDivider';
 export { default as GlassFormContainer } from './GlassKeyboardAvoidingView';
 
 // Brand Components
-export { default as RiseLogo } from './RiseLogo';
+export { default as MorningLogo } from './MorningLogo';
 export { default as AppLogo } from './AppLogo';
 export { default as LivingGradient } from './LivingGradient';
 export { default as AnimatedLinearGradient } from './AnimatedLinearGradient';

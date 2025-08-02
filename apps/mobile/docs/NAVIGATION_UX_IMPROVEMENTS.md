@@ -2,7 +2,7 @@
 
 ## Overview
 
-Enhanced the TabNavigator with advanced UX patterns, micro-interactions, and accessibility features for the Rise wellness app.
+Enhanced the TabNavigator with advanced UX patterns, micro-interactions, and accessibility features for The Morning You wellness app.
 
 ## 🚀 Key Improvements Implemented
 
@@ -215,7 +215,7 @@ const TAB_CONFIG = [
 
 ## 🔥 The Bottom Line
 
-This isn't just a navigation enhancement—it's a complete UX transformation that elevates the Rise app from good to fucking exceptional. Every interaction now has purpose, polish, and personality.
+This isn't just a navigation enhancement—it's a complete UX transformation that elevates The Morning You app from good to fucking exceptional. Every interaction now has purpose, polish, and personality.
 
 The navigation now **feels alive** with subtle animations, **responds intelligently** to user context, and **guides users intuitively** through their wellness journey.
 

@@ -1,4 +1,4 @@
-# Rise App Icon Generation Guide
+# The Morning You App Icon Generation Guide
 
 This document contains instructions for generating all required app icons from the SVG assets.
 
@@ -141,7 +141,7 @@ You can create a bash script to generate all icons at once:
 #!/bin/bash
 # generate-icons.sh
 
-echo "Generating Rise app icons..."
+echo "Generating The Morning You app icons..."
 
 # Check if inkscape is available
 if command -v inkscape &> /dev/null; then
@@ -186,7 +186,7 @@ After generating icons, verify:
 
 ## Notes
 
-- The SVG files use the Rise brand colors and gradients
+- The SVG files use The Morning You brand colors and gradients
 - Icons are designed to work on dark backgrounds
 - The sun/sunrise metaphor is consistent across all assets
 - Gradients provide depth and premium feel
