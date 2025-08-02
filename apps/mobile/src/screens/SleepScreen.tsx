@@ -1,0 +1,521 @@
+import React, { useEffect, useState, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  Animated,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useBackground } from '../contexts/BackgroundContext';
+import { useShakeDetection } from '../hooks/useShakeDetection';
+import { useNavigation } from '../navigation/SwipeNavigator';
+import GlassCard, { GlassButton } from '../components/GlassCard';
+import LivingGradient from '../components/LivingGradient';
+import ScreenHeader from '../components/ScreenHeader';
+
+const SleepScreen: React.FC = () => {
+  // Navigation and background
+  const { currentGradient, setBackground } = useBackground();
+  const { currentScreenIndex } = useNavigation();
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  // Sleep training state
+  const [sleepDuration, setSleepDuration] = useState<6 | 7 | 8>(7);
+  const [targetWakeTime, setTargetWakeTime] = useState('07:00');
+  const [commitmentLevel, setCommitmentLevel] = useState<
+    'gentle' | 'balanced' | 'strict'
+  >('balanced');
+
+  // Animation for time transitions
+  const timeOpacity = useRef(new Animated.Value(1)).current;
+  const timeScale = useRef(new Animated.Value(1)).current;
+
+  // Sleep screen index is 0 (first screen)
+  const SLEEP_SCREEN_INDEX = 0;
+
+  // Scroll to top when this screen becomes active
+  useEffect(() => {
+    if (currentScreenIndex === SLEEP_SCREEN_INDEX) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [currentScreenIndex]);
+
+  // SHAKE FOR SLEEP-THEMED COLORS!
+  useShakeDetection({
+    threshold: 1.5,
+    debounce: 1000,
+    onShake: () => {
+      console.log('Sleep screen shake! New colors...');
+      setBackground('sleep');
+    },
+  });
+
+  // Available wake times in 15-minute increments
+  const WAKE_TIMES = [
+    '05:00',
+    '05:15',
+    '05:30',
+    '05:45',
+    '06:00',
+    '06:15',
+    '06:30',
+    '06:45',
+    '07:00',
+    '07:15',
+    '07:30',
+    '07:45',
+    '08:00',
+    '08:15',
+    '08:30',
+    '08:45',
+    '09:00',
+    '09:15',
+    '09:30',
+    '09:45',
+    '10:00',
+  ];
+
+  const changeWakeTime = (direction: 'prev' | 'next') => {
+    const currentIndex = WAKE_TIMES.indexOf(targetWakeTime);
+    let newIndex;
+
+    if (direction === 'next') {
+      newIndex = currentIndex < WAKE_TIMES.length - 1 ? currentIndex + 1 : 0;
+    } else {
+      newIndex = currentIndex > 0 ? currentIndex - 1 : WAKE_TIMES.length - 1;
+    }
+
+    // Smooth transition animation
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(timeOpacity, {
+          toValue: 0.3,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(timeScale, {
+          toValue: 0.95,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(timeOpacity, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.timing(timeScale, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+
+    // Change time after fade starts
+    setTimeout(() => {
+      const newTime = WAKE_TIMES[newIndex];
+      if (newTime) {
+        setTargetWakeTime(newTime);
+      }
+    }, 100);
+  };
+
+  const handleStartTraining = () => {
+    // TODO: Save sleep profile to database
+    console.log('Sleep habit configured:', {
+      sleepDuration,
+      targetWakeTime,
+      commitmentLevel,
+    });
+    // Show success feedback but stay on this screen
+    // TODO: Add toast notification or temporary success state
+  };
+
+  return (
+    <View style={styles.container}>
+      <LivingGradient gradient={currentGradient} style={styles.background} />
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
+        <ScrollView
+          ref={scrollViewRef}
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          <ScreenHeader 
+            title="Sleep" 
+            subtitle="Build better sleep habits"
+          />
+
+          <View style={styles.content}>
+            <GlassCard variant="primary" style={styles.setupCard}>
+              <Text style={styles.sectionTitle}>Sleep Duration</Text>
+              <Text style={styles.sectionSubtitle}>
+                How much sleep do you want to train for?
+              </Text>
+
+              <View style={styles.optionGroup}>
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    sleepDuration === 6 && styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setSleepDuration(6)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      sleepDuration === 6 && styles.optionTextSelected,
+                    ]}
+                  >
+                    6 hours
+                  </Text>
+                  {sleepDuration === 6 && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    sleepDuration === 7 && styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setSleepDuration(7)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      sleepDuration === 7 && styles.optionTextSelected,
+                    ]}
+                  >
+                    7 hours
+                  </Text>
+                  {sleepDuration === 7 && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    sleepDuration === 8 && styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setSleepDuration(8)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      sleepDuration === 8 && styles.optionTextSelected,
+                    ]}
+                  >
+                    8 hours
+                  </Text>
+                  {sleepDuration === 8 && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            </GlassCard>
+
+            <GlassCard variant="lighter" style={styles.setupCard}>
+              <Text style={styles.sectionTitle}>Target Wake Time</Text>
+              <Text style={styles.sectionSubtitle}>
+                When do you want to wake up?
+              </Text>
+
+              <View style={styles.timePickerContainer}>
+                <TouchableOpacity
+                  style={styles.timeArrow}
+                  onPress={() => changeWakeTime('prev')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.arrowText}>‹</Text>
+                </TouchableOpacity>
+
+                <Animated.View
+                  style={[
+                    styles.timeDisplay,
+                    {
+                      opacity: timeOpacity,
+                      transform: [{ scale: timeScale }],
+                    },
+                  ]}
+                >
+                  <Text style={styles.selectedTime}>{targetWakeTime}</Text>
+                </Animated.View>
+
+                <TouchableOpacity
+                  style={styles.timeArrow}
+                  onPress={() => changeWakeTime('next')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.arrowText}>›</Text>
+                </TouchableOpacity>
+              </View>
+            </GlassCard>
+
+            <GlassCard variant="default" style={styles.setupCard}>
+              <Text style={styles.sectionTitle}>Commitment Level</Text>
+              <Text style={styles.sectionSubtitle}>
+                How aggressively should we adjust your schedule?
+              </Text>
+
+              <View style={styles.optionGroup}>
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    commitmentLevel === 'gentle' && styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setCommitmentLevel('gentle')}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      commitmentLevel === 'gentle' && styles.optionTextSelected,
+                    ]}
+                  >
+                    Gentle
+                  </Text>
+                  {commitmentLevel === 'gentle' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    commitmentLevel === 'balanced' &&
+                      styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setCommitmentLevel('balanced')}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      commitmentLevel === 'balanced' &&
+                        styles.optionTextSelected,
+                    ]}
+                  >
+                    Balanced
+                  </Text>
+                  {commitmentLevel === 'balanced' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    commitmentLevel === 'strict' && styles.optionButtonSelected,
+                  ]}
+                  onPress={() => setCommitmentLevel('strict')}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      commitmentLevel === 'strict' && styles.optionTextSelected,
+                    ]}
+                  >
+                    Strict
+                  </Text>
+                  {commitmentLevel === 'strict' && (
+                    <View style={styles.selectedIndicator} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.commitmentInfo}>
+                <Text style={styles.commitmentDescription}>
+                  {commitmentLevel === 'gentle' &&
+                    'Flexible timing, gentle reminders'}
+                  {commitmentLevel === 'balanced' &&
+                    'Consistent schedule, moderate pace'}
+                  {commitmentLevel === 'strict' &&
+                    'Fixed schedule, fast progression'}
+                </Text>
+              </View>
+            </GlassCard>
+
+            <GlassButton
+              title="Save Sleep Habit"
+              variant="primary"
+              size="large"
+              onPress={handleStartTraining}
+              style={styles.startButton}
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  background: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    paddingBottom: 100,
+  },
+  title: {
+    fontSize: 34,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  subtitle: {
+    fontSize: 17,
+    fontWeight: '400',
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginBottom: 4,
+  },
+  // Setup screen styles
+  setupCard: {
+    padding: 24,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 8,
+  },
+  sectionSubtitle: {
+    fontSize: 15,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  optionGroup: {
+    gap: 16,
+    marginBottom: 16,
+  },
+  optionButton: {
+    height: 72,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  optionButtonSelected: {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  optionText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.7)',
+  },
+  optionTextSelected: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  selectedIndicator: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  timePickerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    minHeight: 80,
+  },
+  timeArrow: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  arrowText: {
+    fontSize: 28,
+    fontWeight: '300',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    lineHeight: 28,
+  },
+  timeDisplay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedTime: {
+    fontSize: 36,
+    fontWeight: '200',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    letterSpacing: 2,
+  },
+  commitmentInfo: {
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+  },
+  commitmentDescription: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  startButton: {
+    alignSelf: 'center',
+    minWidth: 220,
+    marginTop: 20,
+  },
+});
+
+export default SleepScreen;

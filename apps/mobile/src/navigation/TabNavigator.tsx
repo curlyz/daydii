@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { useBackground } from '../contexts/BackgroundContext';
 import { useShakeDetection } from '../hooks/useShakeDetection';
-import AlarmScreen from '../screens/AlarmScreen';
+import SleepScreen from '../screens/SleepScreen';
 import HabitScreen from '../screens/HabitScreen';
 import HealingScreen from '../screens/HealingScreen';
 
@@ -20,11 +20,11 @@ const Tab = createBottomTabNavigator();
 // Enhanced tab configuration with UX improvements
 const TAB_CONFIG = [
   {
-    name: 'Alarm',
-    component: AlarmScreen,
+    name: 'Sleep',
+    component: SleepScreen,
     gradient: ['#FF6B35', '#F16529'],
-    description: 'Morning routines',
-    quickAction: 'Add Alarm',
+    description: 'Sleep training',
+    quickAction: 'Sleep Goal',
     hapticType: 'light' as const,
   },
   {
@@ -188,7 +188,7 @@ const TabIcon: React.FC<{
     const glassStyles = getGlassStyles();
 
     switch (name) {
-      case 'Alarm':
+      case 'Sleep':
         return (
           <View style={[styles.iconCircle, glassStyles]}>
             <View
@@ -301,8 +301,8 @@ const TabNavigator: React.FC = () => {
 
       // Set background theme
       switch (routeName) {
-        case 'Alarm':
-          setBackground('alarm');
+        case 'Sleep':
+          setBackground('sleep');
           break;
         case 'Habit':
           setBackground('habit');
