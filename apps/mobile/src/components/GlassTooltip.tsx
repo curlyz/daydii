@@ -7,10 +7,16 @@ import {
   Modal,
   Pressable,
   ViewStyle,
-  Animated,
   Dimensions,
   LayoutChangeEvent,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import GlassCard from './GlassCard';
 import {
@@ -74,8 +80,8 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
 
   const triggerRef = useRef<View>(null);
   const autoHideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [fadeAnim] = useState(new Animated.Value(0));
-  const [scaleAnim] = useState(new Animated.Value(0.8));
+  const fadeAnim = useSharedValue(0);
+  const scaleAnim = useSharedValue(0.8);
 
   const isVisible =
     controlledVisible !== undefined ? controlledVisible : internalVisible;

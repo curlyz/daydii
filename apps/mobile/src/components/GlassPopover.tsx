@@ -388,7 +388,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
                     left: optimalPosition.position.x,
                     top: optimalPosition.position.y,
                   },
-                  getAnimatedStyle(),
+                  animatedStyle,
                 ]}
                 onLayout={handleContentLayout}
               >

@@ -173,11 +173,7 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
     >
       <Animated.View
         style={[
-          {
-            transform: [{ scale: scaleValue }],
-            backgroundColor: animatedBackgroundColor,
-            borderColor: animatedBorderColor,
-          },
+          animatedButtonStyle,
           getButtonStyles(),
           disabled && styles.disabled,
           style,
@@ -187,7 +183,7 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
           {children}
           {title && (
             <Animated.Text
-              style={[getTextStyles(), { color: animatedTextColor }, textStyle]}
+              style={[getTextStyles(), animatedTextStyle, textStyle]}
             >
               {title}
             </Animated.Text>

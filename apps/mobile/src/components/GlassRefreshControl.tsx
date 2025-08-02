@@ -12,7 +12,6 @@ import Animated, {
   withRepeat,
   withSequence,
   interpolate,
-  runOnJS,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -147,10 +146,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
     <Animated.View
       style={[
         styles.glassIndicator,
-        {
-          opacity: animatedValue,
-          transform: getTransform(),
-        },
+        animatedStyles,
       ]}
     >
       <LinearGradient

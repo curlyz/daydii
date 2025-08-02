@@ -138,9 +138,8 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
             <Animated.Text
               style={[
                 styles.floatingLabel,
+                animatedLabelStyle,
                 {
-                  top: labelTop,
-                  fontSize: labelFontSize,
                   color: labelColor,
                 },
                 labelStyle,
