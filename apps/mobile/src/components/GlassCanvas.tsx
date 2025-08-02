@@ -1,19 +1,14 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { View, ViewStyle, Dimensions, StyleSheet } from 'react-native';
-import { Canvas, Circle } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group } from '@shopify/react-native-skia';
 import { useBackground } from '../contexts/BackgroundContext';
-import { performanceMonitor } from '../utils/performanceMonitor';
+import {
+  safeRequestAnimationFrame,
+  safeCancelAnimationFrame,
+  isDevelopment,
+} from '../utils/performanceUtils';
 
 const { width, height } = Dimensions.get('window');
-
-// Dev mode detection
-declare const __DEV__: boolean;
-
-// Global function declarations for React Native
-declare function requestAnimationFrame(
-  callback: (timestamp: number) => void
-): number;
-declare function cancelAnimationFrame(handle: number): void;
 
 export interface GlassCanvasProps {
   style?: ViewStyle;
@@ -84,20 +79,9 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
     deviceCapability.maxParticles
   );
 
-  // Performance monitoring
-  useEffect(() => {
-    const animationEndRef = performanceMonitor.trackAnimation('GlassCanvas');
-
-    return () => {
-      if (animationEndRef) {
-        animationEndRef();
-      }
-    };
-  }, []);
-
   // Circuit breaker for performance issues - only in dev mode
   useEffect(() => {
-    if (!__DEV__) return; // Skip monitoring in production
+    if (!isDevelopment()) return; // Skip monitoring in production
 
     const monitorPerformance = () => {
       const currentTime = Date.now();
@@ -129,7 +113,7 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
 
   // Animated particles with physics
   const [particles, setParticles] = useState<Particle[]>([]);
-  const animationFrame = useRef<number>();
+  const animationFrame = useRef<number | null>(null);
 
   // Swipe trail tracking
   const [trailParticles, setTrailParticles] = useState<Particle[]>([]);
@@ -300,14 +284,14 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
           .filter((particle): particle is Particle => particle !== null);
       });
 
-      animationFrame.current = requestAnimationFrame(animate);
+      animationFrame.current = safeRequestAnimationFrame(animate);
     };
 
     animate();
 
     return () => {
       if (animationFrame.current) {
-        cancelAnimationFrame(animationFrame.current);
+        safeCancelAnimationFrame(animationFrame.current);
       }
     };
   }, [
@@ -339,33 +323,33 @@ export const GlassCanvas: React.FC<GlassCanvasProps> = ({
   return (
     <View style={style}>
       <Canvas style={styles.canvas}>
-        {/* Main particles */}
-        {particles.map(particle => (
-          <Circle
-            key={particle.id}
-            cx={particle.x}
-            cy={particle.y}
-            r={particle.size}
-            color={particleColor}
-            opacity={
-              particle.opacity *
-              (gestureActive ? 0.9 : 0.8) * // Brighten on gesture
-              (Math.abs(scrollVelocity) > 1 ? 1.1 : 1) // Brighten on fast scroll
-            }
-          />
-        ))}
+        <Group>
+          {/* Main particles */}
+          {particles.map(particle => (
+            <Circle
+              cx={particle.x}
+              cy={particle.y}
+              r={particle.size}
+              color={particleColor}
+              opacity={
+                particle.opacity *
+                (gestureActive ? 0.9 : 0.8) * // Brighten on gesture
+                (Math.abs(scrollVelocity) > 1 ? 1.1 : 1) // Brighten on fast scroll
+              }
+            />
+          ))}
 
-        {/* Trail particles */}
-        {trailParticles.map(particle => (
-          <Circle
-            key={`trail-${particle.id}`}
-            cx={particle.x}
-            cy={particle.y}
-            r={particle.size}
-            color={particleColor}
-            opacity={particle.opacity * 0.6} // Trails are more translucent
-          />
-        ))}
+          {/* Trail particles */}
+          {trailParticles.map(particle => (
+            <Circle
+              cx={particle.x}
+              cy={particle.y}
+              r={particle.size}
+              color={particleColor}
+              opacity={particle.opacity * 0.6} // Trails are more translucent
+            />
+          ))}
+        </Group>
       </Canvas>
       {children}
     </View>

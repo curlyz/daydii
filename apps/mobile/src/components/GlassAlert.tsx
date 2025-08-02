@@ -11,6 +11,11 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassCard, { GlassDepth } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 export type AlertSeverity = 'info' | 'success' | 'warning' | 'error';
 export type AlertPosition = 'top' | 'bottom' | 'center';
 
@@ -153,7 +158,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
   };
 
   return (
-    <Animated.View
+    <AnimatedView
       style={[
         styles.container,
         getPositionStyle(),
@@ -210,7 +215,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
           </View>
         </View>
       </GlassCard>
-    </Animated.View>
+    </AnimatedView>
   );
 };
 

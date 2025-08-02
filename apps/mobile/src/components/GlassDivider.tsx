@@ -71,11 +71,11 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
 
     if (orientation === 'horizontal') {
       baseStyle.height = getThickness();
-      baseStyle.width = length;
+      baseStyle.width = length as DimensionValue;
       baseStyle.marginVertical = margin;
     } else {
       baseStyle.width = getThickness();
-      baseStyle.height = length;
+      baseStyle.height = length as DimensionValue;
       baseStyle.marginHorizontal = margin;
     }
 

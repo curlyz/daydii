@@ -518,7 +518,7 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
     <View
       style={[
         styles.group,
-        avatarStyles.groupDirection(direction, spacing),
+        avatarStyles.groupDirection(direction as 'row' | 'column', spacing),
         style,
       ]}
     >
@@ -528,7 +528,7 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
           style={[
             styles.groupItem,
             avatarStyles.groupItemSpacing(
-              direction,
+              direction as 'row' | 'column',
               spacing,
               visibleAvatars.length - index
             ),
@@ -547,7 +547,11 @@ export const GlassAvatarGroup: React.FC<GlassAvatarGroupProps> = ({
         <View
           style={[
             styles.groupItem,
-            avatarStyles.groupItemSpacing(direction, spacing, 0),
+            avatarStyles.groupItemSpacing(
+              direction as 'row' | 'column',
+              spacing,
+              0
+            ),
           ]}
         >
           {renderMore ? (
@@ -591,7 +595,7 @@ const avatarStyles = {
   gradientStart: { x: 0, y: 0 },
   gradientEnd: { x: 1, y: 1 },
   groupDirection: (direction: 'row' | 'column', spacing: number) => ({
-    flexDirection: direction,
+    flexDirection: direction as 'row' | 'column',
     marginLeft: direction === 'row' ? -spacing : 0,
     marginTop: direction === 'column' ? -spacing : 0,
   }),

@@ -12,6 +12,11 @@ import {
 } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from './GlassCard';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 export type GlassChipSize = 'xs' | 'sm' | 'md' | 'lg';
 export type GlassChipVariant =
   | GlassVariant
@@ -260,13 +265,15 @@ export const GlassChip: React.FC<GlassChipProps> = ({
       case 'warning':
       case 'error':
       case 'info':
-        return 'primary'; // Map special variants to primary for GlassCard
+        return 'primary' as GlassVariant; // Map special variants to primary for GlassCard
       default:
         return chipVariant as GlassVariant;
     }
   };
 
-  const chipVariant = selected ? 'primary' : mapVariantToGlassVariant(variant);
+  const chipVariant = selected
+    ? ('primary' as GlassVariant)
+    : mapVariantToGlassVariant(variant as GlassChipVariant);
   const chipDepth = selected ? 3 : depth;
 
   const customStyle = {
@@ -280,7 +287,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
   const textColor = color || variantStyle.textColor;
 
   return (
-    <Animated.View
+    <AnimatedView
       style={[
         {
           transform: [{ scale: scaleAnim }],
@@ -362,7 +369,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
           </View>
         </GlassCard>
       </TouchableOpacity>
-    </Animated.View>
+    </AnimatedView>
   );
 };
 

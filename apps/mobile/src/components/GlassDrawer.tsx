@@ -17,6 +17,11 @@ import {
 import { BlurView } from 'expo-blur';
 import { State, GestureHandlerRootView } from 'react-native-gesture-handler';
 
+// Create Animated component aliases to fix TypeScript JSX errors
+const AnimatedView = Animated.View as React.ComponentType<
+  import('react-native').ViewProps
+>;
+
 export interface DrawerItem {
   id: string;
   label: string;
@@ -245,7 +250,7 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
               {item.badge && item.badge > 0 && renderBadge(item.badge)}
 
               {hasChildren && (
-                <Animated.View
+                <AnimatedView
                   style={[
                     styles.expandIcon,
                     {
@@ -258,21 +263,21 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
                   ]}
                 >
                   <View style={styles.chevron} />
-                </Animated.View>
+                </AnimatedView>
               )}
             </View>
           </View>
         </TouchableOpacity>
 
         {hasChildren && isExpanded && (
-          <Animated.View
+          <AnimatedView
             style={[
               styles.childrenContainer,
               isExpanded ? styles.expandedOpacity : styles.collapsedOpacity,
             ]}
           >
             {item.children!.map(child => renderDrawerItem(child, level + 1))}
-          </Animated.View>
+          </AnimatedView>
         )}
       </View>
     );
@@ -295,63 +300,65 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
   if (!isVisible) return null;
 
   return (
-    <GestureHandlerRootView style={styles.overlay}>
-      <Animated.View
-        style={[
-          styles.backdrop,
-          {
-            opacity: backdropOpacity_,
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.backdropTouchable}
-          onPress={onClose}
-          activeOpacity={1}
-        />
-      </Animated.View>
-
-      <PanGestureHandler
-        ref={gestureRef}
-        onGestureEvent={handleGesture}
-        enabled={swipeToClose}
-      >
-        <Animated.View
+    <GestureHandlerRootView>
+      <View style={styles.overlay}>
+        <AnimatedView
           style={[
-            getContainerStyle(),
+            styles.backdrop,
             {
-              transform: [{ translateX }, { scale: scaleValue }],
+              opacity: backdropOpacity_,
             },
           ]}
         >
-          <View style={styles.drawerBackground}>
-            <BlurView intensity={40} tint="dark" style={styles.drawerBlur} />
-            <View style={styles.drawerGlass} />
-          </View>
+          <TouchableOpacity
+            style={styles.backdropTouchable}
+            onPress={onClose}
+            activeOpacity={1}
+          />
+        </AnimatedView>
 
-          {headerComponent && (
-            <View style={styles.header}>
-              {headerComponent}
-              <View style={styles.headerDivider} />
-            </View>
-          )}
-
-          <ScrollView
-            style={styles.content}
-            contentContainerStyle={styles.contentContainer}
-            showsVerticalScrollIndicator={false}
+        <PanGestureHandler
+          ref={gestureRef}
+          onGestureEvent={handleGesture}
+          enabled={swipeToClose}
+        >
+          <AnimatedView
+            style={[
+              getContainerStyle(),
+              {
+                transform: [{ translateX }, { scale: scaleValue }],
+              },
+            ]}
           >
-            {sections.map((section, index) => renderSection(section, index))}
-          </ScrollView>
-
-          {footerComponent && (
-            <View style={styles.footer}>
-              <View style={styles.footerDivider} />
-              {footerComponent}
+            <View style={styles.drawerBackground}>
+              <BlurView intensity={40} tint="dark" style={styles.drawerBlur} />
+              <View style={styles.drawerGlass} />
             </View>
-          )}
-        </Animated.View>
-      </PanGestureHandler>
+
+            {headerComponent && (
+              <View style={styles.header}>
+                {headerComponent}
+                <View style={styles.headerDivider} />
+              </View>
+            )}
+
+            <ScrollView
+              style={styles.content}
+              contentContainerStyle={styles.contentContainer}
+              showsVerticalScrollIndicator={false}
+            >
+              {sections.map((section, index) => renderSection(section, index))}
+            </ScrollView>
+
+            {footerComponent && (
+              <View style={styles.footer}>
+                <View style={styles.footerDivider} />
+                {footerComponent}
+              </View>
+            )}
+          </AnimatedView>
+        </PanGestureHandler>
+      </View>
     </GestureHandlerRootView>
   );
 };
