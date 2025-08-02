@@ -42,7 +42,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
         setBedtimeRecommendation(sleepCalc.plannedBedtime);
       }
     } catch (error) {
-      console.error('Failed to load smart alarm data:', error);
+      if (__DEV__) console.error('Failed to load smart alarm data:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -61,7 +61,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
       const updatedAlarm = await SmartAlarmService.goingToBed(userId);
       setNextAlarm(updatedAlarm);
     } catch (error) {
-      console.error('Failed to set going to bed:', error);
+      if (__DEV__) console.error('Failed to set going to bed:', error);
       // Could show toast notification here
     } finally {
       setLoading(false);

@@ -135,19 +135,12 @@ declare module '*.svg' {
 declare module 'react-native' {
   namespace Animated {
     // Override Animated component types to fix JSX compilation issues
-    interface AnimatedComponent<T = Record<string, unknown>>
-      extends React.ComponentType<T> {}
-
-    const View: AnimatedComponent<import('react-native').ViewProps>;
-    const ScrollView: AnimatedComponent<import('react-native').ScrollViewProps>;
-    const Text: AnimatedComponent<import('react-native').TextProps>;
-    const Image: AnimatedComponent<import('react-native').ImageProps>;
-    const FlatList: AnimatedComponent<
-      import('react-native').FlatListProps<unknown>
-    >;
-    const SectionList: AnimatedComponent<
-      import('react-native').SectionListProps<unknown, unknown>
-    >;
+    const View: typeof import('react-native').Animated.View;
+    const ScrollView: typeof import('react-native').Animated.ScrollView;
+    const Text: typeof import('react-native').Animated.Text;
+    const Image: typeof import('react-native').Animated.Image;
+    const FlatList: typeof import('react-native').Animated.FlatList;
+    const SectionList: typeof import('react-native').Animated.SectionList;
   }
 }
 

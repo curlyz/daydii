@@ -329,31 +329,38 @@ function getWakeUpPrepDuration(
 ## Visual History Views
 
 ### 1. Sleep River Timeline
+
 A flowing river representation where each day is a section of water - smooth for good sleep, choppy for poor sleep. Days connect in a continuous stream showing the journey over time.
 
 ### 2. Circular Sleep Mandala
+
 Daily sleep shown as a beautiful mandala pattern, with sleep quality represented through density, symmetry, and organic shapes radiating from the center.
 
 ### 3. Weekly Landscape View
+
 Sleep patterns displayed as abstract mountain ranges or valleys, where each day creates unique terrain. Consistent sleep builds stable landscapes.
 
 ### 4. Sleep Wave Patterns
+
 Abstract wave forms showing sleep rhythms - bedtime consistency, wake time flow, and lifestyle impacts as different wave patterns that interact and influence each other.
 
 ### 5. Sleep Architecture View
+
 Sleep habit formation shown as building blocks stacking up over time, creating stronger foundations and more complex structures as habits improve.
 
 ### 6. Growing Sleep Garden
+
 Sleep journey as an evolving garden where poor sleep plants seeds, fair sleep grows sprouts, good sleep develops trees, and excellent sleep blooms flowers.
 
 ## Data Structure
 
 ### Daily Sleep Record Schema
+
 ```typescript
 interface DailySleepRecord {
   id: string;
   date: Date;
-  
+
   // Core Timing
   plannedBedtime: Date;
   actualBedtime: Date;
@@ -361,35 +368,35 @@ interface DailySleepRecord {
   actualWakeUp: Date;
   sleepDuration: number;
   sleepLatency: number;
-  
+
   // Performance
   snoozeCount: number;
   snoozeTotal: number;
   wakeUpMethod: WakeUpMethodType;
   wakeUpSuccess: boolean;
-  
+
   // Quality Indicators
   sleepQuality: 1 | 2 | 3 | 4 | 5;
   morningMood: 'terrible' | 'poor' | 'okay' | 'good' | 'amazing';
   energyLevel: 1 | 2 | 3 | 4 | 5;
-  
+
   // Lifestyle Context
   screenTimeBeforeBed: number;
   lastScreenUsage: Date;
   physicalActivity: number;
   caffeineIntake: Array<{ time: Date; amount: number }>;
-  
+
   // Environmental
   roomTemperature?: number;
   weatherCondition?: string;
   noiseLevel?: 'quiet' | 'moderate' | 'noisy';
-  
+
   // Habit Integration
   bedtimeRoutineCompleted: boolean;
   morningRoutineCompleted: boolean;
   meditationTime?: number;
   readingTime?: number;
-  
+
   // Analytics
   sleepDebt: number;
   weeklyConsistency: number;
@@ -400,12 +407,14 @@ interface DailySleepRecord {
 ## Interactive Features
 
 ### Gesture-Driven Navigation
+
 - **Tap**: Zoom into detailed daily view
 - **Swipe**: Navigate through time periods
 - **Pinch**: Switch between daily/weekly/monthly views
 - **Long Press**: Reveal subtle insight animations
 
 ### Animation Language
+
 - **Flowing Transitions**: Water-like movements between views
 - **Organic Growth**: Elements that breathe and pulse
 - **Gentle Morphing**: Smooth shape transformations
@@ -414,15 +423,18 @@ interface DailySleepRecord {
 ## Technical Implementation
 
 ### Visual Components
+
 - **SVG Graphics**: Scalable vector illustrations
 - **Canvas Animations**: Fluid visual effects
 - **Shader Effects**: Advanced gradients and lighting
 - **Particle Systems**: Organic, living visual elements
 
 ### Data Processing
+
 Sleep data transforms into visual patterns, color intensities, rhythm signatures, and texture maps for rendering abstract representations.
 
 ### Privacy & Performance
+
 - Local processing and storage
 - Lazy loading for performance
 - Offline-first design

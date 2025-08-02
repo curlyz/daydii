@@ -51,7 +51,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
       await SmartAlarmService.createSleepProfile(profileData);
       onProfileCreated();
     } catch (error) {
-      console.error('Failed to create sleep profile:', error);
+      if (__DEV__) console.error('Failed to create sleep profile:', error);
       // Handle error - could show toast or alert
     } finally {
       setLoading(false);

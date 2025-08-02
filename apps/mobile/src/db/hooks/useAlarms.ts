@@ -120,7 +120,7 @@ export function useAlarms(userId: string) {
       const next = await AlarmService.getNextAlarm(userId);
       setNextAlarm(next);
     } catch (err) {
-      console.error('Failed to get next alarm:', err);
+      if (__DEV__) console.error('Failed to get next alarm:', err);
     }
   }, [userId]);
 

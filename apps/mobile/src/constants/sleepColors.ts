@@ -4,6 +4,8 @@
  * No bright, violent, or stimulating colors (no reds, oranges, bright yellows)
  */
 
+// Development mode check for debugging - use __DEV__ directly where needed
+
 // Core peaceful color categories - BRIGHTNESS CONTROLLED (Max 40% luminance)
 export const SLEEP_COLOR_PALETTE = {
   // Tranquil blues - for calm, trust, rest (DARK ONLY)
@@ -222,14 +224,17 @@ export const generateComplementaryPalette = (): string[] => {
   const palette: string[] = [];
 
   currentBackgroundColors.forEach(bgColor => {
+    // Ensure bgColor is a string
+    const colorString = typeof bgColor === 'string' ? bgColor : String(bgColor);
+
     // Get complementary color for good contrast
-    const complementary = getComplementaryColor(bgColor);
+    const complementary = getComplementaryColor(colorString);
 
     // Get analogous colors for harmony
-    const [analogous1, analogous2] = getAnalogousColors(bgColor);
+    const [analogous1, analogous2] = getAnalogousColors(colorString);
 
     // Get triadic colors for variety
-    const [triadic1, triadic2] = getTriadicColors(bgColor);
+    const [triadic1, triadic2] = getTriadicColors(colorString);
 
     // Add all calculated colors
     palette.push(complementary, analogous1, analogous2, triadic1, triadic2);
@@ -641,8 +646,9 @@ export const logCurrentUIColors = (): void => {
     console.log(`Background: ${currentBackgroundColors.join(' → ')}`);
     console.log('\nUI Colors:');
     Object.entries(colors).forEach(([name, color]) => {
-      const hsl = hexToHSL(color);
-      const brightness = (calculateBrightness(color) * 100).toFixed(1);
+      const colorString = typeof color === 'string' ? color : String(color);
+      const hsl = hexToHSL(colorString);
+      const brightness = (calculateBrightness(colorString) * 100).toFixed(1);
       console.log(
         `  ${name}: ${color} (H:${hsl.h}° S:${hsl.s}% L:${hsl.l}%) [${brightness}%]`
       );
@@ -669,7 +675,8 @@ export const getRandomGradient = (): [string, string] => {
   >;
   const randomKey =
     gradientKeys[Math.floor(Math.random() * gradientKeys.length)];
-  return SLEEP_GRADIENTS[randomKey];
+  const gradient = SLEEP_GRADIENTS[randomKey];
+  return [gradient[0], gradient[1]];
 };
 
 /**
@@ -746,7 +753,7 @@ export const FORBIDDEN_COLORS = [
 
 // Validation function
 export const isColorAllowed = (color: string): boolean => {
-  return !FORBIDDEN_COLORS.includes(color as any);
+  return !(FORBIDDEN_COLORS as readonly string[]).includes(color);
 };
 
 /**
@@ -835,7 +842,10 @@ export const getRandomAutoAdjustedColor = (
 export const makeSafeColor = (hexColor: string): string => {
   // First check if it's a forbidden aggressive color
   if (!isColorAllowed(hexColor)) {
-    console.warn(`⚠️  Aggressive color ${hexColor} replaced with safe neutral`);
+    if (__DEV__)
+      console.warn(
+        `⚠️  Aggressive color ${hexColor} replaced with safe neutral`
+      );
     return SLEEP_COLOR_PALETTE.neutral[0]; // Use darkest neutral as replacement
   }
 
@@ -884,10 +894,11 @@ export const enforceBrightnessLimit = (
  * Create darker versions of existing colors by reducing brightness (LEGACY)
  * @deprecated Use enforceBrightnessLimit for automatic brightness control
  */
-export const darkenColor = (hexColor: string, factor: number = 0.7): string => {
-  console.warn(
-    '⚠️  darkenColor is deprecated, use enforceBrightnessLimit for automatic brightness control'
-  );
+export const darkenColor = (hexColor: string): string => {
+  if (__DEV__)
+    console.warn(
+      '⚠️  darkenColor is deprecated, use enforceBrightnessLimit for automatic brightness control'
+    );
   return enforceBrightnessLimit(hexColor);
 };
 

@@ -19,7 +19,7 @@ export function useDatabase() {
           setError(null);
         }
       } catch (err) {
-        console.error('Database initialization failed:', err);
+        if (__DEV__) console.error('Database initialization failed:', err);
         if (mounted) {
           setError(
             err instanceof Error

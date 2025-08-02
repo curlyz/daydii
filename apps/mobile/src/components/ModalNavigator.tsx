@@ -18,8 +18,7 @@ import { useModalNavigation } from '@/contexts/ModalNavigationContext';
 import { useBackground } from '@/contexts/BackgroundContext';
 import LivingGradient from './LivingGradient';
 
-// Type assertion for Animated components
-const AnimatedView = Animated.View;
+// Use Animated components from react-native-reanimated
 
 const ModalNavigator: React.FC = () => {
   const { isModalVisible, modalContent, dismissModal } = useModalNavigation();
@@ -103,7 +102,7 @@ const ModalNavigator: React.FC = () => {
             activeOffsetY={10}
             failOffsetY={-10}
           >
-            <AnimatedView
+            <Animated.View
               style={[
                 styles.modalContainer,
                 {
@@ -132,7 +131,7 @@ const ModalNavigator: React.FC = () => {
 
               {/* Modal content */}
               <View style={styles.contentContainer}>{modalContent}</View>
-            </AnimatedView>
+            </Animated.View>
           </PanGestureHandler>
         </View>
       </GestureHandlerRootView>

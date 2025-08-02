@@ -1,40 +1,19 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
-import { useSignIn, useSignUp } from '@clerk/clerk-expo';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+} from 'react-native';
 import { useUIColors } from '../hooks/useUIColors';
 
 const AuthScreen: React.FC = () => {
-  const { signIn, setActive, isLoaded } = useSignIn();
-  const { signUp, setActive: setActiveSignUp, isLoaded: signUpLoaded } = useSignUp();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const colors = useUIColors();
 
-  const handleAuth = async () => {
-    if (!isLoaded || (!signUpLoaded && isSignUp)) return;
-    
-    setLoading(true);
-    try {
-      if (isSignUp) {
-        // For demo purposes, we'll use a simple OAuth redirect
-        // In production, you'd implement proper email/password signup
-        console.log('Sign up not implemented yet - redirecting to OAuth');
-      } else {
-        // For demo purposes, we'll use a simple OAuth redirect  
-        // In production, you'd implement proper email/password signin
-        console.log('Sign in not implemented yet - redirecting to OAuth');
-      }
-    } catch (error) {
-      console.error('Auth error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: '#0F172A' }]}>
+    <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.title}>Welcome to Rise</Text>
@@ -73,6 +52,7 @@ const AuthScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#0F172A',
   },
   content: {
     flex: 1,
