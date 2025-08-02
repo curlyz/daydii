@@ -95,10 +95,10 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   });
 
   const [fadeAnim] = useState(new Animated.Value(0));
-  const hourScrollRef = useRef<ScrollView>(null);
-  const minuteScrollRef = useRef<ScrollView>(null);
-  const secondScrollRef = useRef<ScrollView>(null);
-  const periodScrollRef = useRef<ScrollView>(null);
+  const hourScrollRef = useRef<ScrollView | null>(null);
+  const minuteScrollRef = useRef<ScrollView | null>(null);
+  const secondScrollRef = useRef<ScrollView | null>(null);
+  const periodScrollRef = useRef<ScrollView | null>(null);
 
   const hours = useMemo(() => {
     if (format === '12h') {
@@ -221,7 +221,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   }, [value, format, placeholder]);
 
   const scrollToValue = useCallback(
-    (scrollRef: React.RefObject<ScrollView>, index: number) => {
+    (scrollRef: React.RefObject<ScrollView | null>, index: number) => {
       if (scrollRef.current) {
         scrollRef.current.scrollTo({
           y: index * ITEM_HEIGHT,
@@ -260,7 +260,7 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
     (
       items: (number | string)[],
       selectedValue: number | string,
-      scrollRef: React.RefObject<ScrollView>,
+      scrollRef: React.RefObject<ScrollView | null>,
       formatter?: (value: number | string) => string
     ) => {
       const handleScrollEnd = (

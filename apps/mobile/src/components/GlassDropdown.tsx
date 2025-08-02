@@ -37,7 +37,7 @@ export interface GlassDropdownProps {
   maxSelections?: number;
   style?: ViewStyle;
   disabled?: boolean;
-  variant?: 'light' | 'medium' | 'dark' | 'primary';
+  variant?: 'lighter' | 'default' | 'darker' | 'primary';
   searchPlaceholder?: string;
   noResultsText?: string;
   renderOption?: (
@@ -71,7 +71,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   maxSelections,
   style,
   disabled = false,
-  variant = 'medium',
+  variant = 'default',
   searchPlaceholder = 'Search...',
   noResultsText = 'No results found',
   renderOption,
@@ -89,14 +89,25 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const initializeSelectedValues = (): (string | number | boolean)[] => {
+    if (multiSelect) {
+      if (Array.isArray(value)) {
+        // Filter to ensure all elements are primitive types
+        return value.filter((v): v is string | number | boolean => 
+          typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+        );
+      } else if (value !== undefined) {
+        return [value];
+      } else {
+        return [];
+      }
+    }
+    return value !== undefined ? [value] : [];
+  };
+
   const [selectedValues, setSelectedValues] = useState<
     (string | number | boolean)[]
-  >(() => {
-    if (multiSelect) {
-      return Array.isArray(value) ? value : value ? [value] : [];
-    }
-    return value ? [value] : [];
-  });
+  >(initializeSelectedValues);
 
   const [fadeAnim] = useState(new Animated.Value(0));
   const [slideAnim] = useState(new Animated.Value(-50));
@@ -283,7 +294,10 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 
     // Trigger onChange for first option as representative
     if (limitedOptions.length > 0) {
-      onChange(limitedOptions[0]);
+      const firstOption = limitedOptions[0];
+      if (firstOption) {
+        onChange(firstOption);
+      }
     }
   }, [multiSelect, filteredOptions, maxSelections, onChange]);
 
@@ -291,7 +305,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
     if (!multiSelect) return;
 
     setSelectedValues([]);
-    onChange({ label: '', value: null });
+    onChange({ label: '', value: '' });
   }, [multiSelect, onChange]);
 
   const handleCustomValue = useCallback(() => {
@@ -305,7 +319,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
     setSelectedValues([]);
     if (multiSelect) {
       // For multi-select, we need to trigger onChange with empty selection
-      onChange({ label: '', value: null });
+      onChange({ label: '', value: '' });
     }
   }, [multiSelect, onChange]);
 
@@ -404,7 +418,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   return (
     <>
       <TouchableOpacity
-        style={[getGlassStyle(variant), styles.trigger, style]}
+        style={[getGlassStyle({ variant }), styles.trigger, style]}
         onPress={openModal}
         disabled={disabled}
         accessible
@@ -462,7 +476,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                   {searchable && (
                     <View style={styles.searchContainer}>
                       <GlassCard
-                        variant="light"
+                        variant="lighter"
                         depth={1}
                         style={styles.searchInputContainer}
                       >
@@ -535,7 +549,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                               </Text>
                             )}
                             {groupOptions.map((option, index) =>
-                              renderOptionItem({ item: option, index })
+                              renderOptionItem({ item: option, index, separators: { highlight: () => {}, unhighlight: () => {}, updateProps: () => {} } })
                             )}
                           </View>
                         )
@@ -570,9 +584,8 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                       data={filteredOptions}
                       renderItem={renderOptionItem}
                       keyExtractor={keyExtractor || defaultKeyExtractor}
-                      style={styles.optionsList}
+                      style={[styles.optionsList, { maxHeight: 300 }]}
                       showsVerticalScrollIndicator={false}
-                      maxHeight={300}
                       ListEmptyComponent={() => (
                         <View>
                           {renderEmptyState()}

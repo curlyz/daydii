@@ -1,3 +1,4 @@
+/* eslint-env node */
 import { Audio } from 'expo-av';
 
 export type WakeUpMethodType = 'music' | 'podcast' | 'rain_sounds';
@@ -23,7 +24,7 @@ export interface WakeUpConfig {
 class WakeUpService {
   private sound: Audio.Sound | null = null;
   private previewSound: Audio.Sound | null = null;
-  private volumeInterval: NodeJS.Timeout | null = null;
+  private volumeInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     // Configure audio session
@@ -46,19 +47,21 @@ class WakeUpService {
 
   async executeWakeUp(config: WakeUpConfig): Promise<void> {
     const { method, commitmentLevel } = config;
-    
+
     try {
-      console.log(`Starting wake-up with ${method.type} (${commitmentLevel} mode)`);
-      
+      console.log(
+        `Starting wake-up with ${method.type} (${commitmentLevel} mode)`
+      );
+
       switch (method.type) {
         case 'music':
-          await this.playMusic(method.settings, commitmentLevel);
+          await this.playMusic(commitmentLevel);
           break;
         case 'podcast':
-          await this.playPodcast(method.settings, commitmentLevel);
+          await this.playPodcast(commitmentLevel);
           break;
         case 'rain_sounds':
-          await this.playRainSounds(method.settings, commitmentLevel);
+          await this.playRainSounds(commitmentLevel);
           break;
         default:
           throw new Error(`Unsupported wake-up method: ${method.type}`);
@@ -69,63 +72,69 @@ class WakeUpService {
     }
   }
 
-  private async playMusic(settings: WakeUpMethod['settings'], commitment: CommitmentLevel): Promise<void> {
+  private async playMusic(
+    commitment: CommitmentLevel
+  ): Promise<void> {
     try {
-      // Load sample music (placeholder for now)
+      // Use expo-av sample sound for now
       const { sound } = await Audio.Sound.createAsync(
-        require('@/assets/audio/wake-up-music.mp3'),
+        { uri: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.wav' },
         {
           shouldPlay: true,
           isLooping: true,
           volume: 0.1, // Start at 10%
         }
       );
-      
+
       this.sound = sound;
       await this.startVolumeRamp(commitment);
     } catch (error) {
-      console.warn('Music file not found, using fallback');
-      // TODO: Add fallback or default music
+      console.warn('Music playback failed:', error);
+      throw new Error('Music wake-up method is not available');
     }
   }
 
-  private async playPodcast(settings: WakeUpMethod['settings'], commitment: CommitmentLevel): Promise<void> {
+  private async playPodcast(
+    commitment: CommitmentLevel
+  ): Promise<void> {
     try {
-      // Load sample podcast (placeholder for now)
+      // Use a sample speech sound for now
       const { sound } = await Audio.Sound.createAsync(
-        require('@/assets/audio/wake-up-podcast.mp3'),
+        { uri: 'https://www.soundjay.com/misc/sounds/chime-01.wav' },
         {
           shouldPlay: true,
           isLooping: false,
           volume: 0.2, // Start slightly higher for speech clarity
         }
       );
-      
+
       this.sound = sound;
       await this.startVolumeRamp(commitment);
     } catch (error) {
-      console.warn('Podcast file not found, using fallback');
-      // TODO: Add fallback or default podcast
+      console.warn('Podcast playback failed:', error);
+      throw new Error('Podcast wake-up method is not available');
     }
   }
 
-  private async playRainSounds(settings: WakeUpMethod['settings'], commitment: CommitmentLevel): Promise<void> {
+  private async playRainSounds(
+    commitment: CommitmentLevel
+  ): Promise<void> {
     try {
-      // Load rain sounds (placeholder for now)
+      // Use a nature sound for now
       const { sound } = await Audio.Sound.createAsync(
-        require('@/assets/audio/rain-sounds.mp3'),
+        { uri: 'https://www.soundjay.com/nature/sounds/rain-02.wav' },
         {
           shouldPlay: true,
           isLooping: true,
           volume: 0.05, // Start very low for gentle awakening
         }
       );
-      
+
       this.sound = sound;
       await this.startVolumeRamp(commitment);
     } catch (error) {
-      console.warn('Rain sounds file not found, using fallback');
-      // TODO: Add fallback or default rain sounds
+      console.warn('Rain sounds playback failed:', error);
+      throw new Error('Rain sounds wake-up method is not available');
     }
   }
 
@@ -134,10 +143,10 @@ class WakeUpService {
 
     const rampSettings = this.getVolumeRampSettings(commitment);
     const stepSize = rampSettings.maxVolume / rampSettings.steps;
-    const intervalMs = (rampSettings.durationMs / rampSettings.steps);
-    
+    const intervalMs = rampSettings.durationMs / rampSettings.steps;
+
     let currentStep = 0;
-    
+
     this.volumeInterval = setInterval(async () => {
       if (!this.sound || currentStep >= rampSettings.steps) {
         if (this.volumeInterval) {
@@ -146,9 +155,12 @@ class WakeUpService {
         }
         return;
       }
-      
-      const targetVolume = Math.min(stepSize * (currentStep + 1), rampSettings.maxVolume);
-      
+
+      const targetVolume = Math.min(
+        stepSize * (currentStep + 1),
+        rampSettings.maxVolume
+      );
+
       try {
         await this.sound.setVolumeAsync(targetVolume);
         currentStep++;
@@ -193,7 +205,7 @@ class WakeUpService {
         clearInterval(this.volumeInterval);
         this.volumeInterval = null;
       }
-      
+
       if (this.sound) {
         await this.sound.stopAsync();
         await this.sound.unloadAsync();
@@ -206,19 +218,28 @@ class WakeUpService {
 
   async startPreview(methodType: WakeUpMethodType): Promise<void> {
     try {
-      // Stop any existing preview
+      // Ensure any existing preview is fully stopped first
       await this.stopPreview();
       
+      // Add a small delay to ensure cleanup is complete
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       let audioSource;
       switch (methodType) {
         case 'music':
-          audioSource = require('@/assets/audio/wake-up-music.mp3');
+          audioSource = {
+            uri: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.wav',
+          };
           break;
         case 'podcast':
-          audioSource = require('@/assets/audio/wake-up-podcast.mp3');
+          audioSource = {
+            uri: 'https://www.soundjay.com/misc/sounds/chime-01.wav',
+          };
           break;
         case 'rain_sounds':
-          audioSource = require('@/assets/audio/rain-sounds.mp3');
+          audioSource = {
+            uri: 'https://www.soundjay.com/nature/sounds/rain-02.wav',
+          };
           break;
         default:
           throw new Error(`Unsupported preview method: ${methodType}`);
@@ -229,7 +250,7 @@ class WakeUpService {
         isLooping: true,
         volume: 0.3, // Preview at moderate volume
       });
-      
+
       this.previewSound = sound;
     } catch (error) {
       console.warn(`Preview for ${methodType} not available:`, error);
@@ -240,12 +261,17 @@ class WakeUpService {
   async stopPreview(): Promise<void> {
     try {
       if (this.previewSound) {
+        // First stop the sound
         await this.previewSound.stopAsync();
+        // Then unload it to free resources
         await this.previewSound.unloadAsync();
+        // Clear the reference
         this.previewSound = null;
       }
     } catch (error) {
       console.error('Failed to stop preview:', error);
+      // Force clear the reference even if cleanup failed
+      this.previewSound = null;
     }
   }
 
@@ -261,7 +287,7 @@ class WakeUpService {
     };
 
     await this.executeWakeUp(testConfig);
-    
+
     // Stop after 10 seconds for testing
     setTimeout(() => {
       this.stopWakeUp();

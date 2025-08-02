@@ -41,28 +41,28 @@ export interface GlassToastProps extends ToastData {
 
 const SEVERITY_CONFIG = {
   info: {
-    colors: ['#007AFF', '#34AADC'],
+    colors: ['#007AFF', '#34AADC'] as const,
     borderColor: 'rgba(0, 122, 255, 0.6)',
     backgroundColor: 'rgba(0, 122, 255, 0.08)',
     icon: 'ℹ️',
     accentColor: '#007AFF',
   },
   success: {
-    colors: ['#30D158', '#10B981'],
+    colors: ['#30D158', '#10B981'] as const,
     borderColor: 'rgba(48, 209, 88, 0.6)',
     backgroundColor: 'rgba(48, 209, 88, 0.08)',
     icon: '✅',
     accentColor: '#30D158',
   },
   warning: {
-    colors: ['#FF9F0A', '#FF8C00'],
+    colors: ['#FF9F0A', '#FF8C00'] as const,
     borderColor: 'rgba(255, 159, 10, 0.6)',
     backgroundColor: 'rgba(255, 159, 10, 0.08)',
     icon: '⚠️',
     accentColor: '#FF9F0A',
   },
   error: {
-    colors: ['#FF3B30', '#DC2626'],
+    colors: ['#FF3B30', '#DC2626'] as const,
     borderColor: 'rgba(255, 59, 48, 0.6)',
     backgroundColor: 'rgba(255, 59, 48, 0.08)',
     icon: '❌',
@@ -90,7 +90,7 @@ const GlassToast: React.FC<GlassToastProps> = ({
   const translateY = useRef(new Animated.Value(visible ? 0 : -100)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const severityConfig = SEVERITY_CONFIG[severity];
 

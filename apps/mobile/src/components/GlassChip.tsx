@@ -408,7 +408,7 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
       const isSelected = internalSelected.includes(chipId);
 
       return React.cloneElement(child, {
-        selected: selectable ? isSelected : child.props.selected,
+        selected: selectable ? isSelected : (child.props.selected ?? false),
         onPress: selectable
           ? () => handleChipPress(chipId)
           : child.props.onPress,
