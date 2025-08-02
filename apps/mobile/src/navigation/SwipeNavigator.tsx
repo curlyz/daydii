@@ -21,6 +21,8 @@ import FocusScreen from '../screens/FocusScreen';
 import HabitScreen from '../screens/HabitScreen';
 import SportScreen from '../screens/SportScreen';
 import { SLEEP_GRADIENTS } from '../constants/sleepColors';
+import navigationPersistence, { NavigationPreferences } from '../services/NavigationPersistenceService';
+import { useNavigationPreferences } from '../contexts/NavigationPreferencesContext';
 
 const { height } = Dimensions.get('window');
 
@@ -133,10 +135,14 @@ const SCREEN_CONFIG = [
 // };
 
 const SwipeNavigator: React.FC = () => {
-  const [currentIndex, setCurrentIndex] = useState(0); // Start with Sleep
-  const [previousIndex, setPreviousIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit, will be overridden by persistence
+  const [previousIndex, setPreviousIndex] = useState(2);
+  const [isInitialized, setIsInitialized] = useState(false); // Track initialization state
+  const { preferences: navigationPreferences } = useNavigationPreferences();
   const { setBackground, currentGradient } = useBackground();
   const pagerRef = useRef<PagerView>(null);
+  const screenTimeTracker = useRef<{ [screenIndex: number]: number }>({});
+  const screenStartTime = useRef<number>(Date.now());
 
   // Scroll tracking for collapsible header and particle physics
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -144,49 +150,224 @@ const SwipeNavigator: React.FC = () => {
   const lastScrollY = useRef(0);
   const lastScrollTime = useRef(Date.now());
 
+  // Scroll position persistence
+  const scrollViewRefs = useRef<{ [screenIndex: number]: any }>({});
+  const scrollPositions = useRef<{ [screenIndex: number]: number }>({});
+  const saveScrollPositionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   // Animation values for ambient UI
   const dotsOpacity = useRef(new Animated.Value(0.8)).current;
 
   // Calculate scroll velocity for particle physics
-  const calculateScrollVelocity = (y: number) => {
+  const calculateScrollVelocity = useCallback((y: number) => {
     const currentTime = Date.now();
     const timeDelta = currentTime - lastScrollTime.current;
     const yDelta = y - lastScrollY.current;
 
-    if (timeDelta > 0) {
+    // Throttle updates to prevent infinite loops with Skia particles
+    if (timeDelta > 16) { // Only update if at least 16ms has passed (60fps throttling)
       const velocity = yDelta / timeDelta; // pixels per millisecond
-      setScrollVelocity(velocity * 60); // Convert to pixels per frame (assuming 60fps)
+      const frameVelocity = Math.min(Math.abs(velocity * 60), 1000); // Cap velocity and convert to pixels per frame
+      
+      // Only update if velocity has changed significantly to prevent infinite updates
+      const velocityDiff = Math.abs(frameVelocity - scrollVelocity);
+      if (velocityDiff > 5) { // Only update if change is > 5 pixels/frame
+        setScrollVelocity(frameVelocity);
+      }
+      
+      lastScrollTime.current = currentTime;
     }
 
     lastScrollY.current = y;
-    lastScrollTime.current = currentTime;
-  };
+  }, [scrollVelocity]);
 
-  // Initialize with Sleep screen (first screen)
-  useEffect(() => {
-    const defaultScreen = SCREEN_CONFIG[0]; // Sleep screen
-    if (defaultScreen) {
-      setBackground(defaultScreen.backgroundType);
+  // Save scroll position with debouncing
+  const saveScrollPositionDebounced = useCallback((screenIndex: number, scrollY: number) => {
+    if (!navigationPreferences?.autoSaveScrollPosition) return;
+
+    // Update local tracking
+    scrollPositions.current[screenIndex] = scrollY;
+
+    // Clear existing timeout
+    if (saveScrollPositionTimeoutRef.current) {
+      clearTimeout(saveScrollPositionTimeoutRef.current);
     }
-  }, [setBackground]);
 
-  // Handle screen changes with smooth transitions
+    // Set new timeout to save after 1 second of no scrolling
+    saveScrollPositionTimeoutRef.current = setTimeout(() => {
+      navigationPersistence.saveScrollPosition(screenIndex, scrollY).catch(error => {
+        console.warn('Failed to save scroll position:', error);
+      });
+    }, 1000);
+  }, [navigationPreferences]);
+
+  // Handle scroll events for current screen
+  const handleScrollEvent = useCallback((screenIndex: number, event: any) => {
+    if (screenIndex !== currentIndex) return;
+
+    const scrollY = event.nativeEvent.contentOffset.y;
+    
+    // Update animation value
+    calculateScrollVelocity(scrollY);
+    
+    // Save scroll position
+    saveScrollPositionDebounced(screenIndex, scrollY);
+  }, [currentIndex, calculateScrollVelocity, saveScrollPositionDebounced]);
+
+  // Initialize navigation from persistence
+  useEffect(() => {
+    const initializeNavigation = async () => {
+      if (!navigationPreferences) return; // Wait for preferences to load
+
+      try {
+        // Determine initial screen
+        let initialScreen = navigationPreferences.startScreen; // Default from preferences
+        
+        if (navigationPreferences.rememberLastScreen) {
+          // Try to restore last visited screen
+          initialScreen = await navigationPersistence.getLastScreen();
+        }
+
+        // Validate screen index
+        if (initialScreen < 0 || initialScreen >= SCREEN_CONFIG.length) {
+          initialScreen = navigationPreferences.startScreen;
+        }
+
+        // Set initial screen and background
+        const screen = SCREEN_CONFIG[initialScreen];
+        if (screen) {
+          setCurrentIndex(initialScreen);
+          setPreviousIndex(initialScreen);
+          setBackground(screen.backgroundType);
+          
+          // Set pager to initial screen
+          pagerRef.current?.setPageWithoutAnimation(initialScreen);
+          
+          // Track session start
+          await navigationPersistence.trackScreenVisit(initialScreen);
+          screenStartTime.current = Date.now();
+        }
+
+        setIsInitialized(true);
+        console.log(`Navigation initialized to screen ${initialScreen} (${screen?.name})`);
+      } catch (error) {
+        console.warn('Failed to initialize navigation from persistence:', error);
+        // Fallback to default
+        const defaultScreen = SCREEN_CONFIG[2]; // Habit screen
+        setCurrentIndex(2);
+        setPreviousIndex(2);
+        setBackground(defaultScreen.backgroundType);
+        setIsInitialized(true);
+      }
+    };
+
+    initializeNavigation();
+  }, [setBackground, navigationPreferences]);
+
+  // Load saved scroll positions on initialization
+  useEffect(() => {
+    const loadScrollPositions = async () => {
+      if (!isInitialized || !navigationPreferences?.autoSaveScrollPosition) return;
+
+      try {
+        for (let i = 0; i < SCREEN_CONFIG.length; i++) {
+          const savedPosition = await navigationPersistence.getScrollPosition(i);
+          scrollPositions.current[i] = savedPosition;
+        }
+      } catch (error) {
+        console.warn('Failed to load scroll positions:', error);
+      }
+    };
+
+    loadScrollPositions();
+  }, [isInitialized, navigationPreferences]);
+
+  // Cleanup: Track final session time and save scroll position when component unmounts
+  useEffect(() => {
+    return () => {
+      if (isInitialized) {
+        const timeSpent = Math.round((Date.now() - screenStartTime.current) / 1000);
+        if (timeSpent > 0) {
+          // Use async but don't await since component is unmounting
+          navigationPersistence.trackTimeSpent(currentIndex, timeSpent).catch(error => {
+            console.warn('Failed to save final session time:', error);
+          });
+        }
+
+        // Save final scroll position
+        if (navigationPreferences?.autoSaveScrollPosition) {
+          const currentScrollY = scrollPositions.current[currentIndex] || 0;
+          if (currentScrollY > 0) {
+            navigationPersistence.saveScrollPosition(currentIndex, currentScrollY).catch(error => {
+              console.warn('Failed to save final scroll position:', error);
+            });
+          }
+        }
+
+        // Cleanup timeout
+        if (saveScrollPositionTimeoutRef.current) {
+          clearTimeout(saveScrollPositionTimeoutRef.current);
+        }
+      }
+    };
+  }, [currentIndex, isInitialized, navigationPreferences]);
+
+  // Handle screen changes with smooth transitions and persistence
   const handleScreenChange = useCallback(
-    (index: number) => {
+    async (index: number) => {
       if (index < 0 || index >= SCREEN_CONFIG.length) return;
+      if (!isInitialized) return; // Don't track during initialization
 
       const screen = SCREEN_CONFIG[index];
       if (!screen) return;
+
+      // Track time spent on previous screen
+      const timeSpent = Math.round((Date.now() - screenStartTime.current) / 1000);
+      if (timeSpent > 0) {
+        await navigationPersistence.trackTimeSpent(currentIndex, timeSpent);
+      }
 
       setPreviousIndex(currentIndex);
       setCurrentIndex(index);
       setBackground(screen.backgroundType);
 
-      // Reset scroll position when changing screens
-      scrollY.setValue(0);
+      // Save last screen and track analytics (async, non-blocking)
+      Promise.all([
+        navigationPersistence.saveLastScreen(index),
+        navigationPersistence.trackScreenVisit(index),
+        navigationPersistence.trackSwipe(),
+      ]).catch(error => {
+        console.warn('Failed to save navigation state:', error);
+      });
 
-      // Haptic feedback - lightest possible impact
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      // Handle scroll position restoration/reset
+      if (navigationPreferences?.autoSaveScrollPosition && scrollPositions.current[index] > 0) {
+        // Restore saved scroll position for the new screen
+        const savedPosition = scrollPositions.current[index];
+        setTimeout(() => {
+          const scrollView = scrollViewRefs.current[index];
+          if (scrollView && scrollView.scrollTo) {
+            scrollView.scrollTo({ y: savedPosition, animated: false });
+            scrollY.setValue(savedPosition);
+          }
+        }, 100); // Small delay to ensure screen is rendered
+      } else {
+        // Reset scroll position to top
+        scrollY.setValue(0);
+        setTimeout(() => {
+          const scrollView = scrollViewRefs.current[index];
+          if (scrollView && scrollView.scrollTo) {
+            scrollView.scrollTo({ y: 0, animated: false });
+          }
+        }, 100);
+      }
+      
+      screenStartTime.current = Date.now();
+
+      // Haptic feedback - only if enabled in preferences
+      if (navigationPreferences?.hapticEnabled !== false) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
 
       // Brief dots highlight
       Animated.sequence([
@@ -201,8 +382,10 @@ const SwipeNavigator: React.FC = () => {
           useNativeDriver: true,
         }),
       ]).start();
+
+      console.log(`Navigated to screen ${index} (${screen.name})`);
     },
-    [setBackground, dotsOpacity, currentIndex, scrollY]
+    [setBackground, dotsOpacity, currentIndex, scrollY, isInitialized, navigationPreferences]
   );
 
   // Handle pager view page selection
@@ -268,7 +451,7 @@ const SwipeNavigator: React.FC = () => {
           <PagerView
             ref={pagerRef}
             style={styles.pager}
-            initialPage={0}
+            initialPage={currentIndex}
             onPageSelected={onPageSelected}
             scrollEnabled={true}
             overdrag={true}
@@ -277,6 +460,11 @@ const SwipeNavigator: React.FC = () => {
             {SCREEN_CONFIG.map((screen, index) => (
               <View key={screen.name} style={styles.screenContainer}>
                 <Animated.ScrollView
+                  ref={(ref) => {
+                    if (ref) {
+                      scrollViewRefs.current[index] = ref;
+                    }
+                  }}
                   style={styles.unifiedScrollView}
                   showsVerticalScrollIndicator={false}
                   scrollEventThrottle={16}
@@ -286,11 +474,7 @@ const SwipeNavigator: React.FC = () => {
                           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                           {
                             useNativeDriver: false,
-                            listener: event => {
-                              calculateScrollVelocity(
-                                event.nativeEvent.contentOffset.y
-                              );
-                            },
+                            listener: (event) => handleScrollEvent(index, event),
                           }
                         )
                       : undefined

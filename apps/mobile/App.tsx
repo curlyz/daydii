@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { BackgroundProvider } from './src/contexts/BackgroundContext';
+import { ModalNavigationProvider } from './src/contexts/ModalNavigationContext';
+import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferencesContext';
 import SwipeNavigator from './src/navigation/SwipeNavigator';
+import ModalNavigator from './src/components/ModalNavigator';
 import { db } from './src/db/database';
 
 export default function App(): React.JSX.Element {
@@ -63,11 +66,16 @@ export default function App(): React.JSX.Element {
   }
 
   return (
-    <BackgroundProvider initialBackground="sleep">
-      <View style={styles.container}>
-        <SwipeNavigator />
-      </View>
-    </BackgroundProvider>
+    <NavigationPreferencesProvider>
+      <BackgroundProvider initialBackground="sleep">
+        <ModalNavigationProvider>
+          <View style={styles.container}>
+            <SwipeNavigator />
+            <ModalNavigator />
+          </View>
+        </ModalNavigationProvider>
+      </BackgroundProvider>
+    </NavigationPreferencesProvider>
   );
 }
 
