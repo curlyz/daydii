@@ -38,30 +38,41 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
     extrapolate: 'clamp',
   });
 
-  // Title size and position animations
-  const titleFontSize = scrollY.interpolate({
-    inputRange: [0, HEADER_SCROLL_DISTANCE],
-    outputRange: [34, 20],
+  // Title animations - fade with easing
+  const titleOpacity = scrollY.interpolate({
+    inputRange: [0, HEADER_SCROLL_DISTANCE / 2, HEADER_SCROLL_DISTANCE],
+    outputRange: [1, 0.7, 0.3],
     extrapolate: 'clamp',
+    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
   });
 
-  const titleScale = scrollY.interpolate({
+  const titleTranslateY = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE],
-    outputRange: [1, 0.8],
+    outputRange: [0, -10],
     extrapolate: 'clamp',
+    easing: (t) => t * t, // ease in
   });
 
   const headerOpacity = scrollY.interpolate({
     inputRange: [0, HEADER_SCROLL_DISTANCE / 2, HEADER_SCROLL_DISTANCE],
     outputRange: [1, 0.8, 0],
     extrapolate: 'clamp',
+    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
   });
 
-  // Subtitle animations
-  const subtitleScale = scrollY.interpolate({
-    inputRange: [0, HEADER_SCROLL_DISTANCE / 2],
-    outputRange: [1, 0],
+  // Subtitle animations - fade with easing
+  const subtitleOpacity = scrollY.interpolate({
+    inputRange: [0, HEADER_SCROLL_DISTANCE / 3, HEADER_SCROLL_DISTANCE / 2],
+    outputRange: [1, 0.5, 0],
     extrapolate: 'clamp',
+    easing: (t) => t * t * (3 - 2 * t), // smooth ease in-out
+  });
+
+  const subtitleTranslateY = scrollY.interpolate({
+    inputRange: [0, HEADER_SCROLL_DISTANCE / 2],
+    outputRange: [0, -8],
+    extrapolate: 'clamp',
+    easing: (t) => t * t, // ease in
   });
 
   return (
@@ -80,21 +91,17 @@ const CollapsibleHeader: React.FC<CollapsibleHeaderProps> = ({
           <View style={styles.titleContainer}>
             <Animated.View
               style={{
-                transform: [{ scale: titleScale }],
+                opacity: titleOpacity,
+                transform: [{ translateY: titleTranslateY }],
               }}
             >
-              <Animated.Text
-                style={[styles.title, { fontSize: titleFontSize }]}
-              >
-                {title}
-              </Animated.Text>
+              <Text style={styles.title}>{title}</Text>
             </Animated.View>
 
             <Animated.View
               style={{
-                transform: [{ scale: subtitleScale }],
-                transformOrigin: 'left center',
-                alignSelf: 'flex-start', // Ensures left alignment during scale
+                opacity: subtitleOpacity,
+                transform: [{ translateY: subtitleTranslateY }],
               }}
             >
               <Text style={styles.subtitle}>{subtitle}</Text>
@@ -167,6 +174,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
+    fontSize: 34,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 4,
