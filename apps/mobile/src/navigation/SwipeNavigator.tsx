@@ -7,19 +7,15 @@ import React, {
   useContext,
 } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import Animated, {
+import {
   useSharedValue,
-  useAnimatedStyle,
   withTiming,
   withSequence,
   useAnimatedScrollHandler,
-  runOnJS,
 } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import PagerView, {
-  PagerViewOnPageSelectedEvent,
-} from 'react-native-pager-view';
+import PagerView from 'react-native-pager-view';
 import * as Haptics from 'expo-haptics';
 import { useBackground } from '../contexts/BackgroundContext';
 import LivingGradient from '../components/LivingGradient';
@@ -157,17 +153,15 @@ const SwipeNavigator: React.FC = () => {
 
   // Screen refs for scrolling to top
   const scrollViewRefs = useRef<{
-    [screenIndex: number]: { scrollToTop?: () => void };
+    [screenIndex: number]: React.RefObject<typeof AnimatedScrollView> | null;
   }>({});
 
   // Animation values for ambient UI
   const dotsOpacity = useSharedValue(0.8);
 
   // Create animated scroll handler for reanimated
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-    },
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
   });
 
   // Initialize navigation from persistence
@@ -312,7 +306,7 @@ const SwipeNavigator: React.FC = () => {
   );
 
   // Handle pager view page selection
-  const onPageSelected = (event: PagerViewOnPageSelectedEvent) => {
+  const onPageSelected = (event: { nativeEvent: { position: number } }) => {
     const index = event.nativeEvent.position;
     handleScreenChange(index);
 

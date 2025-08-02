@@ -3,10 +3,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
   View,
   StyleSheet,
-  Animated,
   Text,
   TouchableOpacity,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
