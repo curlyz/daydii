@@ -1,6 +1,6 @@
 import { eq, and, desc } from 'drizzle-orm';
 import { getDb } from '../../db/database';
-import { NotificationService } from '../notifications/NotificationService';
+import { notificationService } from '../notification/Notification.service';
 import * as Notifications from 'expo-notifications';
 import {
   sleepProfiles,
@@ -25,7 +25,7 @@ export class SmartAlarmService {
    * Initialize the service (call this on app startup)
    */
   static async initialize(): Promise<void> {
-    await NotificationService.initialize();
+    await notificationService.initialize();
   }
 
   /**
@@ -350,7 +350,7 @@ export class SmartAlarmService {
 
     // Cancel old notification
     if (existingAlarm.metadata?.notificationId) {
-      await NotificationService.cancelNotification(
+      await notificationService.cancelAlarm(
         existingAlarm.metadata.notificationId
       );
     }
@@ -495,9 +495,7 @@ export class SmartAlarmService {
 
     for (const alarm of futureAlarms) {
       if (alarm.metadata?.notificationId) {
-        await NotificationService.cancelNotification(
-          alarm.metadata.notificationId
-        );
+        await notificationService.cancelAlarm(alarm.metadata.notificationId);
       }
 
       await db
@@ -516,17 +514,20 @@ export class SmartAlarmService {
 
     // Only schedule if reminder is in the future
     if (reminderTime > new Date()) {
-      await NotificationService.scheduleNotification(
-        {
+      await Notifications.scheduleNotificationAsync({
+        content: {
           title: '💤 Bedtime Soon',
           body: `Optimal bedtime in 30 minutes for your best sleep!`,
           categoryIdentifier: 'bedtime_reminder',
+          data: {
+            type: 'bedtime_reminder',
+          },
         },
-        {
+        trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date: reminderTime,
-        }
-      );
+        },
+      });
     }
   }
 
@@ -536,23 +537,24 @@ export class SmartAlarmService {
     message: string,
     preferences: SleepProfile['preferences']
   ): Promise<string> {
-    const notificationId = await NotificationService.scheduleNotification(
-      {
+    const notificationId = await Notifications.scheduleNotificationAsync({
+      content: {
         title: '🌅 Rise & Shine!',
         body: message,
-        sound: preferences?.soundFile || 'gentle-morning.mp3',
+        sound: preferences?.soundFile || 'default',
         categoryIdentifier: 'smart_alarm',
+        priority: Notifications.AndroidNotificationPriority.MAX,
         data: {
           type: 'smart_alarm',
           alarmId,
           isSmartAlarm: true,
         },
       },
-      {
+      trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: wakeTime,
-      }
-    );
+      },
+    });
     return notificationId;
   }
 
