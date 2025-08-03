@@ -1,24 +1,24 @@
 # Daydii Simple Backend
 
-**🌐 Simplified online-only features for Daydii's offline-first mobile architecture**
+**Simplified online-only features for Daydii's offline-first mobile architecture**
 
 ## Philosophy
 
 This backend follows the **Simple Feature Classification** from `TRPC_INTEGRATION.md`:
 
-- **📱 Offline-First Features**: Sleep, habits, alarms live entirely in mobile SQLite
-- **🌐 Online-Only Features**: Sports community, AI insights, social features use tRPC
-- **🚫 No Complex Sync**: Zero sync operations, zero hybrid states, clear separation
-- **🎯 Mobile-First**: Designed to complement, not replace, the mobile app's SQLite database
+- **Offline-First Features**: Sleep, habits, alarms live entirely in mobile SQLite
+- **Online-Only Features**: Sports community, AI insights, social features use tRPC
+- **No Complex Sync**: Zero sync operations, zero hybrid states, clear separation
+- **Mobile-First**: Designed to complement, not replace, the mobile app's SQLite database
 
-## ✅ What This Gives You
+## What This Gives You
 
-- **🎯 Clear Mental Model**: Features are either local (SQLite) or remote (tRPC), never both
-- **🔒 Type Safety**: Full TypeScript with tRPC for end-to-end type safety
-- **🧠 Simple Stack**: PostgreSQL + tRPC + TypeScript, focused on online features
-- **💰 Cost Efficient**: Minimal server resources, mobile handles core features offline
-- **🔧 Easy Debugging**: No sync conflicts or hybrid states to troubleshoot
-- **📱 Reliable Core**: Offline features always work, online features enhance the experience
+- **Clear Mental Model**: Features are either local (SQLite) or remote (tRPC), never both
+- **Type Safety**: Full TypeScript with tRPC for end-to-end type safety
+- **Simple Stack**: PostgreSQL + tRPC + TypeScript, focused on online features
+- **Cost Efficient**: Minimal server resources, mobile handles core features offline
+- **Easy Debugging**: No sync conflicts or hybrid states to troubleshoot
+- **Reliable Core**: Offline features always work, online features enhance the experience
 
 ## Quick Start
 
@@ -78,24 +78,24 @@ npm run dev
 ┌─────────────────────────▼───────────────────────────────┐
 │                 tRPC + HONO API LAYER                  │
 ├─────────────────────────────────────────────────────────┤
-│  🔒 Type-Safe Procedures • 📊 Auto Validation          │
-│  🗜️ Direct Response Handling • 🔄 Real-time Updates    │
-│  🔄 WebSocket Subscriptions • 🛡️ Runtime Safety        │
+│  Type-Safe Procedures • Auto Validation               │
+│  Direct Response Handling • Real-time Updates         │
+│  WebSocket Subscriptions • Runtime Safety             │
 └─────────────────────────┬───────────────────────────────┘
                           │ Typed Procedure Calls
 ┌─────────────────────────▼───────────────────────────────┐
 │              UNIFIED BUSINESS LOGIC SERVICE            │
 ├─────────────────────────────────────────────────────────┤
-│  💤 Sleep + Habits + Sports (Single Service)           │
-│  🧠 In-Memory Caching • 🔄 Real-time Processing        │
-│  🔒 Direct Transaction Management                       │
+│  Sleep + Habits + Sports (Single Service)             │
+│  In-Memory Caching • Real-time Processing             │
+│  Direct Transaction Management                         │
 └─────────────────────────┬───────────────────────────────┘
                           │ Direct SQL Access
 ┌─────────────────────────▼───────────────────────────────┐
 │                 POSTGRESQL DATABASE                     │
 ├─────────────────────────────────────────────────────────┤
-│  🐘 Direct Connection • 📊 Inline Queries              │
-│  🔐 Embedded Security • ⚡ Connection Pooling          │
+│  Direct Connection • Inline Queries                   │
+│  Embedded Security • Connection Pooling               │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -115,7 +115,7 @@ npm run dev
 
 ## Deployment Options
 
-### 🚄 Railway (Recommended for Beginners)
+### Railway (Recommended for Beginners)
 
 **Why Railway:**
 
@@ -140,7 +140,7 @@ railway add postgresql
 git push
 ```
 
-### ✈️ Fly.io (Recommended for Global)
+### Fly.io (Recommended for Global)
 
 **Why Fly.io:**
 
@@ -160,7 +160,7 @@ fly deploy
 fly postgres create
 ```
 
-### ☁️ Google Cloud Run (Enterprise)
+### Google Cloud Run (Enterprise)
 
 **Why Cloud Run:**
 
@@ -175,7 +175,7 @@ gcloud builds submit --tag gcr.io/PROJECT/daydii-backend
 gcloud run deploy --image gcr.io/PROJECT/daydii-backend --source .
 ```
 
-### 🐳 Self-Hosted Docker
+### Self-Hosted Docker
 
 **Why Self-Hosted:**
 
@@ -250,11 +250,11 @@ SENTRY_DSN=...                   # For error tracking
 
 ### tRPC Benefits
 
-- **🔒 End-to-end type safety** - From database to frontend
-- **⚡ Auto-completion** - Full IDE support for all procedures
-- **🛡️ Runtime validation** - Automatic input/output validation with Zod
-- **📱 Client generation** - Auto-generated client types for mobile/web
-- **🔄 Real-time subscriptions** - WebSocket support for live updates
+- **End-to-end type safety** - From database to frontend
+- **Auto-completion** - Full IDE support for all procedures
+- **Runtime validation** - Automatic input/output validation with Zod
+- **Client generation** - Auto-generated client types for mobile/web
+- **Real-time subscriptions** - WebSocket support for live updates
 
 ### Legacy REST Compatibility
 
@@ -673,7 +673,7 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/health/detailed
 
 ---
 
-**🎯 Bottom Line: A simple, fast, tightly-coupled backend with tRPC for end-to-end type safety, strict TypeScript, and zero unnecessary dependencies. Maximum performance, minimum complexity, full type safety.**
+**Bottom Line: A simple, fast, tightly-coupled backend with tRPC for end-to-end type safety, strict TypeScript, and zero unnecessary dependencies. Maximum performance, minimum complexity, full type safety.**
 
 ## Why Tight Coupling?
 

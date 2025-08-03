@@ -2,7 +2,7 @@
 
 This guide explains the current Prisma schema implementation for the Daydii backend with simplified feature classification.
 
-## 🎯 SIMPLIFIED APPROACH
+## SIMPLIFIED APPROACH
 
 **No more complexity!** We've implemented a **Simple Feature Classification** that eliminates the need for complex sync operations:
 
@@ -59,10 +59,10 @@ HabitCompletion   -- Habit completion records (currently mobile-only)
 **Removed Models (No Longer Needed):**
 
 ```sql
-❌ SyncOperation    -- Mobile app uses offline-first SQLite only
-❌ Notification     -- Mobile app handles notifications locally
-❌ UserSetting      -- Mobile app handles settings locally
-❌ SportClubMember  -- Replaced with ClubMembership model
+x SyncOperation    -- Mobile app uses offline-first SQLite only
+x Notification     -- Mobile app handles notifications locally
+x UserSetting      -- Mobile app handles settings locally
+x SportClubMember  -- Replaced with ClubMembership model
 ```
 
 ### Relationship Mapping
@@ -249,13 +249,13 @@ const prismaUsers = await prisma.user.findMany();
 
 ## Performance Comparison
 
-| Feature              | Drizzle               | Prisma                    | Winner  |
-| -------------------- | --------------------- | ------------------------- | ------- |
-| Query Builder        | ✅ Type-safe SQL-like | ✅ Method chaining        | Tie     |
-| Raw Performance      | ✅ Minimal overhead   | ❌ Additional abstraction | Drizzle |
-| Developer Experience | ❌ More boilerplate   | ✅ Auto-complete paradise | Prisma  |
-| Migration System     | ❌ Basic              | ✅ Advanced with history  | Prisma  |
-| Introspection        | ❌ Manual             | ✅ Automatic              | Prisma  |
+| Feature              | Drizzle            | Prisma                 | Winner  |
+| -------------------- | ------------------ | ---------------------- | ------- |
+| Query Builder        | Type-safe SQL-like | Method chaining        | Tie     |
+| Raw Performance      | Minimal overhead   | Additional abstraction | Drizzle |
+| Developer Experience | More boilerplate   | Auto-complete paradise | Prisma  |
+| Migration System     | Basic              | Advanced with history  | Prisma  |
+| Introspection        | Manual             | Automatic              | Prisma  |
 
 ## Maintenance Commands
 
