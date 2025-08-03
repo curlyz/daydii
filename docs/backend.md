@@ -1,27 +1,34 @@
 # Daydii Backend Implementation - Complete Guide
 
-This document combines the comprehensive Hono serverless backend implementation strategy with the existing migration plan for the Daydii wellness mobile application.
+This document outlines the implemented tRPC-based backend architecture for the Daydii wellness mobile application, featuring a simplified feature classification philosophy and modern serverless deployment capabilities.
 
 ## Executive Summary
 
-The backend implementation replaces minimal Supabase integration with a modern Hono-based serverless architecture. This provides enterprise-grade performance at startup costs while maintaining the app's sophisticated offline-first architecture and real-time features.
+The backend implementation successfully replaced Supabase with a **Simple Feature Classification** approach:
+- **Offline-first features**: Mobile SQLite handles habits, sleep tracking, alarms, and user preferences
+- **Online-only features**: tRPC backend manages sports community, user authentication, and cross-device sync
+- **No complex hybrid approaches**: Clear separation eliminates sync complexity and architectural overhead
 
 ## Current Architecture Analysis
 
-### Existing Supabase Integration
-**Current State**: Minimal Supabase integration with stub implementations
-- `src/hooks/useSupabase.hook.ts` - Stub implementation with placeholder functions
-- `src/types/supabase.ts` - Basic sport club type definitions  
-- `src/components/modals/CreateClub.modal.tsx` - Only file with actual Supabase imports
+### Successfully Migrated from Supabase
+**Migration Complete**: All Supabase integration has been replaced with tRPC backend
+- Supabase stubs completely removed
+- Clean tRPC procedures for all online features
+- No legacy dependencies or complex migration requirements
 
-**Key Finding**: Supabase integration is largely placeholder-based, making migration straightforward.
+### Simplified Database Architecture
 
-### Local SQLite Architecture
-**Current Local Database** (`src/db/schema.ts`):
-- **12 core tables**: users, sleepProfiles, smartAlarms, alarms, activities, participations, habits, habitCompletions, sleepSessions, notifications, settings, syncStatus
-- **Offline-first design**: All data stored locally with sync mechanism via `syncStatus` table
-- **Drizzle ORM**: Type-safe database operations with auto-generated TypeScript types
-- **Sophisticated sync logic**: Tracks pending, synced, and failed operations for conflict resolution
+**Mobile SQLite** (Offline-first features):
+- **Sleep Intelligence**: sleepProfiles, smartAlarms, sleepSessions
+- **Habit Tracking**: habits, habitCompletions with streak calculations
+- **User Preferences**: settings, preferences stored locally
+- **No sync complexity**: These features work entirely offline
+
+**Backend PostgreSQL** (Online-only features):
+- **Sports Community**: SportClub, ClubMembership models only
+- **User Management**: Basic user profiles for community features
+- **Authentication**: JWT/Clerk integration for secure access
 
 ### Strong Foundation Already Built
 ```
