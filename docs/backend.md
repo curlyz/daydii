@@ -59,30 +59,30 @@ The backend implementation successfully replaced Supabase with a **Simple Featur
 
 ```typescript
 // Core Framework
-Hono + TypeScript + Zod validation
+Hono + tRPC + TypeScript + Zod validation + Prisma ORM
 
-// Serverless Platforms (Multi-cloud strategy)
-Primary: Cloudflare Workers
-Fallback: Vercel Edge Functions
-Enterprise: AWS Lambda (Deno runtime)
+// Platform-Neutral Deployment
+Platform-agnostic design supports:
+- Railway, Fly.io, Render (Node.js servers)
+- Vercel, Netlify (Edge functions)  
+- Docker containers (self-hosted)
+- Traditional VPS (simple deployment)
 
 // Database Stack
-Primary: PlanetScale (MySQL serverless)
-Cache: Upstash Redis (serverless)
-Analytics: ClickHouse Cloud (time-series events)
-Search: Typesense Cloud (sport club discovery)
+PostgreSQL (any provider: Railway, Supabase, AWS RDS)
+- Prisma ORM for type-safe database operations
+- Simplified schema (8 models only)
+- No external caching required
 
-// Storage & CDN
-Cloudflare R2 (S3-compatible)
-Cloudflare Images (optimization)
+// Simple Feature Classification
+Offline-first: Mobile SQLite (no backend sync needed)
+Online-only: tRPC backend (sports community features)
+No hybrid complexity: Clear separation of concerns
 
-// Real-time
-Pusher Channels (WebSocket as a service)
-AWS SQS (background jobs)
-
-// Monitoring
-Sentry (error tracking)
-Grafana Cloud (metrics)
+// Authentication & Security
+Clerk JWT integration with Hono middleware
+Built-in rate limiting and request validation
+CORS and security headers for production deployment
 ```
 
 ### Multi-Cloud Serverless Architecture
