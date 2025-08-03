@@ -4,20 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSSO } from '@clerk/clerk-expo';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
-import GlassCard from '../../components/ui/layout/Card';
-import { GlassVStack } from '../../components/ui/layout/Stack';
-import { GlassButton } from '../../components/ui/layout/Card';
-import {
-  GlassHeading,
-  GlassText,
-} from '../../components/ui/display/Typography';
-import GlassSpacing from '../../components/ui/layout/Spacing';
-import { useModalNavigation } from '../../contexts/ModalNavigation.context';
-import AppLogo from '../../components/brand/AppLogo';
+import GlassCard from '@/components/ui/layout/Card';
+import { GlassVStack } from '@/components/ui/layout/Stack';
+import { GlassButton } from '@/components/ui/layout/Card';
+import { GlassHeading, GlassText } from '@/components/ui/display/Typography';
+import GlassSpacing from '@/components/ui/layout/Spacing';
+import { useModalNavigation } from '@/contexts/ModalNavigation.context';
+import AppLogo from '@/components/brand/AppLogo';
 
 const AuthModal: React.FC = () => {
   const { dismissModal } = useModalNavigation();
-  
+
   // Clerk SSO hook (replaces deprecated useOAuth)
   const { startSSOFlow } = useSSO();
 
@@ -31,10 +28,11 @@ const AuthModal: React.FC = () => {
 
   const handleGoogleSignIn = React.useCallback(async () => {
     try {
-      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
-        strategy: 'oauth_google',
-        redirectUrl: Linking.createURL('/'),
-      });
+      const { createdSessionId, signIn, signUp, setActive } =
+        await startSSOFlow({
+          strategy: 'oauth_google',
+          redirectUrl: Linking.createURL('/'),
+        });
 
       if (createdSessionId) {
         setActive!({ session: createdSessionId });
@@ -50,10 +48,11 @@ const AuthModal: React.FC = () => {
 
   const handleAppleSignIn = React.useCallback(async () => {
     try {
-      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
-        strategy: 'oauth_apple',
-        redirectUrl: Linking.createURL('/'),
-      });
+      const { createdSessionId, signIn, signUp, setActive } =
+        await startSSOFlow({
+          strategy: 'oauth_apple',
+          redirectUrl: Linking.createURL('/'),
+        });
 
       if (createdSessionId) {
         setActive!({ session: createdSessionId });
@@ -104,11 +103,7 @@ const AuthModal: React.FC = () => {
             >
               <View style={styles.buttonContent}>
                 <Ionicons name="logo-google" size={20} color="#FFFFFF" />
-                <GlassText
-                  size="md"
-                  weight="semibold"
-                  style={styles.buttonText}
-                >
+                <GlassText size="md" weight="600" style={styles.buttonText}>
                   Unlock with Google
                 </GlassText>
                 <Ionicons name="rocket-outline" size={16} color="#FFFFFF" />
@@ -122,11 +117,7 @@ const AuthModal: React.FC = () => {
             >
               <View style={styles.buttonContent}>
                 <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
-                <GlassText
-                  size="md"
-                  weight="semibold"
-                  style={styles.buttonText}
-                >
+                <GlassText size="md" weight="600" style={styles.buttonText}>
                   Level up with Apple
                 </GlassText>
                 <Ionicons

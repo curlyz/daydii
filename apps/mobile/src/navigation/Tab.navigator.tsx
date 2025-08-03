@@ -379,6 +379,7 @@ const TabNavigator: React.FC = () => {
     <GestureHandlerRootView>
       <View style={styles.flex1}>
         <Tab.Navigator
+          id={undefined}
           screenOptions={{
             headerShown: false,
             tabBarStyle: styles.tabBar,

@@ -470,6 +470,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepRiverTimeline
             viewState={viewState}
+            chapterColor={chapterColors[1]?.primary || '#3B82F6'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -495,6 +496,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepLandscape
             viewState={viewState}
+            chapterColor={chapterColors[2]?.primary || '#059669'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -518,6 +520,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepArchitecture
             viewState={viewState}
+            chapterColor={chapterColors[3]?.primary || '#78716c'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -543,6 +546,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepMandala
             viewState={viewState}
+            chapterColor={chapterColors[4]?.primary || '#7C3AED'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -564,6 +568,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepWavePatterns
             viewState={viewState}
+            chapterColor={chapterColors[5]?.primary || '#0EA5E9'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -587,6 +592,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         >
           <SleepGarden
             viewState={viewState}
+            chapterColor={chapterColors[6]?.primary || '#16A34A'}
             onDateSelect={date =>
               __DEV__ && console.log('Selected date:', date)
             }
@@ -650,7 +656,10 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
               subtleHaptic();
               __DEV__ && console.log('Set sleep intention');
             }}
-            style={[styles.footerButton, styles.whiteButton]}
+            style={StyleSheet.flatten([
+              styles.footerButton,
+              styles.whiteButton,
+            ])}
             textStyle={{ color: uiColors.backgroundPrimary }}
           />
         </View>

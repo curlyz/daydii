@@ -534,7 +534,10 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               );
               if (__DEV__) console.log('✅ Modal presented');
             }}
-            style={[styles.achievementsButton, styles.whiteButton]}
+            style={StyleSheet.flatten([
+              styles.achievementsButton,
+              styles.whiteButton,
+            ])}
           >
             <View style={styles.buttonContent}>
               <Text

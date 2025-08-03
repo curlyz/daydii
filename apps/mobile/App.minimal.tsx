@@ -6,7 +6,9 @@ export default function App() {
   return (
     <View style={styles.container}>
       <Text style={styles.text}>Minimal Test App</Text>
-      <Text style={styles.subtitle}>If you see this, basic React Native works</Text>
+      <Text style={styles.subtitle}>
+        If you see this, basic React Native works
+      </Text>
     </View>
   );
 }

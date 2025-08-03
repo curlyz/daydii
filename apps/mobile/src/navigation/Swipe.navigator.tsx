@@ -7,7 +7,7 @@ import React, {
   useContext,
 } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import {
+import Animated, {
   useSharedValue,
   withTiming,
   withSequence,
@@ -153,7 +153,7 @@ const SwipeNavigator: React.FC = () => {
 
   // Screen refs for scrolling to top
   const scrollViewRefs = useRef<{
-    [screenIndex: number]: React.RefObject<typeof AnimatedScrollView> | null;
+    [screenIndex: number]: Animated.ScrollView | null;
   }>({});
 
   // Animation values for ambient UI

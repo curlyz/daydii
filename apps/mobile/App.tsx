@@ -51,15 +51,15 @@ const MainApp: React.FC = () => {
         }
       } catch (error) {
         analytics.error(
-          error instanceof Error ? error : new Error('App initialization failed'),
+          error instanceof Error
+            ? error
+            : new Error('App initialization failed'),
           { stage: 'startup' }
         );
-        
+
         if (isMounted) {
           setDbError(
-            error instanceof Error
-              ? error.message
-              : 'App initialization failed'
+            error instanceof Error ? error.message : 'App initialization failed'
           );
         }
       }
@@ -124,7 +124,10 @@ const MainApp: React.FC = () => {
 
 export default function App(): React.JSX.Element {
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+    <ClerkProvider
+      publishableKey={CLERK_PUBLISHABLE_KEY}
+      tokenCache={tokenCache}
+    >
       <MainApp />
     </ClerkProvider>
   );

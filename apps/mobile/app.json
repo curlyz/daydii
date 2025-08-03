@@ -85,8 +85,8 @@
     },
     "owner": "curlyz",
     "plugins": [
-      "expo-localization", 
-      "expo-sqlite", 
+      "expo-localization",
+      "expo-sqlite",
       "expo-web-browser",
       [
         "expo-notifications",

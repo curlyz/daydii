@@ -40,7 +40,7 @@ class SleepDataService {
   // Daily Sleep Records
   async saveDailySleepRecord(record: DailySleepRecord): Promise<void> {
     const startTime = Date.now();
-    
+
     try {
       const existingRecords = await this.getDailySleepRecords();
       const recordIndex = existingRecords.findIndex(r =>
@@ -48,7 +48,7 @@ class SleepDataService {
       );
 
       const isUpdate = recordIndex >= 0;
-      
+
       if (isUpdate) {
         existingRecords[recordIndex] = record;
       } else {
@@ -69,7 +69,7 @@ class SleepDataService {
       await this.updateStreakData(existingRecords);
 
       const duration = Date.now() - startTime;
-      
+
       analytics.track('sleep_session_completed', {
         duration: record.sleepDuration,
         quality_score: record.sleepQuality,
@@ -77,7 +77,7 @@ class SleepDataService {
         sleep_efficiency: record.sleepDuration / (8 * 60),
         interruptions: record.snoozeCount,
       });
-      
+
       analytics.track('sleep_data_saved', {
         is_update: isUpdate,
         save_duration: duration,
@@ -87,9 +87,9 @@ class SleepDataService {
     } catch (error) {
       analytics.error(
         error instanceof Error ? error : new Error('Sleep record save failed'),
-        { 
+        {
           date: record.date.toISOString(),
-          operation: 'save_sleep_record'
+          operation: 'save_sleep_record',
         }
       );
       throw error;
@@ -123,7 +123,9 @@ class SleepDataService {
       return limit ? processedRecords.slice(0, limit) : processedRecords;
     } catch (error) {
       analytics.error(
-        error instanceof Error ? error : new Error('Failed to get sleep records'),
+        error instanceof Error
+          ? error
+          : new Error('Failed to get sleep records'),
         { operation: 'get_sleep_records', limit }
       );
       return [];
@@ -139,7 +141,9 @@ class SleepDataService {
       );
     } catch (error) {
       analytics.error(
-        error instanceof Error ? error : new Error('Failed to get sleep record by date'),
+        error instanceof Error
+          ? error
+          : new Error('Failed to get sleep record by date'),
         { operation: 'get_sleep_record_by_date', date: date.toISOString() }
       );
       return null;
@@ -275,7 +279,9 @@ class SleepDataService {
       return streak ? parseInt(streak, 10) : 0;
     } catch (error) {
       analytics.error(
-        error instanceof Error ? error : new Error('Failed to get current streak'),
+        error instanceof Error
+          ? error
+          : new Error('Failed to get current streak'),
         { operation: 'get_current_streak' }
       );
       return 0;
@@ -638,7 +644,7 @@ class SleepDataService {
       days_generated: days,
       environment: 'development',
     });
-    
+
     if (__DEV__) console.log(`Generated ${days} days of mock sleep data`);
   }
 }

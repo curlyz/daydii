@@ -60,7 +60,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
   // Fix drizzle-orm ES Module compatibility in SDK 53
   if (moduleName.startsWith('drizzle-orm')) {
-    const resolvedModule = context.resolveRequest(context, moduleName, platform);
+    const resolvedModule = context.resolveRequest(
+      context,
+      moduleName,
+      platform
+    );
     if (resolvedModule && resolvedModule.filePath) {
       return {
         ...resolvedModule,
