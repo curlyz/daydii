@@ -20,7 +20,7 @@ This is a **Turborepo monorepo** with the following structure:
 - **Language**: TypeScript with relaxed strictness (`strict: false`)
 - **Package Manager**: **Yarn Classic** (`yarn@1.22.22`) - enforced across project
 - **Build System**: Turborepo for monorepo orchestration
-- **Database**: SQLite with Drizzle ORM + Supabase for cloud sync
+- **Database**: SQLite with Drizzle ORM for local-first architecture
 - **State Management**: React Context (Background, ModalNavigation, NavigationPreferences)
 - **Animations**: react-native-reanimated 3.17.4 (mandatory - no legacy Animated API)
 - **Navigation**: Custom swipe-based navigation with react-native-pager-view
@@ -110,7 +110,7 @@ yarn build:dev:android # Android development build
 - `habits` - Habit tracking with streaks and completion analytics
 - `activities` - Community sports activities and participation
 - `sleepSessions` - Detailed sleep analytics and quality tracking
-- `syncStatus` - Offline-first sync management with Supabase
+- `syncStatus` - Local data state management
 
 **Database Patterns:**
 - Type-safe SQL with Drizzle ORM and auto-generated TypeScript types
@@ -239,7 +239,7 @@ import GlassButton from '@/components/ui/buttons/GlassButton';
 1. Define schema in `src/db/schema.ts` with proper types
 2. Create service in `src/db/services/[ServiceName].service.ts`
 3. Wrap in custom hook in `src/db/hooks/use[EntityName].ts`
-4. Add sync logic for Supabase integration
+4. Add proper database operations with Drizzle ORM
 
 ## Performance Optimization
 
@@ -308,7 +308,7 @@ import GlassButton from '@/components/ui/buttons/GlassButton';
 ### Data Protection
 - **Local Encryption**: SQLite database encryption for sensitive data
 - **JWT Handling**: Secure token storage and refresh patterns
-- **Row Level Security**: Supabase RLS for multi-tenant data isolation
+- **Data Validation**: Client-side validation with proper TypeScript types
 - **Input Validation**: Both client and server-side data validation
 
 ### Privacy Compliance
