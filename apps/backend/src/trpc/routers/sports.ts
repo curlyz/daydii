@@ -1423,11 +1423,11 @@ const leaderboardProcedures = {
                 entry.change > 0 ? 'up' : entry.change < 0 ? 'down' : 'stable',
               badge:
                 index === 0
-                  ? '🥇'
+                  ? '1st'
                   : index === 1
-                    ? '🥈'
+                    ? '2nd'
                     : index === 2
-                      ? '🥉'
+                      ? '3rd'
                       : '',
               isCurrentUser: entry.userId === ctx.user.id,
             })),

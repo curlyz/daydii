@@ -177,9 +177,9 @@ All original methods are maintained with deprecation warnings:
 
 ```typescript
 // Legacy methods (still work, but deprecated)
-SleepIntelligenceService.createOrUpdateProfile(); // ⚠️ Use createOrUpdateSleepProfile()
-SleepIntelligenceService.getProfile(); // ⚠️ Use getSleepProfile()
-SleepIntelligenceService.createSmartAlarm(); // ⚠️ Use createAdvancedSmartAlarm()
+SleepIntelligenceService.createOrUpdateProfile(); // Warning: Use createOrUpdateSleepProfile()
+SleepIntelligenceService.getProfile(); // Warning: Use getSleepProfile()
+SleepIntelligenceService.createSmartAlarm(); // Warning: Use createAdvancedSmartAlarm()
 ```
 
 ## Benefits Achieved
@@ -270,10 +270,10 @@ import { SleepProfileService } from './sleep/SleepProfileService.js';
 ### Common Import Issues
 
 ```typescript
-// ❌ Wrong
+// Wrong
 import { SleepIntelligenceService } from './SleepIntelligenceService.js';
 
-// ✅ Correct
+// Correct
 import { SleepIntelligenceService } from './sleep/index.js';
 ```
 
@@ -286,14 +286,14 @@ import type { SleepProfileData, CircadianProfile } from './sleep/types.js';
 
 ## Validation Checklist
 
-- ✅ All original functionality preserved
-- ✅ Zero breaking changes
-- ✅ Improved type safety
-- ✅ Better error handling
-- ✅ Enhanced caching
-- ✅ Comprehensive documentation
-- ✅ Backward compatibility
-- ✅ Performance improvements
+- All original functionality preserved
+- Zero breaking changes
+- Improved type safety
+- Better error handling
+- Enhanced caching
+- Comprehensive documentation
+- Backward compatibility
+- Performance improvements
 
 ## Success Metrics
 

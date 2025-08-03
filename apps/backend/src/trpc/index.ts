@@ -5,15 +5,16 @@
  */
 
 import { initTRPC, TRPCError } from '@trpc/server';
-// import { z } from 'zod';
+import superjson from 'superjson';
 import type { Context } from './context.js';
 import { habitsRouter } from './routers/habits.js';
 import { userRouter } from './routers/user.js';
 import { sportsRouter } from './routers/sports.js';
 import { sleepRouter } from './routers/sleep.js';
 
-// Initialize tRPC with context
+// Initialize tRPC with context and superjson transformer
 const t = initTRPC.context<Context>().create({
+  transformer: superjson, // Used for serializing complex types like Date, BigInt, etc.
   errorFormatter({ shape, error }) {
     return {
       ...shape,

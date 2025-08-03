@@ -131,17 +131,17 @@ export function getEnvironmentSummary(): Record<string, unknown> {
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
     host: env.HOST,
-    database: env.DATABASE_URL ? '✓ Connected' : '✗ Missing',
-    storage: features.s3Storage ? '✓ S3 Compatible' : '○ Local only',
+    database: env.DATABASE_URL ? 'Connected' : 'Missing',
+    storage: features.s3Storage ? 'S3 Compatible' : 'Local only',
     auth: {
-      jwt: '✓ Enabled',
-      clerk: features.clerk ? '✓ Enabled' : '○ Disabled',
+      jwt: 'Enabled',
+      clerk: features.clerk ? 'Enabled' : 'Disabled',
     },
-    analytics: features.posthog ? '✓ PostHog' : '○ Disabled',
-    realtime: features.pusher ? '✓ Pusher' : '○ WebSocket fallback',
-    monitoring: features.sentry ? '✓ Sentry' : '○ Console only',
+    analytics: features.posthog ? 'PostHog' : 'Disabled',
+    realtime: features.pusher ? 'Pusher' : 'WebSocket fallback',
+    monitoring: features.sentry ? 'Sentry' : 'Console only',
     rateLimit: `${env.RATE_LIMIT_REQUESTS} req/${env.RATE_LIMIT_WINDOW}ms`,
-    cors: env.CORS_ORIGINS === '*' ? '⚠ Allow all origins' : '✓ Restricted',
+    cors: env.CORS_ORIGINS === '*' ? 'Allow all origins' : 'Restricted',
   };
 }
 

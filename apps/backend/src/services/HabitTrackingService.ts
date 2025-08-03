@@ -1065,19 +1065,19 @@ export class HabitTrackingService {
 
     if (streakInfo.isNewRecord) {
       insights.push(
-        "🎉 New personal record! You're building unstoppable momentum.",
+        "New personal record! You're building unstoppable momentum.",
       );
     }
 
     if (streakInfo.currentStreak === 21) {
       insights.push(
-        "🧠 Science says habits start forming around 21 days. You're on track!",
+        "Science says habits start forming around 21 days. You're on track!",
       );
     }
 
     if (streakInfo.currentStreak >= 66) {
       insights.push(
-        '🤖 Research shows habits become automatic around 66 days. This is now part of who you are!',
+        'Research shows habits become automatic around 66 days. This is now part of who you are!',
       );
     }
 

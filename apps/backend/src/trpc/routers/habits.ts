@@ -46,7 +46,7 @@ export const habitsRouter = router({
       try {
         const habit = await HabitTrackingService.createHabit(
           ctx.user.id,
-          input,
+          input as Parameters<typeof HabitTrackingService.createHabit>[1],
         );
 
         ctx.logger.info('Habit created via tRPC', {
@@ -292,7 +292,7 @@ export const habitsRouter = router({
             achievements: result.achievements,
           },
           message: result.streakInfo.isNewRecord
-            ? `🎉 Amazing! New personal record: ${result.streakInfo.currentStreak} days!`
+            ? `Amazing! New personal record: ${result.streakInfo.currentStreak} days!`
             : `Great job! Day ${result.streakInfo.currentStreak} completed.`,
           metadata: {
             completedAt: new Date().toISOString(),

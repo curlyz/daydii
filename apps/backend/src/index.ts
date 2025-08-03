@@ -302,7 +302,7 @@ if (isDevelopment) {
         </head>
         <body>
           <div class="container">
-            <h1>🚀 tRPC API Playground</h1>
+            <h1>tRPC API Playground</h1>
             <p>Welcome to the Daydii tRPC API. Below are the available endpoints:</p>
             
             <div class="endpoint">
