@@ -289,8 +289,8 @@ export class SleepProfileService extends BusinessLogicService {
       },
       insights: {
         chronotype,
-        sleepDebt: sleepDebt?.currentDebt || 0,
-        recoveryStrategy: sleepDebt?.recoveryStrategy,
+        sleepDebt: (sleepDebt && typeof sleepDebt === 'object' && 'currentDebt' in sleepDebt) ? sleepDebt.currentDebt : 0,
+        recoveryStrategy: (sleepDebt && typeof sleepDebt === 'object' && 'recoveryStrategy' in sleepDebt) ? sleepDebt.recoveryStrategy : undefined,
         goals,
         profileAge: profile.createdAt
           ? Math.floor(

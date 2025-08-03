@@ -86,7 +86,7 @@ export class SmartAlarmService extends BusinessLogicService {
               : null,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             confidenceScore: sleepWindow.confidence,
-          } as Prisma.InputJsonValue,
+          } as unknown as Prisma.InputJsonValue,
         },
       });
 
@@ -192,7 +192,7 @@ export class SmartAlarmService extends BusinessLogicService {
             sleepAnalysis: sleepWindow.analysis,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             lastModified: new Date().toISOString(),
-          } as Prisma.InputJsonValue,
+          } as unknown as Prisma.InputJsonValue,
         }),
         updatedAt: new Date(),
       };
@@ -277,7 +277,7 @@ export class SmartAlarmService extends BusinessLogicService {
             wakeTimeDifference: Number(wakeTimeDifference.toFixed(1)),
             withinSmartWindow,
             triggeredAt: new Date().toISOString(),
-          } as Prisma.InputJsonValue,
+          } as unknown as Prisma.InputJsonValue,
           updatedAt: new Date(),
         },
       });

@@ -1779,7 +1779,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     tx: TransactionContext | null,
     userId: string,
     sessions: Array<Record<string, unknown>>,
-  ) {
+  ): Promise<string[]> {
     const recommendations = [];
 
     if (sessions.length < 3) {
@@ -1802,14 +1802,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const circadianProfile = await this.getCircadianProfile(tx, userId);
 
     // Duration recommendations
-    if (analytics.overview.avgDuration < 7) {
+    if (analytics.overview && analytics.overview.avgDuration && analytics.overview.avgDuration < 7) {
       recommendations.push(
         'Aim for 7-9 hours of sleep nightly by going to bed earlier',
       );
     }
 
     // Quality recommendations
-    if (analytics.overview.avgQuality < 3.5) {
+    if (analytics.overview && analytics.overview.avgQuality && analytics.overview.avgQuality < 3.5) {
       recommendations.push(
         'Improve sleep quality with better sleep hygiene and environment optimization',
       );
