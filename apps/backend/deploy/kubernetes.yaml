@@ -1,0 +1,124 @@
+# Kubernetes deployment configuration
+# For self-hosted or managed Kubernetes clusters
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: daydii-backend
+  labels:
+    app: daydii-backend
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: daydii-backend
+  template:
+    metadata:
+      labels:
+        app: daydii-backend
+        version: v1
+    spec:
+      containers:
+        - name: daydii-backend
+          image: daydii-backend:latest
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: NODE_ENV
+              value: 'production'
+            - name: PORT
+              value: '8080'
+            - name: HOST
+              value: '0.0.0.0'
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: daydii-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: daydii-secrets
+                  key: jwt-secret
+          resources:
+            requests:
+              memory: '128Mi'
+              cpu: '100m'
+            limits:
+              memory: '512Mi'
+              cpu: '500m'
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: daydii-backend-service
+  labels:
+    app: daydii-backend
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http
+  selector:
+    app: daydii-backend
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: daydii-backend-ingress
+  annotations:
+    kubernetes.io/ingress.class: 'nginx'
+    cert-manager.io/cluster-issuer: 'letsencrypt-prod'
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+spec:
+  tls:
+    - hosts:
+        - api.daydii.com
+      secretName: daydii-backend-tls
+  rules:
+    - host: api.daydii.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: daydii-backend-service
+                port:
+                  number: 80
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: daydii-secrets
+type: Opaque
+stringData:
+  database-url: 'postgresql://...'
+  jwt-secret: 'your-jwt-secret'

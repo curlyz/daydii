@@ -1,0 +1,90 @@
+# Google Cloud Run deployment configuration
+# Enterprise-grade serverless deployment
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: daydii-backend
+  labels:
+    app: daydii-backend
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/execution-environment: gen2
+spec:
+  template:
+    metadata:
+      annotations:
+        # Scaling configuration
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '100'
+        run.googleapis.com/cpu-throttling: 'false'
+
+        # Startup optimization
+        run.googleapis.com/startup-cpu-boost: 'true'
+
+        # Network configuration
+        run.googleapis.com/vpc-access-connector: 'projects/PROJECT_ID/locations/REGION/connectors/CONNECTOR_NAME'
+        run.googleapis.com/vpc-access-egress: 'private-ranges-only'
+    spec:
+      # Container concurrency
+      containerConcurrency: 80
+
+      # Request timeout
+      timeoutSeconds: 300
+
+      # Service account
+      serviceAccountName: daydii-backend@PROJECT_ID.iam.gserviceaccount.com
+
+      containers:
+        - name: daydii-backend
+          image: gcr.io/PROJECT_ID/daydii-backend:latest
+
+          ports:
+            - name: http1
+              containerPort: 8080
+
+          env:
+            - name: NODE_ENV
+              value: 'production'
+            - name: PORT
+              value: '8080'
+            - name: HOST
+              value: '0.0.0.0'
+
+          # Resource limits
+          resources:
+            limits:
+              cpu: '1'
+              memory: '512Mi'
+            requests:
+              cpu: '0.1'
+              memory: '128Mi'
+
+          # Health checks
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # Startup probe for slow startup
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30

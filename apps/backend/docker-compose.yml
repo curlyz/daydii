@@ -1,0 +1,173 @@
+# Platform-neutral Docker Compose for Daydii Backend Development
+# Simple local development stack with PostgreSQL only
+
+version: '3.8'
+
+services:
+  # ============================================================================
+  # BACKEND APPLICATION
+  # ============================================================================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: daydii-backend
+    ports:
+      - '8080:8080'
+    environment:
+      # Runtime configuration
+      NODE_ENV: development
+      PORT: 8080
+      HOST: 0.0.0.0
+
+      # Database connection
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/daydii
+
+      # Authentication
+      JWT_SECRET: dev-secret-change-in-production-minimum-32-characters
+      JWT_ISSUER: daydii-backend-dev
+      JWT_EXPIRES_IN: 7d
+
+      # CORS (allow all origins in development)
+      CORS_ORIGINS: '*'
+
+      # Logging
+      LOG_LEVEL: debug
+
+      # Rate limiting (relaxed for development)
+      RATE_LIMIT_REQUESTS: 1000
+      RATE_LIMIT_WINDOW: 900000
+
+      # Database pool settings
+      DB_POOL_MIN: 2
+      DB_POOL_MAX: 10
+
+      # Request timeout
+      REQUEST_TIMEOUT: 30000
+    volumes:
+      # Mount source code for hot reload
+      - ./src:/app/src:ro
+      - ./package.json:/app/package.json:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+
+      # Mount node_modules to avoid permission issues
+      - backend_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '--no-verbose',
+          '--tries=1',
+          '--spider',
+          'http://localhost:8080/health',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - daydii-network
+
+  # ============================================================================
+  # POSTGRESQL DATABASE
+  # ============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: daydii-postgres
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: daydii
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --data-checksums'
+    volumes:
+      # Persistent data storage
+      - postgres_data:/var/lib/postgresql/data
+
+      # Custom initialization scripts
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+
+      # PostgreSQL configuration
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    command: >
+      postgres
+      -c shared_preload_libraries=pg_stat_statements
+      -c pg_stat_statements.track=all
+      -c max_connections=100
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=4MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c log_statement=all
+      -c log_duration=on
+      -c log_min_duration_statement=1000
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d daydii']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - daydii-network
+
+  # ============================================================================
+  # DEVELOPMENT TOOLS
+  # ============================================================================
+
+  # Database administration tool
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: daydii-pgadmin
+    profiles: ['tools'] # Only start with --profile tools
+    ports:
+      - '8081:80'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@daydii.dev
+      PGADMIN_DEFAULT_PASSWORD: password
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - daydii-network
+
+# ============================================================================
+# VOLUMES FOR PERSISTENT DATA
+# ============================================================================
+volumes:
+  # Backend node_modules (to avoid permission issues)
+  backend_node_modules:
+    driver: local
+
+  # Database persistent storage
+  postgres_data:
+    driver: local
+
+  # PgAdmin configuration
+  pgadmin_data:
+    driver: local
+
+# ============================================================================
+# NETWORK CONFIGURATION
+# ============================================================================
+networks:
+  daydii-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
