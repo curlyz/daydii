@@ -19,7 +19,7 @@ This backend is built with **tight coupling and simplicity** principles:
 - **🧠 Simple Stack**: PostgreSQL + TypeScript + Hono, nothing else
 - **💰 Cost Efficient**: No Redis, no external caching, minimal dependencies
 - **🔧 Easy Debugging**: Tight coupling makes error tracing straightforward
-- **📊 Built-in Analytics**: In-memory metrics and caching
+- **🧠 In-Memory Caching**: High-performance data caching
 
 ## Quick Start
 
@@ -75,19 +75,20 @@ npm run dev
 ├─────────────────────────────────────────────────────────┤
 │  React Native App • Web Dashboard • Admin Panel        │
 └─────────────────────────┬───────────────────────────────┘
-                          │ HTTPS + JWT (Direct)
+                          │ tRPC Client (End-to-End Typed)
 ┌─────────────────────────▼───────────────────────────────┐
-│               TIGHTLY COUPLED HONO API                 │
+│                 tRPC + HONO API LAYER                  │
 ├─────────────────────────────────────────────────────────┤
-│  🔐 Embedded Auth • 📊 Inline Validation               │
-│  📈 Built-in Analytics • 🗜️ Direct Response Handling   │
+│  🔒 Type-Safe Procedures • 📊 Auto Validation          │
+│  🗜️ Direct Response Handling • 🔄 Real-time Updates    │
+│  🔄 WebSocket Subscriptions • 🛡️ Runtime Safety        │
 └─────────────────────────┬───────────────────────────────┘
-                          │ No Abstraction Layer
+                          │ Typed Procedure Calls
 ┌─────────────────────────▼───────────────────────────────┐
 │              UNIFIED BUSINESS LOGIC SERVICE            │
 ├─────────────────────────────────────────────────────────┤
 │  💤 Sleep + Habits + Sports (Single Service)           │
-│  🧠 In-Memory Caching • 📊 Embedded Analytics          │
+│  🧠 In-Memory Caching • 🔄 Real-time Processing        │
 │  🔒 Direct Transaction Management                       │
 └─────────────────────────┬───────────────────────────────┘
                           │ Direct SQL Access
@@ -105,10 +106,11 @@ npm run dev
 | ---------------- | ---------------------- | --------------------------------------------- |
 | **Runtime**      | Node.js 20+            | Mature, stable, excellent TypeScript support  |
 | **Framework**    | Hono + TypeScript      | Lightweight, fast, strict typing              |
+| **API Layer**    | tRPC + Zod             | End-to-end type safety, auto-generated types  |
 | **Database**     | PostgreSQL             | Reliable, feature-rich, excellent performance |
 | **Cache**        | In-Memory Maps         | No external dependencies, zero latency        |
 | **Auth**         | JWT + Clerk (optional) | Simple, stateless, flexible                   |
-| **Validation**   | Zod                    | Type-safe, integrates with TypeScript         |
+| **Validation**   | Zod (via tRPC)         | Type-safe, auto-validated procedures          |
 | **ORM**          | Drizzle                | Type-safe, minimal overhead, SQL-first        |
 | **Architecture** | Tight Coupling         | Maximum performance, simple debugging         |
 
@@ -217,37 +219,240 @@ PUSHER_APP_ID=...                # For real-time features
 SENTRY_DSN=...                   # For error tracking
 ```
 
-## Tightly Coupled API Endpoints
+## tRPC API Procedures (Type-Safe)
 
-### User Management (Unified)
+### User Management Router (`user`)
 
-- `POST /api/users/register` - Create user with complete profile setup
-- `GET /api/users/profile` - Get user with all related data (habits, sleep, clubs)
+- `user.register` - Create user with complete profile setup (end-to-end typed)
+- `user.profile` - Get user with all related data (habits, sleep, clubs)
+- `user.updateProfile` - Update user profile with automatic validation
+- `user.settings` - Manage user preferences with type safety
 
-### Habit Tracking (Embedded Analytics)
+### Habit Tracking Router (`habits`)
 
-- `POST /api/habits/:habitId/complete` - Complete habit with automatic streak calculation
+- `habits.create` - Create new habit with behavioral psychology validation
+- `habits.complete` - Complete habit with automatic streak calculation
+- `habits.list` - Get user habits with progress tracking (fully typed)
+- `habits.templates` - Browse habit templates with recommendations
 
-### Sleep Intelligence (Integrated Analysis)
+### Sleep Intelligence Router (`sleep`)
 
-- `POST /api/sleep/smart-alarm` - Create smart alarm with personalized sleep analysis
+- `sleep.createSmartAlarm` - Create smart alarm with personalized sleep analysis
+- `sleep.profile` - Manage sleep profile with circadian optimization
+- `sleep.sessions` - Log and analyze sleep sessions
+- `sleep.insights` - Get AI-powered sleep insights (type-safe responses)
 
-### Sports Communities (Direct Integration)
+### Sports Community Router (`sports`)
 
-- `POST /api/sports/clubs/:clubId/join` - Join club with validation and community integration
+- `sports.joinClub` - Join club with validation and community integration
+- `sports.createClub` - Create sports club with geospatial data
+- `sports.events` - Manage club events with RSVP system
+- `sports.leaderboards` - Get sports achievements and rankings
 
-### Analytics Dashboard (Comprehensive)
+### tRPC Benefits
 
-- `GET /api/analytics/dashboard` - Get all user analytics and insights in one call
+- **🔒 End-to-end type safety** - From database to frontend
+- **⚡ Auto-completion** - Full IDE support for all procedures
+- **🛡️ Runtime validation** - Automatic input/output validation with Zod
+- **📱 Client generation** - Auto-generated client types for mobile/web
+- **🔄 Real-time subscriptions** - WebSocket support for live updates
 
-### System Health
+### Legacy REST Compatibility
 
-- `GET /health` - Basic health check
-- `GET /health/detailed` - Detailed system status with cache metrics
+- All tRPC procedures also available as REST endpoints at `/api/legacy/*`
+- Full backward compatibility with existing mobile app
+- Gradual migration path from REST to tRPC
 
-### Legacy Compatibility
+## tRPC Implementation Details
 
-- All original endpoints available at `/api/legacy/*` for backward compatibility
+### Setup and Configuration
+
+```typescript
+// Server setup with Hono adapter
+import { createTRPCRouter } from '@trpc/server';
+import { trpcServer } from '@hono/trpc-server';
+
+// Type-safe context with user authentication
+export const createTRPCContext = async (c: Context) => {
+  return {
+    user: c.get('user'), // From auth middleware
+    db: getDatabase(),
+    requestId: c.get('requestId'),
+  };
+};
+
+// Root router combining all sub-routers
+const appRouter = createTRPCRouter({
+  user: userRouter,
+  habits: habitsRouter,
+  sleep: sleepRouter,
+  sports: sportsRouter,
+});
+
+export type AppRouter = typeof appRouter;
+```
+
+### Client-Side Usage
+
+```typescript
+// Auto-generated client types
+import { createTRPCReact } from '@trpc/react-query';
+import type { AppRouter } from '../server/routers/_app';
+
+const trpc = createTRPCReact<AppRouter>();
+
+// Type-safe API calls with full autocompletion
+const { data: profile } = trpc.user.profile.useQuery();
+const createHabit = trpc.habits.create.useMutation();
+
+// WebSocket subscriptions for real-time updates
+const habitUpdates = trpc.habits.subscribe.useSubscription();
+```
+
+### Middleware Integration
+
+```typescript
+// Authentication middleware
+const authMiddleware = t.middleware(({ next, ctx }) => {
+  if (!ctx.user) {
+    throw new TRPCError({ code: 'UNAUTHORIZED' });
+  }
+  return next({ ctx: { ...ctx, user: ctx.user } });
+});
+
+// Rate limiting middleware
+const rateLimitMiddleware = t.middleware(async ({ next, ctx }) => {
+  await checkRateLimit(ctx.user?.id || ctx.ip);
+  return next();
+});
+
+// Protected procedures
+export const protectedProcedure = t.procedure
+  .use(authMiddleware)
+  .use(rateLimitMiddleware);
+```
+
+### Type-Safe Procedures
+
+```typescript
+// Input/output validation with Zod
+export const habitsRouter = createTRPCRouter({
+  create: protectedProcedure
+    .input(
+      z.object({
+        name: z.string().min(1).max(100),
+        frequency: z.enum(['daily', 'weekly', 'custom']),
+        difficulty: z.number().int().min(1).max(5),
+      }),
+    )
+    .output(
+      z.object({
+        id: z.string().uuid(),
+        streak: z.number(),
+        nextCompletion: z.date(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      return await HabitService.createHabit(ctx.user.id, input);
+    }),
+
+  complete: protectedProcedure
+    .input(
+      z.object({
+        habitId: z.string().uuid(),
+        quality: z.number().int().min(1).max(5),
+        notes: z.string().optional(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      return await HabitService.completeHabit(
+        ctx.user.id,
+        input.habitId,
+        input,
+      );
+    }),
+});
+```
+
+### Real-Time Features
+
+```typescript
+// WebSocket subscriptions for live updates
+export const subscriptionRouter = createTRPCRouter({
+  habitUpdates: protectedProcedure.subscription(({ ctx }) => {
+    return observable<HabitUpdate>(emit => {
+      const unsubscribe = HabitService.onHabitUpdate(ctx.user.id, update =>
+        emit.next(update),
+      );
+      return unsubscribe;
+    });
+  }),
+
+  sleepAlarms: protectedProcedure.subscription(({ ctx }) => {
+    return observable<AlarmNotification>(emit => {
+      // Real-time smart alarm notifications
+      return SleepService.subscribeToAlarms(ctx.user.id, emit.next);
+    });
+  }),
+});
+```
+
+### Error Handling
+
+```typescript
+// Standardized error responses
+export class AppError extends TRPCError {
+  constructor(code: TRPC_ERROR_CODE_KEY, message: string, cause?: unknown) {
+    super({ code, message, cause });
+  }
+}
+
+// Global error handler
+app.onError((err, ctx) => {
+  if (err instanceof TRPCError) {
+    return err; // tRPC handles the response format
+  }
+
+  // Convert to tRPC error
+  return new TRPCError({
+    code: 'INTERNAL_SERVER_ERROR',
+    message: 'Something went wrong',
+    cause: err,
+  });
+});
+```
+
+### Performance Optimizations
+
+```typescript
+// Data loader pattern for efficient queries
+const userLoader = new DataLoader(async (userIds: readonly string[]) => {
+  return await UserService.getUsers(userIds);
+});
+
+// Cached procedures for expensive operations
+export const sleepRouter = createTRPCRouter({
+  analytics: protectedProcedure.query(async ({ ctx }) => {
+    const cacheKey = `sleep-analytics:${ctx.user.id}`;
+
+    return (
+      (await cache.get(cacheKey)) ??
+      cache.set(
+        cacheKey,
+        await SleepAnalyticsService.calculateSleepAnalytics(ctx.user.id),
+        { ttl: 300 }, // 5 minutes
+      )
+    );
+  }),
+});
+```
+
+### Migration Strategy
+
+1. **Phase 1**: Add tRPC alongside existing REST routes
+2. **Phase 2**: Update mobile app to use tRPC client
+3. **Phase 3**: Migrate web dashboard to tRPC
+4. **Phase 4**: Deprecate REST endpoints (keep for legacy support)
 
 ## Database Schema
 
@@ -335,7 +540,7 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/health/detailed
 ### External Monitoring
 
 - **Sentry** for error tracking
-- **PostHog** for user analytics
+- **PostHog** for user behavior tracking
 - **Custom metrics** exportable to any monitoring service
 
 ## Security Features
@@ -381,7 +586,7 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/health/detailed
 ### Response Optimization
 
 - **Gzip compression** for all responses
-- **Embedded analytics** calculated in real-time
+- **Real-time calculations** for optimal performance
 - **Single API call** returns comprehensive data
 - **Strict TypeScript** ensures consistent response format
 
@@ -435,10 +640,12 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/health/detailed
 ### Code Standards - Tight Coupling Principles
 
 - **Strict TypeScript** with zero `any` types
+- **tRPC procedures** with end-to-end type safety
 - **Direct service integration** - no unnecessary abstractions
 - **Embedded business logic** in service methods
 - **In-memory caching** for performance
 - **Single transaction** for complex operations
+- **Zod validation** through tRPC input/output schemas
 - **ESLint + Prettier** for consistent formatting
 - **Conventional commits** for clear history
 
@@ -467,7 +674,7 @@ curl -H "Authorization: Bearer TOKEN" http://localhost:8080/health/detailed
 
 ---
 
-**🎯 Bottom Line: A simple, fast, tightly-coupled backend with strict TypeScript and zero unnecessary dependencies. Maximum performance, minimum complexity.**
+**🎯 Bottom Line: A simple, fast, tightly-coupled backend with tRPC for end-to-end type safety, strict TypeScript, and zero unnecessary dependencies. Maximum performance, minimum complexity, full type safety.**
 
 ## Why Tight Coupling?
 

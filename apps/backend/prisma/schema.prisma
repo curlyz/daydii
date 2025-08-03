@@ -1,0 +1,475 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// USERS AND AUTHENTICATION
+// ============================================================================
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique @db.VarChar(320)
+  name         String    @db.VarChar(255)
+  avatar       String?   @db.Text
+  timezone     String    @default("UTC") @db.VarChar(50)
+  preferences  Json?
+  metadata     Json?
+
+  // External auth providers (optional)
+  clerkUserId  String?   @unique @map("clerk_user_id") @db.VarChar(255)
+
+  // Metadata
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+  lastActiveAt DateTime? @default(now()) @map("last_active_at")
+
+  // Relations
+  sleepProfiles        SleepProfile[]
+  smartAlarms          SmartAlarm[]
+  sleepSessions        SleepSession[]
+  habits               Habit[]
+  habitCompletions     HabitCompletion[]
+  createdClubs         SportClub[]
+  clubMemberships      ClubMembership[]
+  sportClubMemberships SportClubMember[]
+  focusSessions        FocusSession[]
+  syncOperations       SyncOperation[]
+  notifications        Notification[]
+  settings             UserSetting[]
+
+  @@index([email], name: "users_email_idx")
+  @@index([clerkUserId], name: "users_clerk_idx")
+  @@index([lastActiveAt], name: "users_last_active_idx")
+  @@map("users")
+}
+
+// ============================================================================
+// SLEEP INTELLIGENCE SYSTEM
+// ============================================================================
+
+model SleepProfile {
+  id                     String  @id @default(uuid()) @db.Uuid
+  userId                 String  @map("user_id") @db.Uuid
+  
+  // Sleep goals and preferences
+  sleepDurationGoal      Decimal @default(8.0) @map("sleep_duration_goal") @db.Decimal(3, 1)
+  targetSleepDuration    Decimal @default(8.0) @map("target_sleep_duration") @db.Decimal(3, 1)
+  targetBedtime          String  @default("22:30:00") @map("target_bedtime") @db.VarChar(8)
+  targetWakeTime         String  @default("06:30:00") @map("target_wake_time") @db.VarChar(8)
+  isSmartAlarmEnabled    Boolean @default(true) @map("is_smart_alarm_enabled")
+  smartAlarmWindow       Int     @default(30) @map("smart_alarm_window")
+  latestWakeTimeWeekday  String  @default("08:00") @map("latest_wake_time_weekday") @db.VarChar(5)
+  latestWakeTimeWeekend  String  @default("10:00") @map("latest_wake_time_weekend") @db.VarChar(5)
+  yoloWeekendMode        Boolean @default(false) @map("yolo_weekend_mode")
+
+  // Learning data for AI optimization
+  avgSleepOnset          Decimal @default(20.0) @map("avg_sleep_onset") @db.Decimal(4, 1)
+  sleepDebt              Decimal @default(0.0) @map("sleep_debt") @db.Decimal(4, 1)
+  learningData           Json?   @map("learning_data")
+
+  // Alarm preferences
+  preferences            Json?
+
+  // Status
+  isActive               Boolean @default(true) @map("is_active")
+
+  // Metadata
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  user                   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  smartAlarms            SmartAlarm[]
+
+  @@index([userId], name: "sleep_profiles_user_idx")
+  @@index([userId, isActive], name: "sleep_profiles_active_idx")
+  @@map("sleep_profiles")
+}
+
+model SmartAlarm {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  sleepProfileId    String    @map("sleep_profile_id") @db.Uuid
+
+  // Planned vs actual times
+  plannedBedtime    DateTime  @map("planned_bedtime")
+  actualBedtime     DateTime? @map("actual_bedtime")
+  plannedWakeTime   DateTime  @map("planned_wake_time")
+  adaptedWakeTime   DateTime? @map("adapted_wake_time")
+  targetWakeTime    DateTime  @map("target_wake_time")
+  earliestWakeTime  DateTime? @map("earliest_wake_time")
+  bedtimeReminder   DateTime? @map("bedtime_reminder")
+
+  // Alarm state
+  status            String    @default("scheduled") @db.VarChar(20) // scheduled, active, triggered, dismissed, snoozed
+  alarmType         String    @default("smart") @map("alarm_type") @db.VarChar(30) // smart, weekend_yolo, sleep_debt_recovery
+  isActive          Boolean   @default(true) @map("is_active")
+
+  // Metadata for AI learning
+  metadata          Json?
+
+  // Timestamps
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  user              User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sleepProfile      SleepProfile @relation(fields: [sleepProfileId], references: [id], onDelete: Cascade)
+  sleepSessions     SleepSession[]
+
+  @@index([userId, status], name: "smart_alarms_user_status_idx")
+  @@index([plannedWakeTime], name: "smart_alarms_wake_time_idx")
+  @@index([alarmType, status], name: "smart_alarms_type_status_idx")
+  @@map("smart_alarms")
+}
+
+model SleepSession {
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  smartAlarmId         String?   @map("smart_alarm_id") @db.Uuid
+
+  // Sleep timing
+  bedtime              DateTime
+  wakeTime             DateTime  @map("wake_time")
+  duration             Decimal   @db.Decimal(4, 1) // hours
+
+  // Sleep quality metrics
+  qualityScore         Int?      @map("quality_score") // 1-5 rating
+  deepSleepPercentage  Decimal?  @map("deep_sleep_percentage") @db.Decimal(5, 2)
+  remSleepPercentage   Decimal?  @map("rem_sleep_percentage") @db.Decimal(5, 2)
+
+  // User feedback
+  moodRating           Int?      @map("mood_rating") // 1-5 rating
+  energyLevel          Int?      @map("energy_level") // 1-5 rating
+  notes                String?   @db.Text
+
+  // Metadata
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  user                 User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  smartAlarm           SmartAlarm? @relation(fields: [smartAlarmId], references: [id], onDelete: SetNull)
+
+  @@index([userId], name: "sleep_sessions_user_idx")
+  @@index([bedtime], name: "sleep_sessions_bedtime_idx")
+  @@index([qualityScore], name: "sleep_sessions_quality_idx")
+  @@map("sleep_sessions")
+}
+
+// ============================================================================
+// HABIT TRACKING SYSTEM
+// ============================================================================
+
+model Habit {
+  id               String  @id @default(uuid()) @db.Uuid
+  userId           String  @map("user_id") @db.Uuid
+
+  // Habit details
+  name             String  @db.VarChar(100)
+  description      String? @db.Text
+  category         String  @db.VarChar(30) // health, productivity, mindfulness, custom
+  icon             String? @db.VarChar(50)
+  color            String  @default("#3B82F6") @db.VarChar(7)
+
+  // Frequency and targets
+  targetFrequency  String  @map("target_frequency") @db.VarChar(20) // daily, weekly, custom
+  targetCount      Int     @default(1) @map("target_count")
+
+  // Progress tracking
+  currentStreak    Int     @default(0) @map("current_streak")
+  longestStreak    Int     @default(0) @map("longest_streak")
+  totalCompletions Int     @default(0) @map("total_completions")
+
+  // Settings
+  reminders        Json?
+  isActive         Boolean @default(true) @map("is_active")
+
+  // Metadata
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  user             User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions      HabitCompletion[]
+
+  @@index([userId, isActive], name: "habits_user_active_idx")
+  @@index([category], name: "habits_category_idx")
+  @@index([userId, currentStreak], name: "habits_streak_idx")
+  @@map("habits")
+}
+
+model HabitCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  habitId     String   @map("habit_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+
+  // Completion details
+  completedAt DateTime @default(now()) @map("completed_at")
+  value       Int      @default(1) // for quantifiable habits
+  notes       String?  @db.Text
+
+  // Metadata
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  habit       Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([habitId, userId], name: "habit_completions_habit_user_idx")
+  @@index([completedAt], name: "habit_completions_completed_at_idx")
+  @@index([userId, completedAt], name: "habit_completions_user_date_idx")
+  @@map("habit_completions")
+}
+
+// ============================================================================
+// SPORTS COMMUNITY PLATFORM
+// ============================================================================
+
+model SportClub {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String   @db.VarChar(100)
+  description         String?  @db.Text
+  sportType           String   @map("sport_type") @db.VarChar(30) // running, cycling, tennis, etc.
+
+  // Location with hierarchy support
+  locationDescription String   @map("location_description") @db.VarChar(200)
+  locationCountry     String   @map("location_country") @db.VarChar(50)
+  locationCity        String   @map("location_city") @db.VarChar(100)
+  locationWard        String?  @map("location_ward") @db.VarChar(100)
+
+  // Coordinates for geospatial queries
+  latitude            Decimal? @db.Decimal(10, 8)
+  longitude           Decimal? @db.Decimal(11, 8)
+
+  // Privacy and membership settings
+  isPublic            Boolean  @default(true) @map("is_public")
+  requiresApproval    Boolean  @default(false) @map("requires_approval")
+  maxMembers          Int?     @map("max_members")
+  memberCount         Int      @default(1) @map("member_count")
+  isActive            Boolean  @default(true) @map("is_active")
+
+  // Management
+  createdBy           String   @map("created_by") @db.Uuid
+
+  // Activity tracking
+  lastActive          DateTime @default(now()) @map("last_active")
+
+  // Metadata
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  creator             User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  memberships         ClubMembership[]
+  sportClubMemberships SportClubMember[]
+
+  @@index([locationCountry, locationCity, locationWard], name: "sport_clubs_location_idx")
+  @@index([sportType, locationCountry, locationCity], name: "sport_clubs_sport_location_idx")
+  @@index([latitude, longitude], name: "sport_clubs_coords_idx")
+  @@index([isPublic, lastActive], name: "sport_clubs_public_active_idx")
+  @@index([createdBy], name: "sport_clubs_created_by_idx")
+  @@map("sport_clubs")
+}
+
+model ClubMembership {
+  id          String    @id @default(uuid()) @db.Uuid
+  clubId      String    @map("club_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+
+  // Membership details
+  role        String    @default("member") @db.VarChar(20) // member, admin, owner
+  status      String    @default("active") @db.VarChar(20) // active, pending, suspended
+  joinMessage String?   @map("join_message") @db.Text
+
+  // Timestamps
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+  approvedAt  DateTime? @map("approved_at")
+  leftAt      DateTime? @map("left_at")
+
+  // Relations
+  club        SportClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId], name: "club_user_unique")
+  @@index([clubId, status], name: "club_memberships_club_status_idx")
+  @@index([userId, status], name: "club_memberships_user_status_idx")
+  @@map("club_memberships")
+}
+
+// Legacy table for backward compatibility
+model SportClubMember {
+  id          String    @id @default(uuid()) @db.Uuid
+  clubId      String    @map("club_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+
+  // Membership details
+  role        String    @default("member") @db.VarChar(20) // member, admin, owner
+  status      String    @default("active") @db.VarChar(20) // active, pending, suspended
+  joinMessage String?   @map("join_message") @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+
+  // Timestamps
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+  approvedAt  DateTime? @map("approved_at")
+  leftAt      DateTime? @map("left_at")
+
+  // Metadata
+  metadata    Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  club        SportClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId], name: "sport_club_members_club_user_unique")
+  @@index([clubId, status], name: "sport_club_members_club_status_idx")
+  @@index([userId, status], name: "sport_club_members_user_status_idx")
+  @@index([isActive], name: "sport_club_members_active_idx")
+  @@map("sport_club_members")
+}
+
+// ============================================================================
+// FOCUS AND PRODUCTIVITY
+// ============================================================================
+
+model FocusSession {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+
+  // Session details
+  type                 String   @db.VarChar(20) // pomodoro, deep_work, meditation
+  duration             Int // seconds
+  targetDuration       Int      @map("target_duration") // seconds
+
+  // Session state
+  status               String   @default("completed") @db.VarChar(20) // completed, interrupted, paused
+  completionPercentage Decimal  @default(100.00) @map("completion_percentage") @db.Decimal(5, 2)
+
+  // Content and environment
+  title                String?  @db.VarChar(200)
+  notes                String?  @db.Text
+  tags                 Json? // array of tag strings
+
+  // Metadata
+  startedAt            DateTime @map("started_at")
+  endedAt              DateTime? @map("ended_at")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user                 User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "focus_sessions_user_idx")
+  @@index([type], name: "focus_sessions_type_idx")
+  @@index([startedAt], name: "focus_sessions_started_at_idx")
+  @@index([status], name: "focus_sessions_status_idx")
+  @@map("focus_sessions")
+}
+
+// ============================================================================
+// OFFLINE SYNCHRONIZATION
+// ============================================================================
+
+model SyncOperation {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+
+  // Operation details
+  tableName           String    @map("table_name") @db.VarChar(50)
+  recordId            String    @map("record_id") @db.VarChar(255)
+  operation           String    @db.VarChar(10) // create, update, delete
+
+  // Sync status
+  status              String    @default("pending") @db.VarChar(20) // pending, processing, completed, failed
+  attempts            Int       @default(0)
+  lastAttempt         DateTime? @map("last_attempt")
+  errorMessage        String?   @map("error_message") @db.Text
+
+  // Data payload
+  data                Json
+
+  // Conflict resolution
+  conflictResolution  String?   @map("conflict_resolution") @db.VarChar(20) // client_wins, server_wins, manual
+
+  // Timestamps
+  clientTimestamp     DateTime  @map("client_timestamp")
+  serverTimestamp     DateTime  @default(now()) @map("server_timestamp")
+
+  // Relations
+  user                User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status], name: "sync_operations_user_status_idx")
+  @@index([tableName, recordId], name: "sync_operations_table_record_idx")
+  @@index([status, lastAttempt], name: "sync_operations_pending_idx")
+  @@index([clientTimestamp], name: "sync_operations_client_timestamp_idx")
+  @@map("sync_operations")
+}
+
+// ============================================================================
+// NOTIFICATIONS AND MESSAGING
+// ============================================================================
+
+model Notification {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+
+  // Notification content
+  type         String    @db.VarChar(30) // smart_alarm, habit_reminder, club_invite, etc.
+  title        String    @db.VarChar(200)
+  body         String    @db.Text
+  data         Json? // additional payload
+
+  // Delivery details
+  status       String    @default("pending") @db.VarChar(20) // pending, sent, delivered, failed
+  scheduledFor DateTime? @map("scheduled_for")
+  sentAt       DateTime? @map("sent_at")
+  readAt       DateTime? @map("read_at")
+
+  // External notification ID (from push service)
+  externalId   String?   @map("external_id") @db.VarChar(255)
+
+  // Metadata
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status], name: "notifications_user_status_idx")
+  @@index([type], name: "notifications_type_idx")
+  @@index([scheduledFor], name: "notifications_scheduled_idx")
+  @@index([readAt], name: "notifications_read_idx")
+  @@map("notifications")
+}
+
+// ============================================================================
+// USER SETTINGS AND PREFERENCES
+// ============================================================================
+
+model UserSetting {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+
+  // Setting key-value pairs
+  category  String   @db.VarChar(50) // sleep, habits, notifications, etc.
+  key       String   @db.VarChar(100)
+  value     Json
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  // Relations
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key], name: "user_settings_user_key_unique")
+  @@index([userId, category], name: "user_settings_user_category_idx")
+  @@map("user_settings")
+}

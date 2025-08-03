@@ -2,10 +2,8 @@
  * Core type definitions for Daydii backend
  */
 
-// Import the actual Drizzle transaction type
-import type { PgTransaction } from 'drizzle-orm/pg-core';
-import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
-import type { ExtractTablesWithRelations } from 'drizzle-orm';
+// Import Prisma types
+import type { PrismaClient } from '@prisma/client';
 
 // Base types
 export interface BaseEntity {
@@ -18,14 +16,16 @@ export interface TimestampedEntity extends BaseEntity {
   deletedAt?: Date;
 }
 
-// User types
+// User types  
 export interface User extends BaseEntity {
-  clerkId: string;
-  email: string | null;
+  email: string;
   name: string;
   avatar: string | null;
   timezone: string;
-  preferences: UserPreferences;
+  preferences: Record<string, unknown> | null;
+  clerkUserId?: string | null;
+  lastActiveAt: Date | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface UserPreferences {
@@ -40,14 +40,19 @@ export interface UserPreferences {
 export interface SleepProfile extends BaseEntity {
   userId: string;
   sleepDurationGoal: number;
+  targetSleepDuration: number;
+  targetBedtime: string;
+  targetWakeTime: string;
+  isSmartAlarmEnabled: boolean;
+  smartAlarmWindow: number;
   latestWakeTimeWeekday: string;
   latestWakeTimeWeekend: string;
   yoloWeekendMode: boolean;
   avgSleepOnset: number;
   sleepDebt: number;
   isActive: boolean;
-  learningData: SleepLearningData;
-  preferences: SleepPreferences;
+  learningData?: Record<string, unknown> | null;
+  preferences?: Record<string, unknown> | null;
 }
 
 export interface SleepLearningData {
@@ -75,12 +80,16 @@ export interface SmartAlarm extends BaseEntity {
   userId: string;
   sleepProfileId: string;
   plannedBedtime: Date;
-  actualBedtime?: Date;
+  actualBedtime?: Date | null;
   plannedWakeTime: Date;
-  adaptedWakeTime?: Date;
-  status: 'scheduled' | 'active' | 'triggered' | 'dismissed' | 'snoozed';
-  alarmType: 'smart' | 'weekend_yolo' | 'sleep_debt_recovery';
-  metadata: SmartAlarmMetadata;
+  adaptedWakeTime?: Date | null;
+  targetWakeTime: Date;
+  earliestWakeTime?: Date | null;
+  bedtimeReminder?: Date | null;
+  status: string;
+  alarmType: string;
+  isActive: boolean;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface SmartAlarmMetadata {
@@ -94,16 +103,16 @@ export interface SmartAlarmMetadata {
 
 export interface SleepSession extends BaseEntity {
   userId: string;
+  smartAlarmId?: string | null;
   bedtime: Date;
-  wakeTime?: Date;
-  plannedWakeTime?: Date;
-  sleepDuration?: number;
-  sleepQuality?: 1 | 2 | 3 | 4 | 5;
-  sleepScore?: number;
-  interruptions: number;
-  notes?: string;
-  mood?: 1 | 2 | 3 | 4 | 5;
-  metadata: SleepSessionMetadata;
+  wakeTime: Date;
+  duration: number;
+  qualityScore?: number | null;
+  deepSleepPercentage?: number | null;
+  remSleepPercentage?: number | null;
+  moodRating?: number | null;
+  energyLevel?: number | null;
+  notes?: string | null;
 }
 
 export interface SleepSessionMetadata {
@@ -134,20 +143,21 @@ export type SportType =
 
 export interface SportClub extends BaseEntity {
   name: string;
-  description?: string;
-  sportType: SportType;
+  description?: string | null;
+  sportType: string;
   locationDescription: string;
   locationCountry: string;
   locationCity: string;
-  locationWard?: string;
-  latitude?: number;
-  longitude?: number;
+  locationWard?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   isPublic: boolean;
   requiresApproval: boolean;
-  maxMembers?: number;
+  maxMembers?: number | null;
   memberCount: number;
   createdBy: string;
   lastActive: Date;
+  isActive: boolean;
 }
 
 export interface ClubMember extends BaseEntity {
@@ -187,17 +197,17 @@ export interface ActivityMetadata {
 export interface Habit extends BaseEntity {
   userId: string;
   name: string;
-  description?: string;
-  category: 'health' | 'productivity' | 'mindfulness' | 'custom';
-  icon?: string;
+  description?: string | null;
+  category: string;
+  icon?: string | null;
   color: string;
-  targetFrequency: 'daily' | 'weekly' | 'custom';
+  targetFrequency: string;
   targetCount: number;
-  streak: number;
+  currentStreak: number;
   longestStreak: number;
   totalCompletions: number;
   isActive: boolean;
-  reminders: HabitReminders;
+  reminders?: Record<string, unknown> | null;
 }
 
 export interface HabitReminders {
@@ -209,10 +219,8 @@ export interface HabitCompletion extends BaseEntity {
   habitId: string;
   userId: string;
   completedAt: Date;
-  date: string;
-  count: number;
-  notes?: string;
-  mood?: 1 | 2 | 3 | 4 | 5;
+  value: number;
+  notes?: string | null;
 }
 
 // Notification types
@@ -267,17 +275,6 @@ export interface FileUpload extends BaseEntity {
   category: 'avatar' | 'club_image' | 'activity_image' | 'other';
 }
 
-// Analytics types
-export interface AnalyticsEvent {
-  userId?: string;
-  eventName: string;
-  properties: Record<string, unknown>;
-  timestamp: Date;
-  sessionId?: string;
-  appVersion?: string;
-  platform: 'ios' | 'android';
-}
-
 // API Response types
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -306,9 +303,10 @@ export interface ApiError {
 // Authentication types
 export interface AuthenticatedUser {
   id: string;
-  clerkId: string;
+  clerkUserId?: string | null;
   email: string | null;
   name: string;
+  avatar?: string | null;
   authProvider: 'clerk' | 'jwt';
   role?: string | undefined;
   permissions?: string[] | undefined;
@@ -432,20 +430,58 @@ export interface DatabaseSizeResult {
   size: string;
 }
 
-// Extended user types for business logic
-export interface UserWithProfile {
+// Extended user types for business logic (using Prisma types)
+export interface UserWithFullProfile {
   id: string;
   email: string | null;
   name: string;
+  avatar: string | null;
   clerkUserId?: string;
   timezone: string;
   preferences: Record<string, unknown>;
+  isActive?: boolean;
+  metadata?: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
+  lastActiveAt: Date | null;
   sleepProfile?: SleepProfile;
   habits: Habit[];
   clubMemberships: Array<{
     clubId: string;
     clubName: string;
     role: string;
+    joinedAt: Date;
+  }>;
+  analytics: {
+    activeHabitsCount: number;
+    totalClubMemberships: number;
+    sleepGoalAchieved: boolean;
+    profileCompleteness: number;
+  };
+  cacheTime: number;
+}
+
+// Legacy interface for backward compatibility
+export interface UserWithProfile {
+  id: string;
+  email: string | null;
+  name: string;
+  avatar: string | null;
+  clerkUserId?: string;
+  timezone: string;
+  preferences: Record<string, unknown>;
+  isActive?: boolean;
+  metadata?: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
+  lastActiveAt: Date | null;
+  sleepProfile?: SleepProfile;
+  habits: Habit[];
+  clubMemberships: Array<{
+    clubId: string;
+    clubName: string;
+    role: string;
+    joinedAt: Date;
   }>;
   analytics: {
     activeHabitsCount: number;
@@ -475,11 +511,66 @@ export interface SleepRecommendation {
   adjustment?: string;
 }
 
-export type TransactionContext = PgTransaction<
-  PostgresJsQueryResultHKT,
-  Record<string, unknown>,
-  ExtractTablesWithRelations<Record<string, unknown>>
+export type TransactionContext = Omit<
+  PrismaClient,
+  '$connect' | '$disconnect' | '$on' | '$transaction' | '$use'
 >;
+
+// Drizzle ORM types for proper type safety
+export type SleepProfileInsert = {
+  id?: string;
+  userId: string;
+  targetSleepDuration?: string | number;
+  targetBedtime?: string;
+  targetWakeTime?: string;
+  smartAlarmWindow?: number;
+  isSmartAlarmEnabled?: boolean;
+  sleepDebt?: string | number;
+  learningData?: Record<string, unknown>;
+  preferences?: Record<string, unknown>;
+  createdAt?: Date;
+  updatedAt?: Date;
+  avgSleepOnset?: string | number;
+  yoloWeekendMode?: boolean;
+};
+
+export type SleepProfileUpdate = Partial<
+  Omit<SleepProfileInsert, 'id' | 'userId' | 'createdAt'>
+> & {
+  updatedAt?: Date;
+};
+
+export type SmartAlarmInsert = {
+  id?: string;
+  userId: string;
+  sleepProfileId: string;
+  plannedBedtime: Date;
+  plannedWakeTime: Date;
+  targetWakeTime: Date;
+  earliestWakeTime?: Date;
+  bedtimeReminder?: Date | null;
+  alarmType: string;
+  status: string;
+  metadata?: Record<string, unknown>;
+  createdAt?: Date;
+  isActive?: boolean;
+};
+
+export type SleepSessionInsert = {
+  id?: string;
+  userId: string;
+  smartAlarmId?: string;
+  bedtime: Date;
+  wakeTime?: Date | null;
+  duration?: number | null;
+  qualityScore?: number | null;
+  moodRating?: number | null;
+  energyLevel?: number | null;
+  notes?: string | null;
+  deepSleepPercentage?: number | null;
+  remSleepPercentage?: number | null;
+  createdAt?: Date;
+};
 
 // Hono context types using Variables approach (removed duplicate declarations)
 
@@ -487,4 +578,69 @@ export type TransactionContext = PgTransaction<
 export interface AppVariables {
   requestId: string;
   user?: AuthenticatedUser;
+}
+
+// Service method parameter types to replace 'any'
+export interface ServiceContext {
+  db: unknown;
+  user: AuthenticatedUser;
+  transaction?: TransactionContext;
+}
+
+export interface SleepAnalysisParams {
+  userId: string;
+  sessionHistory: SleepSession[];
+  insights: SleepInsight[];
+  profileData: SleepProfile;
+}
+
+export interface SleepInsight {
+  type: 'pattern' | 'recommendation' | 'warning' | 'achievement';
+  title: string;
+  description: string;
+  confidence: number;
+  data: Record<string, unknown>;
+  createdAt: Date;
+}
+
+export interface ClubSearchFilters {
+  sportType?: SportType;
+  locationCity?: string;
+  locationCountry?: string;
+  isPublic?: boolean;
+  hasAvailableSpots?: boolean;
+  maxDistance?: number;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface ActivityFilters {
+  type?: Activity['type'];
+  status?: Activity['status'];
+  dateFrom?: Date;
+  dateTo?: Date;
+  isPrivate?: boolean;
+  creatorId?: string;
+  participantId?: string;
+}
+
+export interface SmartAlarmUpdateParams {
+  isActive?: boolean;
+  preferences?: SleepPreferences;
+  targetWakeTime?: Date;
+  bedtimeReminder?: Date;
+}
+
+export interface DatabaseQueryParams {
+  where?: Record<string, unknown>;
+  orderBy?: Record<string, 'asc' | 'desc'>;
+  limit?: number;
+  offset?: number;
+  include?: string[];
+}
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
 }

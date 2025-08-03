@@ -88,7 +88,7 @@ DELETE /sleep/alarms/{alarmId}          # Delete legacy alarm
 
 - SleepService: Profile and session management
 - SmartAlarmService: AI alarm calculations
-- AnalyticsService: Sleep insights and patterns
+- SleepAnalyticsService: Sleep insights and patterns
 - AIService: Sleep optimization recommendations
 - NotificationService: Alarm scheduling
 
@@ -156,7 +156,7 @@ GET    /habits/{userId}/analytics       # Get habit analytics
 
 - HabitService: CRUD operations and completion tracking
 - StreakService: Streak calculation and maintenance
-- AnalyticsService: Habit insights and patterns
+- HabitAnalyticsService: Habit insights and patterns
 
 ## 5. Notification & Push System
 
@@ -254,36 +254,7 @@ GET    /ai/recommendations/sleep-schedule/{userId} # Optimal schedule
 - RecommendationService: Personalized recommendations
 - PatternService: Behavior pattern analysis
 
-## 10. Analytics & Reporting
-
-### Event Tracking
-
-```
-POST   /analytics/events/batch          # Batch event tracking
-POST   /analytics/events/sleep          # Sleep events
-POST   /analytics/events/habits         # Habit events
-POST   /analytics/events/sports         # Sports events
-POST   /analytics/events/navigation     # Navigation events
-POST   /analytics/events/system         # System events
-```
-
-### Analytics Insights
-
-```
-GET    /analytics/sleep/{userId}        # Sleep analytics
-GET    /analytics/habits/{userId}       # Habit analytics
-GET    /analytics/activities/{userId}   # Activity analytics
-GET    /analytics/dashboard/{userId}    # Dashboard data
-```
-
-**Services Required**:
-
-- AnalyticsService: Event processing and aggregation
-- InsightsService: Analytics calculations
-- PostHogService: External analytics integration
-- ClickHouseService: Time-series data storage
-
-## 11. Real-time Features
+## 10. Real-time Features
 
 ### WebSocket Connections
 
@@ -329,7 +300,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 
 ### Feature-Specific Services
 
-- **SleepService**: Sleep profiles, sessions, analytics
+- **SleepService**: Sleep profiles, sessions, sleep analytics
 - **SmartAlarmService**: AI alarm calculations
 - **SportsService**: Club and activity management
 - **HabitService**: Habit tracking and streaks
@@ -337,7 +308,6 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - **FileService**: File upload and management
 - **SyncService**: Offline synchronization
 - **AIService**: AI-powered features
-- **AnalyticsService**: Event tracking and insights
 - **RealtimeService**: Live updates
 
 ### External Service Integrations
@@ -348,7 +318,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - **Cloudflare R2**: File storage
 - **Pusher**: Real-time WebSocket connections
 - **OpenAI**: AI-powered features
-- **PostHog**: Analytics and event tracking
+- **PostHog**: User behavior tracking and product analytics
 - **Typesense**: Search functionality
 - **Expo Push**: Mobile notifications
 
@@ -358,7 +328,6 @@ GET    /locations/hierarchy             # Get full location hierarchy
 
 - **General API**: 1000 requests/hour per user
 - **File Upload**: 100 uploads/hour per user
-- **Analytics Events**: 10,000 events/hour per user
 - **AI Features**: 100 requests/hour per user
 - **Sync Operations**: 500 operations/hour per user
 
