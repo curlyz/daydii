@@ -3,41 +3,135 @@ node_modules/
 .pnp
 .pnp.js
 
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+*.metro*
+
+# iOS
+ios/build/
+ios/Pods/
+ios/*.xcworkspace
+ios/.xcode.env.local
+
+# Android
+android/app/build/
+android/build/
+android/gradle/
+android/gradlew
+android/gradlew.bat
+android/local.properties
+*.apk
+*.aab
+
+# macOS
+.DS_Store
+
 # Testing
 coverage/
+.jest-test-results.json
 
-# Next.js
+# Next.js (if using Expo for web)
 .next/
 out/
 
-# Production
+# Production builds
 build/
 dist/
 
-# Misc
-.DS_Store
-*.pem
-
-# Debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Local env files
+# Environment files
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+*.env
 
-# Turbo
-.turbo/
-
-# Vercel
-.vercel
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
 
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
 
-.metro*
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.temp
+
+# Build artifacts
+*.pem
+*.tar.gz
+
+# Turbo (if using turborepo)
+.turbo/
+
+# Vercel
+.vercel
+
+# EAS
+.easignore
+
+# Development build artifacts
+android/app/release/
+ios/Release/
+
+# Xcode
+ios/build/
+ios/DerivedData/
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+
+# CocoaPods
+ios/Pods/
+ios/Podfile.lock
+
+# Bundle artifacts
+*.jsbundle
+
+# Debugging
+.vscode/
+.flipper/
+ios/.xcode.env.local
+
+# React Native
+.react-native-cli/
+
+# Firebase
+google-services.json
+GoogleService-Info.plist
+
+# Supabase
+supabase/.env
+supabase/.temp/
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache
+.cache/
+.parcel-cache/
