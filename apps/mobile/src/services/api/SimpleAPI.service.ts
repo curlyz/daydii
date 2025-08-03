@@ -5,18 +5,15 @@
  * Just simple: either local SQLite OR remote tRPC, not both.
  */
 
-// @ts-ignore - Temporary fix for tRPC router naming conflicts
 import { trpc } from '@/lib/trpc';
 import { analytics } from '@/services/analytics';
 
 // Simple hook for sports clubs (online-only feature)
 export function useSportsClubs() {
-  // @ts-ignore - Temporary fix for router naming conflicts
   const clubsQuery = trpc.sports.clubs.search.useQuery({
     limit: 20,
     offset: 0,
   });
-  // @ts-ignore - Temporary fix for router naming conflicts
   const joinClubMutation = trpc.sports.clubs.join.useMutation();
 
   return {
@@ -42,7 +39,6 @@ export function useSportsClubs() {
 
 // Simple hook for creating clubs (online-only)
 export function useCreateClub() {
-  // @ts-ignore - Temporary fix for router naming conflicts
   return trpc.sports.clubs.create.useMutation({
     onSuccess: data => {
       analytics.track('club_created', { clubId: data.data?.club?.id });

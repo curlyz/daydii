@@ -6,14 +6,16 @@ import { BackgroundProvider } from './src/contexts/Background.context';
 import { ModalNavigationProvider } from './src/contexts/ModalNavigation.context';
 import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferences.context';
 import { MusicPlayerProvider } from './src/contexts/MusicPlayer.context';
-import SwipeNavigator from './src/navigation/Swipe.navigator';
+import { NavigationContainer } from '@react-navigation/native';
+import TabNavigator from './src/navigation/Tab.navigator';
 import ModalNavigator from './src/components/providers/ModalNavigator.provider';
 import { db } from './src/db/database';
 import { analytics } from './src/services/analytics';
 import { SmartAlarmService } from './src/services/database/SmartAlarm.service';
 import { ErrorBoundary } from './src/components/utils/ErrorBoundary';
+import CrashDetector from './src/components/utils/CrashDetector';
 import { logger } from './src/services/logger';
-import { TRPCProvider } from './src/providers/TRPCProvider';
+// import { TRPCProvider } from './src/providers/TRPCProvider';
 
 // Replace with your actual Clerk publishable key
 const CLERK_PUBLISHABLE_KEY =
@@ -169,33 +171,42 @@ const MainApp: React.FC = () => {
   // Show main app
   return (
     <ErrorBoundary>
-      <TRPCProvider>
+      {/* <TRPCProvider> */}
         <NavigationPreferencesProvider>
           <BackgroundProvider initialBackground="sleep">
             <MusicPlayerProvider>
               <ModalNavigationProvider>
-                <View style={styles.container}>
-                  <SwipeNavigator />
-                  <ModalNavigator />
-                </View>
+                <NavigationContainer>
+                  <View style={styles.container}>
+                    <TabNavigator />
+                    <ModalNavigator />
+                  </View>
+                </NavigationContainer>
               </ModalNavigationProvider>
             </MusicPlayerProvider>
           </BackgroundProvider>
         </NavigationPreferencesProvider>
-      </TRPCProvider>
+      {/* </TRPCProvider> */}
     </ErrorBoundary>
   );
 };
 
 export default function App(): React.JSX.Element {
+  const handleCrashDetected = () => {
+    logger.error('Silent crash detected by CrashDetector');
+    // Could trigger analytics, show user notification, etc.
+  };
+
   return (
     <ErrorBoundary>
-      <ClerkProvider
-        publishableKey={CLERK_PUBLISHABLE_KEY}
-        tokenCache={tokenCache}
-      >
-        <MainApp />
-      </ClerkProvider>
+      <CrashDetector onCrashDetected={handleCrashDetected}>
+        <ClerkProvider
+          publishableKey={CLERK_PUBLISHABLE_KEY}
+          tokenCache={tokenCache}
+        >
+          <MainApp />
+        </ClerkProvider>
+      </CrashDetector>
     </ErrorBoundary>
   );
 }

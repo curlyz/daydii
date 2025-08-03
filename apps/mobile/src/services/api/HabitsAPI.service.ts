@@ -5,7 +5,6 @@
  * Provides cloud sync capabilities while maintaining local-first approach
  */
 
-// @ts-ignore - Temporary fix for tRPC router naming conflicts
 import { trpc } from '@/lib/trpc';
 import { syncService } from '@/services/sync/SyncService';
 import { analytics } from '@/services/analytics';
@@ -17,7 +16,6 @@ export function useHabitsWithSync() {
   const { isConnected } = useConnectionState();
 
   // Get habits from server with offline caching
-  // @ts-ignore - Temporary fix for router naming conflicts
   const habitsQuery = trpc.habits.list.useQuery(undefined, {
     enabled: isConnected, // Only query when online
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -39,11 +37,9 @@ export function useHabitsWithSync() {
   });
 
   // Get tRPC utils for optimistic updates
-  // @ts-ignore - Temporary fix for router naming conflicts
   const utils = trpc.useUtils();
 
   // Create habit with optimistic updates
-  // @ts-ignore - Temporary fix for router naming conflicts
   const createHabitMutation = trpc.habits.create.useMutation({
     onMutate: async newHabit => {
       // Cancel outgoing refetches
@@ -101,7 +97,6 @@ export function useHabitsWithSync() {
   });
 
   // Complete habit with offline queue
-  // @ts-ignore - Temporary fix for router naming conflicts
   const completeHabitMutation = trpc.habits.complete.useMutation({
     onMutate: async ({ habitId }) => {
       analytics.track('habit_complete_attempt', { habitId });
@@ -169,7 +164,6 @@ export class HabitsAPIService {
       const client = await import('@/lib/trpc').then(m =>
         m.createVanillaTRPCClient()
       );
-      // @ts-ignore - Temporary fix for router naming conflicts
       const result = await (await client).habits.create.mutate(habitData);
 
       analytics.track('habit_created', {
@@ -203,7 +197,6 @@ export class HabitsAPIService {
       const client = await import('@/lib/trpc').then(m =>
         m.createVanillaTRPCClient()
       );
-      // @ts-ignore - Temporary fix for router naming conflicts
       const result = await (await client).habits.complete.mutate({ habitId });
 
       analytics.track('habit_completed', {
@@ -235,7 +228,6 @@ export class HabitsAPIService {
       const client = await import('@/lib/trpc').then(m =>
         m.createVanillaTRPCClient()
       );
-      // @ts-ignore - Temporary fix for router naming conflicts
       const habits = await (await client).habits.list.query();
 
       analytics.track('habits_fetched', {
