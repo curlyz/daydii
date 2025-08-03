@@ -46,6 +46,17 @@ npm run build:dev:android # Android development build
 
 **CRITICAL**: Always run `npm run quality-check` before committing. No tests are configured yet.
 
+## Analytics & Tracking
+
+**PostHog Integration**: The app uses PostHog for product analytics, user behavior tracking, feature flags, and session replay. This replaces the previous complex enterprise logging system.
+
+**Key Events Tracked**:
+- Sleep session analytics (duration, quality, wake methods)
+- Habit completion and streak tracking
+- Navigation patterns and screen engagement
+- Feature usage and interaction patterns
+- Error tracking and performance insights
+
 ## Architecture Highlights
 
 ### Smart Navigation System
@@ -204,12 +215,21 @@ import GlassButton from '@/components/GlassButton';
 - `src/contexts/`: React contexts for global state
 - `src/db/`: Database schema, services, and hooks
 - `src/navigation/`: Custom navigation system
-- `src/services/`: Business logic services
-- `src/hooks/`: Reusable custom hooks
+- `src/services/`: Business logic services (includes analytics and notifications)
+- `src/hooks/`: Reusable custom hooks (includes analytics)
 - `src/types/`: TypeScript type definitions
+
+### Analytics Structure
+- `src/services/analytics/`: PostHog integration and event definitions
+- `src/hooks/useAnalytics.hook.ts`: React hooks for tracking user events
+
+### Notification Structure
+- `src/services/notifications/`: Notification service and alarm management
+- `src/services/database/SmartAlarm.service.ts`: Smart alarm logic with real notifications
 
 ## Development Notes
 
+- **Notifications**: Smart alarm system fully implemented with expo-notifications
 - **No Tests**: Test suite not yet configured (`echo 'No tests configured'`)
 - **ESLint**: Configured with React Native specific rules
 - **Prettier**: Integrated for code formatting

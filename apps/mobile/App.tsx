@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
+import { tokenCache } from '@clerk/clerk-expo/token-cache';
 import { BackgroundProvider } from './src/contexts/Background.context';
 import { ModalNavigationProvider } from './src/contexts/ModalNavigation.context';
 import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferences.context';
@@ -8,6 +9,8 @@ import { MusicPlayerProvider } from './src/contexts/MusicPlayer.context';
 import SwipeNavigator from './src/navigation/Swipe.navigator';
 import ModalNavigator from './src/components/providers/ModalNavigator.provider';
 import { db } from './src/db/database';
+import { analytics } from './src/services/analytics';
+import { SmartAlarmService } from './src/services/database/SmartAlarm.service';
 
 // Replace with your actual Clerk publishable key
 const CLERK_PUBLISHABLE_KEY =
@@ -19,33 +22,50 @@ const MainApp: React.FC = () => {
   const [isDbInitialized, setIsDbInitialized] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
-  // Initialize database on app start
+  // Initialize analytics and database on app start
   useEffect(() => {
     let isMounted = true;
 
-    const initializeDatabase = async () => {
+    const initializeApp = async () => {
       try {
-        if (__DEV__) console.log('App: Starting database initialization...');
+        // Initialize PostHog analytics first
+        await analytics.initialize();
+        analytics.track('app_started', {
+          platform: 'react-native',
+          environment: __DEV__ ? 'development' : 'production',
+        });
+
+        // Initialize database
         await db.initialize();
+
+        // Initialize Smart Alarm Service (includes notification setup)
+        await SmartAlarmService.initialize();
 
         if (isMounted) {
           setIsDbInitialized(true);
-          if (__DEV__) console.log('App: Database initialized successfully');
+          analytics.track('app_initialization_completed', {
+            db_initialized: true,
+            analytics_initialized: true,
+            notifications_initialized: true,
+          });
         }
       } catch (error) {
-        if (__DEV__)
-          console.error('App: Database initialization failed:', error);
+        analytics.error(
+          error instanceof Error ? error : new Error('App initialization failed'),
+          { stage: 'startup' }
+        );
+        
         if (isMounted) {
           setDbError(
             error instanceof Error
               ? error.message
-              : 'Database initialization failed'
+              : 'App initialization failed'
           );
         }
       }
     };
 
-    initializeDatabase();
+    initializeApp();
 
     return () => {
       isMounted = false;
@@ -104,7 +124,7 @@ const MainApp: React.FC = () => {
 
 export default function App(): React.JSX.Element {
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
+    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
       <MainApp />
     </ClerkProvider>
   );

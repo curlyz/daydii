@@ -11,6 +11,7 @@ import {
   SportTypeInfo,
   ClubMember,
 } from '../types/sport';
+import { analytics } from '../services/analytics';
 
 class SportController implements SportControllerInterface {
   private mockClubs: SportClub[] = [
@@ -146,10 +147,11 @@ class SportController implements SportControllerInterface {
     userLocation?: UserLocation,
     filter?: ClubFilter
   ): Promise<SportClub[]> {
-    console.log('SportController getNearbyClubs:', {
-      filter,
-      totalMockClubs: this.mockClubs.length,
-      userLocation,
+    analytics.track('nearby_clubs_searched', {
+      location_provided: !!userLocation,
+      filter_applied: !!filter,
+      total_clubs_available: this.mockClubs.length,
+      search_radius: filter?.maxDistance || null,
     });
 
     let filteredClubs = [...this.mockClubs];
@@ -199,11 +201,12 @@ class SportController implements SportControllerInterface {
       );
     }
 
-    // Return club names for logging
-    const clubNames = filteredClubs.map(club => club.name);
-    console.log('SportController returning:', {
-      clubNames,
-      filteredClubsCount: filteredClubs.length,
+    analytics.track('nearby_clubs_searched', {
+      results_count: filteredClubs.length,
+      sport_types_count: filter?.sportTypes?.length || 0,
+      max_distance: filter?.maxDistance,
+      is_public: filter?.isPublic,
+      has_search_query: !!filter?.searchQuery,
     });
 
     return filteredClubs;
@@ -368,8 +371,12 @@ class SportController implements SportControllerInterface {
   }
 
   async updateUserPreferences(preferences: SportPreferences): Promise<boolean> {
-    // Mock implementation - in real app would update database
-    console.log('Updating user preferences:', preferences);
+    analytics.track('sport_preferences_updated', {
+      preferred_sports: preferences.preferredSports,
+      max_distance: preferences.maxDistance,
+      notifications_enabled: preferences.notificationsEnabled,
+      weekdays_only: preferences.weekdaysOnly,
+    });
     return true;
   }
 

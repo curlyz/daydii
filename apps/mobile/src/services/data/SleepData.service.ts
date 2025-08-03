@@ -9,6 +9,7 @@ import {
   SLEEP_SEMANTIC_COLORS,
   getRandomDarkColor,
 } from '@/constants/sleepColors';
+import { analytics } from '@/services/analytics';
 
 // Additional type definitions for the service
 interface ColorProfile {
@@ -38,13 +39,17 @@ const STORAGE_KEYS = {
 class SleepDataService {
   // Daily Sleep Records
   async saveDailySleepRecord(record: DailySleepRecord): Promise<void> {
+    const startTime = Date.now();
+    
     try {
       const existingRecords = await this.getDailySleepRecords();
       const recordIndex = existingRecords.findIndex(r =>
         this.isSameDay(new Date(r.date), new Date(record.date))
       );
 
-      if (recordIndex >= 0) {
+      const isUpdate = recordIndex >= 0;
+      
+      if (isUpdate) {
         existingRecords[recordIndex] = record;
       } else {
         existingRecords.push(record);
@@ -63,9 +68,30 @@ class SleepDataService {
       // Update streak information
       await this.updateStreakData(existingRecords);
 
-      if (__DEV__) console.log('Sleep record saved successfully');
+      const duration = Date.now() - startTime;
+      
+      analytics.track('sleep_session_completed', {
+        duration: record.sleepDuration,
+        quality_score: record.sleepQuality,
+        wake_method: record.wakeUpMethod === 'music' ? 'smart_alarm' : 'manual',
+        sleep_efficiency: record.sleepDuration / (8 * 60),
+        interruptions: record.snoozeCount,
+      });
+      
+      analytics.track('sleep_data_saved', {
+        is_update: isUpdate,
+        save_duration: duration,
+        total_records: existingRecords.length,
+        sleep_quality: record.sleepQuality,
+      });
     } catch (error) {
-      if (__DEV__) console.error('Failed to save sleep record:', error);
+      analytics.error(
+        error instanceof Error ? error : new Error('Sleep record save failed'),
+        { 
+          date: record.date.toISOString(),
+          operation: 'save_sleep_record'
+        }
+      );
       throw error;
     }
   }
@@ -96,7 +122,10 @@ class SleepDataService {
 
       return limit ? processedRecords.slice(0, limit) : processedRecords;
     } catch (error) {
-      if (__DEV__) console.error('Failed to get sleep records:', error);
+      analytics.error(
+        error instanceof Error ? error : new Error('Failed to get sleep records'),
+        { operation: 'get_sleep_records', limit }
+      );
       return [];
     }
   }
@@ -109,7 +138,10 @@ class SleepDataService {
         null
       );
     } catch (error) {
-      if (__DEV__) console.error('Failed to get sleep record by date:', error);
+      analytics.error(
+        error instanceof Error ? error : new Error('Failed to get sleep record by date'),
+        { operation: 'get_sleep_record_by_date', date: date.toISOString() }
+      );
       return null;
     }
   }
@@ -242,7 +274,10 @@ class SleepDataService {
       const streak = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_STREAK);
       return streak ? parseInt(streak, 10) : 0;
     } catch (error) {
-      if (__DEV__) console.error('Failed to get current streak:', error);
+      analytics.error(
+        error instanceof Error ? error : new Error('Failed to get current streak'),
+        { operation: 'get_current_streak' }
+      );
       return 0;
     }
   }
@@ -252,7 +287,10 @@ class SleepDataService {
       const streak = await AsyncStorage.getItem(STORAGE_KEYS.BEST_STREAK);
       return streak ? parseInt(streak, 10) : 0;
     } catch (error) {
-      if (__DEV__) console.error('Failed to get best streak:', error);
+      analytics.error(
+        error instanceof Error ? error : new Error('Failed to get best streak'),
+        { operation: 'get_best_streak' }
+      );
       return 0;
     }
   }
@@ -596,6 +634,11 @@ class SleepDataService {
       await this.saveDailySleepRecord(record);
     }
 
+    analytics.track('mock_sleep_data_generated', {
+      days_generated: days,
+      environment: 'development',
+    });
+    
     if (__DEV__) console.log(`Generated ${days} days of mock sleep data`);
   }
 }
