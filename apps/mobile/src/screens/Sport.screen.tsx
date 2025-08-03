@@ -201,7 +201,7 @@ const SportScreen: React.FC = () => {
   };
 
   // Render club card
-  const renderClubCard = (club: SportClub) => (
+  const renderClubCard = (club: any) => (
     <TouchableOpacity
       key={club.id}
       activeOpacity={0.8}

@@ -73,7 +73,7 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
           styles.petal,
           {
             backgroundColor,
-            transform: staticTransform,
+            transform: staticTransform as any,
           },
           animatedStyle,
         ]}
