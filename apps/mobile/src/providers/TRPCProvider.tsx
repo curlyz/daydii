@@ -122,7 +122,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
 
       // Type guard for tRPC errors
       const trpcError = error as TRPCClientError<AppRouter>;
-      
+
       if (trpcError?.data) {
         analytics.track('trpc_error', {
           error: trpcError.message || 'Unknown error',
@@ -134,7 +134,9 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
 
         // Handle specific error types
         if (trpcError.data.code === 'UNAUTHORIZED') {
-          console.log('🔐 Unauthorized error - user may need to re-authenticate');
+          console.log(
+            '🔐 Unauthorized error - user may need to re-authenticate'
+          );
           // Could trigger re-authentication flow here
         }
 
@@ -162,7 +164,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
 
   // Temporary cast to bypass tRPC router naming conflicts
   const TRPCProvider = (trpc as any).Provider;
-  
+
   return (
     <TRPCProvider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

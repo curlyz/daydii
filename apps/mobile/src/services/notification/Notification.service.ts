@@ -41,7 +41,9 @@ class NotificationService {
       try {
         const hasPermissions = await this.requestPermissions();
         if (!hasPermissions) {
-          console.warn('⚠️ Notification permissions not granted - notifications will be disabled');
+          console.warn(
+            '⚠️ Notification permissions not granted - notifications will be disabled'
+          );
           // Continue initialization - app can work without notifications
         }
       } catch (permError) {
@@ -54,7 +56,10 @@ class NotificationService {
         this.setupNotificationHandler();
         console.log('✅ Notification handler set up');
       } catch (handlerError) {
-        console.error('❌ Failed to set up notification handler:', handlerError);
+        console.error(
+          '❌ Failed to set up notification handler:',
+          handlerError
+        );
         // Continue - this is not critical for basic functionality
       }
 
@@ -63,7 +68,10 @@ class NotificationService {
         await this.setupNotificationCategories();
         console.log('✅ Notification categories set up');
       } catch (categoryError) {
-        console.error('❌ Failed to set up notification categories:', categoryError);
+        console.error(
+          '❌ Failed to set up notification categories:',
+          categoryError
+        );
         // Continue - interactive notifications just won't work
       }
 
@@ -79,11 +87,14 @@ class NotificationService {
       this.isInitialized = true;
       console.log('🔔 NotificationService initialized successfully');
     } catch (error) {
-      console.error('❌ NotificationService initialization had errors, but continuing:', error);
-      
+      console.error(
+        '❌ NotificationService initialization had errors, but continuing:',
+        error
+      );
+
       // Mark as initialized even with errors - partial functionality is better than crashing
       this.isInitialized = true;
-      
+
       // Don't throw - let the app continue without full notification support
     }
   }

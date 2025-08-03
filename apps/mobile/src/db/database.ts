@@ -46,7 +46,10 @@ class DatabaseService {
         await this.database.execAsync('PRAGMA synchronous = NORMAL;');
         console.log('Database PRAGMA settings applied');
       } catch (pragmaError) {
-        console.warn('PRAGMA settings failed, continuing with defaults:', pragmaError);
+        console.warn(
+          'PRAGMA settings failed, continuing with defaults:',
+          pragmaError
+        );
         // Continue - these are optimizations, not critical
       }
 
@@ -69,7 +72,7 @@ class DatabaseService {
       console.log('Database initialized successfully');
     } catch (error) {
       console.error('Failed to initialize database:', error);
-      
+
       // Cleanup on failure
       if (this.database) {
         try {
@@ -80,8 +83,10 @@ class DatabaseService {
         this.database = null;
         this.drizzleDb = null;
       }
-      
-      throw new Error(`Database initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+
+      throw new Error(
+        `Database initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
     }
   }
 
@@ -91,7 +96,9 @@ class DatabaseService {
 
     while (retryCount < maxRetries) {
       try {
-        console.log(`Running database migrations... (attempt ${retryCount + 1}/${maxRetries})`);
+        console.log(
+          `Running database migrations... (attempt ${retryCount + 1}/${maxRetries})`
+        );
 
         // For now, we'll create tables manually since we don't have migration files yet
         await this.createTables();
@@ -100,12 +107,17 @@ class DatabaseService {
         return; // Success - exit retry loop
       } catch (error) {
         retryCount++;
-        console.error(`Migration failed (attempt ${retryCount}/${maxRetries}):`, error);
-        
+        console.error(
+          `Migration failed (attempt ${retryCount}/${maxRetries}):`,
+          error
+        );
+
         if (retryCount >= maxRetries) {
-          throw new Error(`Migration failed after ${maxRetries} attempts: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          throw new Error(
+            `Migration failed after ${maxRetries} attempts: ${error instanceof Error ? error.message : 'Unknown error'}`
+          );
         }
-        
+
         // Wait before retrying (exponential backoff)
         const waitTime = Math.pow(2, retryCount) * 1000; // 2s, 4s, 8s
         console.log(`Retrying migration in ${waitTime}ms...`);

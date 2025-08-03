@@ -25,16 +25,16 @@ export function useSportsClubs() {
     error: clubsQuery.error,
     joinClub: (clubId: string, membershipData = {}) => {
       analytics.track('club_join_attempt', { clubId });
-      return joinClubMutation.mutate({ 
-        clubId, 
+      return joinClubMutation.mutate({
+        clubId,
         membershipData: {
           introduction: '',
           skillLevel: 'beginner',
           availability: [],
           goals: '',
           experience: '',
-          ...membershipData
-        }
+          ...membershipData,
+        },
       });
     },
   };

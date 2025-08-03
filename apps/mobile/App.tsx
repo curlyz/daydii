@@ -44,7 +44,10 @@ const MainApp: React.FC = () => {
             environment: __DEV__ ? 'development' : 'production',
           });
         } catch (analyticsError) {
-          logger.error('Analytics initialization failed, continuing without it', analyticsError as Error);
+          logger.error(
+            'Analytics initialization failed, continuing without it',
+            analyticsError as Error
+          );
           // Continue app initialization even if analytics fails
         }
 
@@ -54,7 +57,10 @@ const MainApp: React.FC = () => {
           await db.initialize();
           logger.success('Database initialized');
         } catch (dbError) {
-          logger.error('Database initialization failed - app cannot continue', dbError as Error);
+          logger.error(
+            'Database initialization failed - app cannot continue',
+            dbError as Error
+          );
           if (isMounted) {
             setDbError(`Database failed: ${(dbError as Error).message}`);
           }
@@ -67,7 +73,10 @@ const MainApp: React.FC = () => {
           await SmartAlarmService.initialize();
           logger.success('Smart Alarm Service initialized');
         } catch (notifError) {
-          logger.error('Smart Alarm initialization failed, continuing without notifications', notifError as Error);
+          logger.error(
+            'Smart Alarm initialization failed, continuing without notifications',
+            notifError as Error
+          );
           // Continue - app can work without notifications
         }
 
@@ -78,7 +87,7 @@ const MainApp: React.FC = () => {
             analytics_initialized: true,
             notifications_initialized: true,
           });
-          
+
           try {
             analytics.track('app_initialization_completed', {
               db_initialized: true,

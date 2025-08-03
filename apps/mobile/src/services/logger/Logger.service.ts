@@ -115,11 +115,25 @@ class LoggerService {
     console.log(`🧭 Navigate: ${screen}`, data || '');
 
     // Convert unknown values to valid analytics types
-    const validData: Record<string, string | number | boolean | undefined | null> = {};
+    const validData: Record<
+      string,
+      string | number | boolean | undefined | null
+    > = {};
     if (data) {
       Object.entries(data).forEach(([key, value]) => {
-        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) {
-          validData[key] = value as string | number | boolean | null | undefined;
+        if (
+          typeof value === 'string' ||
+          typeof value === 'number' ||
+          typeof value === 'boolean' ||
+          value === null ||
+          value === undefined
+        ) {
+          validData[key] = value as
+            | string
+            | number
+            | boolean
+            | null
+            | undefined;
         } else {
           validData[key] = String(value);
         }
@@ -140,15 +154,29 @@ class LoggerService {
     console.log(`⚡ Performance: ${metric} took ${duration}ms`, data || '');
 
     // Convert unknown values to valid analytics types
-    const validData: Record<string, string | number | boolean | undefined | null> = {
+    const validData: Record<
+      string,
+      string | number | boolean | undefined | null
+    > = {
       metric,
       duration,
     };
-    
+
     if (data) {
       Object.entries(data).forEach(([key, value]) => {
-        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) {
-          validData[key] = value as string | number | boolean | null | undefined;
+        if (
+          typeof value === 'string' ||
+          typeof value === 'number' ||
+          typeof value === 'boolean' ||
+          value === null ||
+          value === undefined
+        ) {
+          validData[key] = value as
+            | string
+            | number
+            | boolean
+            | null
+            | undefined;
         } else {
           validData[key] = String(value);
         }
@@ -170,15 +198,29 @@ class LoggerService {
     console.log(logMessage, data || '');
 
     // Convert unknown values to valid analytics types
-    const validData: Record<string, string | number | boolean | undefined | null> = {
+    const validData: Record<
+      string,
+      string | number | boolean | undefined | null
+    > = {
       operation,
       table,
     };
-    
+
     if (data) {
       Object.entries(data).forEach(([key, value]) => {
-        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) {
-          validData[key] = value as string | number | boolean | null | undefined;
+        if (
+          typeof value === 'string' ||
+          typeof value === 'number' ||
+          typeof value === 'boolean' ||
+          value === null ||
+          value === undefined
+        ) {
+          validData[key] = value as
+            | string
+            | number
+            | boolean
+            | null
+            | undefined;
         } else {
           validData[key] = String(value);
         }
