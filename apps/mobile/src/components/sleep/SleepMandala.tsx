@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,7 +6,15 @@ import {
   TouchableOpacity,
   Text,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withRepeat,
+  withSequence,
+  interpolate,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Path,
@@ -40,44 +48,41 @@ interface SleepMandalaProps {
 }
 
 const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const rotationValue = useRef(new Animated.Value(0)).current;
-  const pulseValue = useRef(new Animated.Value(1)).current;
+  const animatedValue = useSharedValue(0);
+  const rotationValue = useSharedValue(0);
+  const pulseValue = useSharedValue(1);
 
   useEffect(() => {
     // Entrance animation
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 40,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
+    animatedValue.value = withSpring(1, {
+      damping: 8,
+      stiffness: 40,
+    });
 
     // Continuous rotation
-    Animated.loop(
-      Animated.timing(rotationValue, {
-        toValue: 1,
+    rotationValue.value = withRepeat(
+      withTiming(1, {
         duration: 60000, // 1 minute for full rotation
-        useNativeDriver: true,
-      })
-    ).start();
+      }),
+      -1,
+      false
+    );
 
     // Gentle pulsing
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseValue, {
-          toValue: 1.05,
+    pulseValue.value = withRepeat(
+      withSequence(
+        withTiming(1.05, {
           duration: 3000,
-          useNativeDriver: true,
         }),
-        Animated.timing(pulseValue, {
-          toValue: 1,
+        withTiming(1, {
           duration: 3000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [animatedValue, rotationValue, pulseValue]);
+        })
+      ),
+      -1,
+      false
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Generate mock sleep data for today
   const generateMandalaData = () => {
@@ -236,34 +241,32 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
   const svgWidth = screenWidth - 40;
   const svgHeight = 400;
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              scale: Animated.multiply(animatedValue, pulseValue),
-            },
-          ],
+          scale: animatedValue.value * pulseValue.value,
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  const animatedRotationStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          rotate: `${interpolate(rotationValue.value, [0, 1], [0, 360])}deg`,
+        },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       <View style={styles.mandalaContainer}>
         <TouchableOpacity onPress={handleMandalaPress} activeOpacity={0.9}>
-          <Animated.View
-            style={{
-              transform: [
-                {
-                  rotate: rotationValue.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', '360deg'],
-                  }),
-                },
-              ],
-            }}
-          >
+          <Animated.View style={animatedRotationStyle}>
             <Svg width={svgWidth} height={svgHeight} style={styles.mandalaSvg}>
               <Defs>
                 <RadialGradient id="coreGradient" cx="50%" cy="50%" r="50%">

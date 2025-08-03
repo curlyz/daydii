@@ -7,7 +7,6 @@ import Animated, {
   withTiming,
   withRepeat,
   withSpring,
-  runOnJS,
 } from 'react-native-reanimated';
 import Svg, { Path, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -54,6 +53,7 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
       -1,
       false
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Generate mock wave data based on sleep patterns

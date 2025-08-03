@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,15 @@ import {
   Dimensions,
   TouchableOpacity,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  useAnimatedProps,
+  withSpring,
+  withTiming,
+  withRepeat,
+  interpolate,
+} from 'react-native-reanimated';
 import Svg, {
   Path,
   Defs,
@@ -31,27 +39,26 @@ interface SleepRiverTimelineProps {
 const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
   onDateSelect,
 }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const riverFlow = useRef(new Animated.Value(0)).current;
+  const animatedValue = useSharedValue(0);
+  const riverFlow = useSharedValue(0);
 
   useEffect(() => {
     // Start river flow animation
-    Animated.loop(
-      Animated.timing(riverFlow, {
-        toValue: 1,
+    riverFlow.value = withRepeat(
+      withTiming(1, {
         duration: 8000,
-        useNativeDriver: false,
-      })
-    ).start();
+      }),
+      -1,
+      false
+    );
 
     // Entrance animation
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 50,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
-  }, [riverFlow, animatedValue]);
+    animatedValue.value = withSpring(1, {
+      damping: 8,
+      stiffness: 50,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Generate mock sleep data for demonstration
   const generateRiverData = () => {
@@ -130,23 +137,25 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
   const svgWidth = screenWidth - 40;
   const svgHeight = 400;
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              translateY: animatedValue.interpolate({
-                inputRange: [0, 1],
-                outputRange: [50, 0],
-              }),
-            },
-          ],
+          translateY: interpolate(animatedValue.value, [0, 1], [50, 0]),
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  const animatedFlowProps = useAnimatedProps(() => {
+    return {
+      strokeDashoffset: interpolate(riverFlow.value, [0, 1], [0, -90]),
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       <View style={styles.riverContainer}>
         <Svg width={svgWidth} height={svgHeight} style={styles.riverSvg}>
           <Defs>
@@ -191,10 +200,7 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
               strokeLinejoin="round"
               fill="none"
               strokeDasharray="30 60"
-              strokeDashoffset={riverFlow.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, -90],
-              })}
+              animatedProps={animatedFlowProps}
             />
 
             {/* Day markers */}

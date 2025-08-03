@@ -68,7 +68,7 @@ const enforceBrightnessLimit = (color: string, maxBrightness = 0.4): string => {
 Central color management system that provides dynamic colors:
 
 ```typescript
-import { useUIColors } from '../hooks/useUIColors';
+import { useUIColors } from '../hooks/useUIColors.hook';
 
 const Component = () => {
   const uiColors = useUIColors();

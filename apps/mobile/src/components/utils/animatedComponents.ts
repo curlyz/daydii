@@ -8,7 +8,8 @@ export const AnimatedText = Animated.Text;
 export const AnimatedScrollView = Animated.ScrollView;
 export const AnimatedImage = Animated.Image;
 export const AnimatedFlatList = Animated.FlatList;
-export const AnimatedSectionList = Animated.SectionList;
+// Note: SectionList not available in react-native-reanimated v3
+// Use regular SectionList or create custom animated wrapper if needed
 
 // Default export for convenience
 export default {
@@ -17,5 +18,4 @@ export default {
   ScrollView: AnimatedScrollView,
   Image: AnimatedImage,
   FlatList: AnimatedFlatList,
-  SectionList: AnimatedSectionList,
 };

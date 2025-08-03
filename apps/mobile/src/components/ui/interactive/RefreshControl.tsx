@@ -1,0 +1,220 @@
+import React, { useEffect } from 'react';
+import {
+  RefreshControl,
+  RefreshControlProps,
+  View,
+  StyleSheet,
+} from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withRepeat,
+  withSequence,
+  interpolate,
+} from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+
+export type GlassRefreshVariant =
+  | 'default'
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'info';
+
+export interface GlassRefreshControlProps
+  extends Omit<RefreshControlProps, 'colors'> {
+  variant?: GlassRefreshVariant;
+  showProgress?: boolean;
+  animationType?: 'fade' | 'scale' | 'rotate';
+  glassBackground?: boolean;
+}
+
+const VARIANT_CONFIG = {
+  default: {
+    colors: ['#8E8E93', '#6D6D70'],
+    tintColor: '#8E8E93',
+    backgroundColor: 'rgba(142, 142, 147, 0.1)',
+  },
+  success: {
+    colors: ['#30D158', '#10B981'],
+    tintColor: '#30D158',
+    backgroundColor: 'rgba(48, 209, 88, 0.1)',
+  },
+  warning: {
+    colors: ['#FF9F0A', '#FF8C00'],
+    tintColor: '#FF9F0A',
+    backgroundColor: 'rgba(255, 159, 10, 0.1)',
+  },
+  error: {
+    colors: ['#FF3B30', '#DC2626'],
+    tintColor: '#FF3B30',
+    backgroundColor: 'rgba(255, 59, 48, 0.1)',
+  },
+  info: {
+    colors: ['#007AFF', '#34AADC'],
+    tintColor: '#007AFF',
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+  },
+};
+
+const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
+  variant = 'default',
+  animationType = 'rotate',
+  glassBackground = true,
+  refreshing,
+  onRefresh,
+  ...props
+}) => {
+  const animatedValue = useSharedValue(0);
+  const rotateValue = useSharedValue(0);
+  const scaleValue = useSharedValue(1);
+  const fadeValue = useSharedValue(1);
+
+  const variantConfig = VARIANT_CONFIG[variant];
+
+  useEffect(() => {
+    if (refreshing) {
+      // Start animations when refreshing
+      switch (animationType) {
+        case 'rotate': {
+          rotateValue.value = withRepeat(
+            withTiming(1, { duration: 1000 }),
+            -1,
+            false
+          );
+          break;
+        }
+
+        case 'scale': {
+          scaleValue.value = withRepeat(
+            withSequence(
+              withTiming(1.2, { duration: 500 }),
+              withTiming(1, { duration: 500 })
+            ),
+            -1,
+            false
+          );
+          break;
+        }
+
+        case 'fade': {
+          fadeValue.value = withRepeat(
+            withSequence(
+              withTiming(0.5, { duration: 600 }),
+              withTiming(1, { duration: 600 })
+            ),
+            -1,
+            false
+          );
+          break;
+        }
+      }
+    } else {
+      // Reset animations when not refreshing
+      rotateValue.value = withTiming(0, { duration: 200 });
+      scaleValue.value = withTiming(1, { duration: 200 });
+      fadeValue.value = withTiming(1, { duration: 200 });
+    }
+  }, [refreshing, animationType, rotateValue, scaleValue, fadeValue]);
+
+  // Handle progress animation
+  useEffect(() => {
+    animatedValue.value = withTiming(refreshing ? 1 : 0, { duration: 300 });
+  }, [refreshing, animatedValue]);
+
+  const animatedStyles = useAnimatedStyle(() => {
+    const rotation = interpolate(rotateValue.value, [0, 1], [0, 360]);
+
+    const transforms = [];
+
+    if (animationType === 'rotate') {
+      transforms.push({ rotate: `${rotation}deg` });
+    }
+    if (animationType === 'scale') {
+      transforms.push({ scale: scaleValue.value });
+    }
+
+    return {
+      opacity: animationType === 'fade' ? fadeValue.value : animatedValue.value,
+      transform: transforms,
+    };
+  }, [animationType]);
+
+  // Create custom refresh indicator if glass background is enabled
+  const customRefreshIndicator = glassBackground ? (
+    <Animated.View style={[styles.glassIndicator, animatedStyles]}>
+      <LinearGradient
+        colors={variantConfig.colors}
+        style={styles.gradientBackground}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      />
+      <View
+        style={[
+          styles.glassOverlay,
+          { backgroundColor: variantConfig.backgroundColor },
+        ]}
+      />
+    </Animated.View>
+  ) : undefined;
+
+  return (
+    <>
+      <RefreshControl
+        {...props}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={variantConfig.tintColor}
+        colors={variantConfig.colors}
+        progressBackgroundColor={glassBackground ? 'transparent' : undefined}
+        style={[glassBackground && styles.transparentRefresh, props.style]}
+      />
+      {customRefreshIndicator}
+    </>
+  );
+};
+
+// Specialized refresh controls
+export const GlassSuccessRefresh: React.FC<
+  Omit<GlassRefreshControlProps, 'variant'>
+> = props => <GlassRefreshControl {...props} variant="success" />;
+
+export const GlassErrorRefresh: React.FC<
+  Omit<GlassRefreshControlProps, 'variant'>
+> = props => <GlassRefreshControl {...props} variant="error" />;
+
+export const GlassInfoRefresh: React.FC<
+  Omit<GlassRefreshControlProps, 'variant'>
+> = props => <GlassRefreshControl {...props} variant="info" />;
+
+const styles = StyleSheet.create({
+  transparentRefresh: {
+    backgroundColor: 'transparent',
+  },
+  glassIndicator: {
+    position: 'absolute',
+    top: 60,
+    left: '50%',
+    width: 40,
+    height: 40,
+    marginLeft: -20,
+    borderRadius: 20,
+    overflow: 'hidden',
+    zIndex: 1000,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  gradientBackground: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  glassOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 20,
+  },
+});
+
+export default GlassRefreshControl;

@@ -1,0 +1,8 @@
+{
+  "cli": {
+    "version": ">= 8.0.0"
+  },
+  "project": {
+    "id": "5aabded6-c432-48bf-91dc-5331f1d5d42c"
+  }
+}

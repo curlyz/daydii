@@ -1,5 +1,9 @@
 import { ViewStyle, TextStyle } from 'react-native';
-import { GlassVariant, GlassDepth, BaseGlassProps } from '../GlassFormTypes';
+import {
+  GlassVariant,
+  GlassDepth,
+  BaseGlassProps,
+} from '../ui/forms/FormTypes';
 
 // Type definitions for positioning
 export interface Position {

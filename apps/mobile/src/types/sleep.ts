@@ -1,4 +1,4 @@
-import { WakeUpMethodType } from '@/services/WakeUpService';
+import { WakeUpMethodType } from '../services/notification/WakeUp.service';
 
 export interface DailySleepRecord {
   id: string;

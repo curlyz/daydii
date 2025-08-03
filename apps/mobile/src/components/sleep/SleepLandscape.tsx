@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,7 +6,14 @@ import {
   TouchableOpacity,
   Text,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withRepeat,
+  interpolate,
+} from 'react-native-reanimated';
 import Svg, {
   Path,
   Defs,
@@ -38,27 +45,26 @@ interface SleepLandscapeProps {
 }
 
 const SleepLandscape: React.FC<SleepLandscapeProps> = ({ onDateSelect }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const cloudDrift = useRef(new Animated.Value(0)).current;
+  const animatedValue = useSharedValue(0);
+  const cloudDrift = useSharedValue(0);
 
   useEffect(() => {
     // Entrance animation
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 30,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
+    animatedValue.value = withSpring(1, {
+      damping: 8,
+      stiffness: 30,
+    });
 
     // Cloud drifting animation
-    Animated.loop(
-      Animated.timing(cloudDrift, {
-        toValue: 1,
+    cloudDrift.value = withRepeat(
+      withTiming(1, {
         duration: 20000,
-        useNativeDriver: true,
-      })
-    ).start();
-  }, [animatedValue, cloudDrift]);
+      }),
+      -1,
+      false
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Generate landscape data for the week
   const generateLandscapeData = (): DayData[] => {
@@ -166,23 +172,19 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({ onDateSelect }) => {
     onDateSelect(landscapeData[dayIndex]?.date ?? new Date());
   };
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              translateY: animatedValue.interpolate({
-                inputRange: [0, 1],
-                outputRange: [30, 0],
-              }),
-            },
-          ],
+          translateY: interpolate(animatedValue.value, [0, 1], [30, 0]),
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       {/* Week selector */}
       <View style={styles.weekSelector}>
         <Text style={styles.weekTitle}>Sleep Terrain - This Week</Text>

@@ -36,4 +36,27 @@ config.resolver.alias = {
   '@/assets': path.resolve(__dirname, 'src/assets'),
 };
 
+// Fix for Clerk Expo SDK react-dom dependency issue
+// Clerk Expo v2 depends on @clerk/clerk-react which tries to import react-dom
+// This resolver configuration prevents the error in React Native
+config.resolver.resolverMainFields = ['react-native', 'browser', 'main'];
+config.resolver.platforms = ['native', 'android', 'ios'];
+
+// Remove blockList - using custom resolver instead
+// config.resolver.blockList conflicts with custom resolveRequest
+
+// Custom resolver to handle react-dom imports from Clerk
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Handle react-dom imports by providing a proper polyfill
+  if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
+    return {
+      filePath: path.resolve(__dirname, 'react-dom-polyfill.js'),
+      type: 'sourceFile',
+    };
+  }
+
+  // Use default resolver for everything else
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = config;

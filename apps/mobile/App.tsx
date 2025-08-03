@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
-import { BackgroundProvider } from './src/contexts/BackgroundContext';
-import { ModalNavigationProvider } from './src/contexts/ModalNavigationContext';
-import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferencesContext';
-import { MusicPlayerProvider } from './src/contexts/MusicPlayerContext';
-import SwipeNavigator from './src/navigation/SwipeNavigator';
-import ModalNavigator from './src/components/ModalNavigator';
-import AuthScreen from './src/components/AuthScreen';
+import { BackgroundProvider } from './src/contexts/Background.context';
+import { ModalNavigationProvider } from './src/contexts/ModalNavigation.context';
+import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferences.context';
+import { MusicPlayerProvider } from './src/contexts/MusicPlayer.context';
+import SwipeNavigator from './src/navigation/Swipe.navigator';
+import ModalNavigator from './src/components/providers/ModalNavigator.provider';
 import { db } from './src/db/database';
 
 // Replace with your actual Clerk publishable key
@@ -16,7 +15,7 @@ const CLERK_PUBLISHABLE_KEY =
 
 // Main app component that handles authentication state
 const MainApp: React.FC = () => {
-  const { isSignedIn, isLoaded } = useAuth();
+  const { isLoaded } = useAuth();
   const [isDbInitialized, setIsDbInitialized] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
@@ -62,10 +61,7 @@ const MainApp: React.FC = () => {
     );
   }
 
-  // Show auth screen if not signed in
-  if (!isSignedIn) {
-    return <AuthScreen />;
-  }
+  // No longer block access for unsigned users - they can use app as guest
 
   // Show error state if database fails to initialize
   if (dbError) {

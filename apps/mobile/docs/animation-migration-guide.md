@@ -87,28 +87,32 @@ const rotation = animValue.interpolate({
 
 // NEW (react-native-reanimated)
 const animatedStyle = useAnimatedStyle(() => ({
-  transform: [{
-    rotate: interpolate(animValue.value, [0, 1], [0, 360]) + 'deg'
-  }],
+  transform: [
+    {
+      rotate: interpolate(animValue.value, [0, 1], [0, 360]) + 'deg',
+    },
+  ],
 }));
 ```
 
 ## Migration Strategy
 
 ### Step 1: Update Imports
+
 ```typescript
 // Replace this
 import { Animated } from 'react-native';
 
 // With this
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withTiming 
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
 } from 'react-native-reanimated';
 ```
 
 ### Step 2: Convert Values
+
 ```typescript
 // Replace useRef + Animated.Value
 const opacity = useRef(new Animated.Value(0)).current;
@@ -118,6 +122,7 @@ const opacity = useSharedValue(0);
 ```
 
 ### Step 3: Update Animations
+
 ```typescript
 // Replace Animated.timing
 Animated.timing(opacity, { toValue: 1, duration: 500 }).start();
@@ -127,6 +132,7 @@ opacity.value = withTiming(1, { duration: 500 });
 ```
 
 ### Step 4: Convert Styles
+
 ```typescript
 // Replace direct style usage
 <Animated.View style={{ opacity }}>
@@ -172,10 +178,12 @@ React Native Reanimated provides:
 ## Examples in Codebase
 
 ✅ **Good Examples:**
+
 - `src/components/AppLogo.tsx` - Modern reanimated usage
 - `src/components/AnimatedLinearGradient.tsx` - Hybrid approach
 
 ❌ **Files to Migrate:**
+
 - Run `npm run lint:check` to see all files that need migration
 
 ## Resources

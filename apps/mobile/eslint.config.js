@@ -4,6 +4,7 @@ import tsParser from '@typescript-eslint/parser';
 import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import reactNativePlugin from 'eslint-plugin-react-native';
+import reanimatedPlugin from 'eslint-plugin-reanimated';
 
 export default [
   // JavaScript files configuration
@@ -57,6 +58,7 @@ export default [
       react: reactPlugin,
       'react-hooks': reactHooksPlugin,
       'react-native': reactNativePlugin,
+      reanimated: reanimatedPlugin,
     },
     rules: {
       // Base ESLint rules
@@ -88,6 +90,11 @@ export default [
       'react-native/no-color-literals': 'off',
       'react-native/no-raw-text': 'off',
 
+      // React Native Reanimated rules - These would have caught our crash!
+      'reanimated/js-function-in-worklet': 'error', // Prevents JS functions in worklets
+      // 'reanimated/no-multiple-animated-style-usages': 'warn', // Disabled due to compatibility issue
+      'reanimated/unsupported-syntax': 'error', // Catches unsupported worklet syntax
+
       // Custom rules to enforce react-native-reanimated usage
       'no-restricted-imports': [
         'error',
@@ -96,16 +103,35 @@ export default [
             {
               name: 'react-native',
               importNames: ['Animated'],
-              message: 'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
+              message:
+                'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
             },
           ],
           patterns: [
             {
               group: ['react-native'],
               importNames: ['Animated'],
-              message: 'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
+              message:
+                'Use Animated from react-native-reanimated instead of react-native for better performance and modern API. If you need the legacy Animated API, import from @/components/utils/animatedComponents instead.',
             },
           ],
+        },
+      ],
+
+      // Custom rule to catch direct .value access during render (the crash we just fixed!)
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'JSXElement > JSXExpressionContainer > MemberExpression[property.name="value"]',
+          message:
+            'Avoid accessing shared value .value property directly in JSX. Use useAnimatedStyle or useState instead to prevent render-time crashes.',
+        },
+        {
+          selector:
+            'VariableDeclarator[init.type="MemberExpression"][init.property.name="value"]',
+          message:
+            'Avoid accessing shared value .value property during component render. Move to useAnimatedStyle or use useState for non-animated values.',
         },
       ],
     },

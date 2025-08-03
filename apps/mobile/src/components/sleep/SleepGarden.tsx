@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,7 +6,14 @@ import {
   Text,
   TouchableOpacity,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withRepeat,
+  interpolate,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Path,
@@ -39,34 +46,33 @@ interface SleepGardenProps {
 }
 
 const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const growthAnimation = useRef(new Animated.Value(0)).current;
-  const windAnimation = useRef(new Animated.Value(0)).current;
+  const animatedValue = useSharedValue(0);
+  const growthAnimation = useSharedValue(0);
+  const windAnimation = useSharedValue(0);
 
   useEffect(() => {
-    Animated.spring(animatedValue, {
-      toValue: 1,
-      tension: 25,
-      friction: 8,
-      useNativeDriver: true,
-    }).start();
+    animatedValue.value = withSpring(1, {
+      damping: 8,
+      stiffness: 25,
+    });
 
-    Animated.loop(
-      Animated.timing(growthAnimation, {
-        toValue: 1,
+    growthAnimation.value = withRepeat(
+      withTiming(1, {
         duration: 8000,
-        useNativeDriver: true,
-      })
-    ).start();
+      }),
+      -1,
+      false
+    );
 
-    Animated.loop(
-      Animated.timing(windAnimation, {
-        toValue: 1,
+    windAnimation.value = withRepeat(
+      withTiming(1, {
         duration: 3000,
-        useNativeDriver: true,
-      })
-    ).start();
-  }, [windAnimation, animatedValue, growthAnimation]);
+      }),
+      -1,
+      false
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const generateGardenData = (): PlantData[] => {
     const stages = [
@@ -104,15 +110,13 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
     switch (plant.type) {
       case 'seed':
         return (
-          <React.Fragment key={index}>
-            <Circle
-              cx={plant.x}
-              cy={groundY - 5}
-              r={Math.max(3, animatedSize * 0.2)}
-              fill="#8B4513"
-              opacity={0.8}
-            />
-          </React.Fragment>
+          <Circle
+            cx={plant.x}
+            cy={groundY - 5}
+            r={Math.max(3, animatedSize * 0.2)}
+            fill="#8B4513"
+            opacity={0.8}
+          />
         );
 
       case 'sprout':
@@ -199,15 +203,13 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
               const petalY = groundY - animatedSize + 8 * Math.sin(angle);
 
               return (
-                <React.Fragment key={petalIndex}>
-                  <Circle
-                    cx={petalX}
-                    cy={petalY}
-                    r={4}
-                    fill="#EC4899"
-                    opacity={0.8}
-                  />
-                </React.Fragment>
+                <Circle
+                  cx={petalX}
+                  cy={petalY}
+                  r={4}
+                  fill="#EC4899"
+                  opacity={0.8}
+                />
               );
             })}
             {/* Flower center */}
@@ -225,23 +227,19 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
     }
   };
 
-  return (
-    <Animated.View
-      style={[
-        styles.container,
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      opacity: animatedValue.value,
+      transform: [
         {
-          opacity: animatedValue,
-          transform: [
-            {
-              translateY: animatedValue.interpolate({
-                inputRange: [0, 1],
-                outputRange: [50, 0],
-              }),
-            },
-          ],
+          translateY: interpolate(animatedValue.value, [0, 1], [50, 0]),
         },
-      ]}
-    >
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.container, animatedContainerStyle]}>
       <Text style={styles.title}>Sleep Garden Growth</Text>
 
       <View style={styles.gardenContainer}>
@@ -278,19 +276,17 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
             {gardenData.map((plant, index) => renderPlant(plant, index))}
 
             {/* Week labels */}
-            {gardenData.map((plant, index) => (
-              <React.Fragment key={index}>
-                <SvgText
-                  x={plant.x}
-                  y={svgHeight - 15}
-                  textAnchor="middle"
-                  fill="rgba(255,255,255,0.8)"
-                  fontSize="11"
-                  fontWeight="500"
-                >
-                  {plant.name}
-                </SvgText>
-              </React.Fragment>
+            {gardenData.map((plant, _index) => (
+              <SvgText
+                x={plant.x}
+                y={svgHeight - 15}
+                textAnchor="middle"
+                fill="rgba(255,255,255,0.8)"
+                fontSize="11"
+                fontWeight="500"
+              >
+                {plant.name}
+              </SvgText>
             ))}
           </G>
         </Svg>

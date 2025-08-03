@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import { getDb } from '../database';
 import { alarms, type Alarm, type NewAlarm } from '../schema';
-import { AlarmService } from '../services/AlarmService';
+import { AlarmService } from '../../services/database/Alarm.service';
 
 /**
  * Hook to manage alarms with live updates
@@ -17,7 +17,7 @@ export function useAlarms(userId: string) {
       .select()
       .from(alarms)
       .where(eq(alarms.userId, userId))
-      .orderBy(alarms.time)
+      .orderBy(desc(alarms.time))
   );
 
   // Live query for active alarms only
@@ -26,7 +26,7 @@ export function useAlarms(userId: string) {
       .select()
       .from(alarms)
       .where(and(eq(alarms.userId, userId), eq(alarms.enabled, true)))
-      .orderBy(alarms.time)
+      .orderBy(desc(alarms.time))
   );
 
   const [loading, setLoading] = useState(false);

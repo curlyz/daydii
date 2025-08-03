@@ -1,10 +1,9 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  runOnJS,
 } from 'react-native-reanimated';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -34,6 +33,7 @@ const SleepStorySection: React.FC<SleepStorySectionProps> = ({
       fadeAnim.value = withTiming(1, { duration: 800 });
       slideAnim.value = withTiming(0, { duration: 600 });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVisible]);
 
   const animatedContainerStyle = useAnimatedStyle(() => {

@@ -101,6 +101,7 @@ class DatabaseService {
         snooze_enabled INTEGER NOT NULL DEFAULT 1,
         snooze_duration INTEGER NOT NULL DEFAULT 5,
         gradual_wakeup INTEGER NOT NULL DEFAULT 0,
+        is_smart_alarm INTEGER NOT NULL DEFAULT 0,
         metadata TEXT,
         created_at TEXT DEFAULT (datetime('now', 'localtime')),
         updated_at TEXT DEFAULT (datetime('now', 'localtime'))

@@ -7,7 +7,6 @@ import Animated, {
   withRepeat,
   withSequence,
   withSpring,
-  runOnJS,
 } from 'react-native-reanimated';
 import Svg, {
   Rect,
@@ -45,6 +44,7 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
       -1,
       false
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const generateBuildingData = () => {

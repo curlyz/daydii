@@ -28,6 +28,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anatalab.rise",
       "buildNumber": "1.0.0",
+      "deploymentTarget": "17.0",
       "infoPlist": {
         "CFBundleDisplayName": "Rise",
         "CFBundleName": "Rise",
@@ -86,6 +87,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5aabded6-c432-48bf-91dc-5331f1d5d42c"
+      }
+    },
+    "owner": "curlyz"
   }
 }

@@ -7,16 +7,14 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import {
-  GlassAlert,
-  GlassToast,
-  GlassActivityIndicator,
-  GlassProgressCircle,
-  GlassRefreshControl,
-  GlassNotificationBadge,
-  GlassStatusBadge,
-  GlassLabelBadge,
-  GlassCard,
-} from '../index';
+  Alert as GlassAlert,
+  Toast as GlassToast,
+  ActivityIndicator as GlassActivityIndicator,
+  ProgressCircle as GlassProgressCircle,
+  Badge as GlassNotificationBadge,
+} from '../ui/feedback';
+import { RefreshControl as GlassRefreshControl } from '../ui/interactive';
+import GlassCard from '../ui/layout/Card';
 
 const FeedbackDemo: React.FC = () => {
   const [showAlert, setShowAlert] = useState(false);
@@ -129,12 +127,17 @@ const FeedbackDemo: React.FC = () => {
 
           <View style={styles.badgeContainer}>
             <View style={styles.mockAvatar} />
-            <GlassStatusBadge status="online" position="bottom-right" />
+            <GlassNotificationBadge count={1} variant="success" size="small" />
           </View>
 
           <View style={styles.spacer} />
 
-          <GlassLabelBadge label="NEW" variant="success" size="small" />
+          <GlassNotificationBadge
+            count={0}
+            showZero={false}
+            variant="success"
+            size="small"
+          />
         </View>
 
         <TouchableOpacity

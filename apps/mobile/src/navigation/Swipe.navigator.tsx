@@ -1,0 +1,434 @@
+import React, {
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  createContext,
+  useContext,
+} from 'react';
+import { View, StyleSheet, Dimensions } from 'react-native';
+import {
+  useSharedValue,
+  withTiming,
+  withSequence,
+  useAnimatedScrollHandler,
+} from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import PagerView from 'react-native-pager-view';
+import * as Haptics from 'expo-haptics';
+import { useBackground } from '../contexts/Background.context';
+import LivingGradient from '../components/animations/LivingGradient.animation';
+import CollapsibleHeader from '../components/ui/navigation/CollapsibleHeader';
+import { AnimatedScrollView } from '../components/utils/animatedComponents';
+import SleepScreen from '../screens/Sleep.screen';
+import FocusScreen from '../screens/Focus.screen';
+import HabitScreen from '../screens/Habit.screen';
+import SportScreen from '../screens/Sport.screen';
+import { SLEEP_GRADIENTS } from '../constants/sleepColors';
+import navigationPersistence from '../services/data/NavigationPersistence.service';
+import { useNavigationPreferences } from '../contexts/NavigationPreferences.context';
+
+const { height } = Dimensions.get('window');
+
+// Navigation context for screen communication
+interface NavigationContextType {
+  currentScreenIndex: number;
+  previousScreenIndex: number;
+  navigateToScreen: (index: number) => void;
+  canNavigateLeft: boolean;
+  canNavigateRight: boolean;
+  leftScreenName?: string | undefined;
+  rightScreenName?: string | undefined;
+}
+
+const NavigationContext = createContext<NavigationContextType>({
+  currentScreenIndex: 1,
+  previousScreenIndex: 1,
+  navigateToScreen: () => {},
+  canNavigateLeft: false,
+  canNavigateRight: false,
+});
+
+export const useNavigation = () => {
+  const context = useContext(NavigationContext);
+  return context;
+};
+
+// Screen configuration for ambient navigation
+const SCREEN_CONFIG = [
+  {
+    name: 'Sleep',
+    component: SleepScreen,
+    gradient: SLEEP_GRADIENTS.peaceful, // Deep slate blue → Softer slate - Night sky calm
+    backgroundType: 'sleep' as const,
+    description: 'Train your sleep habits',
+    shortName: 'Sleep',
+    title: 'Sleep',
+    subtitle: 'Build better sleep habits',
+  },
+  {
+    name: 'Focus',
+    component: FocusScreen,
+    gradient: SLEEP_GRADIENTS.soothing, // Cool gray → Warmer gray - Mental clarity
+    backgroundType: 'focus' as const,
+    description: 'Pomodoro focus sessions',
+    shortName: 'Focus',
+    title: 'Focus',
+    subtitle: 'Mindful productivity',
+  },
+  {
+    name: 'Habit',
+    component: HabitScreen,
+    gradient: SLEEP_GRADIENTS.growth, // Perfect for growth and habits
+    backgroundType: 'habit' as const,
+    description: 'Build momentum',
+    shortName: 'Habit',
+    title: 'Habit',
+    subtitle: 'Build your morning routine',
+    isDefault: true,
+  },
+  {
+    name: 'Sport',
+    component: SportScreen,
+    gradient: SLEEP_GRADIENTS.achievement, // Energetic but calm greens - Growth and vitality
+    backgroundType: 'sport' as const,
+    description: 'Find your pack',
+    shortName: 'Sport',
+    title: 'Sport',
+    subtitle: 'Join sports clubs near you',
+  },
+];
+
+// Enhanced navigation dots with particle effects
+// const NavigationDots: React.FC<{
+//   currentIndex: number;
+//   totalScreens: number;
+//   opacity: Animated.Value;
+// }> = ({ currentIndex, totalScreens, opacity }) => {
+//   return (
+//     <Animated.View style={[styles.dotsContainer, { opacity }]}>
+//       {/* Particle effects behind dots */}
+//       <GlassCanvas
+//         style={styles.dotsParticleCanvas}
+//         particleCount={5}
+//         animationType="breathing"
+//         enabled={true}
+//       />
+
+//       <BlurView intensity={20} tint="light" style={styles.dotsBlur} />
+//       <View style={styles.dotsWrapper}>
+//         {Array.from({ length: totalScreens }).map((_, index) => (
+//           <View
+//             key={index}
+//             style={[
+//               styles.dot,
+//               index === currentIndex ? styles.dotActive : styles.dotInactive,
+//               {
+//                 transform: [
+//                   {
+//                     scale: index === currentIndex ? 1.2 : 1,
+//                   },
+//                 ],
+//               },
+//             ]}
+//           />
+//         ))}
+//       </View>
+//     </Animated.View>
+//   );
+// };
+
+const SwipeNavigator: React.FC = () => {
+  const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit, will be overridden by persistence
+  const [previousIndex, setPreviousIndex] = useState(2);
+  const [isInitialized, setIsInitialized] = useState(false); // Track initialization state
+  const { preferences: navigationPreferences } = useNavigationPreferences();
+  const { setBackground, currentGradient } = useBackground();
+  const pagerRef = useRef<PagerView>(null);
+  const screenStartTime = useRef<number>(Date.now());
+
+  // Scroll tracking for collapsible header
+  const scrollY = useSharedValue(0);
+
+  // Screen refs for scrolling to top
+  const scrollViewRefs = useRef<{
+    [screenIndex: number]: React.RefObject<typeof AnimatedScrollView> | null;
+  }>({});
+
+  // Animation values for ambient UI
+  const dotsOpacity = useSharedValue(0.8);
+
+  // Create animated scroll handler for reanimated
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: event => {
+      'worklet';
+      // Access scroll position from reanimated scroll event
+      scrollY.value = (
+        event as unknown as { contentOffset: { y: number } }
+      ).contentOffset.y;
+    },
+  });
+
+  // Initialize navigation from persistence
+  useEffect(() => {
+    const initializeNavigation = async () => {
+      if (!navigationPreferences) return; // Wait for preferences to load
+
+      try {
+        // Determine initial screen
+        let initialScreen = navigationPreferences.startScreen; // Default from preferences
+
+        if (navigationPreferences.rememberLastScreen) {
+          // Try to restore last visited screen
+          initialScreen = await navigationPersistence.getLastScreen();
+        }
+
+        // Validate screen index
+        if (initialScreen < 0 || initialScreen >= SCREEN_CONFIG.length) {
+          initialScreen = navigationPreferences.startScreen;
+        }
+
+        // Set initial screen and background
+        const screen = SCREEN_CONFIG[initialScreen];
+        if (screen) {
+          setCurrentIndex(initialScreen);
+          setPreviousIndex(initialScreen);
+          setBackground(screen.backgroundType);
+
+          // Set pager to initial screen
+          pagerRef.current?.setPageWithoutAnimation(initialScreen);
+
+          // Track session start
+          await navigationPersistence.trackScreenVisit(initialScreen);
+          screenStartTime.current = Date.now();
+        }
+
+        setIsInitialized(true);
+        if (__DEV__)
+          console.log(
+            `Navigation initialized to screen ${initialScreen} (${screen?.name})`
+          );
+      } catch (error) {
+        if (__DEV__)
+          console.warn(
+            'Failed to initialize navigation from persistence:',
+            error
+          );
+        // Fallback to default
+        const defaultScreen = SCREEN_CONFIG[2]; // Habit screen
+        setCurrentIndex(2);
+        setPreviousIndex(2);
+        setBackground(defaultScreen.backgroundType);
+        setIsInitialized(true);
+      }
+    };
+
+    initializeNavigation();
+  }, [setBackground, navigationPreferences]);
+
+  // Cleanup: Track final session time when component unmounts
+  useEffect(() => {
+    return () => {
+      if (isInitialized) {
+        const timeSpent = Math.round(
+          (Date.now() - screenStartTime.current) / 1000
+        );
+        if (timeSpent > 0) {
+          // Use async but don't await since component is unmounting
+          navigationPersistence
+            .trackTimeSpent(currentIndex, timeSpent)
+            .catch(error => {
+              if (__DEV__)
+                console.warn('Failed to save final session time:', error);
+            });
+        }
+      }
+    };
+  }, [currentIndex, isInitialized]);
+
+  // Handle screen changes with smooth transitions and persistence
+  const handleScreenChange = useCallback(
+    async (index: number) => {
+      if (index < 0 || index >= SCREEN_CONFIG.length) return;
+      if (!isInitialized) return; // Don't track during initialization
+
+      const screen = SCREEN_CONFIG[index];
+      if (!screen) return;
+
+      // Track time spent on previous screen
+      const timeSpent = Math.round(
+        (Date.now() - screenStartTime.current) / 1000
+      );
+      if (timeSpent > 0) {
+        await navigationPersistence.trackTimeSpent(currentIndex, timeSpent);
+      }
+
+      setPreviousIndex(currentIndex);
+      setCurrentIndex(index);
+      setBackground(screen.backgroundType);
+
+      // Save last screen and track analytics (async, non-blocking)
+      Promise.all([
+        navigationPersistence.saveLastScreen(index),
+        navigationPersistence.trackScreenVisit(index),
+        navigationPersistence.trackSwipe(),
+      ]).catch(error => {
+        if (__DEV__) console.warn('Failed to save navigation state:', error);
+      });
+
+      // Always scroll to top when changing screens
+      scrollY.value = 0;
+      setTimeout(() => {
+        const scrollView = scrollViewRefs.current[index];
+        if (scrollView && scrollView.scrollTo) {
+          scrollView.scrollTo({ y: 0, animated: false });
+        }
+      }, 100);
+
+      screenStartTime.current = Date.now();
+
+      // Haptic feedback - only if enabled in preferences
+      if (navigationPreferences?.hapticEnabled !== false) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+
+      // Brief dots highlight
+      dotsOpacity.value = withSequence(
+        withTiming(1, { duration: 200 }),
+        withTiming(0.8, { duration: 800 })
+      );
+
+      if (__DEV__) console.log(`Navigated to screen ${index} (${screen.name})`);
+    },
+    [
+      setBackground,
+      dotsOpacity,
+      currentIndex,
+      scrollY,
+      isInitialized,
+      navigationPreferences,
+    ]
+  );
+
+  // Handle pager view page selection
+  const onPageSelected = (event: { nativeEvent: { position: number } }) => {
+    const index = event.nativeEvent.position;
+    handleScreenChange(index);
+
+    // Scroll to top when changing screens
+    // Use a small delay to ensure the screen is fully rendered
+    setTimeout(() => {
+      // Trigger scroll to top for the new screen
+      // This will be handled by individual screens listening to screen changes
+    }, 100);
+  };
+
+  // Navigation function for header arrows
+  const navigateToScreen = useCallback((index: number) => {
+    if (index < 0 || index >= SCREEN_CONFIG.length) return;
+    pagerRef.current?.setPage(index);
+  }, []);
+
+  // Navigation state for context
+  const canNavigateLeft = currentIndex > 0;
+  const canNavigateRight = currentIndex < SCREEN_CONFIG.length - 1;
+  const leftScreenName: string | undefined = canNavigateLeft
+    ? SCREEN_CONFIG[currentIndex - 1]?.shortName
+    : undefined;
+  const rightScreenName: string | undefined = canNavigateRight
+    ? SCREEN_CONFIG[currentIndex + 1]?.shortName
+    : undefined;
+
+  const contextValue = {
+    currentScreenIndex: currentIndex,
+    previousScreenIndex: previousIndex,
+    navigateToScreen,
+    canNavigateLeft,
+    canNavigateRight,
+    leftScreenName,
+    rightScreenName,
+  };
+
+  const currentScreen = SCREEN_CONFIG[currentIndex];
+
+  return (
+    <NavigationContext.Provider value={contextValue}>
+      <GestureHandlerRootView>
+        <View style={styles.container}>
+          {/* Full-screen background gradient */}
+          <LivingGradient
+            gradient={currentGradient}
+            style={styles.background}
+          />
+
+          {/* Collapsible Header */}
+          <CollapsibleHeader
+            title={currentScreen?.title || 'Sleep'}
+            subtitle={currentScreen?.subtitle || 'Build better sleep habits'}
+            scrollY={scrollY}
+          />
+
+          {/* Main content pager with unified scrolling */}
+          <PagerView
+            ref={pagerRef}
+            style={styles.pager}
+            initialPage={currentIndex}
+            onPageSelected={onPageSelected}
+            scrollEnabled={true}
+            overdrag={true}
+            offscreenPageLimit={1}
+          >
+            {SCREEN_CONFIG.map((screen, index) => (
+              <View key={screen.name} style={styles.screenContainer}>
+                <AnimatedScrollView
+                  ref={ref => {
+                    if (ref) {
+                      scrollViewRefs.current[index] = ref;
+                    }
+                  }}
+                  style={styles.unifiedScrollView}
+                  showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={index === currentIndex ? scrollHandler : undefined}
+                >
+                  <View style={styles.scrollContent}>
+                    <screen.component />
+                  </View>
+                </AnimatedScrollView>
+              </View>
+            ))}
+          </PagerView>
+        </View>
+      </GestureHandlerRootView>
+    </NavigationContext.Provider>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  background: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  pager: {
+    flex: 1,
+  },
+  screenContainer: {
+    flex: 1,
+  },
+  unifiedScrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingTop: 60, // Minimal space for header
+    minHeight: height, // Ensure enough content to scroll
+  },
+});
+
+export default SwipeNavigator;

@@ -8,10 +8,10 @@ import {
   GlassTitle,
   CustomGlassText,
   glassTextStyles,
-  GlassCard,
-} from '../index';
-import { useBackground } from '../../contexts/BackgroundContext';
-import AnimatedLinearGradient from '../AnimatedLinearGradient';
+} from '../ui/display/Typography';
+import GlassCard from '../ui/layout/Card';
+import { useBackground } from '../../contexts/Background.context';
+import AnimatedLinearGradient from '../animations/LinearGradient.animation';
 
 // Typography Showcase Component
 const TypographyShowcase: React.FC = () => {
