@@ -1,5 +1,5 @@
-import { PostHog } from 'posthog-react-native'
-import { Platform } from 'react-native'
+import { PostHog } from 'posthog-react-native';
+import { Platform } from 'react-native';
 
 /**
  * PostHog Analytics Service
@@ -7,22 +7,25 @@ import { Platform } from 'react-native'
  * No enterprise bullshit, just what we need
  */
 class AnalyticsService {
-  private posthog: PostHog | null = null
-  private initialized = false
+  private posthog: PostHog | null = null;
+  private initialized = false;
 
   /**
    * Initialize PostHog - fail fast if config is wrong
    */
   async initialize(): Promise<void> {
-    const apiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY
-    const host = process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com'
+    const apiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
+    const host =
+      process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com';
 
     if (!apiKey) {
-      throw new Error('EXPO_PUBLIC_POSTHOG_API_KEY is required for analytics')
+      throw new Error('EXPO_PUBLIC_POSTHOG_API_KEY is required for analytics');
     }
 
     if (!apiKey.startsWith('phc_')) {
-      throw new Error('Invalid PostHog API key format - should start with phc_')
+      throw new Error(
+        'Invalid PostHog API key format - should start with phc_'
+      );
     }
 
     try {
@@ -33,122 +36,136 @@ class AnalyticsService {
         persistence: 'file',
         flushAt: 20,
         flushInterval: 30000,
-      })
+      });
 
-      await this.posthog.ready()
+      await this.posthog.ready();
 
       // Set device context once
       this.posthog.group('device', Platform.OS, {
         platform: Platform.OS,
         version: Platform.Version,
         environment: __DEV__ ? 'development' : 'production',
-      })
+      });
 
-      this.initialized = true
-      
+      this.initialized = true;
+
       if (__DEV__) {
-        console.log('Analytics initialized successfully')
+        console.log('Analytics initialized successfully');
       }
     } catch (error) {
-      console.error('Analytics initialization failed:', error)
-      throw error // Fail fast - don't hide this
+      console.error('Analytics initialization failed:', error);
+      throw error; // Fail fast - don't hide this
     }
   }
 
   /**
    * Track events - simple interface
    */
-  track(event: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
+  track(
+    event: string,
+    properties?: Record<string, string | number | boolean | undefined | null>
+  ): void {
     if (!this.initialized || !this.posthog) {
       if (__DEV__) {
-        console.warn('Analytics not initialized, skipping event:', event)
+        console.warn('Analytics not initialized, skipping event:', event);
       }
-      return
+      return;
     }
 
     this.posthog.capture(event, {
       ...properties,
       platform: Platform.OS,
-    })
+    });
   }
 
   /**
    * Identify user
    */
-  identify(userId: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
-    if (!this.initialized || !this.posthog) return
+  identify(
+    userId: string,
+    properties?: Record<string, string | number | boolean | undefined | null>
+  ): void {
+    if (!this.initialized || !this.posthog) return;
 
     this.posthog.identify(userId, {
       ...properties,
       platform: Platform.OS,
-    })
+    });
   }
 
   /**
    * Track screen views
    */
-  screen(screenName: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
-    if (!this.initialized || !this.posthog) return
+  screen(
+    screenName: string,
+    properties?: Record<string, string | number | boolean | undefined | null>
+  ): void {
+    if (!this.initialized || !this.posthog) return;
 
     this.posthog.screen(screenName, {
       ...properties,
       platform: Platform.OS,
-    })
+    });
   }
 
   /**
    * Track errors
    */
-  error(error: Error, context?: Record<string, string | number | boolean | undefined | null>): void {
+  error(
+    error: Error,
+    context?: Record<string, string | number | boolean | undefined | null>
+  ): void {
     this.track('error', {
       error_message: error.message,
       error_name: error.name,
       error_stack: error.stack,
       ...context,
-    })
+    });
   }
 
   /**
    * Check feature flags
    */
   isFeatureEnabled(flag: string): boolean {
-    if (!this.initialized || !this.posthog) return false
-    return this.posthog.isFeatureEnabled(flag)
+    if (!this.initialized || !this.posthog) return false;
+    return this.posthog.isFeatureEnabled(flag);
   }
 
   /**
    * Get feature flag value
    */
   getFeatureFlag(flag: string): string | boolean | undefined {
-    if (!this.initialized || !this.posthog) return undefined
-    return this.posthog.getFeatureFlag(flag)
+    if (!this.initialized || !this.posthog) return undefined;
+    return this.posthog.getFeatureFlag(flag);
   }
 
   /**
    * Set user properties
    */
-  setUserProperties(properties: Record<string, string | number | boolean | undefined | null>): void {
-    if (!this.initialized || !this.posthog) return
-    this.posthog.capture('$set', properties)
+  setUserProperties(
+    properties: Record<string, string | number | boolean | undefined | null>
+  ): void {
+    if (!this.initialized || !this.posthog) return;
+    this.posthog.capture('$set', properties);
   }
 
   /**
    * Reset user session (logout)
    */
   reset(): void {
-    if (!this.initialized || !this.posthog) return
-    this.posthog.reset()
+    if (!this.initialized || !this.posthog) return;
+    this.posthog.reset();
   }
 
   /**
    * Flush events immediately
    */
   flush(): void {
-    if (!this.initialized || !this.posthog) return
-    this.posthog.flush()
+    if (!this.initialized || !this.posthog) return;
+    this.posthog.flush();
   }
 }
 
 // Export singleton instance
-export const analytics = new AnalyticsService()
-export default analytics
+export const analytics = new AnalyticsService();
+export default analytics;
