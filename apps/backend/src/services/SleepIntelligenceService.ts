@@ -1155,7 +1155,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     duration: number,
     quality: number,
   ): SleepCycleData {
-    const _totalMinutes = duration * 60;
+    // const _totalMinutes = duration * 60;
     // const cycles = _totalMinutes / this.SLEEP_CYCLE_DURATION;
 
     // Estimates based on sleep research and quality indicators

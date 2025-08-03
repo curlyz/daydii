@@ -85,29 +85,36 @@ Built-in rate limiting and request validation
 CORS and security headers for production deployment
 ```
 
-### Multi-Cloud Serverless Architecture
+### Simplified Production Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                  GLOBAL EDGE LAYER                      │
+│                   MOBILE APP LAYER                      │
 ├─────────────────────────────────────────────────────────┤
-│  Cloudflare Workers (Primary) + Vercel Edge (Fallback) │
-│  • Sub-200ms response times globally                   │
-│  • Auto-scaling 0→millions                             │
-│  • Built-in DDoS protection                            │
+│  React Native + Expo (Offline-first)                   │
+│  • SQLite: Sleep, Habits, Settings (no sync needed)    │
+│  • tRPC Client: Sports community only                  │
+│  • Clerk Auth: JWT token management                    │
 └─────────────────────────┬───────────────────────────────┘
-                          │ 
+                          │ tRPC + JWT
 ┌─────────────────────────▼───────────────────────────────┐
-│                  DATA & SERVICES LAYER                  │
+│                   BACKEND LAYER                         │
 ├─────────────────────────────────────────────────────────┤
-│  🗄️ PlanetScale     ⚡ Upstash      🔍 Typesense       │
-│  (User Data)       (Cache/Session)  (Club Search)      │
-│                                                         │
-│  📊 ClickHouse      🔄 Pusher       📱 Expo Push       │
-│  (Analytics)       (Real-time)     (Notifications)     │
-│                                                         │
-│  📁 Cloudflare R2   🖼️ CF Images    🤖 OpenAI API      │
-│  (File Storage)    (Processing)    (AI Features)       │
+│  Hono + tRPC Server (Platform-neutral)                 │
+│  • Sports Community API (clubs, memberships)           │
+│  • User Management (basic profiles)                    │
+│  • Authentication (JWT validation)                     │
+│  • Deploy anywhere: Railway, Fly.io, Vercel, Docker   │
+└─────────────────────────┬───────────────────────────────┘
+                          │
+┌─────────────────────────▼───────────────────────────────┐
+│                   DATABASE LAYER                        │
+├─────────────────────────────────────────────────────────┤
+│  PostgreSQL (8 models only)                            │
+│  • User, SleepProfile, SmartAlarm, SleepSession        │
+│  • Habit, HabitCompletion, SportClub, ClubMembership   │
+│  • FocusSession (bonus feature)                        │
+│  • Prisma ORM for type safety                          │
 └─────────────────────────────────────────────────────────┘
 ```
 

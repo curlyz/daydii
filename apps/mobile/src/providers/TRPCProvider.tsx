@@ -162,7 +162,8 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   }
 
   // Temporary cast to bypass tRPC router naming conflicts
-  const TRPCProvider = (trpc as { Provider: React.ComponentType<{ client: unknown; queryClient: unknown; children: React.ReactNode }> }).Provider;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const TRPCProvider = (trpc as any).Provider;
 
   return (
     <TRPCProvider client={trpcClient} queryClient={queryClient}>
