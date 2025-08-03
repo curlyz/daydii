@@ -7,6 +7,9 @@
 // tRPC types
 export * from './src/trpc';
 
+// Re-export AppRouter type directly for convenience
+export type { AppRouter } from './src/trpc';
+
 // Common data types (can be expanded as needed)
 export interface BaseEntity {
   id: string;
