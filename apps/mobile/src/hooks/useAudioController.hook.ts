@@ -23,8 +23,7 @@ export const useAudioController = (): AudioControllerHook => {
 
   useEffect(() => {
     // Listen to audio state changes
-    const handleStateChange = (...args: unknown[]) => {
-      const newState = args[0] as AudioState;
+    const handleStateChange = (newState: AudioState) => {
       setAudioState(newState);
     };
 

@@ -18,7 +18,6 @@ import Animated, {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { NavigationProp } from '@react-navigation/native';
 import { GlassButton } from '../components/ui/layout/Card';
 import { SleepHistoryViewState } from '../types/sleep';
 import SleepStorySection from '../components/sleep/SleepStorySection';
@@ -80,8 +79,12 @@ const AnimatedPetal: React.FC<AnimatedPetalProps> = ({
   );
 };
 
+interface BasicNavigation {
+  goBack: () => void;
+}
+
 interface SleepHistoryScreenProps {
-  navigation: NavigationProp<Record<string, unknown>>;
+  navigation: BasicNavigation;
 }
 
 // Hero Summary Component

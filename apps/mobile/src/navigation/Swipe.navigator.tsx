@@ -164,6 +164,7 @@ const SwipeNavigator: React.FC = () => {
     onScroll: event => {
       'worklet';
       // Access scroll position from reanimated scroll event
+      // Type assertion with unknown for proper type safety
       scrollY.value = (
         event as unknown as { contentOffset: { y: number } }
       ).contentOffset.y;

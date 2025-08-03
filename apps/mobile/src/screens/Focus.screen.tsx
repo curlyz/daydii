@@ -120,9 +120,11 @@ const FocusScreen: React.FC = () => {
       try {
         await playPreview(mapFocusSoundToAudioType(vibeKey));
         // Stop preview after 2 seconds
-        setTimeout(() => {
+        const timeoutId = setTimeout(() => {
           stopPreview().catch(() => {});
         }, 2000);
+        // Cleanup timeout if component unmounts
+        return () => clearTimeout(timeoutId);
       } catch (error) {
         if (__DEV__) console.error('Failed to play vibe preview:', error);
       }
@@ -144,20 +146,22 @@ const FocusScreen: React.FC = () => {
   // Simplified background management functions
   const enterZenMode = useCallback(() => {
     // Defer background update to avoid useInsertionEffect conflicts
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       setCustomGradient({
         colors: ['#000000', '#1a1a1a'] as const,
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
       });
     }, 0);
+    return () => clearTimeout(timeoutId);
   }, [setCustomGradient]);
 
   const exitZenMode = useCallback(() => {
     // Defer background update to avoid useInsertionEffect conflicts
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       generateRandomGradient();
     }, 0);
+    return () => clearTimeout(timeoutId);
   }, [generateRandomGradient]);
 
   // Map new focus sound types to existing audio controller types
@@ -272,7 +276,7 @@ const FocusScreen: React.FC = () => {
 
   // Timer effect
   useEffect(() => {
-    let interval: number | null = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
 
     if (isActive && !isPaused && timeLeft > 0) {
       interval = setInterval(() => {
@@ -284,7 +288,7 @@ const FocusScreen: React.FC = () => {
           }
           return time - 1;
         });
-      }, 1000) as unknown as number;
+      }, 1000);
     } else if (timeLeft === 0) {
       setIsActive(false);
     }

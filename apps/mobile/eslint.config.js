@@ -71,7 +71,7 @@ export default [
         'warn',
         { argsIgnorePattern: '^_' },
       ],
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
 
       // React rules
       'react/jsx-uses-react': 'off', // Not needed with new JSX transform

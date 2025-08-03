@@ -9,7 +9,6 @@ import Animated, {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { NavigationProp } from '@react-navigation/native';
 import { useModalNavigation } from '../contexts/ModalNavigation.context';
 import { useAudioController } from '../hooks/useAudioController.hook';
 import { GlassButton } from '../components/ui/layout/Card';
@@ -25,8 +24,12 @@ import {
 } from '../components/animations/WakeUpIcons.animation';
 import { useUIColors } from '../hooks/useUIColors.hook';
 
+interface BasicNavigation {
+  goBack: () => void;
+}
+
 interface SleepScreenProps {
-  navigation?: NavigationProp<Record<string, unknown>>;
+  navigation?: BasicNavigation;
 }
 
 const SleepScreen: React.FC<SleepScreenProps> = () => {
@@ -519,15 +522,13 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               if (__DEV__) console.log('🎯 Opening Sleep History modal...');
               presentModal(
                 <SleepHistoryScreen
-                  navigation={
-                    {
-                      goBack: () => {
-                        if (__DEV__)
-                          console.log('Modal navigation: goBack called');
-                        // The modal will be closed by the ModalNavigator close button
-                      },
-                    } as NavigationProp<Record<string, unknown>>
-                  }
+                  navigation={{
+                    goBack: () => {
+                      if (__DEV__)
+                        console.log('Modal navigation: goBack called');
+                      // The modal will be closed by the ModalNavigator close button
+                    },
+                  }}
                 />,
                 'sleep-history'
               );

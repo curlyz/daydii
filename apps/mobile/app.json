@@ -8,14 +8,7 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "scheme": "rise",
-    "privacy": "public",
     "platforms": ["ios", "android"],
-    "notification": {
-      "icon": "./assets/notification-icon.png",
-      "color": "#7C3AED",
-      "androidMode": "default",
-      "androidCollapsedTitle": "Rise - Smart Alarm"
-    },
     "updates": {
       "fallbackToCacheTimeout": 0
     },
@@ -28,7 +21,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anatalab.rise",
       "buildNumber": "1.0.0",
-      "deploymentTarget": "17.0",
       "infoPlist": {
         "CFBundleDisplayName": "Rise",
         "CFBundleName": "Rise",
@@ -60,17 +52,15 @@
         "WAKE_LOCK",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE",
-        "USE_FULL_SCREEN_INTENT",
-        "SCHEDULE_EXACT_ALARM",
         "RECORD_AUDIO",
         "CAMERA",
         "WRITE_EXTERNAL_STORAGE",
         "READ_EXTERNAL_STORAGE",
         "FOREGROUND_SERVICE",
-        "POST_NOTIFICATIONS",
-        "ACCESS_NOTIFICATION_POLICY",
         "MODIFY_AUDIO_SETTINGS",
-        "SYSTEM_ALERT_WINDOW"
+        "POST_NOTIFICATIONS",
+        "USE_EXACT_ALARM",
+        "SCHEDULE_EXACT_ALARM"
       ],
       "intentFilters": [
         {
@@ -93,6 +83,19 @@
         "projectId": "5aabded6-c432-48bf-91dc-5331f1d5d42c"
       }
     },
-    "owner": "curlyz"
+    "owner": "curlyz",
+    "plugins": [
+      "expo-localization", 
+      "expo-sqlite", 
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#ffffff",
+          "sounds": ["./assets/sounds/gentle-morning.mp3"]
+        }
+      ]
+    ]
   }
 }

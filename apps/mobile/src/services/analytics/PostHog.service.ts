@@ -58,7 +58,7 @@ class AnalyticsService {
   /**
    * Track events - simple interface
    */
-  track(event: string, properties?: Record<string, any>): void {
+  track(event: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
     if (!this.initialized || !this.posthog) {
       if (__DEV__) {
         console.warn('Analytics not initialized, skipping event:', event)
@@ -75,7 +75,7 @@ class AnalyticsService {
   /**
    * Identify user
    */
-  identify(userId: string, properties?: Record<string, any>): void {
+  identify(userId: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
     if (!this.initialized || !this.posthog) return
 
     this.posthog.identify(userId, {
@@ -87,7 +87,7 @@ class AnalyticsService {
   /**
    * Track screen views
    */
-  screen(screenName: string, properties?: Record<string, any>): void {
+  screen(screenName: string, properties?: Record<string, string | number | boolean | undefined | null>): void {
     if (!this.initialized || !this.posthog) return
 
     this.posthog.screen(screenName, {
@@ -99,7 +99,7 @@ class AnalyticsService {
   /**
    * Track errors
    */
-  error(error: Error, context?: Record<string, any>): void {
+  error(error: Error, context?: Record<string, string | number | boolean | undefined | null>): void {
     this.track('error', {
       error_message: error.message,
       error_name: error.name,
@@ -127,7 +127,7 @@ class AnalyticsService {
   /**
    * Set user properties
    */
-  setUserProperties(properties: Record<string, any>): void {
+  setUserProperties(properties: Record<string, string | number | boolean | undefined | null>): void {
     if (!this.initialized || !this.posthog) return
     this.posthog.capture('$set', properties)
   }

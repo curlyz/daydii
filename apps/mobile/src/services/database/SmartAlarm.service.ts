@@ -1,6 +1,7 @@
 import { eq, and, desc } from 'drizzle-orm';
-// import * as Notifications from 'expo-notifications'; // TODO: Install expo-notifications package
 import { getDb } from '../../db/database';
+import { NotificationService } from '../notifications/NotificationService';
+import * as Notifications from 'expo-notifications';
 import {
   sleepProfiles,
   smartAlarms,
@@ -20,6 +21,13 @@ interface SleepCalculation {
 }
 
 export class SmartAlarmService {
+  /**
+   * Initialize the service (call this on app startup)
+   */
+  static async initialize(): Promise<void> {
+    await NotificationService.initialize();
+  }
+
   /**
    * Create or update user's sleep profile
    */
@@ -342,10 +350,9 @@ export class SmartAlarmService {
 
     // Cancel old notification
     if (existingAlarm.metadata?.notificationId) {
-      // TODO: Install expo-notifications and uncomment
-      // await Notifications.cancelScheduledNotificationAsync(
-      //   existingAlarm.metadata.notificationId
-      // );
+      await NotificationService.cancelNotification(
+        existingAlarm.metadata.notificationId
+      );
     }
 
     // Schedule new wake notification
@@ -488,10 +495,9 @@ export class SmartAlarmService {
 
     for (const alarm of futureAlarms) {
       if (alarm.metadata?.notificationId) {
-        // TODO: Install expo-notifications and uncomment
-        // await Notifications.cancelScheduledNotificationAsync(
-        //   alarm.metadata.notificationId
-        // );
+        await NotificationService.cancelNotification(
+          alarm.metadata.notificationId
+        );
       }
 
       await db
@@ -510,50 +516,44 @@ export class SmartAlarmService {
 
     // Only schedule if reminder is in the future
     if (reminderTime > new Date()) {
-      // TODO: Install expo-notifications and uncomment
-      // await Notifications.scheduleNotificationAsync({
-      //   content: {
-      //     title: '💤 Bedtime Soon',
-      //     body: `Optimal bedtime in 30 minutes for your best sleep!`,
-      //     categoryIdentifier: 'bedtime_reminder',
-      //   },
-      //   trigger: {
-      //     date: reminderTime,
-      //   },
-      // });
+      await NotificationService.scheduleNotification(
+        {
+          title: '💤 Bedtime Soon',
+          body: `Optimal bedtime in 30 minutes for your best sleep!`,
+          categoryIdentifier: 'bedtime_reminder',
+        },
+        {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: reminderTime,
+        }
+      );
     }
   }
 
   private static async scheduleWakeNotification(
-    _alarmId: string,
-
-    _wakeTime: Date,
-
-    _message: string,
-
-    _preferences: SleepProfile['preferences']
+    alarmId: string,
+    wakeTime: Date,
+    message: string,
+    preferences: SleepProfile['preferences']
   ): Promise<string> {
-    // TODO: Install expo-notifications and uncomment
-    // const notificationId = await Notifications.scheduleNotificationAsync({
-    //   content: {
-    //     title: '🌅 Rise & Shine!',
-    //     body: message,
-    //     sound: preferences?.soundFile || 'gentle-morning.mp3',
-    //     categoryIdentifier: 'smart_alarm',
-    //     data: {
-    //       type: 'smart_alarm',
-    //       alarmId,
-    //       isSmartAlarm: true,
-    //     },
-    //   },
-    //   trigger: {
-    //     date: wakeTime,
-    //   },
-    // });
-    // return notificationId;
-
-    // Temporary placeholder until expo-notifications is installed
-    return `temp-notification-${Date.now()}`;
+    const notificationId = await NotificationService.scheduleNotification(
+      {
+        title: '🌅 Rise & Shine!',
+        body: message,
+        sound: preferences?.soundFile || 'gentle-morning.mp3',
+        categoryIdentifier: 'smart_alarm',
+        data: {
+          type: 'smart_alarm',
+          alarmId,
+          isSmartAlarm: true,
+        },
+      },
+      {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: wakeTime,
+      }
+    );
+    return notificationId;
   }
 
   private static predictSleepQuality(

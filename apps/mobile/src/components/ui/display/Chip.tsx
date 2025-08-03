@@ -308,7 +308,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
               customStyle,
               disabled && styles.disabled,
               style,
-            ].filter(Boolean) as unknown as ViewStyle
+            ].filter((s): s is ViewStyle => Boolean(s)) as ViewStyle[]
           }
         >
           <View style={styles.content}>

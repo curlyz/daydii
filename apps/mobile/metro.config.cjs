@@ -42,10 +42,13 @@ config.resolver.alias = {
 config.resolver.resolverMainFields = ['react-native', 'browser', 'main'];
 config.resolver.platforms = ['native', 'android', 'ios'];
 
+// Add unstable enablePackageExports for better ES Module support
+config.resolver.unstable_enablePackageExports = true;
+
 // Remove blockList - using custom resolver instead
 // config.resolver.blockList conflicts with custom resolveRequest
 
-// Custom resolver to handle react-dom imports from Clerk
+// Custom resolver to handle react-dom imports from Clerk and drizzle-orm ES Module issues
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // Handle react-dom imports by providing a proper polyfill
   if (moduleName === 'react-dom' || moduleName === 'react-dom/client') {
@@ -53,6 +56,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       filePath: path.resolve(__dirname, 'react-dom-polyfill.js'),
       type: 'sourceFile',
     };
+  }
+
+  // Fix drizzle-orm ES Module compatibility in SDK 53
+  if (moduleName.startsWith('drizzle-orm')) {
+    const resolvedModule = context.resolveRequest(context, moduleName, platform);
+    if (resolvedModule && resolvedModule.filePath) {
+      return {
+        ...resolvedModule,
+        type: 'sourceFile',
+      };
+    }
   }
 
   // Use default resolver for everything else

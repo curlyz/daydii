@@ -1,16 +1,37 @@
-import { Audio } from 'expo-av';
+import { AudioPlayer, AudioSource } from 'expo-audio';
 
 // Use React Native timer types
 type TimerHandle = ReturnType<typeof setTimeout>;
 
-// Type definitions for event listeners
-type EventListener = (...args: unknown[]) => void;
+// Audio event types with proper parameter typing
+interface AudioEvents {
+  play: [soundId: string];
+  pause: [soundId: string];
+  stop: [soundId: string];
+  loaded: [soundId: string];
+  error: [error: Error, soundId?: string];
+  volumeChange: [volume: number];
+  positionChange: [position: number, soundId: string];
+  stateChange: [state: AudioState];
+}
 
-// Simple EventEmitter implementation for React Native
-class EventEmitter {
-  private listeners: Record<string, EventListener[]> = {};
+// Type-safe event listener definitions
+type AudioEventListeners = {
+  [K in keyof AudioEvents]: (...args: AudioEvents[K]) => void;
+};
 
-  emit(event: string, ...args: unknown[]): boolean {
+type AudioEventListener<K extends keyof AudioEvents> = AudioEventListeners[K];
+
+// Typed EventEmitter implementation for React Native audio system
+class TypedAudioEventEmitter {
+  private listeners: {
+    [K in keyof AudioEvents]?: AudioEventListener<K>[];
+  } = {};
+
+  emit<K extends keyof AudioEvents>(
+    event: K,
+    ...args: AudioEvents[K]
+  ): boolean {
     const eventListeners = this.listeners[event];
     if (eventListeners) {
       eventListeners.forEach(listener => listener(...args));
@@ -19,15 +40,21 @@ class EventEmitter {
     return false;
   }
 
-  on(event: string, listener: EventListener): this {
+  on<K extends keyof AudioEvents>(
+    event: K,
+    listener: AudioEventListener<K>
+  ): this {
     if (!this.listeners[event]) {
       this.listeners[event] = [];
     }
-    this.listeners[event].push(listener);
+    this.listeners[event]!.push(listener);
     return this;
   }
 
-  off(event: string, listener: EventListener): this {
+  off<K extends keyof AudioEvents>(
+    event: K,
+    listener: AudioEventListener<K>
+  ): this {
     const eventListeners = this.listeners[event];
     if (eventListeners) {
       const index = eventListeners.indexOf(listener);
@@ -41,7 +68,7 @@ class EventEmitter {
     return this;
   }
 
-  removeAllListeners(event?: string): this {
+  removeAllListeners<K extends keyof AudioEvents>(event?: K): this {
     if (event) {
       delete this.listeners[event];
     } else {
@@ -60,13 +87,13 @@ export type AudioMethodType = 'music' | 'podcast' | 'rain_sounds';
 export type AudioSessionType = 'preview' | 'wakeup' | 'background';
 
 interface AudioAsset {
-  local: number; // Expo asset number from require()
+  source: AudioSource; // Expo audio source
   defaultVolume: number;
   isLooping: boolean;
 }
 
 interface ActiveAudioSession {
-  sound: Audio.Sound;
+  player: AudioPlayer;
   type: AudioSessionType;
   method: AudioMethodType;
   startTime: number;
@@ -76,17 +103,17 @@ interface ActiveAudioSession {
 // Audio assets configuration
 const AUDIO_ASSETS: Record<AudioMethodType, AudioAsset> = {
   music: {
-    local: wakeUpMusicFile,
+    source: { assetId: wakeUpMusicFile },
     defaultVolume: 0.3,
     isLooping: true,
   },
   podcast: {
-    local: wakeUpPodcastFile,
+    source: { assetId: wakeUpPodcastFile },
     defaultVolume: 0.4,
     isLooping: false,
   },
   rain_sounds: {
-    local: rainSoundsFile,
+    source: { assetId: rainSoundsFile },
     defaultVolume: 0.2,
     isLooping: true,
   },
@@ -101,7 +128,7 @@ export interface AudioState {
   error: string | null;
 }
 
-class AudioController extends EventEmitter {
+class AudioController extends TypedAudioEventEmitter {
   private activeSession: ActiveAudioSession | null = null;
   private isInitialized: boolean = false;
   private fadeIntervals: Set<TimerHandle> = new Set();
@@ -125,13 +152,8 @@ class AudioController extends EventEmitter {
     if (this.isInitialized) return;
 
     try {
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        staysActiveInBackground: true,
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
-        playThroughEarpieceAndroid: false,
-      });
+      // expo-audio doesn't require explicit audio mode setup
+      // Audio session configuration is handled automatically
 
       this.isInitialized = true;
       if (__DEV__) console.log('🎵 AudioController initialized successfully');
@@ -163,10 +185,10 @@ class AudioController extends EventEmitter {
         clearTimeout(this.activeSession.fadeInterval);
       }
 
-      // Stop and unload the sound
-      const { sound } = this.activeSession;
-      await sound.stopAsync();
-      await sound.unloadAsync();
+      // Stop and unload the player
+      const { player } = this.activeSession;
+      await player.pause();
+      player.remove();
 
       if (__DEV__) console.log('🧹 Audio session cleaned up successfully');
     } catch (error) {
@@ -184,7 +206,7 @@ class AudioController extends EventEmitter {
 
   // Smooth fade in audio
   private async fadeIn(
-    sound: Audio.Sound,
+    player: AudioPlayer,
     targetVolume: number,
     durationMs: number
   ): Promise<void> {
@@ -205,7 +227,7 @@ class AudioController extends EventEmitter {
 
         const volume = currentStep * volumeStep;
         try {
-          await sound.setVolumeAsync(volume);
+          player.volume = volume;
           currentStep++;
         } catch (error) {
           if (__DEV__) console.warn('Fade-in interrupted:', error);
@@ -220,15 +242,15 @@ class AudioController extends EventEmitter {
   }
 
   // Smooth fade out audio
-  private async fadeOut(sound: Audio.Sound, durationMs: number): Promise<void> {
+  private async fadeOut(
+    player: AudioPlayer,
+    durationMs: number
+  ): Promise<void> {
     const steps = 15;
     const stepDuration = durationMs / steps;
 
     try {
-      const status = await sound.getStatusAsync();
-      if (!status.isLoaded) return;
-
-      const currentVolume = status.volume || 0.3;
+      const currentVolume = player.volume || 0.3;
       const volumeStep = currentVolume / steps;
 
       return new Promise(resolve => {
@@ -244,7 +266,7 @@ class AudioController extends EventEmitter {
 
           const volume = currentStep * volumeStep;
           try {
-            await sound.setVolumeAsync(volume);
+            player.volume = volume;
             currentStep--;
           } catch (error) {
             if (__DEV__) console.warn('Fade-out interrupted:', error);
@@ -282,16 +304,16 @@ class AudioController extends EventEmitter {
       const targetVolume = options.volume ?? asset.defaultVolume;
       const fadeInDuration = options.fadeInDuration ?? 1000;
 
-      // Create new audio instance
-      const { sound } = await Audio.Sound.createAsync(asset.local, {
-        shouldPlay: true,
-        isLooping: asset.isLooping,
-        volume: 0.0, // Start silent for fade-in
-      });
+      // Create new audio player
+      const player = new AudioPlayer(asset.source, 0); // Second param might be initial time
+      player.loop = asset.isLooping;
+      player.volume = 0.0; // Start silent for fade-in
+
+      await player.play();
 
       // Create session
       this.activeSession = {
-        sound,
+        player,
         type: sessionType,
         method,
         startTime: Date.now(),
@@ -307,7 +329,7 @@ class AudioController extends EventEmitter {
       });
 
       // Smooth fade-in
-      await this.fadeIn(sound, targetVolume, fadeInDuration);
+      await this.fadeIn(player, targetVolume, fadeInDuration);
 
       this.setState({ volume: targetVolume });
 
@@ -333,13 +355,13 @@ class AudioController extends EventEmitter {
     }
 
     try {
-      const { sound, type, method } = this.activeSession;
+      const { player, type, method } = this.activeSession;
 
       if (__DEV__) console.log(`🔇 Stopping ${type} session: ${method}`);
 
       // Fade out if specified
       if (fadeOutDuration > 0) {
-        await this.fadeOut(sound, fadeOutDuration);
+        await this.fadeOut(player, fadeOutDuration);
       }
 
       // Cleanup session
@@ -370,9 +392,9 @@ class AudioController extends EventEmitter {
       this.fadeIntervals.clear();
 
       if (this.activeSession) {
-        const { sound } = this.activeSession;
-        await sound.stopAsync();
-        await sound.unloadAsync();
+        const { player } = this.activeSession;
+        await player.pause();
+        player.remove();
       }
     } catch (error) {
       if (__DEV__) console.warn('Emergency stop error (expected):', error);

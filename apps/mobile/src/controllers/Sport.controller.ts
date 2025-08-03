@@ -372,7 +372,7 @@ class SportController implements SportControllerInterface {
 
   async updateUserPreferences(preferences: SportPreferences): Promise<boolean> {
     analytics.track('sport_preferences_updated', {
-      preferred_sports: preferences.preferredSports,
+      preferred_sports: preferences.preferredSports.join(','),
       max_distance: preferences.maxDistance,
       notifications_enabled: preferences.notificationsEnabled,
       weekdays_only: preferences.weekdaysOnly,

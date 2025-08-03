@@ -98,4 +98,4 @@ export interface NavigationEventProperties extends BaseEventProperties {
 }
 
 // That's it. No more type complexity bullshit.
-export type EventProperties = Record<string, any>
+export type EventProperties = Record<string, string | number | boolean | undefined | null>

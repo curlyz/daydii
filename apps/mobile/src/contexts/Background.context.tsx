@@ -16,6 +16,27 @@ import {
   runOnJS,
 } from 'react-native-reanimated';
 
+// Type-safe color array conversion utility
+const createColorTuple = (
+  colors: string[]
+): readonly [ColorValue, ColorValue, ...ColorValue[]] => {
+  // Ensure we have at least 2 colors by duplicating if needed
+  const safeColors =
+    colors.length >= 2 ? colors : [...colors, ...colors].slice(0, 2);
+
+  // Type assertion with runtime guarantee
+  if (safeColors.length < 2) {
+    // Fallback to default colors if still insufficient
+    return ['#1E1B4B', '#312E81'] as const;
+  }
+
+  return safeColors as unknown as readonly [
+    ColorValue,
+    ColorValue,
+    ...ColorValue[],
+  ];
+};
+
 // Color brightness calculation utilities
 const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -280,11 +301,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       console.warn('No palette found, using fallback colors');
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3) as unknown as readonly [
-          ColorValue,
-          ColorValue,
-          ...ColorValue[],
-        ],
+        colors: createColorTuple(fallbackColors.slice(0, 3)),
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
       };
@@ -298,11 +315,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       );
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
-        colors: fallbackColors.slice(0, 3) as unknown as readonly [
-          ColorValue,
-          ColorValue,
-          ...ColorValue[],
-        ],
+        colors: createColorTuple(fallbackColors.slice(0, 3)),
         start: { x: 0, y: 0 },
         end: { x: 0, y: 1 },
       };
@@ -408,11 +421,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       animationTypes[animationTypeIndex] || 'heartbeat';
 
     return {
-      colors: finalColors as unknown as readonly [
-        ColorValue,
-        ColorValue,
-        ...ColorValue[],
-      ],
+      colors: createColorTuple(finalColors),
       start: direction.start,
       end: direction.end,
       isLiving: true,

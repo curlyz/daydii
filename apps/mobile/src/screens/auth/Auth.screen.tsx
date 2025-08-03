@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSSO } from '@clerk/clerk-expo';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import GlassCard from '../../components/ui/layout/Card';
 import { GlassVStack } from '../../components/ui/layout/Stack';
 import { GlassButton } from '../../components/ui/layout/Card';
@@ -14,16 +17,55 @@ import AppLogo from '../../components/brand/AppLogo';
 
 const AuthModal: React.FC = () => {
   const { dismissModal } = useModalNavigation();
+  
+  // Clerk SSO hook (replaces deprecated useOAuth)
+  const { startSSOFlow } = useSSO();
 
-  const handleGoogleSignIn = () => {
-    // TODO: Implement Google OAuth
-    console.log('Google Sign In');
-  };
+  // Warm up browser for better performance
+  useEffect(() => {
+    WebBrowser.warmUpAsync();
+    return () => {
+      WebBrowser.coolDownAsync();
+    };
+  }, []);
 
-  const handleAppleSignIn = () => {
-    // TODO: Implement Apple OAuth
-    console.log('Apple Sign In');
-  };
+  const handleGoogleSignIn = React.useCallback(async () => {
+    try {
+      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
+        strategy: 'oauth_google',
+        redirectUrl: Linking.createURL('/'),
+      });
+
+      if (createdSessionId) {
+        setActive!({ session: createdSessionId });
+        dismissModal(); // Close modal on successful sign in
+      } else {
+        // Handle additional authentication requirements
+        console.log('Additional steps required:', { signIn, signUp });
+      }
+    } catch (err) {
+      console.error('Google OAuth error:', err);
+    }
+  }, [startSSOFlow, dismissModal]);
+
+  const handleAppleSignIn = React.useCallback(async () => {
+    try {
+      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
+        strategy: 'oauth_apple',
+        redirectUrl: Linking.createURL('/'),
+      });
+
+      if (createdSessionId) {
+        setActive!({ session: createdSessionId });
+        dismissModal(); // Close modal on successful sign in
+      } else {
+        // Handle additional authentication requirements
+        console.log('Additional steps required:', { signIn, signUp });
+      }
+    } catch (err) {
+      console.error('Apple OAuth error:', err);
+    }
+  }, [startSSOFlow, dismissModal]);
 
   const handleGuestMode = () => {
     // Close modal, let user continue as guest

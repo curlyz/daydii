@@ -6,19 +6,19 @@ import { analytics } from '@/services/analytics'
  * One hook to rule them all
  */
 export function useAnalytics() {
-  const track = useCallback((event: string, properties?: Record<string, any>) => {
+  const track = useCallback((event: string, properties?: Record<string, string | number | boolean | undefined | null>) => {
     analytics.track(event, properties)
   }, [])
 
-  const screen = useCallback((screenName: string, properties?: Record<string, any>) => {
+  const screen = useCallback((screenName: string, properties?: Record<string, string | number | boolean | undefined | null>) => {
     analytics.screen(screenName, properties)
   }, [])
 
-  const identify = useCallback((userId: string, properties?: Record<string, any>) => {
+  const identify = useCallback((userId: string, properties?: Record<string, string | number | boolean | undefined | null>) => {
     analytics.identify(userId, properties)
   }, [])
 
-  const error = useCallback((error: Error, context?: Record<string, any>) => {
+  const error = useCallback((error: Error, context?: Record<string, string | number | boolean | undefined | null>) => {
     analytics.error(error, context)
   }, [])
 
@@ -30,7 +30,7 @@ export function useAnalytics() {
     return analytics.getFeatureFlag(flag)
   }, [])
 
-  const setUserProperties = useCallback((properties: Record<string, any>) => {
+  const setUserProperties = useCallback((properties: Record<string, string | number | boolean | undefined | null>) => {
     analytics.setUserProperties(properties)
   }, [])
 
@@ -53,7 +53,7 @@ export function useAnalytics() {
 /**
  * Auto-track screen views when component mounts
  */
-export function useScreenTracking(screenName: string, properties?: Record<string, any>) {
+export function useScreenTracking(screenName: string, properties?: Record<string, string | number | boolean | undefined | null>) {
   const { screen } = useAnalytics()
 
   useEffect(() => {

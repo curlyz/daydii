@@ -19,11 +19,22 @@ declare global {
   var performance: Performance | undefined;
 }
 
-// Animation frame globals - React Native specific
+// Timer and Animation frame globals - React Native specific
 declare global {
   function requestAnimationFrame(callback: (timestamp: number) => void): number;
-
   function cancelAnimationFrame(handle: number): void;
+
+  // React Native timer types - ensure compatibility across environments
+  function setTimeout(
+    handler: (...args: unknown[]) => void,
+    timeout?: number
+  ): ReturnType<typeof setTimeout>;
+  function setInterval(
+    handler: (...args: unknown[]) => void,
+    timeout?: number
+  ): ReturnType<typeof setInterval>;
+  function clearTimeout(handle?: ReturnType<typeof setTimeout>): void;
+  function clearInterval(handle?: ReturnType<typeof setInterval>): void;
 }
 
 // React Native specific globals without conflicts

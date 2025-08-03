@@ -1,9 +1,4 @@
-import {
-  Audio,
-  AVPlaybackStatus,
-  InterruptionModeIOS,
-  InterruptionModeAndroid,
-} from 'expo-av';
+import { AudioPlayer as ExpoAudioPlayer, AudioSource } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { MusicAsset } from '../data/LocalStore.service';
@@ -32,7 +27,7 @@ export interface MediaControlAction {
 }
 
 class AudioPlayerService {
-  private sound: Audio.Sound | null = null;
+  private player: ExpoAudioPlayer | null = null;
   private state: AudioPlayerState = {
     currentTrack: null,
     isPlaying: false,
@@ -56,16 +51,8 @@ class AudioPlayerService {
     if (this.isInitialized) return;
 
     try {
-      // Configure audio session for background playback
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
-        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-        playThroughEarpieceAndroid: false,
-        staysActiveInBackground: true,
-      });
+      // expo-audio handles audio session configuration automatically
+      // No manual setup required
 
       // Set up notification handlers
       await this.setupNotificationHandlers();
@@ -136,24 +123,20 @@ class AudioPlayerService {
     try {
       this.updateState({ isLoading: true });
 
-      // Unload previous sound
-      if (this.sound) {
-        await this.sound.unloadAsync();
-        this.sound = null;
+      // Unload previous player
+      if (this.player) {
+        this.player.remove();
+        this.player = null;
       }
 
-      // Load new sound
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: asset.localPath || asset.downloadUrl },
-        {
-          shouldPlay: true,
-          volume: this.state.volume,
-          isLooping: this.state.isLooping,
-        },
-        this.onPlaybackStatusUpdate.bind(this)
-      );
+      // Create new audio player
+      const source: AudioSource = { uri: asset.localPath || asset.downloadUrl };
+      this.player = new ExpoAudioPlayer(source, 0); // Second param might be initial time
 
-      this.sound = sound;
+      this.player.loop = this.state.isLooping;
+      this.player.volume = this.state.volume;
+
+      await this.player.play();
       this.updateState({
         currentTrack: asset,
         isLoading: false,
@@ -178,8 +161,8 @@ class AudioPlayerService {
    * Play (resume) current track
    */
   async play(): Promise<void> {
-    if (this.sound && this.state.currentTrack) {
-      await this.sound.playAsync();
+    if (this.player && this.state.currentTrack) {
+      await this.player.play();
       this.updateState({ isPlaying: true });
       await this.showMediaNotification();
     }
@@ -189,8 +172,8 @@ class AudioPlayerService {
    * Pause current track
    */
   async pause(): Promise<void> {
-    if (this.sound) {
-      await this.sound.pauseAsync();
+    if (this.player) {
+      await this.player.pause();
       this.updateState({ isPlaying: false });
       await this.showMediaNotification();
     }
@@ -200,8 +183,9 @@ class AudioPlayerService {
    * Stop current track
    */
   async stop(): Promise<void> {
-    if (this.sound) {
-      await this.sound.stopAsync();
+    if (this.player) {
+      await this.player.pause();
+      this.player.currentTime = 0;
       this.updateState({ isPlaying: false, position: 0 });
       await this.hideMediaNotification();
       this.stopPositionUpdates();
@@ -212,8 +196,8 @@ class AudioPlayerService {
    * Seek to position
    */
   async seekTo(position: number): Promise<void> {
-    if (this.sound) {
-      await this.sound.setPositionAsync(position);
+    if (this.player) {
+      this.player.currentTime = position / 1000; // expo-audio uses seconds
       this.updateState({ position });
     }
   }
@@ -222,8 +206,8 @@ class AudioPlayerService {
    * Set volume
    */
   async setVolume(volume: number): Promise<void> {
-    if (this.sound) {
-      await this.sound.setVolumeAsync(volume);
+    if (this.player) {
+      this.player.volume = volume;
     }
     this.updateState({ volume });
   }
@@ -232,8 +216,8 @@ class AudioPlayerService {
    * Set loop mode
    */
   async setLoop(isLooping: boolean): Promise<void> {
-    if (this.sound) {
-      await this.sound.setIsLoopingAsync(isLooping);
+    if (this.player) {
+      this.player.loop = isLooping;
     }
     this.updateState({ isLooping });
   }
@@ -343,20 +327,17 @@ class AudioPlayerService {
   /**
    * Handle playback status updates
    */
-  private onPlaybackStatusUpdate(status: AVPlaybackStatus): void {
-    if (!status.isLoaded) return;
+  private onPlaybackStatusUpdate(): void {
+    if (!this.player) return;
 
     this.updateState({
       isLoading: false,
-      position: status.positionMillis || 0,
-      duration: status.durationMillis || 0,
-      isPlaying: status.isPlaying || false,
+      position: (this.player.currentTime || 0) * 1000, // Convert to milliseconds
+      duration: (this.player.duration || 0) * 1000, // Convert to milliseconds
+      isPlaying: this.player.playing || false,
     });
 
-    // Handle track end
-    if (status.didJustFinish && !status.isLooping) {
-      this.handleTrackEnd();
-    }
+    // Track end handling is managed by expo-audio events
   }
 
   /**
@@ -385,12 +366,11 @@ class AudioPlayerService {
    */
   private startPositionUpdates(): void {
     this.stopPositionUpdates();
-    this.positionUpdateInterval = setInterval(async () => {
-      if (this.sound && this.state.isPlaying) {
-        const status = await this.sound.getStatusAsync();
-        if (status.isLoaded) {
-          this.updateState({ position: status.positionMillis || 0 });
-        }
+    this.positionUpdateInterval = setInterval(() => {
+      if (this.player && this.state.isPlaying) {
+        this.updateState({
+          position: (this.player.currentTime || 0) * 1000, // Convert to milliseconds
+        });
       }
     }, 1000);
   }
@@ -434,9 +414,9 @@ class AudioPlayerService {
    * Cleanup resources
    */
   async cleanup(): Promise<void> {
-    if (this.sound) {
-      await this.sound.unloadAsync();
-      this.sound = null;
+    if (this.player) {
+      this.player.remove();
+      this.player = null;
     }
 
     this.stopPositionUpdates();

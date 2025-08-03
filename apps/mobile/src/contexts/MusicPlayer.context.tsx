@@ -7,7 +7,7 @@ import {
   audioPlayerService,
   AudioPlayerState,
 } from '../services/audio/AudioPlayer.service';
-import { notificationService } from '../services/notification/Notification.service';
+// import { notificationService } from '../services/notification/Notification.service'; // DISABLED: Causing Expo Go crash
 
 export interface MusicPlayerState {
   currentTrack: MusicAsset | null;
@@ -77,7 +77,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     const initializeServices = async () => {
       try {
         await audioPlayerService.initialize();
-        await notificationService.initialize();
+        // await notificationService.initialize(); // DISABLED: Causing Expo Go crash
         console.log('🎵 Music services initialized successfully');
       } catch (error) {
         console.error('❌ Failed to initialize music services:', error);
@@ -113,7 +113,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     return () => {
       audioPlayerService.cleanup();
-      notificationService.cleanup();
+      // notificationService.cleanup(); // DISABLED: Notification service not initialized
     };
   }, []);
 

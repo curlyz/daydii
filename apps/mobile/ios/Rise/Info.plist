@@ -57,12 +57,6 @@
     <string>This app uses the camera for profile pictures and sleep environment analysis.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>This app uses the microphone to detect sleep patterns and ambient noise levels.</string>
-    <key>NSMotionUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your device motion</string>
-    <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to save photos</string>
-    <key>NSPhotoLibraryUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your photos</string>
     <key>NSUserNotificationSettings</key>
     <string>This app uses notifications to wake you up at optimal times and control music playback.</string>
     <key>NSUserTrackingUsageDescription</key>
@@ -73,7 +67,6 @@
       <string>background-processing</string>
       <string>background-app-refresh</string>
       <string>remote-notification</string>
-      <string>fetch</string>
     </array>
     <key>UILaunchStoryboardName</key>
     <string>SplashScreen</string>

@@ -156,7 +156,7 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
       <GlassCard depth={depth} style={styles.alertCard}>
         {/* Accent border */}
         <LinearGradient
-          colors={severityConfig.colors as unknown as readonly [string, string]}
+          colors={severityConfig.colors as readonly [string, string]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.accentBorder}
