@@ -182,7 +182,14 @@ export const userRouter = router({
             updatedAt: user.updatedAt,
           },
           tokens,
-          onboarding: generateOnboardingData(user as unknown as { [key: string]: unknown; id: string; name: string; email?: string | null }),
+          onboarding: generateOnboardingData(
+            user as unknown as {
+              [key: string]: unknown;
+              id: string;
+              name: string;
+              email?: string | null;
+            },
+          ),
           metadata: {
             profileCompleteness: calculateUserProfileCompleteness(user),
             registrationMethod: 'email',
@@ -281,8 +288,12 @@ export const userRouter = router({
           ? {
               targetBedtime: fullProfile.sleepProfile.targetBedtime,
               targetWakeTime: fullProfile.sleepProfile.targetWakeTime,
-              sleepDurationGoal: Number(fullProfile.sleepProfile.sleepDurationGoal),
-              targetSleepDuration: Number(fullProfile.sleepProfile.targetSleepDuration),
+              sleepDurationGoal: Number(
+                fullProfile.sleepProfile.sleepDurationGoal,
+              ),
+              targetSleepDuration: Number(
+                fullProfile.sleepProfile.targetSleepDuration,
+              ),
               isSmartAlarmEnabled: fullProfile.sleepProfile.isSmartAlarmEnabled,
               smartAlarmWindow: fullProfile.sleepProfile.smartAlarmWindow,
               avgSleepOnset: fullProfile.sleepProfile.avgSleepOnset,

@@ -45,8 +45,6 @@ async function checkDatabaseHealth() {
 // Middleware
 import { authMiddleware, optionalAuthMiddleware } from './middleware/auth.js';
 
-// Tightly coupled routes - direct business logic integration
-import tightlyCoupledRoutes from './routes/TightlyCoupled.routes.js';
 
 // Enterprise-grade feature modules with /rise prefix
 import userManagementRoutes from './routes/UserManagement.routes.js';
@@ -457,8 +455,6 @@ app.route(API_ROUTES.RISE_API, documentationRoutes);
 // No additional routing needed here
 
 // Tightly coupled legacy routes (original implementation)
-app.route('/rise/api/v1/legacy', tightlyCoupledRoutes);
-app.route('/rise/api/legacy', tightlyCoupledRoutes);
 
 // ============================================================================
 // BACKWARD COMPATIBILITY ROUTES (WITHOUT /RISE PREFIX)

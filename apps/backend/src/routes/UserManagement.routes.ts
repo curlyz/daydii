@@ -460,7 +460,8 @@ routes.get('/users/profile', authMiddleware, async c => {
               isSmartAlarmEnabled:
                 fullProfile.sleepProfile.isSmartAlarmEnabled || false,
               smartAlarmWindow: fullProfile.sleepProfile.smartAlarmWindow || 30,
-              avgSleepOnset: Number(fullProfile.sleepProfile.avgSleepOnset) || 0,
+              avgSleepOnset:
+                Number(fullProfile.sleepProfile.avgSleepOnset) || 0,
               sleepDebt: Number(fullProfile.sleepProfile.sleepDebt) || 0,
             }
           : null,

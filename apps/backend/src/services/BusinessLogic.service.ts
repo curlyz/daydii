@@ -40,7 +40,9 @@ import type {
 import { defaultLogger } from '../utils/logger.js';
 
 // Type alias for Prisma transaction context
-type TransactionContext = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type TransactionContext = Parameters<
+  Parameters<PrismaClient['$transaction']>[0]
+>[0];
 
 // Tight coupling: Business logic directly embedded with data access
 export class BusinessLogicService {
@@ -165,7 +167,7 @@ export class BusinessLogicService {
 
       // Update cache immediately (tight coupling with memory management)
       this.userCache.set(userId, {
-        ...user,
+        ...(user as User),
         habits: [],
         clubMemberships: [],
         analytics: {
@@ -283,7 +285,7 @@ export class BusinessLogicService {
 
       const fullProfile: UserWithFullProfile = {
         ...(user as User),
-        sleepProfile: sleepProfile as SleepProfile | undefined,
+        sleepProfile: sleepProfile as unknown as SleepProfile | undefined,
         habits: habits as Habit[],
         clubMemberships,
         analytics: {
@@ -292,7 +294,7 @@ export class BusinessLogicService {
           sleepGoalAchieved,
           profileCompleteness: this.calculateProfileCompleteness(
             user as User,
-            sleepProfile as SleepProfile | undefined,
+            sleepProfile as unknown as SleepProfile | undefined,
             habits as Habit[],
           ),
         },
@@ -756,8 +758,12 @@ export class BusinessLogicService {
   ): boolean {
     const targetDuration = Number(sleepProfile.targetSleepDuration);
     // Since metadata might not exist, use learning data instead or set a default
-    const learningData = sleepProfile.learningData as Record<string, unknown> | null;
-    const recentAverage = (learningData?.recentAverageDuration as number) ?? targetDuration;
+    const learningData = sleepProfile.learningData as Record<
+      string,
+      unknown
+    > | null;
+    const recentAverage =
+      (learningData?.recentAverageDuration as number) ?? targetDuration;
     return recentAverage >= targetDuration * 0.9; // Within 10% of goal
   }
 
@@ -771,7 +777,11 @@ export class BusinessLogicService {
     // User profile (40%)
     if (user.name) completeness += 10;
     if (user.email) completeness += 10;
-    if (user.preferences && typeof user.preferences === 'object' && user.preferences !== null) {
+    if (
+      user.preferences &&
+      typeof user.preferences === 'object' &&
+      user.preferences !== null
+    ) {
       const prefs = user.preferences as Record<string, unknown>;
       if (prefs.age) completeness += 10;
       if (prefs.fitnessLevel) completeness += 10;
@@ -858,11 +868,8 @@ export class BusinessLogicService {
     this.userCache.delete(userId);
 
     // Replace forEach with for...of for better performance
-    for (const [key] of this.habitStreakCache) {
-      if (key.includes(userId)) {
-        this.habitStreakCache.delete(key);
-      }
-    }
+    const keysToDelete = Array.from(this.habitStreakCache.keys()).filter(key => key.includes(userId));
+    keysToDelete.forEach(key => this.habitStreakCache.delete(key));
 
     this.clubMembershipCache.delete(userId);
   }

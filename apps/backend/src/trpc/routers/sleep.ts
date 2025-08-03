@@ -435,7 +435,7 @@ export const sleepRouter = router({
               affectedSchedule: !!result.alarm?.isActive,
               alternativeAlarms: 0, // alternativeCount not available in service response
               recommendations:
-                0 === 0  // Always true since alternativeCount not available
+                0 === 0 // Always true since alternativeCount not available
                   ? [
                       'Consider setting up a new alarm to maintain sleep consistency',
                     ]

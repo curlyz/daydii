@@ -4,6 +4,7 @@
 
 // Import Prisma types
 import type { PrismaClient } from '@prisma/client';
+import type { Decimal } from '@prisma/client/runtime/library';
 
 // Base types
 export interface BaseEntity {
@@ -16,7 +17,7 @@ export interface TimestampedEntity extends BaseEntity {
   deletedAt?: Date;
 }
 
-// User types  
+// User types
 export interface User extends BaseEntity {
   email: string;
   name: string;
@@ -39,8 +40,8 @@ export interface UserPreferences {
 // Sleep types (matching Prisma schema exactly)
 export interface SleepProfile extends BaseEntity {
   userId: string;
-  sleepDurationGoal: number;
-  targetSleepDuration: number;
+  sleepDurationGoal: Decimal;
+  targetSleepDuration: Decimal;
   targetBedtime: string;
   targetWakeTime: string;
   isSmartAlarmEnabled: boolean;
@@ -48,8 +49,8 @@ export interface SleepProfile extends BaseEntity {
   latestWakeTimeWeekday: string;
   latestWakeTimeWeekend: string;
   yoloWeekendMode: boolean;
-  avgSleepOnset: number;
-  sleepDebt: number;
+  avgSleepOnset: Decimal;
+  sleepDebt: Decimal;
   isActive: boolean;
   learningData?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
@@ -106,10 +107,10 @@ export interface SleepSession extends BaseEntity {
   smartAlarmId?: string | null;
   bedtime: Date;
   wakeTime: Date;
-  duration: number;
+  duration: Decimal;
   qualityScore?: number | null;
-  deepSleepPercentage?: number | null;
-  remSleepPercentage?: number | null;
+  deepSleepPercentage?: Decimal | null;
+  remSleepPercentage?: Decimal | null;
   moodRating?: number | null;
   energyLevel?: number | null;
   notes?: string | null;
@@ -149,8 +150,8 @@ export interface SportClub extends BaseEntity {
   locationCountry: string;
   locationCity: string;
   locationWard?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  latitude?: Decimal | null;
+  longitude?: Decimal | null;
   isPublic: boolean;
   requiresApproval: boolean;
   maxMembers?: number | null;
@@ -433,17 +434,16 @@ export interface DatabaseSizeResult {
 // Extended user types for business logic (using Prisma types)
 export interface UserWithFullProfile {
   id: string;
-  email: string | null;
+  email: string;
   name: string;
   avatar: string | null;
-  clerkUserId?: string;
   timezone: string;
-  preferences: Record<string, unknown>;
-  isActive?: boolean;
-  metadata?: Record<string, unknown>;
+  preferences: Record<string, unknown> | null;
+  clerkUserId?: string | null;
+  lastActiveAt: Date | null;
+  metadata?: Record<string, unknown> | null;
   createdAt: Date;
   updatedAt: Date;
-  lastActiveAt: Date | null;
   sleepProfile?: SleepProfile;
   habits: Habit[];
   clubMemberships: Array<{

@@ -28,7 +28,10 @@ export default [
       'no-duplicate-case': 'error',
 
       // Critical TypeScript errors
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
@@ -46,7 +49,7 @@ export default [
           message: 'Use import.meta.url instead in serverless',
         },
         {
-          name: '__filename', 
+          name: '__filename',
           message: 'Use import.meta.url instead in serverless',
         },
         {

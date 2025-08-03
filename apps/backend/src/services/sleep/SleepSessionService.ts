@@ -12,7 +12,7 @@ import { BusinessLogicService } from '../BusinessLogic.service.js';
 import { SleepProfileService } from './SleepProfileService.js';
 import { CircadianService } from './CircadianService.js';
 import { SleepUtils } from './utils.js';
-import type { TransactionContext } from '../../types/index.js';
+import type { TransactionContext } from '../../lib/prisma.js';
 import type {
   SleepSessionData,
   SessionQueryOptions,
@@ -33,8 +33,7 @@ export class SleepSessionService extends BusinessLogicService {
     userId: string,
     sessionData: SleepSessionData,
   ) {
-    const db = getDatabase();
-    return db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       const duration = sessionData.wakeTime
         ? differenceInHours(sessionData.wakeTime, sessionData.bedtime)
         : null;
@@ -74,20 +73,21 @@ export class SleepSessionService extends BusinessLogicService {
       }
 
       const sessionId = nanoid();
-      await tx.insert(schema.sleepSessions).values({
-        id: sessionId,
-        userId,
-        smartAlarmId: sessionData.smartAlarmId,
-        bedtime: sessionData.bedtime,
-        wakeTime: sessionData.wakeTime,
-        duration: duration ? Number(duration.toFixed(1)) : null,
-        qualityScore: sessionData.qualityScore,
-        moodRating: sessionData.moodRating,
-        energyLevel: sessionData.energyLevel,
-        notes: sessionData.notes,
-        deepSleepPercentage: sleepCycles?.deepSleep,
-        remSleepPercentage: sleepCycles?.remSleep,
-        createdAt: new Date(),
+      await tx.sleepSession.create({
+        data: {
+          id: sessionId,
+          userId,
+          smartAlarmId: sessionData.smartAlarmId,
+          bedtime: sessionData.bedtime,
+          wakeTime: sessionData.wakeTime,
+          duration: duration ? Number(duration.toFixed(1)) : null,
+          qualityScore: sessionData.qualityScore,
+          moodRating: sessionData.moodRating,
+          energyLevel: sessionData.energyLevel,
+          notes: sessionData.notes,
+          deepSleepPercentage: sleepCycles?.deepSleep,
+          remSleepPercentage: sleepCycles?.remSleep,
+        },
       });
 
       // Update sleep debt calculation
@@ -120,29 +120,21 @@ export class SleepSessionService extends BusinessLogicService {
     userId: string,
     options: SessionQueryOptions = {},
   ) {
-    const db = getDatabase();
-    let query = db
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId));
+    const whereClause: any = { userId };
 
     if (options.startDate && options.endDate) {
-      query = query.where(
-        and(
-          eq(schema.sleepSessions.userId, userId),
-          between(
-            schema.sleepSessions.bedtime,
-            options.startDate,
-            options.endDate,
-          ),
-        ),
-      );
+      whereClause.bedtime = {
+        gte: options.startDate,
+        lte: options.endDate,
+      };
     }
 
-    const sessions = await query
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(options.limit || 30)
-      .offset(options.offset || 0);
+    const sessions = await prisma.sleepSession.findMany({
+      where: whereClause,
+      orderBy: { bedtime: 'desc' },
+      take: options.limit || 30,
+      skip: options.offset || 0,
+    });
 
     // Cache the results
     this.sessionCache.set(userId, sessions);
@@ -180,17 +172,13 @@ export class SleepSessionService extends BusinessLogicService {
       notes?: string;
     },
   ) {
-    const db = getDatabase();
-    return db.transaction(async tx => {
-      const [session] = await tx
-        .select()
-        .from(schema.sleepSessions)
-        .where(
-          and(
-            eq(schema.sleepSessions.id, sessionId),
-            eq(schema.sleepSessions.userId, userId),
-          ),
-        );
+    return prisma.$transaction(async tx => {
+      const session = await tx.sleepSession.findFirst({
+        where: {
+          id: sessionId,
+          userId,
+        },
+      });
 
       if (!session) {
         throw new HTTPException(404, { message: 'Sleep session not found' });
@@ -230,21 +218,20 @@ export class SleepSessionService extends BusinessLogicService {
         );
       }
 
-      await tx
-        .update(schema.sleepSessions)
-        .set({
+      await tx.sleepSession.update({
+        where: { id: sessionId },
+        data: {
           ...updates,
           ...additionalUpdates,
-        })
-        .where(eq(schema.sleepSessions.id, sessionId));
+        },
+      });
 
       // Clear cache
       this.sessionCache.delete(userId);
 
-      return tx
-        .select()
-        .from(schema.sleepSessions)
-        .where(eq(schema.sleepSessions.id, sessionId));
+      return tx.sleepSession.findUnique({
+        where: { id: sessionId },
+      });
     });
   }
 
@@ -252,16 +239,12 @@ export class SleepSessionService extends BusinessLogicService {
    * Delete a sleep session
    */
   static async deleteSleepSession(userId: string, sessionId: string) {
-    const db = getDatabase();
-    const result = await db
-      .delete(schema.sleepSessions)
-      .where(
-        and(
-          eq(schema.sleepSessions.id, sessionId),
-          eq(schema.sleepSessions.userId, userId),
-        ),
-      )
-      .returning();
+    const result = await prisma.sleepSession.delete({
+      where: {
+        id: sessionId,
+        userId,
+      },
+    });
 
     if (result.length === 0) {
       throw new HTTPException(404, { message: 'Sleep session not found' });
@@ -277,16 +260,12 @@ export class SleepSessionService extends BusinessLogicService {
    * Get session statistics
    */
   static async getSessionStats(userId: string, sessionId: string) {
-    const db = getDatabase();
-    const [session] = await db
-      .select()
-      .from(schema.sleepSessions)
-      .where(
-        and(
-          eq(schema.sleepSessions.id, sessionId),
-          eq(schema.sleepSessions.userId, userId),
-        ),
-      );
+    const session = await prisma.sleepSession.findFirst({
+      where: {
+        id: sessionId,
+        userId,
+      },
+    });
 
     if (!session) {
       throw new HTTPException(404, { message: 'Sleep session not found' });

@@ -78,7 +78,7 @@ export async function createUserWithHashedPassword(userData: {
     where: { id: user.id },
     data: {
       preferences: {
-        ...(user.preferences as Record<string, unknown> ?? {}),
+        ...((user.preferences as Record<string, unknown>) ?? {}),
         password: hashedPassword,
       },
     },
@@ -215,7 +215,7 @@ export async function generatePasswordResetToken(email: string) {
     where: { id: user.id },
     data: {
       preferences: {
-        ...(user.preferences as Record<string, unknown> ?? {}),
+        ...((user.preferences as Record<string, unknown>) ?? {}),
         passwordReset: {
           token: resetToken,
           expiry: resetExpiry.toISOString(),
@@ -291,7 +291,7 @@ export async function updateUserPassword(
     where: { id: userId },
     data: {
       preferences: {
-        ...(currentUser.preferences as Record<string, unknown> ?? {}),
+        ...((currentUser.preferences as Record<string, unknown>) ?? {}),
         password: hashedNewPassword,
       },
       updatedAt: new Date(),
@@ -334,7 +334,7 @@ export async function softDeleteUserAccount(userId: string) {
         name: 'Deleted User',
         avatar: null,
         preferences: {
-          ...(currentUser?.preferences as Record<string, unknown> ?? {}),
+          ...((currentUser?.preferences as Record<string, unknown>) ?? {}),
           deletedAt: new Date().toISOString(),
         },
         updatedAt: new Date(),

@@ -133,7 +133,11 @@ function generateExpectedOutcomes(_recommendation: {
  * Generate quality recommendations
  */
 function generateQualityRecommendations(
-  qualityData: { averageQuality?: number; efficiency?: number; trendDirection?: string },
+  qualityData: {
+    averageQuality?: number;
+    efficiency?: number;
+    trendDirection?: string;
+  },
   _userId: string,
 ): string[] {
   const recommendations = [];
@@ -151,9 +155,7 @@ function generateQualityRecommendations(
     : ['Your sleep quality is good!'];
 }
 import type { SleepPreferences } from '../types/index.js';
-import {
-  toNumber,
-} from '../utils/typeConverters.js';
+import { toNumber } from '../utils/typeConverters.js';
 import {
   calculateProfileCompleteness,
   assessDataQuality,
@@ -921,8 +923,15 @@ routes.get(
               : 'Sleep efficiency could be improved',
           ],
           recommendations: generateSessionRecommendations(
-            { sleepDuration: session.duration ? Number(session.duration) : undefined },
-            { sleepEfficiency: detailedMetrics.sleepEfficiency, deepSleepPercentage: detailedMetrics.sleepStages?.deep },
+            {
+              sleepDuration: session.duration
+                ? Number(session.duration)
+                : undefined,
+            },
+            {
+              sleepEfficiency: detailedMetrics.sleepEfficiency,
+              deepSleepPercentage: detailedMetrics.sleepStages?.deep,
+            },
           ),
         },
         metadata: {
@@ -1402,7 +1411,10 @@ routes.post(
                 : null,
             ].filter(Boolean),
             recommendations: generateQualityRecommendations(
-              { averageQuality: overallScore, efficiency: qualityFactors.environment },
+              {
+                averageQuality: overallScore,
+                efficiency: qualityFactors.environment,
+              },
               user.id,
             ),
             trends: {

@@ -288,36 +288,34 @@ export class SportsCommunityService {
     try {
       const earthRadius = 6371; // Earth's radius in kilometers
 
+      // Get IDs of nearby clubs using raw SQL query
+      const nearbyClubIds = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "SportClub" 
+        WHERE (
+          ${earthRadius} * acos(
+            cos(radians(${latitude})) * cos(radians(latitude::float)) * 
+            cos(radians(longitude::float) - radians(${longitude})) + 
+            sin(radians(${latitude})) * sin(radians(latitude::float))
+          )
+        ) <= ${radiusKm}
+        AND "isActive" = true
+        ${sportType ? `AND "sportType" = '${sportType}'` : ''}
+        ORDER BY (
+          ${earthRadius} * acos(
+            cos(radians(${latitude})) * cos(radians(latitude::float)) * 
+            cos(radians(longitude::float) - radians(${longitude})) + 
+            sin(radians(${latitude})) * sin(radians(latitude::float))
+          )
+        ) ASC
+        LIMIT 50
+      `;
+
       // Build where clause for Prisma
       const whereClause: any = {
         isActive: true,
-        AND: [
-          // Geospatial distance filter using raw SQL
-          {
-            id: {
-              in: await prisma.$queryRaw`
-                SELECT id FROM "SportClub" 
-                WHERE (
-                  ${earthRadius} * acos(
-                    cos(radians(${latitude})) * cos(radians(latitude::float)) * 
-                    cos(radians(longitude::float) - radians(${longitude})) + 
-                    sin(radians(${latitude})) * sin(radians(latitude::float))
-                  )
-                ) <= ${radiusKm}
-                AND "isActive" = true
-                ${sportType ? `AND "sportType" = '${sportType}'` : ''}
-                ORDER BY (
-                  ${earthRadius} * acos(
-                    cos(radians(${latitude})) * cos(radians(latitude::float)) * 
-                    cos(radians(longitude::float) - radians(${longitude})) + 
-                    sin(radians(${latitude})) * sin(radians(latitude::float))
-                  )
-                ) ASC
-                LIMIT 50
-              `.then((results: any[]) => results.map(r => r.id))
-            }
-          }
-        ]
+        id: {
+          in: nearbyClubIds.map(club => club.id),
+        },
       };
 
       if (sportType) {
@@ -336,7 +334,7 @@ export class SportsCommunityService {
             latitude,
             longitude,
             parseFloat(club.latitude?.toString() || '0'),
-            parseFloat(club.longitude?.toString() || '0')
+            parseFloat(club.longitude?.toString() || '0'),
           );
 
           // Calculate estimated travel time (placeholder - would integrate with maps API)
@@ -389,7 +387,9 @@ export class SportsCommunityService {
         },
       });
 
-      const preferredSports = Array.from(new Set(userSports.map(s => s.sportType)));
+      const preferredSports = Array.from(
+        new Set(userSports.map(s => s.sportType)),
+      );
 
       // Find clubs with similar user bases (collaborative filtering)
       // For now, simplified approach - get public clubs not currently joined

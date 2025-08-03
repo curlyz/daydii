@@ -112,7 +112,7 @@ export class SmartAlarmService extends BusinessLogicService {
     options: AlarmQueryOptions = {},
   ) {
     const whereClause: any = { userId };
-    
+
     if (!options.includeInactive) {
       whereClause.isActive = true;
     }

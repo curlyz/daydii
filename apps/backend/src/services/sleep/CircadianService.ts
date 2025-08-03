@@ -173,7 +173,10 @@ export class CircadianService extends BusinessLogicService {
 
     sessions.forEach(session => {
       if (session.duration) {
-        const nightDebt = Math.max(0, targetDuration - Number(session.duration));
+        const nightDebt = Math.max(
+          0,
+          targetDuration - Number(session.duration),
+        );
         currentDebt += nightDebt;
 
         // Last 7 days for chronic debt

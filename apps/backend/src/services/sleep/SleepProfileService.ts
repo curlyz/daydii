@@ -4,11 +4,7 @@
  */
 
 import { prisma } from '../../lib/prisma.js';
-import type {
-  SleepProfile,
-  User,
-  Prisma,
-} from '@prisma/client';
+import type { SleepProfile, User, Prisma } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
@@ -259,13 +255,13 @@ export class SleepProfileService extends BusinessLogicService {
     const nightResult = targetDuration - actualDuration;
     const newDebt = Math.max(0, currentDebt + nightResult);
 
-    await tx
-      .update(schema.sleepProfiles)
-      .set({
+    await tx.sleepProfile.updateMany({
+      where: { userId },
+      data: {
         sleepDebt: newDebt,
         updatedAt: new Date(),
-      })
-      .where(eq(schema.sleepProfiles.userId, userId));
+      },
+    });
 
     // Clear cache
     this.profileCache.delete(userId);
@@ -370,13 +366,11 @@ export class SleepProfileService extends BusinessLogicService {
    * Delete user profile
    */
   static async deleteProfile(userId: string) {
-    const db = getDatabase();
     const profile = await this.getSleepProfile(userId);
 
-    const result = await db
-      .delete(schema.sleepProfiles)
-      .where(eq(schema.sleepProfiles.id, profile.id))
-      .returning();
+    const result = await prisma.sleepProfile.delete({
+      where: { id: profile.id },
+    });
 
     // Clear cache
     this.profileCache.delete(userId);

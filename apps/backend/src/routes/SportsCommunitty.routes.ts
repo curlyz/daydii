@@ -1082,8 +1082,9 @@ routes.delete(
           reason: reason ?? 'Administrative decision',
           action: banDuration ? 'temporary_ban' : 'removal',
           banDuration: banDuration ? `${banDuration} days` : null,
-          reinstatementPossible:
-            banDuration ? parseInt(banDuration, 10) > 0 : false,
+          reinstatementPossible: banDuration
+            ? parseInt(banDuration, 10) > 0
+            : false,
           membershipHistory: {
             joinedAt: '2024-02-01T10:30:00Z',
             eventsAttended: 15,
