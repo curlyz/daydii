@@ -1,13 +1,13 @@
 import React, { useState, useRef } from 'react';
-import { View, StyleSheet, Text, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import PagerView from 'react-native-pager-view';
 import SleepScreen from '../screens/Sleep.screen';
 import FocusScreen from '../screens/Focus.screen';
 import HabitScreen from '../screens/Habit.screen';
 import SportScreen from '../screens/Sport.screen';
+import ScreenHeader from '../components/ui/navigation/ScreenHeader';
 // import { useBackground } from '../contexts/Background.context';
 import { useDebugLogger } from '../hooks/useDebugLogger.hook';
-
 
 // Screen titles for simple header
 const SCREEN_TITLES = ['Sleep', 'Focus', 'Habit', 'Sport'];
@@ -22,11 +22,11 @@ const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit
   // const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
-  
+
   // Comprehensive debug logging
-  const logger = useDebugLogger({ 
+  const logger = useDebugLogger({
     componentName: 'SwipeNavigator',
-    enableLifecycleLogging: true 
+    enableLifecycleLogging: true,
   });
 
   // Handle page changes - simplified
@@ -34,7 +34,7 @@ const SwipeNavigator: React.FC = () => {
     const index = event.nativeEvent.position;
     const oldIndex = currentIndex;
     const screenName = SCREEN_TITLES[index];
-    
+
     // Log navigation event with full context
     logger.logNavigation('page_selected', SCREEN_TITLES[oldIndex], screenName, {
       oldIndex,
@@ -42,13 +42,13 @@ const SwipeNavigator: React.FC = () => {
       timestamp: Date.now(),
       triggerSource: 'PagerView.onPageSelected',
     });
-    
+
     setCurrentIndex(index);
 
     // Set background based on screen - DISABLED DUE TO CRASHES
     // This is where the crashes were happening - now we'd catch them immediately!
     // const backgrounds = ['sleep', 'focus', 'habit', 'sport'] as const;
-    // logger.info('background', 'background_change_attempt', 
+    // logger.info('background', 'background_change_attempt',
     //   `Would attempt background change to: ${backgrounds[index]}`, {
     //     targetBackground: backgrounds[index],
     //     source: 'SwipeNavigator.onPageSelected',
@@ -60,11 +60,10 @@ const SwipeNavigator: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      {/* Simple header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{SCREEN_TITLES[currentIndex]}</Text>
-        <Text style={styles.subtitle}>{SCREEN_SUBTITLES[currentIndex]}</Text>
-      </View>
+      <ScreenHeader
+        title={SCREEN_TITLES[currentIndex]}
+        subtitle={SCREEN_SUBTITLES[currentIndex]}
+      />
 
       <PagerView
         ref={pagerRef}
@@ -76,7 +75,7 @@ const SwipeNavigator: React.FC = () => {
         offscreenPageLimit={1}
       >
         <View key="sleep" style={styles.screenContainer}>
-          <ScrollView 
+          <ScrollView
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
           >
@@ -84,7 +83,7 @@ const SwipeNavigator: React.FC = () => {
           </ScrollView>
         </View>
         <View key="focus" style={styles.screenContainer}>
-          <ScrollView 
+          <ScrollView
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
           >
@@ -92,7 +91,7 @@ const SwipeNavigator: React.FC = () => {
           </ScrollView>
         </View>
         <View key="habit" style={styles.screenContainer}>
-          <ScrollView 
+          <ScrollView
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
           >
@@ -100,7 +99,7 @@ const SwipeNavigator: React.FC = () => {
           </ScrollView>
         </View>
         <View key="sport" style={styles.screenContainer}>
-          <ScrollView 
+          <ScrollView
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
           >
@@ -117,22 +116,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0F172A',
   },
-  header: {
-    paddingTop: 60,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.7)',
-  },
   pager: {
     flex: 1,
   },
@@ -141,17 +124,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-  },
-  placeholderScreen: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#1E293B',
-  },
-  placeholderText: {
-    fontSize: 24,
-    color: 'white',
-    fontWeight: 'bold',
   },
 });
 

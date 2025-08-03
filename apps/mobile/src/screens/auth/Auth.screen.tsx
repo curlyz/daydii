@@ -1,202 +1,260 @@
-import React, { useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSSO } from '@clerk/clerk-expo';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
+import * as Haptics from 'expo-haptics';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withRepeat,
+  withSequence,
+} from 'react-native-reanimated';
+import { BlurView } from 'expo-blur';
 import GlassCard from '@/components/ui/layout/Card';
 import { GlassVStack } from '@/components/ui/layout/Stack';
-import { GlassButton } from '@/components/ui/layout/Card';
 import { GlassHeading, GlassText } from '@/components/ui/display/Typography';
-import GlassSpacing from '@/components/ui/layout/Spacing';
 import { useModalNavigation } from '@/contexts/ModalNavigation.context';
+import { useUIColors } from '@/hooks/useUIColors.hook';
 import AppLogo from '@/components/brand/AppLogo';
 
 const AuthModal: React.FC = () => {
   const { dismissModal } = useModalNavigation();
+  const colors = useUIColors();
+  const [loadingState, setLoadingState] = useState<'google' | 'apple' | null>(null);
 
-  // Clerk SSO hook (replaces deprecated useOAuth)
+  // Clerk SSO hook
   const { startSSOFlow } = useSSO();
+
+  // Animation values
+  const modalScale = useSharedValue(0.8);
+  const modalOpacity = useSharedValue(0);
+  const backdropOpacity = useSharedValue(0);
+  const spinValue = useSharedValue(0);
 
   // Warm up browser for better performance
   useEffect(() => {
     WebBrowser.warmUpAsync();
+    
+    // Entrance animation
+    modalScale.value = withSpring(1, { damping: 20, stiffness: 300 });
+    modalOpacity.value = withTiming(1, { duration: 300 });
+    backdropOpacity.value = withTiming(1, { duration: 400 });
+    
     return () => {
       WebBrowser.coolDownAsync();
     };
   }, []);
 
-  const handleGoogleSignIn = React.useCallback(async () => {
-    try {
-      const { createdSessionId, signIn, signUp, setActive } =
-        await startSSOFlow({
-          strategy: 'oauth_google',
-          redirectUrl: Linking.createURL('/'),
-        });
+  // Animation styles
+  const animatedModalStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: modalScale.value }],
+    opacity: modalOpacity.value,
+  }));
 
-      if (createdSessionId) {
-        setActive!({ session: createdSessionId });
-        dismissModal(); // Close modal on successful sign in
-      } else {
-        // Handle additional authentication requirements
+  const animatedBackdropStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
+
+  const animatedSpinStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spinValue.value * 360}deg` }],
+  }));
+
+  const handleGoogleSignIn = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setLoadingState('google');
+      
+      // Start spinning animation
+      spinValue.value = withRepeat(withTiming(1, { duration: 1000 }), -1, false);
+      
+      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
+        strategy: 'oauth_google',
+        redirectUrl: Linking.createURL('/'),
+      });
+
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        dismissModal();
+      } else if (signIn || signUp) {
         console.log('Additional steps required:', { signIn, signUp });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Google OAuth error:', err);
+      // TODO: Show toast notification
+    } finally {
+      setLoadingState(null);
+      spinValue.value = 0;
     }
-  }, [startSSOFlow, dismissModal]);
+  };
 
-  const handleAppleSignIn = React.useCallback(async () => {
+  const handleAppleSignIn = async () => {
     try {
-      const { createdSessionId, signIn, signUp, setActive } =
-        await startSSOFlow({
-          strategy: 'oauth_apple',
-          redirectUrl: Linking.createURL('/'),
-        });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setLoadingState('apple');
+      
+      // Start spinning animation
+      spinValue.value = withRepeat(withTiming(1, { duration: 1000 }), -1, false);
+      
+      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
+        strategy: 'oauth_apple',
+        redirectUrl: Linking.createURL('/'),
+      });
 
-      if (createdSessionId) {
-        setActive!({ session: createdSessionId });
-        dismissModal(); // Close modal on successful sign in
-      } else {
-        // Handle additional authentication requirements
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        dismissModal();
+      } else if (signIn || signUp) {
         console.log('Additional steps required:', { signIn, signUp });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Apple OAuth error:', err);
+      // TODO: Show toast notification
+    } finally {
+      setLoadingState(null);
+      spinValue.value = 0;
     }
-  }, [startSSOFlow, dismissModal]);
+  };
 
   const handleGuestMode = () => {
-    // Close modal, let user continue as guest
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     dismissModal();
+  };
+
+  const handleDismiss = () => {
+    modalScale.value = withSpring(0.8, { damping: 20, stiffness: 300 });
+    modalOpacity.value = withTiming(0, { duration: 200 });
+    backdropOpacity.value = withTiming(0, { duration: 300 });
+    
+    setTimeout(() => {
+      dismissModal();
+    }, 300);
   };
 
   return (
     <View style={styles.container}>
-      <GlassCard variant="prominent" depth="deep" style={styles.modalCard}>
-        <GlassVStack spacing="lg" style={styles.content}>
-          {/* Header with Logo */}
-          <View style={styles.header}>
-            <AppLogo style={styles.logo} />
-            <View style={styles.titleContainer}>
-              <Ionicons
-                name="person-outline"
-                size={24}
-                color="rgba(255, 255, 255, 0.8)"
-              />
-              <GlassHeading size="lg" style={styles.title}>
-                Hey Anonymous!
-              </GlassHeading>
-            </View>
-            <GlassText size="md" opacity={0.8} style={styles.subtitle}>
-              You're crushing it as a guest, but imagine what you could do with
-              superpowers...
-            </GlassText>
-          </View>
+      {/* Backdrop with blur */}
+      <TouchableOpacity 
+        style={StyleSheet.absoluteFill} 
+        activeOpacity={1}
+        onPress={handleDismiss}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, animatedBackdropStyle]}>
+          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      </TouchableOpacity>
 
-          {/* Social Authentication Buttons */}
-          <GlassVStack spacing="md" style={styles.authButtons}>
-            <GlassButton
-              variant="prominent"
-              onPress={handleGoogleSignIn}
-              style={styles.authButton}
-            >
-              <View style={styles.buttonContent}>
-                <Ionicons name="logo-google" size={20} color="#FFFFFF" />
-                <GlassText size="md" weight="600" style={styles.buttonText}>
-                  Unlock with Google
+      {/* Modal Content */}
+      <View style={styles.modalContainer}>
+        <Animated.View style={animatedModalStyle}>
+          <GlassCard variant="prominent" depth={4} style={styles.modalCard}>
+            <GlassVStack spacing="xl" style={styles.content}>
+              
+              {/* Header */}
+              <View style={styles.header}>
+                <AppLogo style={styles.logo} />
+                <GlassHeading variant="hero" style={styles.title}>
+                  Welcome Back
+                </GlassHeading>
+                <GlassText variant="body" opacity={0.8} style={styles.subtitle}>
+                  Continue your wellness journey
                 </GlassText>
-                <Ionicons name="rocket-outline" size={16} color="#FFFFFF" />
               </View>
-            </GlassButton>
 
-            <GlassButton
-              variant="prominent"
-              onPress={handleAppleSignIn}
-              style={styles.authButton}
-            >
-              <View style={styles.buttonContent}>
-                <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
-                <GlassText size="md" weight="600" style={styles.buttonText}>
-                  Level up with Apple
+              {/* OAuth Buttons */}
+              <GlassVStack spacing="md" style={styles.authSection}>
+                {/* Google Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.authButton,
+                    { backgroundColor: colors.backgroundPrimary },
+                    loadingState === 'google' && styles.authButtonLoading
+                  ]}
+                  onPress={handleGoogleSignIn}
+                  disabled={loadingState !== null}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.buttonContent}>
+                    {loadingState === 'google' ? (
+                      <Animated.View style={[styles.loadingSpinner, animatedSpinStyle]}>
+                        <Ionicons name="refresh" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      </Animated.View>
+                    ) : (
+                      <Ionicons name="logo-google" size={20} color="rgba(255, 255, 255, 0.9)" />
+                    )}
+                    <GlassText variant="body" weight="600" style={styles.buttonText}>
+                      Continue with Google
+                    </GlassText>
+                  </View>
+                </TouchableOpacity>
+
+                {/* Apple Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.authButton,
+                    { backgroundColor: colors.backgroundPrimary },
+                    loadingState === 'apple' && styles.authButtonLoading
+                  ]}
+                  onPress={handleAppleSignIn}
+                  disabled={loadingState !== null}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.buttonContent}>
+                    {loadingState === 'apple' ? (
+                      <Animated.View style={[styles.loadingSpinner, animatedSpinStyle]}>
+                        <Ionicons name="refresh" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      </Animated.View>
+                    ) : (
+                      <Ionicons name="logo-apple" size={20} color="rgba(255, 255, 255, 0.9)" />
+                    )}
+                    <GlassText variant="body" weight="600" style={styles.buttonText}>
+                      Continue with Apple
+                    </GlassText>
+                  </View>
+                </TouchableOpacity>
+              </GlassVStack>
+
+              {/* Divider */}
+              <View style={styles.divider}>
+                <View style={[styles.dividerLine, { backgroundColor: colors.backgroundPrimary }]} />
+                <GlassText variant="caption" opacity={0.6} style={styles.dividerText}>
+                  or
                 </GlassText>
-                <Ionicons
-                  name="trending-up-outline"
-                  size={16}
-                  color="#FFFFFF"
-                />
+                <View style={[styles.dividerLine, { backgroundColor: colors.backgroundPrimary }]} />
               </View>
-            </GlassButton>
-          </GlassVStack>
 
-          {/* Benefits with Icons */}
-          <View style={styles.benefits}>
-            <View style={styles.benefitItem}>
-              <Ionicons
-                name="moon-outline"
-                size={16}
-                color="rgba(255, 255, 255, 0.7)"
-              />
-              <GlassText size="sm" opacity={0.9} style={styles.benefitText}>
-                Track sleep (finally know why you're tired)
-              </GlassText>
-            </View>
-            <View style={styles.benefitItem}>
-              <Ionicons
-                name="fitness-outline"
-                size={16}
-                color="rgba(255, 255, 255, 0.7)"
-              />
-              <GlassText size="sm" opacity={0.9} style={styles.benefitText}>
-                Build habits (become that person you admire)
-              </GlassText>
-            </View>
-            <View style={styles.benefitItem}>
-              <Ionicons
-                name="sync-outline"
-                size={16}
-                color="rgba(255, 255, 255, 0.7)"
-              />
-              <GlassText size="sm" opacity={0.9} style={styles.benefitText}>
-                Sync everywhere (flex on all your devices)
-              </GlassText>
-            </View>
-          </View>
-
-          {/* Guest Mode with Sass */}
-          <GlassSpacing size="md">
-            <GlassButton
-              variant="ghost"
-              onPress={handleGuestMode}
-              style={styles.guestButton}
-            >
-              <View style={styles.guestButtonContent}>
-                <GlassText size="sm" opacity={0.6}>
-                  Nah, I'll stay mysterious
+              {/* Guest Mode */}
+              <TouchableOpacity
+                style={styles.guestButton}
+                onPress={handleGuestMode}
+                activeOpacity={0.7}
+              >
+                <View style={styles.guestContent}>
+                  <Ionicons name="person-outline" size={18} color="rgba(255, 255, 255, 0.7)" />
+                  <GlassText variant="body" opacity={0.8} style={styles.guestText}>
+                    Continue as Guest
+                  </GlassText>
+                  <Ionicons name="arrow-forward" size={16} color="rgba(255, 255, 255, 0.5)" />
+                </View>
+                <GlassText variant="caption" opacity={0.6} style={styles.guestDescription}>
+                  Limited features, no sync across devices
                 </GlassText>
-                <Ionicons
-                  name="glasses-outline"
-                  size={14}
-                  color="rgba(255, 255, 255, 0.6)"
-                />
-              </View>
-            </GlassButton>
-          </GlassSpacing>
+              </TouchableOpacity>
 
-          {/* Legal with Character */}
-          <View style={styles.legalContainer}>
-            <GlassText size="xs" opacity={0.5} style={styles.legal}>
-              By signing up, you agree we're not responsible for your sudden
-              productivity boost
-            </GlassText>
-            <Ionicons
-              name="trending-up"
-              size={12}
-              color="rgba(255, 255, 255, 0.5)"
-            />
-          </View>
-        </GlassVStack>
-      </GlassCard>
+              {/* Footer */}
+              <View style={styles.footer}>
+                <GlassText variant="caption" opacity={0.5} style={styles.legalText}>
+                  By continuing, you agree to our Terms of Service and Privacy Policy
+                </GlassText>
+              </View>
+
+            </GlassVStack>
+          </GlassCard>
+        </Animated.View>
+      </View>
     </View>
   );
 };
@@ -204,86 +262,114 @@ const AuthModal: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'flex-end',
-    paddingHorizontal: 16,
-    paddingBottom: 40,
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
   },
   modalCard: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 10,
   },
   content: {
-    padding: 24,
+    padding: 32,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 8,
   },
   logo: {
-    marginBottom: 16,
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
+    marginBottom: 24,
   },
   title: {
     textAlign: 'center',
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   subtitle: {
     textAlign: 'center',
   },
-  authButtons: {
-    marginVertical: 8,
+  authSection: {
+    width: '100%',
   },
   authButton: {
-    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  authButtonLoading: {
+    opacity: 0.7,
   },
   buttonContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 12,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: 'rgba(255, 255, 255, 0.9)',
   },
-  benefits: {
-    alignItems: 'flex-start',
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+  loadingSpinner: {
+    // Animation will be added later
   },
-  benefitItem: {
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginVertical: 8,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    opacity: 0.2,
+  },
+  dividerText: {
+    paddingHorizontal: 4,
+  },
+  guestButton: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderStyle: 'dashed',
+  },
+  guestContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 6,
+    marginBottom: 4,
   },
-  benefitText: {
-    textAlign: 'left',
-    lineHeight: 20,
-    flex: 1,
+  guestText: {
+    color: 'rgba(255, 255, 255, 0.8)',
   },
-  guestButton: {
-    minHeight: 44,
-  },
-  guestButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legalContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  legal: {
+  guestDescription: {
     textAlign: 'center',
-    lineHeight: 16,
+  },
+  footer: {
+    alignItems: 'center',
+    paddingTop: 8,
+  },
+  legalText: {
+    textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: 8,
   },
 });
 
