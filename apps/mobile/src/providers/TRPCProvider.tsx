@@ -81,8 +81,10 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
       // Handle tRPC errors with proper type checking
       if (error instanceof TRPCClientError) {
         const trpcError = error as TRPCClientError<AppRouter>;
-        const errorData = trpcError.data as { code?: string; httpStatus?: number } | undefined;
-        
+        const errorData = trpcError.data as
+          | { code?: string; httpStatus?: number }
+          | undefined;
+
         analytics.track('trpc_error', {
           error: trpcError.message || 'Unknown error',
           code: errorData?.code || 'UNKNOWN',

@@ -159,7 +159,9 @@ const SleepRiverTimelineSkia = React.memo<SleepRiverTimelineSkiaProps>(
                     left: point.x - 8,
                     top: point.y - 8,
                   },
-                  point.wakeUpSuccess ? styles.dayMarkerSuccess : styles.dayMarkerMissed,
+                  point.wakeUpSuccess
+                    ? styles.dayMarkerSuccess
+                    : styles.dayMarkerMissed,
                 ]}
                 onPress={() => handleDayPress(index)}
                 activeOpacity={0.7}
@@ -170,15 +172,11 @@ const SleepRiverTimelineSkia = React.memo<SleepRiverTimelineSkiaProps>(
           {/* Simplified legend */}
           <View style={styles.legend}>
             <View style={styles.legendItem}>
-              <View
-                style={[styles.legendDot, styles.legendDotSuccess]}
-              />
+              <View style={[styles.legendDot, styles.legendDotSuccess]} />
               <Text style={styles.legendText}>Goal achieved</Text>
             </View>
             <View style={styles.legendItem}>
-              <View
-                style={[styles.legendDot, styles.legendDotMissed]}
-              />
+              <View style={[styles.legendDot, styles.legendDotMissed]} />
               <Text style={styles.legendText}>Missed target</Text>
             </View>
           </View>

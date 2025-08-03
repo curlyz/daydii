@@ -56,7 +56,10 @@ const SportScreen: React.FC = () => {
     // Since tRPC response doesn't include full member details,
     // we'll use a placeholder logic based on available data
     // In real implementation, this would check user membership via a separate API call
-    return (club.memberCount || 0) > 0 && (club.memberCount || 0) < (club.maxMembers || 20);
+    return (
+      (club.memberCount || 0) > 0 &&
+      (club.memberCount || 0) < (club.maxMembers || 20)
+    );
   };
 
   // Extract clubs data
@@ -138,7 +141,7 @@ const SportScreen: React.FC = () => {
 
   // Handle join club
   const handleJoinClub = useCallback(
-    (club: any) => {
+    (club: SportClub) => {
       subtleHaptic();
 
       Alert.alert('Join Club', `Join ${club.name}?`, [
@@ -198,7 +201,7 @@ const SportScreen: React.FC = () => {
   };
 
   // Render club card
-  const renderClubCard = (club: any) => (
+  const renderClubCard = (club: SportClub) => (
     <TouchableOpacity
       key={club.id}
       activeOpacity={0.8}

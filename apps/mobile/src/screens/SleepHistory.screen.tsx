@@ -55,13 +55,17 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
           [0.2, isActive ? 0.8 : 0.2],
           'clamp'
         ),
-        transform: [
-          { translateX: Math.cos(angle) * 60 },
-          { translateY: Math.sin(angle) * 60 },
-          { rotate: `${index * 45}deg` },
-        ],
       };
     }, [progressAnim, index, isActive, angle]);
+
+    const staticTransform = useMemo(
+      () => [
+        { translateX: Math.cos(angle) * 60 },
+        { translateY: Math.sin(angle) * 60 },
+        { rotate: `${index * 45}deg` },
+      ],
+      [angle, index]
+    );
 
     return (
       <Animated.View
@@ -69,6 +73,7 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
           styles.petal,
           {
             backgroundColor,
+            transform: staticTransform,
           },
           animatedStyle,
         ]}

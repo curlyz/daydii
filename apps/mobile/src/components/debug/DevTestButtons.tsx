@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
 import { GlassButton } from '../ui/layout/Card';
@@ -18,8 +12,8 @@ interface DevTestButtonsProps {
   visible?: boolean;
 }
 
-const DevTestButtons: React.FC<DevTestButtonsProps> = ({ 
-  visible = __DEV__ 
+const DevTestButtons: React.FC<DevTestButtonsProps> = ({
+  visible = __DEV__,
 }) => {
   const uiColors = useUIColors();
   const [isLoading, setIsLoading] = useState<string | null>(null);
@@ -84,7 +78,10 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         } as Notifications.NotificationTriggerInput,
       });
 
-      showAlert('⏰ Alarm Set', `Alarm will trigger in 5 seconds\\nID: ${notificationId}`);
+      showAlert(
+        '⏰ Alarm Set',
+        `Alarm will trigger in 5 seconds\\nID: ${notificationId}`
+      );
     } catch (error) {
       console.error('Alarm test failed:', error);
       showAlert('❌ Error', `Failed to set alarm: ${error}`);
@@ -113,7 +110,10 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         } as Notifications.NotificationTriggerInput,
       });
 
-      showAlert('⏰ Long Alarm Set', `Alarm will trigger in 30 seconds\\nID: ${notificationId}`);
+      showAlert(
+        '⏰ Long Alarm Set',
+        `Alarm will trigger in 30 seconds\\nID: ${notificationId}`
+      );
     } catch (error) {
       console.error('Long alarm test failed:', error);
       showAlert('❌ Error', `Failed to set long alarm: ${error}`);
@@ -130,11 +130,10 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
 
       // Test with a simple system sound first
       showAlert('🎵 Music Test', 'Attempting to play test audio...');
-      
+
       // You can replace this with actual audio file testing when AudioController is properly configured
       // const audioController = AudioController.getInstance();
       // await audioController.playSound('test-wake-up', { loop: false });
-      
     } catch (error) {
       console.error('Music test failed:', error);
       showAlert('❌ Error', `Failed to play music: ${error}`);
@@ -147,12 +146,22 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
   const testHaptics = async () => {
     try {
       setLoadingState('haptics');
-      
+
       // Test different haptic patterns
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 200);
-      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 400);
-      setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 600);
+      setTimeout(
+        () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+        200
+      );
+      setTimeout(
+        () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
+        400
+      );
+      setTimeout(
+        () =>
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+        600
+      );
 
       showAlert('📳 Haptics Test', 'Played haptic feedback sequence!');
     } catch (error) {
@@ -167,10 +176,10 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
   const clearAllNotifications = async () => {
     try {
       setLoadingState('clear');
-      
+
       await Notifications.cancelAllScheduledNotificationsAsync();
       await Notifications.dismissAllNotificationsAsync();
-      
+
       showAlert('🗑️ Cleared', 'All notifications cleared!');
     } catch (error) {
       console.error('Clear notifications failed:', error);
@@ -184,12 +193,12 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
   const checkPermissions = async () => {
     try {
       setLoadingState('permissions');
-      
+
       const { status } = await Notifications.getPermissionsAsync();
       const settings = await Notifications.getDevicePushTokenAsync();
-      
+
       showAlert(
-        '🔒 Permissions Status', 
+        '🔒 Permissions Status',
         `Status: ${status}\\nPush token: ${settings ? 'Available' : 'Not available'}`
       );
     } catch (error) {
@@ -202,15 +211,15 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
 
   const buttonStyle = StyleSheet.flatten([
     styles.testButton,
-    { 
+    {
       backgroundColor: `${uiColors.primary}20`,
       borderColor: uiColors.primary,
-    }
+    },
   ]);
 
   const loadingButtonStyle = StyleSheet.flatten([
     buttonStyle,
-    { opacity: 0.5 }
+    { opacity: 0.5 },
   ]);
 
   return (
@@ -218,27 +227,33 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
       <Text style={[styles.title, { color: uiColors.primary }]}>
         🧪 Development Test Tools
       </Text>
-      
-      <ScrollView 
+
+      <ScrollView
         style={styles.scrollContainer}
         showsVerticalScrollIndicator={false}
       >
         {/* Notifications Section */}
-        <Text style={styles.sectionTitle}>
-          📱 Notifications
-        </Text>
-        
+        <Text style={styles.sectionTitle}>📱 Notifications</Text>
+
         <GlassButton
-          title={isLoading === 'notification' ? 'Sending...' : '🔔 Test Immediate Notification'}
+          title={
+            isLoading === 'notification'
+              ? 'Sending...'
+              : '🔔 Test Immediate Notification'
+          }
           variant="secondary"
           size="medium"
           onPress={testImmediateNotification}
           disabled={isLoading === 'notification'}
-          style={isLoading === 'notification' ? loadingButtonStyle : buttonStyle}
+          style={
+            isLoading === 'notification' ? loadingButtonStyle : buttonStyle
+          }
         />
 
         <GlassButton
-          title={isLoading === 'alarm' ? 'Setting...' : '⏰ Test 5s Delayed Alarm'}
+          title={
+            isLoading === 'alarm' ? 'Setting...' : '⏰ Test 5s Delayed Alarm'
+          }
           variant="secondary"
           size="medium"
           onPress={testDelayedAlarm}
@@ -247,7 +262,11 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         />
 
         <GlassButton
-          title={isLoading === 'long-alarm' ? 'Setting...' : '⏰ Test 30s Delayed Alarm'}
+          title={
+            isLoading === 'long-alarm'
+              ? 'Setting...'
+              : '⏰ Test 30s Delayed Alarm'
+          }
           variant="secondary"
           size="medium"
           onPress={testLongDelayedAlarm}
@@ -256,9 +275,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         />
 
         {/* Audio Section */}
-        <Text style={styles.sectionTitle}>
-          🎵 Audio
-        </Text>
+        <Text style={styles.sectionTitle}>🎵 Audio</Text>
 
         <GlassButton
           title={isLoading === 'music' ? 'Playing...' : '🎶 Test Music Play'}
@@ -270,12 +287,12 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         />
 
         {/* Feedback Section */}
-        <Text style={styles.sectionTitle}>
-          📳 Feedback
-        </Text>
+        <Text style={styles.sectionTitle}>📳 Feedback</Text>
 
         <GlassButton
-          title={isLoading === 'haptics' ? 'Testing...' : '📳 Test Haptic Patterns'}
+          title={
+            isLoading === 'haptics' ? 'Testing...' : '📳 Test Haptic Patterns'
+          }
           variant="secondary"
           size="medium"
           onPress={testHaptics}
@@ -284,12 +301,12 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         />
 
         {/* Utility Section */}
-        <Text style={styles.sectionTitle}>
-          🛠️ Utilities
-        </Text>
+        <Text style={styles.sectionTitle}>🛠️ Utilities</Text>
 
         <GlassButton
-          title={isLoading === 'permissions' ? 'Checking...' : '🔒 Check Permissions'}
+          title={
+            isLoading === 'permissions' ? 'Checking...' : '🔒 Check Permissions'
+          }
           variant="secondary"
           size="medium"
           onPress={checkPermissions}
@@ -298,7 +315,9 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         />
 
         <GlassButton
-          title={isLoading === 'clear' ? 'Clearing...' : '🗑️ Clear All Notifications'}
+          title={
+            isLoading === 'clear' ? 'Clearing...' : '🗑️ Clear All Notifications'
+          }
           variant="secondary"
           size="medium"
           onPress={clearAllNotifications}

@@ -132,7 +132,7 @@ export default function CreateClubModal({
 
       // Create club using tRPC mutation
       createClubMutation.mutate(clubData, {
-        onSuccess: (response) => {
+        onSuccess: response => {
           const newClub = response.data?.club;
           if (!newClub) {
             Alert.alert('Error', 'Failed to create club');
@@ -142,7 +142,11 @@ export default function CreateClubModal({
           // Handle image uploads if any (placeholder implementation)
           if (selectedImages.length > 0) {
             // In a real implementation, you'd upload to cloud storage
-            console.log('Would upload images for club:', newClub.id, selectedImages);
+            console.log(
+              'Would upload images for club:',
+              newClub.id,
+              selectedImages
+            );
           }
 
           Alert.alert(
@@ -160,13 +164,13 @@ export default function CreateClubModal({
             ]
           );
         },
-        onError: (error) => {
+        onError: error => {
           console.error('Error creating club:', error);
           Alert.alert(
             'Oops!',
             'Something went wrong creating your club. Want to try again?'
           );
-        }
+        },
       });
     } catch (error) {
       if (__DEV__) console.error('Error creating club:', error);
@@ -181,7 +185,7 @@ export default function CreateClubModal({
   const handleAddImage = async () => {
     try {
       setImageLoading(true);
-      
+
       // For now, this is a placeholder implementation
       // In a real app, you'd use expo-image-picker or react-native-image-picker
       Alert.alert(
@@ -189,14 +193,15 @@ export default function CreateClubModal({
         'Image upload is not yet implemented. This would open your photo library.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Add Placeholder', 
+          {
+            text: 'Add Placeholder',
             onPress: () => {
               // Add a placeholder image for demo purposes
-              const placeholderUri = 'https://via.placeholder.com/150x150.png?text=Club+Photo';
+              const placeholderUri =
+                'https://via.placeholder.com/150x150.png?text=Club+Photo';
               setSelectedImages(prev => [...prev, placeholderUri]);
-            }
-          }
+            },
+          },
         ]
       );
     } catch (error) {
@@ -407,9 +412,7 @@ export default function CreateClubModal({
                     <Text
                       style={[styles.addImageText, { color: uiColors.primary }]}
                     >
-                      {false
-                        ? 'Adding awesome pics...'
-                        : 'Add Some Photos'}
+                      {false ? 'Adding awesome pics...' : 'Add Some Photos'}
                     </Text>
                   </View>
                   <Text style={styles.imageLimit}>
@@ -523,7 +526,9 @@ export default function CreateClubModal({
             ]}
           >
             <Text style={styles.bottomCreateButtonText}>
-              {createClubMutation.isLoading ? 'Making magic happen...' : "Let's Go!"}
+              {createClubMutation.isLoading
+                ? 'Making magic happen...'
+                : "Let's Go!"}
             </Text>
           </TouchableOpacity>
         </View>

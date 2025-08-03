@@ -40,11 +40,15 @@ const HabitScreen: React.FC = () => {
   }): boolean => {
     // Check if habit has completions for today - this would need to be computed from completion data
     // For now, using a placeholder logic based on streak and other available data
-    return (habit.currentStreak || 0) > 0 && (habit.completionsThisMonth || 0) > 0;
+    return (
+      (habit.currentStreak || 0) > 0 && (habit.completionsThisMonth || 0) > 0
+    );
   };
 
   const habits = habitsData?.data?.habits || [];
-  const completedCount = habits.filter(habit => isHabitCompletedToday(habit)).length;
+  const completedCount = habits.filter(habit =>
+    isHabitCompletedToday(habit)
+  ).length;
   const totalCount = habits.length;
   const progress = totalCount > 0 ? completedCount / totalCount : 0;
 

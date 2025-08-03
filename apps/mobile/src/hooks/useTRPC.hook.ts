@@ -150,14 +150,23 @@ export const useCreateHabit = () => {
       logger.error('Failed to create habit', error as unknown as Error);
       analytics.track('habit_create_error', {
         error: error.message,
-        habitName: newHabit && typeof newHabit === 'object' ? newHabit.name || 'Unknown Habit' : 'Unknown Habit',
+        habitName:
+          newHabit && typeof newHabit === 'object'
+            ? newHabit.name || 'Unknown Habit'
+            : 'Unknown Habit',
       });
     },
     onSuccess: (data, variables) => {
       analytics.track('habit_created', {
         habitId: data.data?.id,
-        habitName: variables && typeof variables === 'object' ? variables.name || 'Unknown Habit' : 'Unknown Habit',
-        category: variables && typeof variables === 'object' ? variables.category || 'custom' : 'custom',
+        habitName:
+          variables && typeof variables === 'object'
+            ? variables.name || 'Unknown Habit'
+            : 'Unknown Habit',
+        category:
+          variables && typeof variables === 'object'
+            ? variables.category || 'custom'
+            : 'custom',
       });
     },
     onSettled: () => {
@@ -192,12 +201,18 @@ export const useCompleteHabit = () => {
       logger.error('Failed to complete habit', error as unknown as Error);
       analytics.track('habit_complete_error', {
         error: error.message,
-        habitId: variables && typeof variables === 'object' ? variables.habitId || 'unknown' : 'unknown',
+        habitId:
+          variables && typeof variables === 'object'
+            ? variables.habitId || 'unknown'
+            : 'unknown',
       });
     },
     onSuccess: (data, variables) => {
       analytics.track('habit_completed', {
-        habitId: variables && typeof variables === 'object' ? variables.habitId || 'unknown' : 'unknown',
+        habitId:
+          variables && typeof variables === 'object'
+            ? variables.habitId || 'unknown'
+            : 'unknown',
         streakLength: data.data?.streakInfo?.currentStreak,
         isNewRecord: data.data?.streakInfo?.isNewRecord,
       });
@@ -259,8 +274,16 @@ export const useSportsClubs = (searchParams?: Record<string, unknown>) => {
     onSuccess: data => {
       analytics.track('sports_clubs_loaded', {
         count: data.data?.clubs?.length || 0,
-        searchRadius: searchParams?.radius as string | number | boolean | undefined,
-        sportType: searchParams?.sportType as string | number | boolean | undefined,
+        searchRadius: searchParams?.radius as
+          | string
+          | number
+          | boolean
+          | undefined,
+        sportType: searchParams?.sportType as
+          | string
+          | number
+          | boolean
+          | undefined,
       });
     },
     onError: error => {
@@ -302,12 +325,20 @@ export const useJoinSportsClub = () => {
     onSuccess: (data, variables) => {
       // Invalidate relevant queries
       utils.sports.clubs.search.invalidate();
-      if (variables && typeof variables === 'object' && 'clubId' in variables && variables.clubId) {
+      if (
+        variables &&
+        typeof variables === 'object' &&
+        'clubId' in variables &&
+        variables.clubId
+      ) {
         utils.sports.clubs.getById.invalidate({ clubId: variables.clubId });
       }
 
       analytics.track('sports_club_joined', {
-        clubId: variables && typeof variables === 'object' && 'clubId' in variables ? variables.clubId : 'unknown',
+        clubId:
+          variables && typeof variables === 'object' && 'clubId' in variables
+            ? variables.clubId
+            : 'unknown',
         membershipType: data.data?.membership?.role,
       });
     },
@@ -315,7 +346,10 @@ export const useJoinSportsClub = () => {
       logger.error('Failed to join sports club', error as unknown as Error);
       analytics.track('sports_club_join_error', {
         error: error.message,
-        clubId: variables && typeof variables === 'object' && 'clubId' in variables ? variables.clubId : 'unknown',
+        clubId:
+          variables && typeof variables === 'object' && 'clubId' in variables
+            ? variables.clubId
+            : 'unknown',
       });
     },
   });

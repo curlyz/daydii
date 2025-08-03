@@ -259,7 +259,9 @@ export default function App(): React.JSX.Element {
       return () => {
         // Restore original handlers
         if (originalHandler && typeof originalHandler === 'function') {
-          hermesInternal?.setPromiseRejectionTracker?.(originalHandler as (event: unknown) => void);
+          hermesInternal?.setPromiseRejectionTracker?.(
+            originalHandler as (event: unknown) => void
+          );
         }
       };
     }

@@ -23,7 +23,9 @@ import AppLogo from '@/components/brand/AppLogo';
 const AuthModal: React.FC = () => {
   const { dismissModal } = useModalNavigation();
   const colors = useUIColors();
-  const [loadingState, setLoadingState] = useState<'google' | 'apple' | null>(null);
+  const [loadingState, setLoadingState] = useState<'google' | 'apple' | null>(
+    null
+  );
 
   // Clerk SSO hook
   const { startSSOFlow } = useSSO();
@@ -37,12 +39,12 @@ const AuthModal: React.FC = () => {
   // Warm up browser for better performance
   useEffect(() => {
     WebBrowser.warmUpAsync();
-    
+
     // Entrance animation
     modalScale.value = withSpring(1, { damping: 20, stiffness: 300 });
     modalOpacity.value = withTiming(1, { duration: 300 });
     backdropOpacity.value = withTiming(1, { duration: 400 });
-    
+
     return () => {
       WebBrowser.coolDownAsync();
     };
@@ -66,14 +68,19 @@ const AuthModal: React.FC = () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setLoadingState('google');
-      
+
       // Start spinning animation
-      spinValue.value = withRepeat(withTiming(1, { duration: 1000 }), -1, false);
-      
-      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
-        strategy: 'oauth_google',
-        redirectUrl: Linking.createURL('/'),
-      });
+      spinValue.value = withRepeat(
+        withTiming(1, { duration: 1000 }),
+        -1,
+        false
+      );
+
+      const { createdSessionId, signIn, signUp, setActive } =
+        await startSSOFlow({
+          strategy: 'oauth_google',
+          redirectUrl: Linking.createURL('/'),
+        });
 
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
@@ -94,14 +101,19 @@ const AuthModal: React.FC = () => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setLoadingState('apple');
-      
+
       // Start spinning animation
-      spinValue.value = withRepeat(withTiming(1, { duration: 1000 }), -1, false);
-      
-      const { createdSessionId, signIn, signUp, setActive } = await startSSOFlow({
-        strategy: 'oauth_apple',
-        redirectUrl: Linking.createURL('/'),
-      });
+      spinValue.value = withRepeat(
+        withTiming(1, { duration: 1000 }),
+        -1,
+        false
+      );
+
+      const { createdSessionId, signIn, signUp, setActive } =
+        await startSSOFlow({
+          strategy: 'oauth_apple',
+          redirectUrl: Linking.createURL('/'),
+        });
 
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
@@ -127,7 +139,7 @@ const AuthModal: React.FC = () => {
     modalScale.value = withSpring(0.8, { damping: 20, stiffness: 300 });
     modalOpacity.value = withTiming(0, { duration: 200 });
     backdropOpacity.value = withTiming(0, { duration: 300 });
-    
+
     setTimeout(() => {
       dismissModal();
     }, 300);
@@ -136,13 +148,17 @@ const AuthModal: React.FC = () => {
   return (
     <View style={styles.container}>
       {/* Backdrop with blur */}
-      <TouchableOpacity 
-        style={StyleSheet.absoluteFill} 
+      <TouchableOpacity
+        style={StyleSheet.absoluteFill}
         activeOpacity={1}
         onPress={handleDismiss}
       >
         <Animated.View style={[StyleSheet.absoluteFill, animatedBackdropStyle]}>
-          <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={40}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          />
         </Animated.View>
       </TouchableOpacity>
 
@@ -151,7 +167,6 @@ const AuthModal: React.FC = () => {
         <Animated.View style={animatedModalStyle}>
           <GlassCard variant="prominent" depth={4} style={styles.modalCard}>
             <GlassVStack spacing="xl" style={styles.content}>
-              
               {/* Header */}
               <View style={styles.header}>
                 <AppLogo style={styles.logo} />
@@ -170,7 +185,7 @@ const AuthModal: React.FC = () => {
                   style={[
                     styles.authButton,
                     { backgroundColor: colors.backgroundPrimary },
-                    loadingState === 'google' && styles.authButtonLoading
+                    loadingState === 'google' && styles.authButtonLoading,
                   ]}
                   onPress={handleGoogleSignIn}
                   disabled={loadingState !== null}
@@ -178,13 +193,27 @@ const AuthModal: React.FC = () => {
                 >
                   <View style={styles.buttonContent}>
                     {loadingState === 'google' ? (
-                      <Animated.View style={[styles.loadingSpinner, animatedSpinStyle]}>
-                        <Ionicons name="refresh" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      <Animated.View
+                        style={[styles.loadingSpinner, animatedSpinStyle]}
+                      >
+                        <Ionicons
+                          name="refresh"
+                          size={20}
+                          color="rgba(255, 255, 255, 0.9)"
+                        />
                       </Animated.View>
                     ) : (
-                      <Ionicons name="logo-google" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      <Ionicons
+                        name="logo-google"
+                        size={20}
+                        color="rgba(255, 255, 255, 0.9)"
+                      />
                     )}
-                    <GlassText variant="body" weight="600" style={styles.buttonText}>
+                    <GlassText
+                      variant="body"
+                      weight="600"
+                      style={styles.buttonText}
+                    >
                       Continue with Google
                     </GlassText>
                   </View>
@@ -195,7 +224,7 @@ const AuthModal: React.FC = () => {
                   style={[
                     styles.authButton,
                     { backgroundColor: colors.backgroundPrimary },
-                    loadingState === 'apple' && styles.authButtonLoading
+                    loadingState === 'apple' && styles.authButtonLoading,
                   ]}
                   onPress={handleAppleSignIn}
                   disabled={loadingState !== null}
@@ -203,13 +232,27 @@ const AuthModal: React.FC = () => {
                 >
                   <View style={styles.buttonContent}>
                     {loadingState === 'apple' ? (
-                      <Animated.View style={[styles.loadingSpinner, animatedSpinStyle]}>
-                        <Ionicons name="refresh" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      <Animated.View
+                        style={[styles.loadingSpinner, animatedSpinStyle]}
+                      >
+                        <Ionicons
+                          name="refresh"
+                          size={20}
+                          color="rgba(255, 255, 255, 0.9)"
+                        />
                       </Animated.View>
                     ) : (
-                      <Ionicons name="logo-apple" size={20} color="rgba(255, 255, 255, 0.9)" />
+                      <Ionicons
+                        name="logo-apple"
+                        size={20}
+                        color="rgba(255, 255, 255, 0.9)"
+                      />
                     )}
-                    <GlassText variant="body" weight="600" style={styles.buttonText}>
+                    <GlassText
+                      variant="body"
+                      weight="600"
+                      style={styles.buttonText}
+                    >
                       Continue with Apple
                     </GlassText>
                   </View>
@@ -218,11 +261,25 @@ const AuthModal: React.FC = () => {
 
               {/* Divider */}
               <View style={styles.divider}>
-                <View style={[styles.dividerLine, { backgroundColor: colors.backgroundPrimary }]} />
-                <GlassText variant="caption" opacity={0.6} style={styles.dividerText}>
+                <View
+                  style={[
+                    styles.dividerLine,
+                    { backgroundColor: colors.backgroundPrimary },
+                  ]}
+                />
+                <GlassText
+                  variant="caption"
+                  opacity={0.6}
+                  style={styles.dividerText}
+                >
                   or
                 </GlassText>
-                <View style={[styles.dividerLine, { backgroundColor: colors.backgroundPrimary }]} />
+                <View
+                  style={[
+                    styles.dividerLine,
+                    { backgroundColor: colors.backgroundPrimary },
+                  ]}
+                />
               </View>
 
               {/* Guest Mode */}
@@ -232,24 +289,44 @@ const AuthModal: React.FC = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.guestContent}>
-                  <Ionicons name="person-outline" size={18} color="rgba(255, 255, 255, 0.7)" />
-                  <GlassText variant="body" opacity={0.8} style={styles.guestText}>
+                  <Ionicons
+                    name="person-outline"
+                    size={18}
+                    color="rgba(255, 255, 255, 0.7)"
+                  />
+                  <GlassText
+                    variant="body"
+                    opacity={0.8}
+                    style={styles.guestText}
+                  >
                     Continue as Guest
                   </GlassText>
-                  <Ionicons name="arrow-forward" size={16} color="rgba(255, 255, 255, 0.5)" />
+                  <Ionicons
+                    name="arrow-forward"
+                    size={16}
+                    color="rgba(255, 255, 255, 0.5)"
+                  />
                 </View>
-                <GlassText variant="caption" opacity={0.6} style={styles.guestDescription}>
+                <GlassText
+                  variant="caption"
+                  opacity={0.6}
+                  style={styles.guestDescription}
+                >
                   Limited features, no sync across devices
                 </GlassText>
               </TouchableOpacity>
 
               {/* Footer */}
               <View style={styles.footer}>
-                <GlassText variant="caption" opacity={0.5} style={styles.legalText}>
-                  By continuing, you agree to our Terms of Service and Privacy Policy
+                <GlassText
+                  variant="caption"
+                  opacity={0.5}
+                  style={styles.legalText}
+                >
+                  By continuing, you agree to our Terms of Service and Privacy
+                  Policy
                 </GlassText>
               </View>
-
             </GlassVStack>
           </GlassCard>
         </Animated.View>

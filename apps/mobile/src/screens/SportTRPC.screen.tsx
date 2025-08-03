@@ -46,7 +46,10 @@ const SportTRPCScreen: React.FC = () => {
   }): boolean => {
     // Since tRPC response doesn't include full member details,
     // we'll use a placeholder logic based on available data
-    return (club.memberCount || 0) > 0 && (club.memberCount || 0) < (club.maxMembers || 20);
+    return (
+      (club.memberCount || 0) > 0 &&
+      (club.memberCount || 0) < (club.maxMembers || 20)
+    );
   };
 
   // Extract clubs data
@@ -67,10 +70,7 @@ const SportTRPCScreen: React.FC = () => {
 
   // Club join handler
   const handleJoinClub = useCallback(
-    (club: {
-      id: string;
-      name: string;
-    }) => {
+    (club: { id: string; name: string }) => {
       subtleHaptic();
 
       Alert.alert('Join Club', `Join ${club.name}?`, [
