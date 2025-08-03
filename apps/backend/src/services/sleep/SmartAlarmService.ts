@@ -268,11 +268,11 @@ export class SmartAlarmService extends BusinessLogicService {
         ? Math.max(0, 100 - wakeTimeDifference)
         : Math.max(0, 50 - wakeTimeDifference);
 
-      await tx
-        .update(schema.smartAlarms)
-        .set({
+      await tx.smartAlarm.update({
+        where: { id: alarmId },
+        data: {
           status: 'triggered',
-          actualWakeTime,
+          adaptedWakeTime: actualWakeTime,
           metadata: {
             ...alarm.metadata,
             effectiveness: Number(effectiveness.toFixed(1)),
@@ -281,8 +281,8 @@ export class SmartAlarmService extends BusinessLogicService {
             triggeredAt: new Date().toISOString(),
           },
           updatedAt: new Date(),
-        })
-        .where(eq(schema.smartAlarms.id, alarmId));
+        },
+      });
 
       return {
         success: true,

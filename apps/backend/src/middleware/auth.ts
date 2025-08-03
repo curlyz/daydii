@@ -12,6 +12,7 @@ import type { Context } from 'hono';
 import jwt from 'jsonwebtoken';
 import { env, features } from '../env.js';
 import type { AppVariables } from '../types/index.js';
+import { defaultLogger } from '../utils/logger.js';
 
 // JWT payload interface
 export interface JWTPayload {
@@ -66,7 +67,7 @@ function extractToken(authHeader: string | undefined): string | null {
 /**
  * Verify JWT token and extract payload
  */
-async function verifyJWTToken(token: string): Promise<JWTPayload> {
+function verifyJWTToken(token: string): JWTPayload {
   try {
     const payload = jwt.verify(token, env.JWT_SECRET, {
       issuer: env.JWT_ISSUER,
@@ -94,7 +95,7 @@ async function verifyJWTToken(token: string): Promise<JWTPayload> {
  * Verify Clerk token (when Clerk integration is enabled)
  * Note: Disabled for now since @clerk/backend is not installed
  */
-async function verifyClerkToken(_token: string): Promise<UserContext> {
+function verifyClerkToken(_token: string): UserContext {
   throw new Error('Clerk authentication not available - use JWT instead');
 }
 
@@ -123,10 +124,10 @@ export const authMiddleware = createMiddleware<{ Variables: AppVariables }>(
       // Try Clerk authentication first (if enabled)
       if (features.clerk) {
         try {
-          userContext = await verifyClerkToken(token);
+          userContext = verifyClerkToken(token);
         } catch (clerkError) {
           // Fallback to JWT if Clerk fails
-          const payload = await verifyJWTToken(token);
+          const payload = verifyJWTToken(token);
           userContext = {
             id: payload.sub,
             clerkId: payload.sub,
@@ -139,12 +140,12 @@ export const authMiddleware = createMiddleware<{ Variables: AppVariables }>(
         }
       } else {
         // Standard JWT authentication
-        const payload = await verifyJWTToken(token);
+        const payload = verifyJWTToken(token);
         userContext = {
           id: payload.sub,
           clerkId: payload.sub,
-          email: payload.email || null,
-          name: payload.name || 'Unknown User',
+          email: payload.email ?? null,
+          name: payload.name ?? 'Unknown User',
           role: payload.role,
           permissions: payload.permissions,
           authProvider: 'jwt',
@@ -162,7 +163,7 @@ export const authMiddleware = createMiddleware<{ Variables: AppVariables }>(
 
       return await next();
     } catch (error) {
-      console.error('Authentication failed:', error);
+      defaultLogger.error('Authentication failed:', error);
 
       return c.json(
         {
@@ -188,7 +189,7 @@ export const optionalAuthMiddleware = createMiddleware<{
 
   if (!token) {
     // No token provided, continue without user context
-    return await next();
+    return next();
   }
 
   try {
@@ -197,21 +198,21 @@ export const optionalAuthMiddleware = createMiddleware<{
 
     if (features.clerk) {
       try {
-        userContext = await verifyClerkToken(token);
+        userContext = verifyClerkToken(token);
       } catch {
-        const payload = await verifyJWTToken(token);
+        const payload = verifyJWTToken(token);
         userContext = {
           id: payload.sub,
           clerkId: payload.sub,
-          email: payload.email || null,
-          name: payload.name || 'Unknown User',
+          email: payload.email ?? null,
+          name: payload.name ?? 'Unknown User',
           role: payload.role,
           permissions: payload.permissions,
           authProvider: 'jwt',
         };
       }
     } else {
-      const payload = await verifyJWTToken(token);
+      const payload = verifyJWTToken(token);
       userContext = {
         id: payload.sub,
         clerkId: payload.sub,
@@ -226,10 +227,10 @@ export const optionalAuthMiddleware = createMiddleware<{
     c.set('user', userContext);
   } catch (error) {
     // Ignore authentication errors for optional auth
-    console.warn('Optional authentication failed (ignored):', error);
+    defaultLogger.warn('Optional authentication failed (ignored):', error);
   }
 
-  return await next();
+  return next();
 });
 
 /**
@@ -261,7 +262,7 @@ export function requireRole(requiredRole: string) {
       );
     }
 
-    return await next();
+    return next();
   });
 }
 
@@ -294,7 +295,7 @@ export function requirePermission(requiredPermission: string) {
       );
     }
 
-    return await next();
+    return next();
   });
 }
 

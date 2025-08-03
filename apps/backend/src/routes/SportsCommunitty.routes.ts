@@ -1,12 +1,12 @@
 /**
  * Sports Community API Routes - Enterprise-Grade Social Networking Platform
- * 
+ *
  * Comprehensive sports community features rivaling:
  * - Strava: Activity tracking, segments, leaderboards, social feed
  * - Meetup: Event discovery, group management, RSVP system
  * - Nike Run Club: Coaching, challenges, achievements, progress tracking
  * - MyFitnessPal: Community engagement, goal sharing, accountability
- * 
+ *
  * Advanced Features:
  * - ML-powered club recommendations and matching
  * - Real-time event management with smart scheduling
@@ -23,6 +23,14 @@ import { z } from 'zod';
 import { HTTPException } from 'hono/http-exception';
 import { SportsCommunityService } from '../services/SportsCommunityService.js';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth.js';
+import { defaultLogger } from '../utils/logger.js';
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+const USER_NOT_FOUND = 'User not found';
+const UNAUTHORIZED_ACCESS = 'Unauthorized access';
 
 const routes = new Hono();
 
@@ -64,21 +72,48 @@ const createClubSchema = z.object({
   requiresApproval: z.boolean().default(false),
   maxMembers: z.number().int().min(5).max(10000).optional(),
   clubRules: z.array(z.string().max(200)).max(20).optional(),
-  contactInfo: z.object({
-    email: z.string().email().optional(),
-    phone: z.string().max(20).optional(),
-    website: z.string().url().optional(),
-    socialMedia: z.record(z.string().url()).optional(),
-  }).optional(),
+  contactInfo: z
+    .object({
+      email: z.string().email().optional(),
+      phone: z.string().max(20).optional(),
+      website: z.string().url().optional(),
+      socialMedia: z.record(z.string().url()).optional(),
+    })
+    .optional(),
   tags: z.array(z.string().max(30)).max(20).optional(),
-  skillLevels: z.array(z.enum(['beginner', 'intermediate', 'advanced'])).optional(),
+  skillLevels: z
+    .array(z.enum(['beginner', 'intermediate', 'advanced']))
+    .optional(),
   ageGroups: z.array(z.string().max(20)).optional(),
-  meetingSchedule: z.object({
-    frequency: z.enum(['daily', 'weekly', 'biweekly', 'monthly', 'irregular']),
-    days: z.array(z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])).optional(),
-    time: z.string().regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/).optional(),
-    duration: z.number().int().min(30).max(480).optional(), // minutes
-  }).optional(),
+  meetingSchedule: z
+    .object({
+      frequency: z.enum([
+        'daily',
+        'weekly',
+        'biweekly',
+        'monthly',
+        'irregular',
+      ]),
+      days: z
+        .array(
+          z.enum([
+            'monday',
+            'tuesday',
+            'wednesday',
+            'thursday',
+            'friday',
+            'saturday',
+            'sunday',
+          ]),
+        )
+        .optional(),
+      time: z
+        .string()
+        .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/)
+        .optional(),
+      duration: z.number().int().min(30).max(480).optional(), // minutes
+    })
+    .optional(),
 });
 
 const updateClubSchema = createClubSchema.partial().extend({
@@ -88,14 +123,28 @@ const updateClubSchema = createClubSchema.partial().extend({
 const joinClubSchema = z.object({
   introduction: z.string().max(500).optional(),
   skillLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
-  availability: z.array(z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])).optional(),
+  availability: z
+    .array(
+      z.enum([
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+        'sunday',
+      ]),
+    )
+    .optional(),
   goals: z.array(z.string().max(100)).max(10).optional(),
   experience: z.string().max(300).optional(),
-  emergencyContact: z.object({
-    name: z.string().max(100),
-    phone: z.string().max(20),
-    relationship: z.string().max(50),
-  }).optional(),
+  emergencyContact: z
+    .object({
+      name: z.string().max(100),
+      phone: z.string().max(20),
+      relationship: z.string().max(50),
+    })
+    .optional(),
   medicalInfo: z.string().max(200).optional(),
 });
 
@@ -113,16 +162,20 @@ const createEventSchema = z.object({
   endTime: z.string().datetime().optional(),
   location: z.string().min(5).max(200),
   maxParticipants: z.number().int().min(2).max(1000).optional(),
-  skillLevel: z.enum(['beginner', 'intermediate', 'advanced', 'all']).optional(),
+  skillLevel: z
+    .enum(['beginner', 'intermediate', 'advanced', 'all'])
+    .optional(),
   equipmentNeeded: z.array(z.string().max(50)).max(20).optional(),
   cost: z.number().min(0).max(10000).optional(),
   registrationDeadline: z.string().datetime().optional(),
   isRecurring: z.boolean().default(false),
-  recurringPattern: z.object({
-    frequency: z.enum(['weekly', 'biweekly', 'monthly']),
-    endDate: z.string().datetime().optional(),
-    occurrences: z.number().int().min(1).max(52).optional(),
-  }).optional(),
+  recurringPattern: z
+    .object({
+      frequency: z.enum(['weekly', 'biweekly', 'monthly']),
+      endDate: z.string().datetime().optional(),
+      occurrences: z.number().int().min(1).max(52).optional(),
+    })
+    .optional(),
   requiresApproval: z.boolean().default(false),
   isPublic: z.boolean().default(true),
   weatherDependent: z.boolean().default(false),
@@ -135,7 +188,14 @@ const updateEventSchema = createEventSchema.partial();
 const createDiscussionSchema = z.object({
   title: z.string().min(5).max(200),
   content: z.string().min(10).max(5000),
-  postType: z.enum(['general', 'question', 'announcement', 'event', 'achievement', 'tip']),
+  postType: z.enum([
+    'general',
+    'question',
+    'announcement',
+    'event',
+    'achievement',
+    'tip',
+  ]),
   tags: z.array(z.string().max(30)).max(10).optional(),
   attachments: z.array(z.string().url()).max(5).optional(),
   mentions: z.array(z.string().uuid()).max(20).optional(),
@@ -146,17 +206,27 @@ const createDiscussionSchema = z.object({
 
 const logAchievementSchema = z.object({
   type: z.string().min(2).max(50),
-  category: z.enum(['endurance', 'strength', 'skill', 'participation', 'social', 'consistency', 'challenge']),
+  category: z.enum([
+    'endurance',
+    'strength',
+    'skill',
+    'participation',
+    'social',
+    'consistency',
+    'challenge',
+  ]),
   value: z.number().min(0).optional(),
   unit: z.string().max(20).optional(),
-  activityData: z.object({
-    duration: z.number().min(0).optional(), // minutes
-    distance: z.number().min(0).optional(), // km
-    calories: z.number().int().min(0).optional(),
-    avgHeartRate: z.number().int().min(40).max(220).optional(),
-    maxSpeed: z.number().min(0).optional(), // km/h
-    elevation: z.number().optional(), // meters
-  }).optional(),
+  activityData: z
+    .object({
+      duration: z.number().min(0).optional(), // minutes
+      distance: z.number().min(0).optional(), // km
+      calories: z.number().int().min(0).optional(),
+      avgHeartRate: z.number().int().min(40).max(220).optional(),
+      maxSpeed: z.number().min(0).optional(), // km/h
+      elevation: z.number().optional(), // meters
+    })
+    .optional(),
   location: z.string().max(100).optional(),
   clubId: z.string().uuid().optional(),
   eventId: z.string().uuid().optional(),
@@ -169,27 +239,40 @@ const logAchievementSchema = z.object({
 const createChallengeSchema = z.object({
   title: z.string().min(5).max(100),
   description: z.string().min(10).max(2000),
-  challengeType: z.enum(['distance', 'duration', 'frequency', 'consistency', 'team', 'skill']),
+  challengeType: z.enum([
+    'distance',
+    'duration',
+    'frequency',
+    'consistency',
+    'team',
+    'skill',
+  ]),
   startDate: z.string().datetime(),
   endDate: z.string().datetime(),
   targetValue: z.number().min(0),
   targetUnit: z.string().max(20),
   points: z.number().int().min(1).max(10000),
   isPublic: z.boolean().default(true),
-  eligibilityCriteria: z.object({
-    minLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
-    maxParticipants: z.number().int().min(1).max(10000).optional(),
-    clubMembersOnly: z.boolean().default(false),
-    ageMin: z.number().int().min(13).max(100).optional(),
-    ageMax: z.number().int().min(13).max(100).optional(),
-    requiredTags: z.array(z.string().max(30)).optional(),
-  }).optional(),
+  eligibilityCriteria: z
+    .object({
+      minLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+      maxParticipants: z.number().int().min(1).max(10000).optional(),
+      clubMembersOnly: z.boolean().default(false),
+      ageMin: z.number().int().min(13).max(100).optional(),
+      ageMax: z.number().int().min(13).max(100).optional(),
+      requiredTags: z.array(z.string().max(30)).optional(),
+    })
+    .optional(),
   clubId: z.string().uuid().optional(),
-  prizes: z.array(z.object({
-    rank: z.number().int().min(1),
-    description: z.string().max(200),
-    value: z.number().min(0).optional(),
-  })).optional(),
+  prizes: z
+    .array(
+      z.object({
+        rank: z.number().int().min(1),
+        description: z.string().max(200),
+        value: z.number().min(0).optional(),
+      }),
+    )
+    .optional(),
   teamBased: z.boolean().default(false),
   maxTeamSize: z.number().int().min(2).max(20).optional(),
 });
@@ -208,7 +291,9 @@ const leaderboardFiltersSchema = z.object({
   clubId: z.string().uuid().optional(),
   location: z.string().max(100).optional(),
   timeframe: z.enum(['week', 'month', 'year', 'all-time']).default('month'),
-  category: z.enum(['overall', 'endurance', 'strength', 'consistency', 'social']).default('overall'),
+  category: z
+    .enum(['overall', 'endurance', 'strength', 'consistency', 'social'])
+    .default('overall'),
   limit: z.number().int().min(1).max(100).default(50),
 });
 
@@ -220,350 +305,427 @@ const leaderboardFiltersSchema = z.object({
  * GET /rise/api/sports/clubs
  * Advanced club search with ML-powered recommendations and geospatial filtering
  */
-routes.get('/clubs', optionalAuthMiddleware, zValidator('query', clubSearchSchema), async c => {
-  try {
-    const user = c.get('user');
-    const filters = c.req.valid('query');
+routes.get(
+  '/clubs',
+  optionalAuthMiddleware,
+  zValidator('query', clubSearchSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      const filters = c.req.valid('query');
 
-    const searchResult = await SportsCommunityService.searchClubs(
-      {
-        sportType: filters.sportType,
-        location: filters.location ? {
-          ...filters.location,
-          radiusKm: filters.radiusKm,
-        } : undefined,
-        skillLevel: filters.skillLevel,
-        membershipType: filters.membershipType,
-        maxMembers: filters.maxMembers,
-        searchTerm: filters.searchTerm,
-      },
-      user?.id,
-      filters.limit,
-      filters.offset
-    );
-
-    return c.json({
-      success: true,
-      data: {
-        clubs: searchResult.clubs.map(club => ({
-          id: club.id,
-          name: club.name,
-          description: club.description,
-          sportType: club.sportType,
-          location: {
-            description: club.locationDescription,
-            country: club.locationCountry,
-            city: club.locationCity,
-            ward: club.locationWard,
-          },
-          memberCount: club.memberCount,
-          maxMembers: club.maxMembers,
-          isPublic: club.isPublic,
-          requiresApproval: club.requiresApproval,
-          distance: club.distance,
-          matchScore: club.matchScore,
-          isRecommended: club.isRecommended,
-          lastActive: club.lastActive,
-          createdAt: club.createdAt,
-        })),
-        pagination: {
-          total: searchResult.total,
-          limit: filters.limit,
-          offset: filters.offset,
-          hasNext: filters.offset + filters.limit < searchResult.total,
-          hasPrev: filters.offset > 0,
-        },
-        recommendations: searchResult.recommendations,
-        searchMetadata: {
+      const searchResult = await SportsCommunityService.searchClubs(
+        {
+          sportType: filters.sportType,
+          location: filters.location
+            ? {
+                ...filters.location,
+                radiusKm: filters.radiusKm,
+              }
+            : undefined,
+          skillLevel: filters.skillLevel,
+          membershipType: filters.membershipType,
+          maxMembers: filters.maxMembers,
           searchTerm: filters.searchTerm,
-          locationRadius: filters.radiusKm,
-          filtersApplied: Object.keys(filters).filter(key => filters[key as keyof typeof filters] !== undefined),
-          aiRecommendationsIncluded: !!user,
         },
-      },
-      metadata: {
-        searchPerformedAt: new Date().toISOString(),
-        algorthmVersion: '3.0',
-        personalized: !!user,
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club search failed:', error);
-    throw new HTTPException(500, { message: 'Failed to search clubs' });
-  }
-});
+        user?.id,
+        filters.limit,
+        filters.offset,
+      );
+
+      return c.json({
+        success: true,
+        data: {
+          clubs: searchResult.clubs.map(club => ({
+            id: club.id,
+            name: club.name,
+            description: club.description,
+            sportType: club.sportType,
+            location: {
+              description: club.locationDescription,
+              country: club.locationCountry,
+              city: club.locationCity,
+              ward: club.locationWard,
+            },
+            memberCount: club.memberCount,
+            maxMembers: club.maxMembers,
+            isPublic: club.isPublic,
+            requiresApproval: club.requiresApproval,
+            distance: club.distance,
+            matchScore: club.matchScore,
+            isRecommended: club.isRecommended,
+            lastActive: club.lastActive,
+            createdAt: club.createdAt,
+          })),
+          pagination: {
+            total: searchResult.total,
+            limit: filters.limit,
+            offset: filters.offset,
+            hasNext: filters.offset + filters.limit < searchResult.total,
+            hasPrev: filters.offset > 0,
+          },
+          recommendations: searchResult.recommendations,
+          searchMetadata: {
+            searchTerm: filters.searchTerm,
+            locationRadius: filters.radiusKm,
+            filtersApplied: Object.keys(filters).filter(
+              key => filters[key as keyof typeof filters] !== undefined,
+            ),
+            aiRecommendationsIncluded: !!user,
+          },
+        },
+        metadata: {
+          searchPerformedAt: new Date().toISOString(),
+          algorthmVersion: '3.0',
+          personalized: !!user,
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club search failed:', error);
+      throw new HTTPException(500, { message: 'Failed to search clubs' });
+    }
+  },
+);
 
 /**
  * POST /rise/api/sports/clubs
  * Create a new sports club with comprehensive validation and setup
  */
-routes.post('/clubs', authMiddleware, zValidator('json', createClubSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const clubData = c.req.valid('json');
+routes.post(
+  '/clubs',
+  authMiddleware,
+  zValidator('json', createClubSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const clubData = c.req.valid('json');
 
-    const result = await SportsCommunityService.createClub(user.id, clubData);
+      const result = await SportsCommunityService.createClub(user.id, clubData);
 
-    return c.json({
-      success: true,
-      data: {
-        club: {
-          id: result.club.id,
-          name: result.club.name,
-          description: result.club.description,
-          sportType: result.club.sportType,
-          location: {
-            description: result.club.locationDescription,
-            country: result.club.locationCountry,
-            city: result.club.locationCity,
-            ward: result.club.locationWard,
-            coordinates: result.club.latitude && result.club.longitude ? {
-              latitude: Number(result.club.latitude),
-              longitude: Number(result.club.longitude),
-            } : null,
+      return c.json(
+        {
+          success: true,
+          data: {
+            club: {
+              id: result.club.id,
+              name: result.club.name,
+              description: result.club.description,
+              sportType: result.club.sportType,
+              location: {
+                description: result.club.locationDescription,
+                country: result.club.locationCountry,
+                city: result.club.locationCity,
+                ward: result.club.locationWard,
+                coordinates:
+                  result.club.latitude && result.club.longitude
+                    ? {
+                        latitude: Number(result.club.latitude),
+                        longitude: Number(result.club.longitude),
+                      }
+                    : null,
+              },
+              memberCount: result.club.memberCount,
+              maxMembers: result.club.maxMembers,
+              isPublic: result.club.isPublic,
+              requiresApproval: result.club.requiresApproval,
+              isActive: result.club.isActive,
+              createdBy: result.club.createdBy,
+              createdAt: result.club.createdAt,
+            },
+            membership: {
+              id: result.membership.id,
+              role: result.membership.role,
+              joinedAt: result.membership.joinedAt,
+              permissions: [
+                'manage_club',
+                'manage_members',
+                'manage_events',
+                'moderate_discussions',
+              ],
+            },
+            onboarding: {
+              nextSteps: [
+                'Complete club profile with photos and detailed description',
+                'Create your first club event',
+                'Invite friends and community members',
+                'Set up club rules and guidelines',
+                'Configure notification preferences',
+              ],
+              setupProgress: 60,
+              recommendedActions: [
+                'Upload club logo and cover photo',
+                'Connect social media accounts',
+                'Set up recurring events',
+                'Create club-specific challenges',
+              ],
+            },
           },
-          memberCount: result.club.memberCount,
-          maxMembers: result.club.maxMembers,
-          isPublic: result.club.isPublic,
-          requiresApproval: result.club.requiresApproval,
-          isActive: result.club.isActive,
-          createdBy: result.club.createdBy,
-          createdAt: result.club.createdAt,
+          metadata: {
+            createdAt: new Date().toISOString(),
+            setupVersion: '2.0',
+            founderBenefits: [
+              'Advanced analytics',
+              'Priority support',
+              'Custom club features',
+            ],
+          },
         },
-        membership: {
-          id: result.membership.id,
-          role: result.membership.role,
-          joinedAt: result.membership.joinedAt,
-          permissions: ['manage_club', 'manage_members', 'manage_events', 'moderate_discussions'],
-        },
-        onboarding: {
-          nextSteps: [
-            'Complete club profile with photos and detailed description',
-            'Create your first club event',
-            'Invite friends and community members',
-            'Set up club rules and guidelines',
-            'Configure notification preferences',
-          ],
-          setupProgress: 60,
-          recommendedActions: [
-            'Upload club logo and cover photo',
-            'Connect social media accounts',
-            'Set up recurring events',
-            'Create club-specific challenges',
-          ],
-        },
-      },
-      metadata: {
-        createdAt: new Date().toISOString(),
-        setupVersion: '2.0',
-        founderBenefits: ['Advanced analytics', 'Priority support', 'Custom club features'],
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club creation failed:', error);
-    throw new HTTPException(400, { message: 'Failed to create club' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club creation failed:', error);
+      throw new HTTPException(400, { message: 'Failed to create club' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/clubs/:clubId
  * Get comprehensive club details with member information and activity data
  */
-routes.get('/clubs/:clubId', optionalAuthMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user');
-    const { clubId } = c.req.valid('param');
+routes.get(
+  '/clubs/:clubId',
+  optionalAuthMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      const { clubId } = c.req.valid('param');
 
-    // This would be implemented with the service
-    // For now, return a comprehensive structure
-    const clubDetails = {
-      id: clubId,
-      name: 'Morning Runners Club',
-      description: 'Join us for energizing morning runs through the city parks. All fitness levels welcome!',
-      sportType: 'running',
-      location: {
-        description: 'Central Park and surrounding areas',
-        country: 'United States',
-        city: 'New York',
-        ward: 'Manhattan',
-        coordinates: { latitude: 40.785091, longitude: -73.968285 },
-      },
-      memberCount: 127,
-      maxMembers: 200,
-      isPublic: true,
-      requiresApproval: false,
-      isActive: true,
-      createdBy: 'creator-id',
-      createdAt: '2024-01-15T08:00:00Z',
-      lastActive: new Date().toISOString(),
-      stats: {
-        totalEvents: 45,
-        totalActivities: 1250,
-        avgWeeklyActivity: 8.5,
-        memberRetentionRate: 87,
-        satisfactionScore: 4.6,
-      },
-      features: {
-        hasRecurringEvents: true,
-        hasCoaching: true,
-        hasChallenges: true,
-        hasLeaderboards: true,
-        allowsGuestParticipation: false,
-      },
-      membershipInfo: user ? {
-        isMember: true,
-        role: 'member',
-        joinedAt: '2024-02-01T10:30:00Z',
-        participationScore: 78,
-        achievements: 12,
-      } : null,
-    };
+      // This would be implemented with the service
+      // For now, return a comprehensive structure
+      const clubDetails = {
+        id: clubId,
+        name: 'Morning Runners Club',
+        description:
+          'Join us for energizing morning runs through the city parks. All fitness levels welcome!',
+        sportType: 'running',
+        location: {
+          description: 'Central Park and surrounding areas',
+          country: 'United States',
+          city: 'New York',
+          ward: 'Manhattan',
+          coordinates: { latitude: 40.785091, longitude: -73.968285 },
+        },
+        memberCount: 127,
+        maxMembers: 200,
+        isPublic: true,
+        requiresApproval: false,
+        isActive: true,
+        createdBy: 'creator-id',
+        createdAt: '2024-01-15T08:00:00Z',
+        lastActive: new Date().toISOString(),
+        stats: {
+          totalEvents: 45,
+          totalActivities: 1250,
+          avgWeeklyActivity: 8.5,
+          memberRetentionRate: 87,
+          satisfactionScore: 4.6,
+        },
+        features: {
+          hasRecurringEvents: true,
+          hasCoaching: true,
+          hasChallenges: true,
+          hasLeaderboards: true,
+          allowsGuestParticipation: false,
+        },
+        membershipInfo: user
+          ? {
+              isMember: true,
+              role: 'member',
+              joinedAt: '2024-02-01T10:30:00Z',
+              participationScore: 78,
+              achievements: 12,
+            }
+          : null,
+      };
 
-    return c.json({
-      success: true,
-      data: {
-        club: clubDetails,
-        recentActivity: [
-          {
-            type: 'event',
-            title: 'New member Sarah joined the club',
-            timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-          },
-          {
-            type: 'achievement',
-            title: 'Mark completed the 100km milestone',
-            timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-          },
-          {
-            type: 'event',
-            title: 'Weekend Long Run scheduled for Saturday',
-            timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
-          },
-        ],
-        upcomingEvents: [
-          {
-            id: 'event-1',
-            title: 'Monday Morning 5K',
-            startTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-            location: 'Central Park - Bethesda Fountain',
-            participants: 23,
-            maxParticipants: 30,
-          },
-          {
-            id: 'event-2',
-            title: 'Interval Training Session',
-            startTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-            location: 'Track at East River Park',
-            participants: 15,
-            maxParticipants: 20,
-          },
-        ],
-        memberHighlights: [
-          {
-            userId: 'user-1',
-            name: 'Alex Runner',
-            achievement: 'Completed first marathon',
-            date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-          {
-            userId: 'user-2',
-            name: 'Jamie Swift',
-            achievement: '30-day running streak',
-            date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-        ],
-        recommendations: user ? [
-          'Join the upcoming interval training to improve your speed',
-          'Connect with members who have similar pace and goals',
-          'Participate in the monthly distance challenge',
-        ] : [
-          'Join this club to access exclusive training sessions',
-          'Connect with 127 active runners in your area',
-          'Participate in organized events and challenges',
-        ],
-      },
-      metadata: {
-        viewedAt: new Date().toISOString(),
-        dataFreshness: 'real-time',
-        viewerPermissions: user ? ['view_members', 'join_events', 'participate_discussions'] : ['view_public_info'],
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Get club details failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get club details' });
-  }
-});
+      return c.json({
+        success: true,
+        data: {
+          club: clubDetails,
+          recentActivity: [
+            {
+              type: 'event',
+              title: 'New member Sarah joined the club',
+              timestamp: new Date(
+                Date.now() - 2 * 60 * 60 * 1000,
+              ).toISOString(),
+            },
+            {
+              type: 'achievement',
+              title: 'Mark completed the 100km milestone',
+              timestamp: new Date(
+                Date.now() - 5 * 60 * 60 * 1000,
+              ).toISOString(),
+            },
+            {
+              type: 'event',
+              title: 'Weekend Long Run scheduled for Saturday',
+              timestamp: new Date(
+                Date.now() - 8 * 60 * 60 * 1000,
+              ).toISOString(),
+            },
+          ],
+          upcomingEvents: [
+            {
+              id: 'event-1',
+              title: 'Monday Morning 5K',
+              startTime: new Date(
+                Date.now() + 24 * 60 * 60 * 1000,
+              ).toISOString(),
+              location: 'Central Park - Bethesda Fountain',
+              participants: 23,
+              maxParticipants: 30,
+            },
+            {
+              id: 'event-2',
+              title: 'Interval Training Session',
+              startTime: new Date(
+                Date.now() + 3 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+              location: 'Track at East River Park',
+              participants: 15,
+              maxParticipants: 20,
+            },
+          ],
+          memberHighlights: [
+            {
+              userId: 'user-1',
+              name: 'Alex Runner',
+              achievement: 'Completed first marathon',
+              date: new Date(
+                Date.now() - 3 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+            },
+            {
+              userId: 'user-2',
+              name: 'Jamie Swift',
+              achievement: '30-day running streak',
+              date: new Date(
+                Date.now() - 5 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+            },
+          ],
+          recommendations: user
+            ? [
+                'Join the upcoming interval training to improve your speed',
+                'Connect with members who have similar pace and goals',
+                'Participate in the monthly distance challenge',
+              ]
+            : [
+                'Join this club to access exclusive training sessions',
+                'Connect with 127 active runners in your area',
+                'Participate in organized events and challenges',
+              ],
+        },
+        metadata: {
+          viewedAt: new Date().toISOString(),
+          dataFreshness: 'real-time',
+          viewerPermissions: user
+            ? ['view_members', 'join_events', 'participate_discussions']
+            : ['view_public_info'],
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Get club details failed:', error);
+      throw new HTTPException(500, { message: 'Failed to get club details' });
+    }
+  },
+);
 
 /**
  * PUT /rise/api/sports/clubs/:clubId
  * Update club information (admin/moderator only)
  */
-routes.put('/clubs/:clubId', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), zValidator('json', updateClubSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const updates = c.req.valid('json');
+routes.put(
+  '/clubs/:clubId',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  zValidator('json', updateClubSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const updates = c.req.valid('json');
 
-    // This would verify admin permissions and update the club
-    return c.json({
-      success: true,
-      data: {
-        clubId,
-        updates: Object.keys(updates),
-        updatedAt: new Date().toISOString(),
-        changeLog: {
-          changedBy: user.id,
-          changes: updates,
-          reason: 'Administrative update',
+      // This would verify admin permissions and update the club
+      return c.json({
+        success: true,
+        data: {
+          clubId,
+          updates: Object.keys(updates),
+          updatedAt: new Date().toISOString(),
+          changeLog: {
+            changedBy: user.id,
+            changes: updates,
+            reason: 'Administrative update',
+          },
         },
-      },
-      metadata: {
-        version: '2.0',
-        requiresApproval: false,
-        notificationsSent: ['all_members'],
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club update failed:', error);
-    throw new HTTPException(400, { message: 'Failed to update club' });
-  }
-});
+        metadata: {
+          version: '2.0',
+          requiresApproval: false,
+          notificationsSent: ['all_members'],
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club update failed:', error);
+      throw new HTTPException(400, { message: 'Failed to update club' });
+    }
+  },
+);
 
 /**
  * DELETE /rise/api/sports/clubs/:clubId
  * Delete/deactivate club (admin only)
  */
-routes.delete('/clubs/:clubId', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
+routes.delete(
+  '/clubs/:clubId',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
 
-    // This would verify admin permissions and soft-delete the club
-    return c.json({
-      success: true,
-      data: {
-        clubId,
-        deactivatedAt: new Date().toISOString(),
-        deactivatedBy: user.id,
-        memberNotifications: 'sent',
-        dataRetentionPeriod: '90 days',
-      },
-      metadata: {
-        action: 'soft_delete',
-        reversible: true,
-        finalDeletionDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club deletion failed:', error);
-    throw new HTTPException(400, { message: 'Failed to delete club' });
-  }
-});
+      // This would verify admin permissions and soft-delete the club
+      return c.json({
+        success: true,
+        data: {
+          clubId,
+          deactivatedAt: new Date().toISOString(),
+          deactivatedBy: user.id,
+          memberNotifications: 'sent',
+          dataRetentionPeriod: '90 days',
+        },
+        metadata: {
+          action: 'soft_delete',
+          reversible: true,
+          finalDeletionDate: new Date(
+            Date.now() + 90 * 24 * 60 * 60 * 1000,
+          ).toISOString(),
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club deletion failed:', error);
+      throw new HTTPException(400, { message: 'Failed to delete club' });
+    }
+  },
+);
 
 // ============================================================================
 // CLUB MEMBERSHIP MANAGEMENT
@@ -573,301 +735,376 @@ routes.delete('/clubs/:clubId', authMiddleware, zValidator('param', z.object({ c
  * POST /rise/api/sports/clubs/:clubId/join
  * Join a sports club with comprehensive onboarding
  */
-routes.post('/clubs/:clubId/join', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), zValidator('json', joinClubSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const membershipData = c.req.valid('json');
+routes.post(
+  '/clubs/:clubId/join',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  zValidator('json', joinClubSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const membershipData = c.req.valid('json');
 
-    const result = await SportsCommunityService.joinSportClubWithValidation(user.id, clubId, 'member');
+      const result = await SportsCommunityService.joinSportClubWithValidation(
+        user.id,
+        clubId,
+        {
+          message: membershipData.introduction,
+        },
+      );
 
-    return c.json({
-      success: true,
-      data: {
-        membership: {
-          id: result.membershipId,
-          clubId,
-          userId: user.id,
-          role: result.role,
-          joinedAt: result.joinedAt,
-          status: 'active',
-          memberNumber: result.memberCount,
-        },
-        club: {
-          id: result.club.id,
-          name: result.club.name,
-          sportType: result.club.sport,
-          memberCount: result.memberCount,
-          location: result.club.location,
-        },
-        onboarding: {
-          welcomeMessage: `Welcome to ${result.club.name}! You're now part of a community of ${result.memberCount} ${result.club.sport} enthusiasts.`,
-          memberProfile: {
-            introduction: membershipData.introduction,
-            skillLevel: membershipData.skillLevel,
-            availability: membershipData.availability,
-            goals: membershipData.goals,
-            experience: membershipData.experience,
+      return c.json(
+        {
+          success: true,
+          data: {
+            membership: {
+              id: result.membership.id,
+              clubId,
+              userId: user.id,
+              role: 'member',
+              joinedAt: result.membership.joinedAt,
+              status: 'active',
+              memberNumber: result.memberCount,
+            },
+            club: {
+              id: result.club.id,
+              name: result.club.name,
+              sportType: result.club.sportType,
+              memberCount: result.memberCount,
+              location: result.club.locationDescription,
+            },
+            onboarding: {
+              welcomeMessage: `Welcome to ${result.club.name}! You're now part of a community of ${result.memberCount} ${result.club.sportType} enthusiasts.`,
+              memberProfile: {
+                introduction: membershipData.introduction,
+                skillLevel: membershipData.skillLevel,
+                availability: membershipData.availability,
+                goals: membershipData.goals,
+                experience: membershipData.experience,
+              },
+              safetyInfo: membershipData.emergencyContact
+                ? {
+                    emergencyContactSet: true,
+                    medicalInfoProvided: !!membershipData.medicalInfo,
+                  }
+                : null,
+              nextSteps: [
+                'Complete your club profile',
+                'Introduce yourself to other members',
+                'Check upcoming events and activities',
+                'Join club discussions and social feed',
+                'Set your activity and notification preferences',
+              ],
+              recommendations: [
+                'Attend your first event within 7 days',
+                'Connect with 3-5 club members',
+                'Share your fitness goals with the community',
+                'Join at least one club challenge',
+              ],
+            },
+            communityInsights: {
+              averageAttendance: 85,
+              friendlyRating: 4.7,
+              skillLevelDistribution: {
+                beginner: 30,
+                intermediate: 50,
+                advanced: 20,
+              },
+              popularEventTypes: [
+                'group_runs',
+                'training_sessions',
+                'social_meetups',
+              ],
+              bestTimesToParticipate: ['weekend_mornings', 'weekday_evenings'],
+            },
           },
-          safetyInfo: membershipData.emergencyContact ? {
-            emergencyContactSet: true,
-            medicalInfoProvided: !!membershipData.medicalInfo,
-          } : null,
-          nextSteps: [
-            'Complete your club profile',
-            'Introduce yourself to other members',
-            'Check upcoming events and activities',
-            'Join club discussions and social feed',
-            'Set your activity and notification preferences',
-          ],
-          recommendations: [
-            'Attend your first event within 7 days',
-            'Connect with 3-5 club members',
-            'Share your fitness goals with the community',
-            'Join at least one club challenge',
-          ],
-        },
-        communityInsights: {
-          averageAttendance: 85,
-          friendlyRating: 4.7,
-          skillLevelDistribution: {
-            beginner: 30,
-            intermediate: 50,
-            advanced: 20,
+          metadata: {
+            joinedAt: new Date().toISOString(),
+            membershipVersion: '2.0',
+            automatedWelcome: true,
+            notificationsSent: ['welcome_email', 'slack_channel_invite'],
           },
-          popularEventTypes: ['group_runs', 'training_sessions', 'social_meetups'],
-          bestTimesToParticipate: ['weekend_mornings', 'weekday_evenings'],
         },
-      },
-      metadata: {
-        joinedAt: new Date().toISOString(),
-        membershipVersion: '2.0',
-        automatedWelcome: true,
-        notificationsSent: ['welcome_email', 'slack_channel_invite'],
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club join failed:', error);
-    throw new HTTPException(400, { message: 'Failed to join club' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club join failed:', error);
+      throw new HTTPException(400, { message: 'Failed to join club' });
+    }
+  },
+);
 
 /**
  * DELETE /rise/api/sports/clubs/:clubId/leave
  * Leave a sports club with feedback collection
  */
-routes.delete('/clubs/:clubId/leave', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const { reason, feedback } = c.req.query();
+routes.delete(
+  '/clubs/:clubId/leave',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const { reason, feedback } = c.req.query();
 
-    // This would deactivate membership and collect feedback
-    return c.json({
-      success: true,
-      data: {
-        clubId,
-        userId: user.id,
-        leftAt: new Date().toISOString(),
-        membershipDuration: '3 months 15 days',
-        farewell: {
-          message: 'Sorry to see you go! Your contributions to the club are appreciated.',
-          dataRetention: '30 days for reactivation',
-          feedbackCollected: !!feedback,
-          exitReason: reason,
+      // This would deactivate membership and collect feedback
+      return c.json({
+        success: true,
+        data: {
+          clubId,
+          userId: user.id,
+          leftAt: new Date().toISOString(),
+          membershipDuration: '3 months 15 days',
+          farewell: {
+            message:
+              'Sorry to see you go! Your contributions to the club are appreciated.',
+            dataRetention: '30 days for reactivation',
+            feedbackCollected: !!feedback,
+            exitReason: reason,
+          },
+          reactivation: {
+            possibleUntil: new Date(
+              Date.now() + 30 * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+            process: 'Single-click rejoin available',
+            dataRecovery: 'Full profile and activity history',
+          },
+          alternatives: [
+            'Consider pausing membership instead of leaving',
+            'Explore other clubs with similar interests',
+            'Set up custom notifications for minimal engagement',
+          ],
         },
-        reactivation: {
-          possibleUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          process: 'Single-click rejoin available',
-          dataRecovery: 'Full profile and activity history',
+        metadata: {
+          exitProcessVersion: '2.0',
+          feedbackAnalysis: 'queued',
+          retentionStrategies: 'applied',
         },
-        alternatives: [
-          'Consider pausing membership instead of leaving',
-          'Explore other clubs with similar interests',
-          'Set up custom notifications for minimal engagement',
-        ],
-      },
-      metadata: {
-        exitProcessVersion: '2.0',
-        feedbackAnalysis: 'queued',
-        retentionStrategies: 'applied',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Club leave failed:', error);
-    throw new HTTPException(400, { message: 'Failed to leave club' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Club leave failed:', error);
+      throw new HTTPException(400, { message: 'Failed to leave club' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/clubs/:clubId/members
  * Get club members with filtering and pagination
  */
-routes.get('/clubs/:clubId/members', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const { limit = '20', offset = '0', role, skillLevel, sortBy = 'joinedAt' } = c.req.query();
+routes.get(
+  '/clubs/:clubId/members',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const {
+        limit = '20',
+        offset = '0',
+        role,
+        skillLevel,
+        sortBy = 'joinedAt',
+      } = c.req.query();
 
-    // This would fetch club members with filtering
-    const members = [
-      {
-        id: 'member-1',
-        userId: 'user-1',
-        name: 'Alex Rodriguez',
-        avatar: 'https://example.com/avatar1.jpg',
-        role: 'admin',
-        skillLevel: 'advanced',
-        joinedAt: '2024-01-15T08:00:00Z',
-        lastActive: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        stats: {
-          eventsAttended: 42,
-          achievementsEarned: 15,
-          contributionScore: 95,
+      // This would fetch club members with filtering
+      const members = [
+        {
+          id: 'member-1',
+          userId: 'user-1',
+          name: 'Alex Rodriguez',
+          avatar: 'https://example.com/avatar1.jpg',
+          role: 'admin',
+          skillLevel: 'advanced',
+          joinedAt: '2024-01-15T08:00:00Z',
+          lastActive: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          stats: {
+            eventsAttended: 42,
+            achievementsEarned: 15,
+            contributionScore: 95,
+          },
+          badges: ['founder', 'top_contributor', 'mentor'],
+          status: 'online',
         },
-        badges: ['founder', 'top_contributor', 'mentor'],
-        status: 'online',
-      },
-      // More members...
-    ];
+        // More members...
+      ];
 
-    return c.json({
-      success: true,
-      data: {
-        members,
-        pagination: {
-          total: 127,
-          limit: parseInt(limit),
-          offset: parseInt(offset),
-          hasNext: parseInt(offset) + parseInt(limit) < 127,
-          hasPrev: parseInt(offset) > 0,
-        },
-        membershipStats: {
-          totalMembers: 127,
-          activeMembers: 98,
-          newThisMonth: 12,
-          roleDistribution: {
-            admin: 3,
-            moderator: 8,
-            member: 116,
+      return c.json({
+        success: true,
+        data: {
+          members,
+          pagination: {
+            total: 127,
+            limit: parseInt(limit),
+            offset: parseInt(offset),
+            hasNext: parseInt(offset) + parseInt(limit) < 127,
+            hasPrev: parseInt(offset) > 0,
           },
-          skillLevelDistribution: {
-            beginner: 38,
-            intermediate: 64,
-            advanced: 25,
+          membershipStats: {
+            totalMembers: 127,
+            activeMembers: 98,
+            newThisMonth: 12,
+            roleDistribution: {
+              admin: 3,
+              moderator: 8,
+              member: 116,
+            },
+            skillLevelDistribution: {
+              beginner: 38,
+              intermediate: 64,
+              advanced: 25,
+            },
+            engagementMetrics: {
+              averageEventsPerMember: 3.2,
+              weeklyActiveRate: 65,
+              monthlyRetentionRate: 87,
+            },
           },
-          engagementMetrics: {
-            averageEventsPerMember: 3.2,
-            weeklyActiveRate: 65,
-            monthlyRetentionRate: 87,
+          communityInsights: {
+            mostActiveMembers: members.slice(0, 5),
+            recentJoiners: members.slice(-5),
+            topContributors: members.filter(
+              m => m.stats.contributionScore > 80,
+            ),
           },
         },
-        communityInsights: {
-          mostActiveMembers: members.slice(0, 5),
-          recentJoiners: members.slice(-5),
-          topContributors: members.filter(m => m.stats.contributionScore > 80),
+        metadata: {
+          fetchedAt: new Date().toISOString(),
+          viewerRole: 'member',
+          dataPrivacyLevel: 'club_members',
         },
-      },
-      metadata: {
-        fetchedAt: new Date().toISOString(),
-        viewerRole: 'member',
-        dataPrivacyLevel: 'club_members',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Get club members failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get club members' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Get club members failed:', error);
+      throw new HTTPException(500, { message: 'Failed to get club members' });
+    }
+  },
+);
 
 /**
  * PUT /rise/api/sports/clubs/:clubId/members/:userId/role
  * Update member role and permissions (admin/moderator only)
  */
-routes.put('/clubs/:clubId/members/:userId/role', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), userId: z.string().uuid() })), zValidator('json', updateMemberRoleSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, userId } = c.req.valid('param');
-    const { role, permissions, reason } = c.req.valid('json');
+routes.put(
+  '/clubs/:clubId/members/:userId/role',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), userId: z.string().uuid() }),
+  ),
+  zValidator('json', updateMemberRoleSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, userId } = c.req.valid('param');
+      const { role, permissions, reason } = c.req.valid('json');
 
-    // This would verify admin permissions and update member role
-    return c.json({
-      success: true,
-      data: {
-        clubId,
-        userId,
-        previousRole: 'member',
-        newRole: role,
-        permissions: permissions || getDefaultPermissions(role),
-        updatedBy: user.id,
-        updatedAt: new Date().toISOString(),
-        reason,
-        changeLog: {
-          action: 'role_update',
-          performer: user.id,
-          target: userId,
-          details: { from: 'member', to: role },
-          timestamp: new Date().toISOString(),
+      // This would verify admin permissions and update member role
+      return c.json({
+        success: true,
+        data: {
+          clubId,
+          userId,
+          previousRole: 'member',
+          newRole: role,
+          permissions: permissions ?? getDefaultPermissions(role),
+          updatedBy: user.id,
+          updatedAt: new Date().toISOString(),
+          reason,
+          changeLog: {
+            action: 'role_update',
+            performer: user.id,
+            target: userId,
+            details: { from: 'member', to: role },
+            timestamp: new Date().toISOString(),
+          },
         },
-      },
-      metadata: {
-        notificationSent: true,
-        requiresAcknowledgment: role === 'admin',
-        auditTrail: 'logged',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Update member role failed:', error);
-    throw new HTTPException(400, { message: 'Failed to update member role' });
-  }
-});
+        metadata: {
+          notificationSent: true,
+          requiresAcknowledgment: role === 'admin',
+          auditTrail: 'logged',
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Update member role failed:', error);
+      throw new HTTPException(400, { message: 'Failed to update member role' });
+    }
+  },
+);
 
 /**
  * DELETE /rise/api/sports/clubs/:clubId/members/:userId
  * Remove member from club (admin/moderator only)
  */
-routes.delete('/clubs/:clubId/members/:userId', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), userId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, userId } = c.req.valid('param');
-    const { reason, banDuration } = c.req.query();
+routes.delete(
+  '/clubs/:clubId/members/:userId',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), userId: z.string().uuid() }),
+  ),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, userId } = c.req.valid('param');
+      const { reason, banDuration } = c.req.query();
 
-    // This would verify admin permissions and remove member
-    return c.json({
-      success: true,
-      data: {
-        clubId,
-        userId,
-        removedBy: user.id,
-        removedAt: new Date().toISOString(),
-        reason: reason || 'Administrative decision',
-        action: banDuration ? 'temporary_ban' : 'removal',
-        banDuration: banDuration ? `${banDuration} days` : null,
-        reinstatementPossible: !banDuration || parseInt(banDuration || '0') > 0,
-        membershipHistory: {
-          joinedAt: '2024-02-01T10:30:00Z',
-          eventsAttended: 15,
-          contributionScore: 67,
-          achievementsEarned: 8,
+      // This would verify admin permissions and remove member
+      return c.json({
+        success: true,
+        data: {
+          clubId,
+          userId,
+          removedBy: user.id,
+          removedAt: new Date().toISOString(),
+          reason: reason ?? 'Administrative decision',
+          action: banDuration ? 'temporary_ban' : 'removal',
+          banDuration: banDuration ? `${banDuration} days` : null,
+          reinstatementPossible:
+            banDuration ? parseInt(banDuration, 10) > 0 : false,
+          membershipHistory: {
+            joinedAt: '2024-02-01T10:30:00Z',
+            eventsAttended: 15,
+            contributionScore: 67,
+            achievementsEarned: 8,
+          },
         },
-      },
-      metadata: {
-        action: banDuration ? 'temporary_ban' : 'permanent_removal',
-        notificationSent: true,
-        appealProcess: 'available',
-        auditTrail: 'logged',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Remove member failed:', error);
-    throw new HTTPException(400, { message: 'Failed to remove member' });
-  }
-});
+        metadata: {
+          action: banDuration ? 'temporary_ban' : 'permanent_removal',
+          notificationSent: true,
+          appealProcess: 'available',
+          auditTrail: 'logged',
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Remove member failed:', error);
+      throw new HTTPException(400, { message: 'Failed to remove member' });
+    }
+  },
+);
 
 // ============================================================================
 // EVENT MANAGEMENT SYSTEM
@@ -877,109 +1114,129 @@ routes.delete('/clubs/:clubId/members/:userId', authMiddleware, zValidator('para
  * GET /rise/api/sports/clubs/:clubId/events
  * Get club events with comprehensive filtering and RSVP information
  */
-routes.get('/clubs/:clubId/events', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const { 
-      startDate, 
-      endDate, 
-      eventType, 
-      skillLevel, 
-      status = 'upcoming',
-      limit = '20', 
-      offset = '0' 
-    } = c.req.query();
-
-    const result = await SportsCommunityService.getClubEvents(
-      clubId,
-      {
-        dateRange: startDate && endDate ? {
-          start: new Date(startDate),
-          end: new Date(endDate),
-        } : undefined,
+routes.get(
+  '/clubs/:clubId/events',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const {
+        startDate,
+        endDate,
         eventType,
         skillLevel,
-        isActive: status !== 'cancelled',
-      },
-      user.id
-    );
+        status = 'upcoming',
+        limit = '20',
+        offset = '0',
+      } = c.req.query();
 
-    return c.json({
-      success: true,
-      data: {
-        events: result.events.map(event => ({
-          id: event.id,
-          title: event.title,
-          description: event.description,
-          eventType: event.eventType,
-          startTime: event.startTime,
-          endTime: event.endTime,
-          location: event.location,
-          maxParticipants: event.maxParticipants,
-          currentParticipants: event.currentParticipants,
-          skillLevel: event.skillLevel,
-          equipmentNeeded: event.equipmentNeeded,
-          cost: event.cost,
-          isActive: event.isActive,
-          createdBy: event.createdBy,
-          rsvp: {
-            isRegistered: event.isRegistered,
-            registrationStatus: event.registrationStatus,
-            waitlistPosition: event.waitlistPosition,
-          },
-          eventStats: {
-            attendanceRate: 85,
-            averageRating: 4.6,
-            repeatParticipants: 72,
-          },
-          weatherInfo: {
-            forecast: 'partly_cloudy',
-            temperature: 22,
-            precipitation: 10,
-          },
-          createdAt: event.createdAt,
-        })),
-        summary: {
-          totalEvents: result.events.length,
-          upcomingEvents: result.upcomingCount,
-          pastEvents: result.pastCount,
-          yourRegistrations: result.events.filter(e => e.isRegistered).length,
+      const result = await SportsCommunityService.getClubEvents(
+        clubId,
+        {
+          dateRange:
+            startDate && endDate
+              ? {
+                  start: new Date(startDate),
+                  end: new Date(endDate),
+                }
+              : undefined,
+          eventType,
+          skillLevel,
+          isActive: status !== 'cancelled',
         },
-        insights: {
-          popularEventTypes: ['group_training', 'races', 'social_runs'],
-          bestAttendanceTimes: ['saturday_morning', 'sunday_morning', 'tuesday_evening'],
-          avgParticipationRate: 78,
-          memberSatisfaction: 4.5,
+        user.id,
+      );
+
+      return c.json({
+        success: true,
+        data: {
+          events: result.events.map(event => ({
+            id: event.id,
+            title: event.title,
+            description: event.description,
+            eventType: event.eventType,
+            startTime: event.startTime,
+            endTime: event.endTime,
+            location: event.location,
+            maxParticipants: event.maxParticipants,
+            currentParticipants: event.currentParticipants,
+            skillLevel: event.skillLevel,
+            equipmentNeeded: event.equipmentNeeded,
+            cost: event.cost,
+            isActive: event.isActive,
+            createdBy: event.createdBy,
+            rsvp: {
+              isRegistered: event.isRegistered,
+              registrationStatus: event.registrationStatus,
+              waitlistPosition: event.waitlistPosition,
+            },
+            eventStats: {
+              attendanceRate: 85,
+              averageRating: 4.6,
+              repeatParticipants: 72,
+            },
+            weatherInfo: {
+              forecast: 'partly_cloudy',
+              temperature: 22,
+              precipitation: 10,
+            },
+            createdAt: event.createdAt,
+          })),
+          summary: {
+            totalEvents: result.events.length,
+            upcomingEvents: result.upcomingCount,
+            pastEvents: result.pastCount,
+            yourRegistrations: result.events.filter(e => e.isRegistered).length,
+          },
+          insights: {
+            popularEventTypes: ['group_training', 'races', 'social_runs'],
+            bestAttendanceTimes: [
+              'saturday_morning',
+              'sunday_morning',
+              'tuesday_evening',
+            ],
+            avgParticipationRate: 78,
+            memberSatisfaction: 4.5,
+          },
         },
-      },
-      metadata: {
-        fetchedAt: new Date().toISOString(),
-        filters: { startDate, endDate, eventType, skillLevel, status },
-        userPermissions: ['view_events', 'register_events', 'create_events'],
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Get club events failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get club events' });
-  }
-});
+        metadata: {
+          fetchedAt: new Date().toISOString(),
+          filters: { startDate, endDate, eventType, skillLevel, status },
+          userPermissions: ['view_events', 'register_events', 'create_events'],
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Get club events failed:', error);
+      throw new HTTPException(500, { message: 'Failed to get club events' });
+    }
+  },
+);
 
 /**
  * POST /rise/api/sports/clubs/:clubId/events
  * Create new club event with smart scheduling and conflict detection
  */
-routes.post('/clubs/:clubId/events', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), zValidator('json', createEventSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const eventData = c.req.valid('json');
+routes.post(
+  '/clubs/:clubId/events',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  zValidator('json', createEventSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const eventData = c.req.valid('json');
 
-    const result = await SportsCommunityService.createEvent(
-      clubId,
-      user.id,
-      {
+      const result = await SportsCommunityService.createEvent(clubId, user.id, {
         title: eventData.title,
         description: eventData.description,
         eventType: eventData.eventType,
@@ -990,293 +1247,364 @@ routes.post('/clubs/:clubId/events', authMiddleware, zValidator('param', z.objec
         skillLevel: eventData.skillLevel,
         equipmentNeeded: eventData.equipmentNeeded,
         cost: eventData.cost,
-        registrationDeadline: eventData.registrationDeadline ? new Date(eventData.registrationDeadline) : undefined,
+        registrationDeadline: eventData.registrationDeadline
+          ? new Date(eventData.registrationDeadline)
+          : undefined,
         isRecurring: eventData.isRecurring,
         recurringPattern: eventData.recurringPattern,
-      }
-    );
+      });
 
-    return c.json({
-      success: true,
-      data: {
-        event: {
-          id: result.id,
-          title: result.title,
-          description: result.description,
-          eventType: result.eventType,
-          startTime: result.startTime,
-          endTime: result.endTime,
-          location: result.location,
-          maxParticipants: result.maxParticipants,
-          currentParticipants: result.currentParticipants,
-          skillLevel: result.skillLevel,
-          equipmentNeeded: result.equipmentNeeded,
-          cost: result.cost,
-          isActive: result.isActive,
-          createdBy: result.createdBy,
-          createdAt: result.createdAt,
+      return c.json(
+        {
+          success: true,
+          data: {
+            event: {
+              id: result.id,
+              title: result.title,
+              description: result.description,
+              eventType: result.eventType,
+              startTime: result.startTime,
+              endTime: result.endTime,
+              location: result.location,
+              maxParticipants: result.maxParticipants,
+              currentParticipants: result.currentParticipants,
+              skillLevel: result.skillLevel,
+              equipmentNeeded: result.equipmentNeeded,
+              cost: result.cost,
+              isActive: result.isActive,
+              createdBy: result.createdBy,
+              createdAt: result.createdAt,
+            },
+            scheduling: {
+              conflictsDetected: false,
+              recommendedAlternatives: [],
+              memberAvailability: 85, // percentage
+              weatherConsiderations: eventData.weatherDependent
+                ? {
+                    forecast: 'monitoring',
+                    riskLevel: 'low',
+                    alternativePlan: 'indoor_backup_available',
+                  }
+                : null,
+            },
+            automation: {
+              notificationsSent: ['club_members', 'interested_users'],
+              calendarInviteGenerated: true,
+              recurringSeriesCreated: eventData.isRecurring,
+              registrationOpened: true,
+            },
+            promotion: {
+              suggestedChannels: ['club_feed', 'newsletter', 'social_media'],
+              targetAudience: 'club_members_and_followers',
+              estimatedInterest: 45, // percentage of members
+            },
+          },
+          metadata: {
+            createdAt: new Date().toISOString(),
+            eventVersion: '2.0',
+            smartSchedulingUsed: true,
+            conflictDetectionRun: true,
+          },
         },
-        scheduling: {
-          conflictsDetected: false,
-          recommendedAlternatives: [],
-          memberAvailability: 85, // percentage
-          weatherConsiderations: eventData.weatherDependent ? {
-            forecast: 'monitoring',
-            riskLevel: 'low',
-            alternativePlan: 'indoor_backup_available',
-          } : null,
-        },
-        automation: {
-          notificationsSent: ['club_members', 'interested_users'],
-          calendarInviteGenerated: true,
-          recurringSeriesCreated: eventData.isRecurring,
-          registrationOpened: true,
-        },
-        promotion: {
-          suggestedChannels: ['club_feed', 'newsletter', 'social_media'],
-          targetAudience: 'club_members_and_followers',
-          estimatedInterest: 45, // percentage of members
-        },
-      },
-      metadata: {
-        createdAt: new Date().toISOString(),
-        eventVersion: '2.0',
-        smartSchedulingUsed: true,
-        conflictDetectionRun: true,
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Create event failed:', error);
-    throw new HTTPException(400, { message: 'Failed to create event' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Create event failed:', error);
+      throw new HTTPException(400, { message: 'Failed to create event' });
+    }
+  },
+);
 
 /**
  * PUT /rise/api/sports/clubs/:clubId/events/:eventId
  * Update event details with notification management
  */
-routes.put('/clubs/:clubId/events/:eventId', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() })), zValidator('json', updateEventSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, eventId } = c.req.valid('param');
-    const updates = c.req.valid('json');
+routes.put(
+  '/clubs/:clubId/events/:eventId',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() }),
+  ),
+  zValidator('json', updateEventSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, eventId } = c.req.valid('param');
+      const updates = c.req.valid('json');
 
-    // This would verify permissions and update the event
-    return c.json({
-      success: true,
-      data: {
-        eventId,
-        clubId,
-        updates: Object.keys(updates),
-        updatedBy: user.id,
-        updatedAt: new Date().toISOString(),
-        impactAnalysis: {
-          registeredParticipants: 23,
-          notificationRequired: Object.keys(updates).some(key => 
-            ['startTime', 'endTime', 'location', 'cost'].includes(key)
-          ),
-          cancellationRisk: 'low',
-          memberSentiment: 'positive',
+      // This would verify permissions and update the event
+      return c.json({
+        success: true,
+        data: {
+          eventId,
+          clubId,
+          updates: Object.keys(updates),
+          updatedBy: user.id,
+          updatedAt: new Date().toISOString(),
+          impactAnalysis: {
+            registeredParticipants: 23,
+            notificationRequired: Object.keys(updates).some(key =>
+              ['startTime', 'endTime', 'location', 'cost'].includes(key),
+            ),
+            cancellationRisk: 'low',
+            memberSentiment: 'positive',
+          },
+          notifications: {
+            participantsNotified: true,
+            waitlistNotified: false,
+            clubNotified: true,
+            changesSummary: 'Event time shifted by 30 minutes',
+          },
         },
-        notifications: {
-          participantsNotified: true,
-          waitlistNotified: false,
-          clubNotified: true,
-          changesSummary: 'Event time shifted by 30 minutes',
+        metadata: {
+          version: '2.0',
+          changeTracking: 'enabled',
+          rollbackPossible: true,
         },
-      },
-      metadata: {
-        version: '2.0',
-        changeTracking: 'enabled',
-        rollbackPossible: true,
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Update event failed:', error);
-    throw new HTTPException(400, { message: 'Failed to update event' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Update event failed:', error);
+      throw new HTTPException(400, { message: 'Failed to update event' });
+    }
+  },
+);
 
 /**
  * DELETE /rise/api/sports/clubs/:clubId/events/:eventId
  * Cancel event with proper notifications and refund handling
  */
-routes.delete('/clubs/:clubId/events/:eventId', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, eventId } = c.req.valid('param');
-    const { reason, notifyParticipants = 'true' } = c.req.query();
+routes.delete(
+  '/clubs/:clubId/events/:eventId',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() }),
+  ),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, eventId } = c.req.valid('param');
+      const { reason, notifyParticipants = 'true' } = c.req.query();
 
-    // This would verify permissions and cancel the event
-    return c.json({
-      success: true,
-      data: {
-        eventId,
-        clubId,
-        cancelledBy: user.id,
-        cancelledAt: new Date().toISOString(),
-        reason: reason || 'Event cancelled by organizer',
-        impact: {
-          registeredParticipants: 23,
-          waitlistParticipants: 5,
-          refundsProcessed: true,
-          alternativeEventsProposed: 2,
+      // This would verify permissions and cancel the event
+      return c.json({
+        success: true,
+        data: {
+          eventId,
+          clubId,
+          cancelledBy: user.id,
+          cancelledAt: new Date().toISOString(),
+          reason: reason ?? 'Event cancelled by organizer',
+          impact: {
+            registeredParticipants: 23,
+            waitlistParticipants: 5,
+            refundsProcessed: true,
+            alternativeEventsProposed: 2,
+          },
+          communications: {
+            participantsNotified: notifyParticipants === 'true',
+            clubNotified: true,
+            socialMediaUpdated: true,
+            calendarUpdated: true,
+          },
+          recovery: {
+            reschedulingOptions: 'available',
+            memberRetention: 'high_priority',
+            creditIssued: true,
+          },
         },
-        communications: {
-          participantsNotified: notifyParticipants === 'true',
-          clubNotified: true,
-          socialMediaUpdated: true,
-          calendarUpdated: true,
+        metadata: {
+          cancellationVersion: '2.0',
+          refundPolicy: 'full_refund_72h',
+          reputationImpact: 'minimal',
         },
-        recovery: {
-          reschedulingOptions: 'available',
-          memberRetention: 'high_priority',
-          creditIssued: true,
-        },
-      },
-      metadata: {
-        cancellationVersion: '2.0',
-        refundPolicy: 'full_refund_72h',
-        reputationImpact: 'minimal',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Cancel event failed:', error);
-    throw new HTTPException(400, { message: 'Failed to cancel event' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Cancel event failed:', error);
+      throw new HTTPException(400, { message: 'Failed to cancel event' });
+    }
+  },
+);
 
 /**
  * POST /rise/api/sports/clubs/:clubId/events/:eventId/join
  * Register for event with smart matching and waitlist management
  */
-routes.post('/clubs/:clubId/events/:eventId/join', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, eventId } = c.req.valid('param');
-    const { notes, emergencyContact, dietaryRestrictions } = c.req.query();
+routes.post(
+  '/clubs/:clubId/events/:eventId/join',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() }),
+  ),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, eventId } = c.req.valid('param');
+      const { notes, emergencyContact, dietaryRestrictions } = c.req.query();
 
-    // This would register user for the event
-    return c.json({
-      success: true,
-      data: {
-        registration: {
-          eventId,
-          userId: user.id,
-          status: 'confirmed',
-          registeredAt: new Date().toISOString(),
-          position: 24,
-          registrationNumber: 'REG-2024-001-024',
-        },
-        event: {
-          title: 'Monday Morning 5K',
-          startTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-          location: 'Central Park - Bethesda Fountain',
-          participantCount: 24,
-          maxParticipants: 30,
-        },
-        preparation: {
-          equipmentChecklist: ['running_shoes', 'water_bottle', 'fitness_tracker'],
-          weatherForecast: {
-            condition: 'partly_cloudy',
-            temperature: 22,
-            precipitation: 10,
+      // This would register user for the event
+      return c.json(
+        {
+          success: true,
+          data: {
+            registration: {
+              eventId,
+              userId: user.id,
+              status: 'confirmed',
+              registeredAt: new Date().toISOString(),
+              position: 24,
+              registrationNumber: 'REG-2024-001-024',
+            },
+            event: {
+              title: 'Monday Morning 5K',
+              startTime: new Date(
+                Date.now() + 24 * 60 * 60 * 1000,
+              ).toISOString(),
+              location: 'Central Park - Bethesda Fountain',
+              participantCount: 24,
+              maxParticipants: 30,
+            },
+            preparation: {
+              equipmentChecklist: [
+                'running_shoes',
+                'water_bottle',
+                'fitness_tracker',
+              ],
+              weatherForecast: {
+                condition: 'partly_cloudy',
+                temperature: 22,
+                precipitation: 10,
+              },
+              arrivalInstructions:
+                'Meet at Bethesda Fountain 15 minutes before start time',
+              parkingInfo: 'Street parking available on 5th Avenue',
+            },
+            community: {
+              otherParticipants: {
+                friendsJoined: 2,
+                similarPaceRunners: 8,
+                firstTimeParticipants: 5,
+              },
+              groupFormation: 'pace_groups_available',
+              socialAspects: 'post_run_coffee_optional',
+            },
+            safety: {
+              emergencyContactSet: !!emergencyContact,
+              routeSafety: 'monitored_paths',
+              supportCrew: 'available',
+              firstAid: 'on_site',
+            },
           },
-          arrivalInstructions: 'Meet at Bethesda Fountain 15 minutes before start time',
-          parkingInfo: 'Street parking available on 5th Avenue',
-        },
-        community: {
-          otherParticipants: {
-            friendsJoined: 2,
-            similarPaceRunners: 8,
-            firstTimeParticipants: 5,
+          metadata: {
+            registeredAt: new Date().toISOString(),
+            confirmationSent: true,
+            calendarAdded: true,
+            smartRecommendations: 'enabled',
           },
-          groupFormation: 'pace_groups_available',
-          socialAspects: 'post_run_coffee_optional',
         },
-        safety: {
-          emergencyContactSet: !!emergencyContact,
-          routeSafety: 'monitored_paths',
-          supportCrew: 'available',
-          firstAid: 'on_site',
-        },
-      },
-      metadata: {
-        registeredAt: new Date().toISOString(),
-        confirmationSent: true,
-        calendarAdded: true,
-        smartRecommendations: 'enabled',
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Event registration failed:', error);
-    throw new HTTPException(400, { message: 'Failed to register for event' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Event registration failed:', error);
+      throw new HTTPException(400, { message: 'Failed to register for event' });
+    }
+  },
+);
 
 /**
  * DELETE /rise/api/sports/clubs/:clubId/events/:eventId/leave
  * Cancel event registration with feedback collection
  */
-routes.delete('/clubs/:clubId/events/:eventId/leave', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId, eventId } = c.req.valid('param');
-    const { reason, allowWaitlist = 'true' } = c.req.query();
+routes.delete(
+  '/clubs/:clubId/events/:eventId/leave',
+  authMiddleware,
+  zValidator(
+    'param',
+    z.object({ clubId: z.string().uuid(), eventId: z.string().uuid() }),
+  ),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId, eventId } = c.req.valid('param');
+      const { reason, allowWaitlist = 'true' } = c.req.query();
 
-    // This would cancel the registration
-    return c.json({
-      success: true,
-      data: {
-        cancellation: {
-          eventId,
-          userId: user.id,
-          cancelledAt: new Date().toISOString(),
-          reason: reason || 'Personal reasons',
-          refundStatus: 'processed',
-          spotReleased: true,
-        },
-        waitlistPromotion: allowWaitlist === 'true' ? {
-          promotedUser: 'waitlist-user-1',
-          notificationSent: true,
-          newParticipantCount: 23,
-        } : null,
-        feedback: {
-          reasonCollected: !!reason,
-          improvementSuggestions: 'requested',
-          futureInterest: 'tracked',
-        },
-        alternatives: [
-          {
-            eventId: 'alt-event-1',
-            title: 'Wednesday Evening Run',
-            date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-            similarity: 85,
+      // This would cancel the registration
+      return c.json({
+        success: true,
+        data: {
+          cancellation: {
+            eventId,
+            userId: user.id,
+            cancelledAt: new Date().toISOString(),
+            reason: reason ?? 'Personal reasons',
+            refundStatus: 'processed',
+            spotReleased: true,
           },
-          {
-            eventId: 'alt-event-2',
-            title: 'Weekend Long Run',
-            date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-            similarity: 70,
+          waitlistPromotion:
+            allowWaitlist === 'true'
+              ? {
+                  promotedUser: 'waitlist-user-1',
+                  notificationSent: true,
+                  newParticipantCount: 23,
+                }
+              : null,
+          feedback: {
+            reasonCollected: !!reason,
+            improvementSuggestions: 'requested',
+            futureInterest: 'tracked',
           },
-        ],
-      },
-      metadata: {
-        cancellationPolicy: 'flexible',
-        reregistrationAllowed: true,
-        impactMinimal: true,
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Event cancellation failed:', error);
-    throw new HTTPException(400, { message: 'Failed to cancel event registration' });
-  }
-});
+          alternatives: [
+            {
+              eventId: 'alt-event-1',
+              title: 'Wednesday Evening Run',
+              date: new Date(
+                Date.now() + 3 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+              similarity: 85,
+            },
+            {
+              eventId: 'alt-event-2',
+              title: 'Weekend Long Run',
+              date: new Date(
+                Date.now() + 5 * 24 * 60 * 60 * 1000,
+              ).toISOString(),
+              similarity: 70,
+            },
+          ],
+        },
+        metadata: {
+          cancellationPolicy: 'flexible',
+          reregistrationAllowed: true,
+          impactMinimal: true,
+        },
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Event cancellation failed:', error);
+      throw new HTTPException(400, {
+        message: 'Failed to cancel event registration',
+      });
+    }
+  },
+);
 
 // ============================================================================
 // LOCATION-BASED DISCOVERY
@@ -1286,82 +1614,92 @@ routes.delete('/clubs/:clubId/events/:eventId/leave', authMiddleware, zValidator
  * GET /rise/api/sports/clubs/nearby
  * Find clubs near user's location with intelligent recommendations
  */
-routes.get('/clubs/nearby', optionalAuthMiddleware, zValidator('query', nearbySearchSchema), async c => {
-  try {
-    const user = c.get('user');
-    const { latitude, longitude, radiusKm, sportType, limit } = c.req.valid('query');
+routes.get(
+  '/clubs/nearby',
+  optionalAuthMiddleware,
+  zValidator('query', nearbySearchSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      const { latitude, longitude, radiusKm, sportType, limit } =
+        c.req.valid('query');
 
-    const nearbyClubs = await SportsCommunityService.getNearbyClubs(
-      latitude,
-      longitude,
-      radiusKm,
-      sportType,
-      user?.id
-    );
+      const nearbyClubs = await SportsCommunityService.getNearbyClubs(
+        latitude,
+        longitude,
+        radiusKm,
+        sportType,
+        user?.id,
+      );
 
-    return c.json({
-      success: true,
-      data: {
-        clubs: nearbyClubs.map(club => ({
-          id: club.id,
-          name: club.name,
-          description: club.description,
-          sportType: club.sportType,
-          location: {
-            description: club.locationDescription,
-            country: club.locationCountry,
-            city: club.locationCity,
-            ward: club.locationWard,
+      return c.json({
+        success: true,
+        data: {
+          clubs: nearbyClubs.map(club => ({
+            id: club.id,
+            name: club.name,
+            description: club.description,
+            sportType: club.sportType,
+            location: {
+              description: club.locationDescription,
+              country: club.locationCountry,
+              city: club.locationCity,
+              ward: club.locationWard,
+            },
+            distance: club.distance,
+            travelTime: club.travelTime,
+            memberCount: club.memberCount,
+            isPublic: club.isPublic,
+            lastActive: club.lastActive,
+            quickStats: {
+              avgRating: 4.5,
+              weeklyEvents: 3.2,
+              memberEngagement: 78,
+            },
+          })),
+          searchCenter: {
+            latitude,
+            longitude,
+            radius: radiusKm,
           },
-          distance: club.distance,
-          travelTime: club.travelTime,
-          memberCount: club.memberCount,
-          isPublic: club.isPublic,
-          lastActive: club.lastActive,
-          quickStats: {
-            avgRating: 4.5,
-            weeklyEvents: 3.2,
-            memberEngagement: 78,
+          insights: {
+            totalClubsInArea: nearbyClubs.length,
+            mostPopularSport: 'running',
+            averageDistance:
+              nearbyClubs.reduce((sum, club) => sum + club.distance, 0) /
+              nearbyClubs.length,
+            transportOptions: {
+              walkable: nearbyClubs.filter(club => club.distance <= 2).length,
+              bikeable: nearbyClubs.filter(club => club.distance <= 5).length,
+              drivable: nearbyClubs.filter(club => club.distance <= 15).length,
+            },
           },
-        })),
-        searchCenter: {
-          latitude,
-          longitude,
-          radius: radiusKm,
+          recommendations: user
+            ? [
+                'Closer clubs tend to have higher participation rates',
+                'Consider clubs with regular weekly events for consistency',
+                'Mixed skill-level clubs offer great learning opportunities',
+              ]
+            : [
+                'Create an account to get personalized club recommendations',
+                'Join clubs within 5km for better regular participation',
+                'Check club activity levels before joining',
+              ],
         },
-        insights: {
-          totalClubsInArea: nearbyClubs.length,
-          mostPopularSport: 'running',
-          averageDistance: nearbyClubs.reduce((sum, club) => sum + club.distance, 0) / nearbyClubs.length,
-          transportOptions: {
-            walkable: nearbyClubs.filter(club => club.distance <= 2).length,
-            bikeable: nearbyClubs.filter(club => club.distance <= 5).length,
-            drivable: nearbyClubs.filter(club => club.distance <= 15).length,
-          },
+        metadata: {
+          searchedAt: new Date().toISOString(),
+          searchRadius: radiusKm,
+          geoAccuracy: 'high',
+          personalizedResults: !!user,
         },
-        recommendations: user ? [
-          'Closer clubs tend to have higher participation rates',
-          'Consider clubs with regular weekly events for consistency',
-          'Mixed skill-level clubs offer great learning opportunities',
-        ] : [
-          'Create an account to get personalized club recommendations',
-          'Join clubs within 5km for better regular participation',
-          'Check club activity levels before joining',
-        ],
-      },
-      metadata: {
-        searchedAt: new Date().toISOString(),
-        searchRadius: radiusKm,
-        geoAccuracy: 'high',
-        personalizedResults: !!user,
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Nearby clubs search failed:', error);
-    throw new HTTPException(500, { message: 'Failed to find nearby clubs' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Nearby clubs search failed:', error);
+      throw new HTTPException(500, { message: 'Failed to find nearby clubs' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/clubs/recommended
@@ -1374,7 +1712,7 @@ routes.get('/clubs/recommended', authMiddleware, async c => {
 
     const recommendations = await SportsCommunityService.getRecommendedClubs(
       user.id,
-      parseInt(limit)
+      parseInt(limit),
     );
 
     return c.json({
@@ -1444,8 +1782,10 @@ routes.get('/clubs/recommended', authMiddleware, async c => {
     });
   } catch (error) {
     if (error instanceof HTTPException) throw error;
-    console.error('Get recommendations failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get club recommendations' });
+    defaultLogger.error('Get recommendations failed:', error);
+    throw new HTTPException(500, {
+      message: 'Failed to get club recommendations',
+    });
   }
 });
 
@@ -1457,158 +1797,183 @@ routes.get('/clubs/recommended', authMiddleware, async c => {
  * POST /rise/api/sports/clubs/:clubId/discussions
  * Create discussion post with rich content support
  */
-routes.post('/clubs/:clubId/discussions', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), zValidator('json', createDiscussionSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const postData = c.req.valid('json');
+routes.post(
+  '/clubs/:clubId/discussions',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  zValidator('json', createDiscussionSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const postData = c.req.valid('json');
 
-    const discussion = await SportsCommunityService.createDiscussion(
-      clubId,
-      user.id,
-      postData
-    );
+      const discussion = await SportsCommunityService.createDiscussion(
+        clubId,
+        user.id,
+        postData,
+      );
 
-    return c.json({
-      success: true,
-      data: {
-        discussion: {
-          id: discussion.id,
-          clubId: discussion.clubId,
-          authorId: discussion.authorId,
-          title: discussion.title,
-          content: discussion.content,
-          postType: discussion.postType,
-          tags: discussion.tags,
-          likes: discussion.likes,
-          replies: discussion.replies,
-          isPinned: discussion.isPinned,
-          isActive: discussion.isActive,
-          createdAt: discussion.createdAt,
+      return c.json(
+        {
+          success: true,
+          data: {
+            discussion: {
+              id: discussion.id,
+              clubId: discussion.clubId,
+              authorId: discussion.authorId,
+              title: discussion.title,
+              content: discussion.content,
+              postType: discussion.postType,
+              tags: discussion.tags,
+              likes: discussion.likes,
+              replies: discussion.replies,
+              isPinned: discussion.isPinned,
+              isActive: discussion.isActive,
+              createdAt: discussion.createdAt,
+            },
+            author: {
+              id: user.id,
+              name: user.name,
+              avatar: user.avatar,
+              role: 'member',
+              reputation: 78,
+              badges: ['active_contributor'],
+            },
+            engagement: {
+              initialVisibility: 'all_club_members',
+              notificationsTriggered: postData.mentions?.length ?? 0,
+              hashtagsCreated: postData.tags?.length ?? 0,
+              estimatedReach: 85, // percentage of active members
+            },
+            moderation: {
+              autoModerationPassed: true,
+              flaggedContent: false,
+              approvalRequired: false,
+              contentScore: 95,
+            },
+          },
+          metadata: {
+            postedAt: new Date().toISOString(),
+            version: '2.0',
+            engagement: 'enabled',
+            notifications: 'sent',
+          },
         },
-        author: {
-          id: user.id,
-          name: user.name,
-          avatar: user.avatar,
-          role: 'member',
-          reputation: 78,
-          badges: ['active_contributor'],
-        },
-        engagement: {
-          initialVisibility: 'all_club_members',
-          notificationsTriggered: postData.mentions?.length || 0,
-          hashtagsCreated: postData.tags?.length || 0,
-          estimatedReach: 85, // percentage of active members
-        },
-        moderation: {
-          autoModerationPassed: true,
-          flaggedContent: false,
-          approvalRequired: false,
-          contentScore: 95,
-        },
-      },
-      metadata: {
-        postedAt: new Date().toISOString(),
-        version: '2.0',
-        engagement: 'enabled',
-        notifications: 'sent',
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Create discussion failed:', error);
-    throw new HTTPException(400, { message: 'Failed to create discussion' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Create discussion failed:', error);
+      throw new HTTPException(400, { message: 'Failed to create discussion' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/clubs/:clubId/discussions
  * Get club discussions with filtering and engagement metrics
  */
-routes.get('/clubs/:clubId/discussions', authMiddleware, zValidator('param', z.object({ clubId: z.string().uuid() })), async c => {
-  try {
-    const user = c.get('user')!;
-    const { clubId } = c.req.valid('param');
-    const { 
-      postType, 
-      tags, 
-      authorId, 
-      sortBy = 'recent', 
-      limit = '20', 
-      offset = '0' 
-    } = c.req.query();
+routes.get(
+  '/clubs/:clubId/discussions',
+  authMiddleware,
+  zValidator('param', z.object({ clubId: z.string().uuid() })),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const { clubId } = c.req.valid('param');
+      const {
+        postType,
+        tags,
+        authorId,
+        sortBy = 'recent',
+        limit = '20',
+        offset = '0',
+      } = c.req.query();
 
-    const result = await SportsCommunityService.getClubDiscussions(
-      clubId,
-      {
+      const result = await SportsCommunityService.getClubDiscussions(clubId, {
         postType,
         tags: tags ? tags.split(',') : undefined,
         authorId,
         sortBy: sortBy as 'recent' | 'popular' | 'trending',
         limit: parseInt(limit),
         offset: parseInt(offset),
-      }
-    );
+      });
 
-    return c.json({
-      success: true,
-      data: {
-        discussions: result.discussions.map(discussion => ({
-          id: discussion.id,
-          title: discussion.title,
-          content: discussion.content.slice(0, 200) + (discussion.content.length > 200 ? '...' : ''),
-          postType: discussion.postType,
-          tags: discussion.tags,
-          author: discussion.author,
-          likes: discussion.likes,
-          replies: discussion.replies,
-          isPinned: discussion.isPinned,
-          isLiked: discussion.isLiked,
-          canEdit: discussion.canEdit,
-          canDelete: discussion.canDelete,
-          engagement: {
-            viewCount: Math.floor(Math.random() * 200) + 50,
-            shareCount: Math.floor(Math.random() * 20),
-            bookmarkCount: Math.floor(Math.random() * 30),
+      return c.json({
+        success: true,
+        data: {
+          discussions: result.discussions.map(discussion => ({
+            id: discussion.id,
+            title: discussion.title,
+            content:
+              discussion.content.slice(0, 200) +
+              (discussion.content.length > 200 ? '...' : ''),
+            postType: discussion.postType,
+            tags: discussion.tags,
+            author: discussion.author,
+            likes: discussion.likes,
+            replies: discussion.replies,
+            isPinned: discussion.isPinned,
+            isLiked: discussion.isLiked,
+            canEdit: discussion.canEdit,
+            canDelete: discussion.canDelete,
+            engagement: {
+              viewCount: Math.floor(Math.random() * 200) + 50,
+              shareCount: Math.floor(Math.random() * 20),
+              bookmarkCount: Math.floor(Math.random() * 30),
+            },
+            createdAt: discussion.createdAt,
+            lastActivity: new Date(
+              Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+          })),
+          pinnedPosts: result.pinnedPosts.map(post => ({
+            id: post.id,
+            title: post.title,
+            postType: post.postType,
+            author: { name: 'Club Admin' },
+            createdAt: post.createdAt,
+          })),
+          pagination: {
+            total: result.total,
+            limit: parseInt(limit),
+            offset: parseInt(offset),
+            hasNext: parseInt(offset) + parseInt(limit) < result.total,
+            hasPrev: parseInt(offset) > 0,
           },
-          createdAt: discussion.createdAt,
-          lastActivity: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
-        })),
-        pinnedPosts: result.pinnedPosts.map(post => ({
-          id: post.id,
-          title: post.title,
-          postType: post.postType,
-          author: { name: 'Club Admin' },
-          createdAt: post.createdAt,
-        })),
-        pagination: {
-          total: result.total,
-          limit: parseInt(limit),
-          offset: parseInt(offset),
-          hasNext: parseInt(offset) + parseInt(limit) < result.total,
-          hasPrev: parseInt(offset) > 0,
+          categories: result.categories,
+          insights: {
+            mostActiveTopics: [
+              'training_tips',
+              'event_planning',
+              'gear_recommendations',
+            ],
+            engagementTrends: 'increasing',
+            memberParticipation: 68, // percentage
+            averageResponseTime: '2.5 hours',
+          },
         },
-        categories: result.categories,
-        insights: {
-          mostActiveTopics: ['training_tips', 'event_planning', 'gear_recommendations'],
-          engagementTrends: 'increasing',
-          memberParticipation: 68, // percentage
-          averageResponseTime: '2.5 hours',
+        metadata: {
+          fetchedAt: new Date().toISOString(),
+          sortedBy: sortBy,
+          userRole: 'member',
+          moderationLevel: 'standard',
         },
-      },
-      metadata: {
-        fetchedAt: new Date().toISOString(),
-        sortedBy: sortBy,
-        userRole: 'member',
-        moderationLevel: 'standard',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Get discussions failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get discussions' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Get discussions failed:', error);
+      throw new HTTPException(500, { message: 'Failed to get discussions' });
+    }
+  },
+);
 
 // ============================================================================
 // ACHIEVEMENT AND GAMIFICATION SYSTEM
@@ -1618,64 +1983,81 @@ routes.get('/clubs/:clubId/discussions', authMiddleware, zValidator('param', z.o
  * POST /rise/api/sports/achievements
  * Log sports achievement with comprehensive tracking and validation
  */
-routes.post('/achievements', authMiddleware, zValidator('json', logAchievementSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const achievementData = c.req.valid('json');
+routes.post(
+  '/achievements',
+  authMiddleware,
+  zValidator('json', logAchievementSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const achievementData = c.req.valid('json');
 
-    const result = await SportsCommunityService.logAchievement(user.id, achievementData);
+      const result = await SportsCommunityService.logAchievement(
+        user.id,
+        achievementData,
+      );
 
-    return c.json({
-      success: true,
-      data: {
-        achievement: {
-          id: result.achievement.id,
-          type: result.achievement.type,
-          title: result.achievement.title,
-          description: result.achievement.description,
-          category: result.achievement.category,
-          points: result.achievement.points,
-          earnedAt: result.achievement.earnedAt,
-          metadata: result.achievement.metadata,
+      return c.json(
+        {
+          success: true,
+          data: {
+            achievement: {
+              id: result.achievement.id,
+              type: result.achievement.type,
+              title: result.achievement.title,
+              description: result.achievement.description,
+              category: result.achievement.category,
+              points: result.achievement.points,
+              earnedAt: result.achievement.earnedAt,
+              metadata: result.achievement.metadata,
+            },
+            rewards: {
+              pointsEarned: result.points,
+              badgesUnlocked: result.badges,
+              levelUp: result.levelUp,
+              newLevel: result.newLevel,
+              streaksUpdated: true,
+            },
+            recognition: {
+              clubNotification: !!achievementData.clubId,
+              socialFeedPost: achievementData.isPublic,
+              leaderboardUpdate: true,
+              personalBest: determinePersonalBest(achievementData),
+            },
+            socialImpact: {
+              inspirationScore: 85,
+              communityRecognition: 'high',
+              mentorOpportunities: result.badges.includes('mentor_eligible'),
+              challengeProgress: updateChallengeProgress(
+                user.id,
+                achievementData,
+              ),
+            },
+            insights: [
+              generateAchievementInsight(result.achievement),
+              generateMotivationalMessage(result.points, result.badges),
+              generateNextGoalSuggestion(user.id, result.achievement),
+            ],
+          },
+          metadata: {
+            loggedAt: new Date().toISOString(),
+            version: '3.0',
+            gamificationEnabled: true,
+            socialSharingAvailable: true,
+          },
         },
-        rewards: {
-          pointsEarned: result.points,
-          badgesUnlocked: result.badges,
-          levelUp: result.levelUp,
-          newLevel: result.newLevel,
-          streaksUpdated: true,
-        },
-        recognition: {
-          clubNotification: !!achievementData.clubId,
-          socialFeedPost: achievementData.isPublic,
-          leaderboardUpdate: true,
-          personalBest: determinePersonalBest(achievementData),
-        },
-        socialImpact: {
-          inspirationScore: 85,
-          communityRecognition: 'high',
-          mentorOpportunities: result.badges.includes('mentor_eligible'),
-          challengeProgress: updateChallengeProgress(user.id, achievementData),
-        },
-        insights: [
-          generateAchievementInsight(result.achievement),
-          generateMotivationalMessage(result.points, result.badges),
-          generateNextGoalSuggestion(user.id, result.achievement),
-        ],
-      },
-      metadata: {
-        loggedAt: new Date().toISOString(),
-        version: '3.0',
-        gamificationEnabled: true,
-        socialSharingAvailable: true,
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Log achievement failed:', error);
-    throw new HTTPException(400, { message: 'Failed to log achievement' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Log achievement failed:', error);
+      throw new HTTPException(400, { message: 'Failed to log achievement' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/achievements
@@ -1684,25 +2066,32 @@ routes.post('/achievements', authMiddleware, zValidator('json', logAchievementSc
 routes.get('/achievements', authMiddleware, async c => {
   try {
     const user = c.get('user')!;
-    const { 
-      category, 
-      timeRange, 
-      limit = '50', 
+    const {
+      category,
+      timeRange,
+      limit = '50',
       offset = '0',
-      includeAnalytics = 'true'
+      includeAnalytics = 'true',
     } = c.req.query();
 
     const filters = {
       category,
-      timeRange: timeRange ? {
-        start: new Date(new Date().getTime() - parseInt(timeRange) * 24 * 60 * 60 * 1000),
-        end: new Date(),
-      } : undefined,
+      timeRange: timeRange
+        ? {
+            start: new Date(
+              new Date().getTime() - parseInt(timeRange) * 24 * 60 * 60 * 1000,
+            ),
+            end: new Date(),
+          }
+        : undefined,
       limit: parseInt(limit),
       offset: parseInt(offset),
     };
 
-    const result = await SportsCommunityService.getUserAchievements(user.id, filters);
+    const result = await SportsCommunityService.getUserAchievements(
+      user.id,
+      filters,
+    );
 
     return c.json({
       success: true,
@@ -1754,7 +2143,7 @@ routes.get('/achievements', authMiddleware, async c => {
     });
   } catch (error) {
     if (error instanceof HTTPException) throw error;
-    console.error('Get achievements failed:', error);
+    defaultLogger.error('Get achievements failed:', error);
     throw new HTTPException(500, { message: 'Failed to get achievements' });
   }
 });
@@ -1767,69 +2156,84 @@ routes.get('/achievements', authMiddleware, async c => {
  * GET /rise/api/sports/leaderboards
  * Get comprehensive sports leaderboards with multiple categories and timeframes
  */
-routes.get('/leaderboards', authMiddleware, zValidator('query', leaderboardFiltersSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const filters = c.req.valid('query');
+routes.get(
+  '/leaderboards',
+  authMiddleware,
+  zValidator('query', leaderboardFiltersSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const filters = c.req.valid('query');
 
-    const result = await SportsCommunityService.getLeaderboards(filters.type, filters);
+      const result = await SportsCommunityService.getLeaderboards(
+        filters.type,
+        filters,
+      );
 
-    return c.json({
-      success: true,
-      data: {
-        leaderboard: result.leaderboard.map((entry, index) => ({
-          rank: index + 1,
-          userId: entry.userId,
-          userName: entry.userName,
-          avatar: entry.avatar,
-          score: entry.score,
-          change: entry.change,
-          achievements: entry.achievements,
-          activeDays: entry.activeDays,
-          joinedAt: entry.joinedAt,
-          trend: calculateTrend(entry.change),
-          badge: getRankBadge(index + 1),
-          isCurrentUser: entry.userId === user.id,
-        })),
-        userPosition: {
-          rank: result.userRank || null,
-          score: getUserScore(user.id, filters.category),
-          percentile: result.userRank ? ((result.totalParticipants - result.userRank) / result.totalParticipants) * 100 : null,
-          improvement: getUserImprovement(user.id, filters.timeframe),
+      return c.json({
+        success: true,
+        data: {
+          leaderboard: result.leaderboard.map((entry, index) => ({
+            rank: index + 1,
+            userId: entry.userId,
+            userName: entry.userName,
+            avatar: entry.avatar,
+            score: entry.score,
+            change: entry.change,
+            achievements: entry.achievements,
+            activeDays: entry.activeDays,
+            joinedAt: entry.joinedAt,
+            trend: calculateTrend(entry.change),
+            badge: getRankBadge(index + 1),
+            isCurrentUser: entry.userId === user.id,
+          })),
+          userPosition: {
+            rank: result.userRank ?? null,
+            score: getUserScore(user.id, filters.category),
+            percentile: result.userRank
+              ? ((result.totalParticipants - result.userRank) /
+                  result.totalParticipants) *
+                100
+              : null,
+            improvement: getUserImprovement(user.id, filters.timeframe),
+          },
+          categories: result.categories.map(category => ({
+            name: category,
+            description: getCategoryDescription(category),
+            participants: getParticipantCount(category),
+            yourRank: getUserRankInCategory(user.id, category),
+          })),
+          insights: {
+            competitionLevel: assessCompetitionLevel(result.leaderboard),
+            achievableGoals: generateAchievableGoals(user.id, result.userRank),
+            improvementTips: generateImprovementTips(user.id, filters.category),
+            seasonalTrends: analyzeSeasonalTrends(filters.timeframe),
+          },
+          rewards: {
+            topPerformersRewards: getTopPerformersRewards(),
+            milestoneRewards: getMilestoneRewards(),
+            participationRewards: getParticipationRewards(),
+          },
         },
-        categories: result.categories.map(category => ({
-          name: category,
-          description: getCategoryDescription(category),
-          participants: getParticipantCount(category),
-          yourRank: getUserRankInCategory(user.id, category),
-        })),
-        insights: {
-          competitionLevel: assessCompetitionLevel(result.leaderboard),
-          achievableGoals: generateAchievableGoals(user.id, result.userRank),
-          improvementTips: generateImprovementTips(user.id, filters.category),
-          seasonalTrends: analyzeSeasonalTrends(filters.timeframe),
+        metadata: {
+          generatedAt: new Date().toISOString(),
+          timeframe: filters.timeframe,
+          category: filters.category,
+          totalParticipants: result.totalParticipants,
+          lastUpdated: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
+          updateFrequency: 'hourly',
         },
-        rewards: {
-          topPerformersRewards: getTopPerformersRewards(),
-          milestoneRewards: getMilestoneRewards(),
-          participationRewards: getParticipationRewards(),
-        },
-      },
-      metadata: {
-        generatedAt: new Date().toISOString(),
-        timeframe: filters.timeframe,
-        category: filters.category,
-        totalParticipants: result.totalParticipants,
-        lastUpdated: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
-        updateFrequency: 'hourly',
-      },
-    });
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Get leaderboards failed:', error);
-    throw new HTTPException(500, { message: 'Failed to get leaderboards' });
-  }
-});
+      });
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Get leaderboards failed:', error);
+      throw new HTTPException(500, { message: 'Failed to get leaderboards' });
+    }
+  },
+);
 
 // ============================================================================
 // CHALLENGE SYSTEM
@@ -1839,72 +2243,97 @@ routes.get('/leaderboards', authMiddleware, zValidator('query', leaderboardFilte
  * POST /rise/api/sports/challenges
  * Create comprehensive sports challenge with team support and progression tracking
  */
-routes.post('/challenges', authMiddleware, zValidator('json', createChallengeSchema), async c => {
-  try {
-    const user = c.get('user')!;
-    const challengeData = c.req.valid('json');
+routes.post(
+  '/challenges',
+  authMiddleware,
+  zValidator('json', createChallengeSchema),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: UNAUTHORIZED_ACCESS });
+      }
+      const challengeData = c.req.valid('json');
 
-    const challenge = await SportsCommunityService.createChallenge(user.id, challengeData);
+      // Convert string dates to Date objects
+      const processedChallengeData = {
+        ...challengeData,
+        startDate: new Date(challengeData.startDate),
+        endDate: new Date(challengeData.endDate),
+      };
 
-    return c.json({
-      success: true,
-      data: {
-        challenge: {
-          id: challenge.id,
-          title: challenge.title,
-          description: challenge.description,
-          challengeType: challenge.challengeType,
-          startDate: challenge.startDate,
-          endDate: challenge.endDate,
-          targetValue: challenge.targetValue,
-          targetUnit: challenge.targetUnit,
-          points: challenge.points,
-          participants: challenge.participants,
-          isActive: challenge.isActive,
-          createdBy: challenge.createdBy,
-          metadata: challenge.metadata,
-        },
-        participation: {
-          autoJoined: true,
-          position: 1,
-          initialProgress: 0,
-          teamAssignment: challengeData.teamBased ? 'pending' : null,
-        },
-        gamification: {
-          difficultyLevel: assessChallengeDifficulty(challengeData),
-          estimatedCompletion: estimateCompletionTime(challengeData),
-          rewards: {
-            completion: challengeData.points,
-            milestones: generateMilestoneRewards(challengeData),
-            social: generateSocialRewards(challengeData),
+      const challenge = await SportsCommunityService.createChallenge(
+        user.id,
+        processedChallengeData,
+      );
+
+      return c.json(
+        {
+          success: true,
+          data: {
+            challenge: {
+              id: challenge.id,
+              title: challenge.title,
+              description: challenge.description,
+              challengeType: challenge.challengeType,
+              startDate: challenge.startDate,
+              endDate: challenge.endDate,
+              targetValue: challenge.targetValue,
+              targetUnit: challenge.targetUnit,
+              points: challenge.points,
+              participants: challenge.participants,
+              isActive: challenge.isActive,
+              createdBy: challenge.createdBy,
+              metadata: challenge.metadata,
+            },
+            participation: {
+              autoJoined: true,
+              position: 1,
+              initialProgress: 0,
+              teamAssignment: challengeData.teamBased ? 'pending' : null,
+            },
+            gamification: {
+              difficultyLevel: assessChallengeDifficulty(challengeData),
+              estimatedCompletion: estimateCompletionTime(challengeData),
+              rewards: {
+                completion: challengeData.points,
+                milestones: generateMilestoneRewards(challengeData),
+                social: generateSocialRewards(challengeData),
+              },
+            },
+            community: {
+              estimatedParticipants: predictParticipants(challengeData),
+              competitionLevel: 'moderate',
+              supportNetwork: challengeData.teamBased,
+              socialFeatures: [
+                'progress_sharing',
+                'team_chat',
+                'encouragement',
+              ],
+            },
+            tracking: {
+              progressMetrics: defineProgressMetrics(challengeData),
+              updateFrequency: 'real_time',
+              verificationMethod: 'automated',
+              leaderboardEnabled: true,
+            },
+          },
+          metadata: {
+            createdAt: new Date().toISOString(),
+            challengeVersion: '3.0',
+            smartMatchingEnabled: true,
+            socialSharingAvailable: true,
           },
         },
-        community: {
-          estimatedParticipants: predictParticipants(challengeData),
-          competitionLevel: 'moderate',
-          supportNetwork: challengeData.teamBased,
-          socialFeatures: ['progress_sharing', 'team_chat', 'encouragement'],
-        },
-        tracking: {
-          progressMetrics: defineProgressMetrics(challengeData),
-          updateFrequency: 'real_time',
-          verificationMethod: 'automated',
-          leaderboardEnabled: true,
-        },
-      },
-      metadata: {
-        createdAt: new Date().toISOString(),
-        challengeVersion: '3.0',
-        smartMatchingEnabled: true,
-        socialSharingAvailable: true,
-      },
-    }, 201);
-  } catch (error) {
-    if (error instanceof HTTPException) throw error;
-    console.error('Create challenge failed:', error);
-    throw new HTTPException(400, { message: 'Failed to create challenge' });
-  }
-});
+        201,
+      );
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      defaultLogger.error('Create challenge failed:', error);
+      throw new HTTPException(400, { message: 'Failed to create challenge' });
+    }
+  },
+);
 
 /**
  * GET /rise/api/sports/challenges
@@ -1913,14 +2342,14 @@ routes.post('/challenges', authMiddleware, zValidator('json', createChallengeSch
 routes.get('/challenges', authMiddleware, async c => {
   try {
     const user = c.get('user')!;
-    const { 
-      challengeType, 
-      difficulty, 
-      timeframe, 
-      clubId, 
+    const {
+      challengeType,
+      difficulty,
+      timeframe,
+      clubId,
       isActive = 'true',
-      limit = '20', 
-      offset = '0' 
+      limit = '20',
+      offset = '0',
     } = c.req.query();
 
     const filters = {
@@ -1933,7 +2362,10 @@ routes.get('/challenges', authMiddleware, async c => {
       offset: parseInt(offset),
     };
 
-    const result = await SportsCommunityService.getAvailableChallenges(user.id, filters);
+    const result = await SportsCommunityService.getAvailableChallenges(
+      user.id,
+      filters,
+    );
 
     return c.json({
       success: true,
@@ -1957,14 +2389,20 @@ routes.get('/challenges', authMiddleware, async c => {
           estimatedDuration: calculateEstimatedDuration(challenge),
           completionRate: calculateCompletionRate(challenge),
           socialAspect: {
-            friendsParticipating: getFriendsParticipating(user.id, challenge.id),
+            friendsParticipating: getFriendsParticipating(
+              user.id,
+              challenge.id,
+            ),
             teamAvailable: challenge.teamBased,
             communitySize: challenge.participants,
           },
         })),
         recommended: result.recommended.map(challenge => ({
           ...challenge,
-          recommendationReason: generateRecommendationReason(user.id, challenge),
+          recommendationReason: generateRecommendationReason(
+            user.id,
+            challenge,
+          ),
           matchScore: calculateMatchScore(user.id, challenge),
         })),
         trending: result.trending.map(challenge => ({
@@ -1994,7 +2432,7 @@ routes.get('/challenges', authMiddleware, async c => {
     });
   } catch (error) {
     if (error instanceof HTTPException) throw error;
-    console.error('Get challenges failed:', error);
+    defaultLogger.error('Get challenges failed:', error);
     throw new HTTPException(500, { message: 'Failed to get challenges' });
   }
 });
@@ -2006,10 +2444,24 @@ routes.get('/challenges', authMiddleware, async c => {
 function getDefaultPermissions(role: string): string[] {
   const permissions = {
     member: ['view_club', 'join_events', 'participate_discussions'],
-    moderator: ['view_club', 'join_events', 'participate_discussions', 'moderate_discussions', 'manage_events'],
-    admin: ['view_club', 'join_events', 'participate_discussions', 'moderate_discussions', 'manage_events', 'manage_club', 'manage_members'],
+    moderator: [
+      'view_club',
+      'join_events',
+      'participate_discussions',
+      'moderate_discussions',
+      'manage_events',
+    ],
+    admin: [
+      'view_club',
+      'join_events',
+      'participate_discussions',
+      'moderate_discussions',
+      'manage_events',
+      'manage_club',
+      'manage_members',
+    ],
   };
-  return permissions[role as keyof typeof permissions] || permissions.member;
+  return permissions[role as keyof typeof permissions] ?? permissions.member;
 }
 
 function determinePersonalBest(achievementData: any): boolean {
@@ -2033,7 +2485,8 @@ function generateAchievementInsight(achievement: any): string {
     `This achievement unlocks new training opportunities for you.`,
     `Your consistency is paying off - this is your 3rd achievement this month!`,
   ];
-  return insights[Math.floor(Math.random() * insights.length)];
+  const selectedInsight = insights[Math.floor(Math.random() * insights.length)];
+  return selectedInsight ?? insights[0]!;
 }
 
 function generateMotivationalMessage(points: number, badges: string[]): string {
@@ -2050,43 +2503,57 @@ function generateNextGoalSuggestion(userId: string, achievement: any): string {
     'Set a new personal record goal',
     'Share your achievement to inspire others',
   ];
-  return suggestions[Math.floor(Math.random() * suggestions.length)];
+  const selectedSuggestion =
+    suggestions[Math.floor(Math.random() * suggestions.length)];
+  return selectedSuggestion ?? suggestions[0]!;
 }
 
 // Additional utility functions would be implemented here...
-function calculateAchievementRarity(type: string): 'common' | 'rare' | 'epic' | 'legendary' {
+function calculateAchievementRarity(
+  type: string,
+): 'common' | 'rare' | 'epic' | 'legendary' {
   // Mock implementation
   const rarities = ['common', 'rare', 'epic', 'legendary'] as const;
-  return rarities[Math.floor(Math.random() * rarities.length)];
+  const selectedRarity = rarities[Math.floor(Math.random() * rarities.length)];
+  return selectedRarity ?? 'common';
 }
 
 function calculateWeeklyProgress(achievements: any[]): number {
-  return achievements.filter(a => 
-    new Date(a.earnedAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  return achievements.filter(
+    a => new Date(a.earnedAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
   ).length;
 }
 
 function calculateMonthlyProgress(achievements: any[]): number {
-  return achievements.filter(a => 
-    new Date(a.earnedAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  return achievements.filter(
+    a => new Date(a.earnedAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
   ).length;
 }
 
 function calculateYearlyProgress(achievements: any[]): number {
-  return achievements.filter(a => 
-    new Date(a.earnedAt) > new Date(Date.now() - 365 * 24 * 60 * 60 * 1000)
+  return achievements.filter(
+    a =>
+      new Date(a.earnedAt) > new Date(Date.now() - 365 * 24 * 60 * 60 * 1000),
   ).length;
 }
 
-function getNextMilestone(totalPoints: number): { points: number; title: string } {
+function getNextMilestone(totalPoints: number): {
+  points: number;
+  title: string;
+} {
   const milestones = [
     { points: 1000, title: 'Rising Star' },
     { points: 2500, title: 'Dedicated Athlete' },
     { points: 5000, title: 'Sports Enthusiast' },
     { points: 10000, title: 'Champion' },
   ];
-  
-  return milestones.find(m => m.points > totalPoints) || { points: totalPoints + 1000, title: 'Legend' };
+
+  return (
+    milestones.find(m => m.points > totalPoints) ?? {
+      points: totalPoints + 1000,
+      title: 'Legend',
+    }
+  );
 }
 
 function getRecentMilestones(achievements: any[]): any[] {
@@ -2097,15 +2564,21 @@ function getRecentMilestones(achievements: any[]): any[] {
 }
 
 function getTopCategory(categoryCounts: Record<string, number>): string {
-  return Object.entries(categoryCounts)
-    .sort(([,a], [,b]) => b - a)[0]?.[0] || 'endurance';
+  return (
+    Object.entries(categoryCounts).sort(([, a], [, b]) => b - a)[0]?.[0] ||
+    'endurance'
+  );
 }
 
 function getImprovementAreas(categoryCounts: Record<string, number>): string[] {
-  const categories = ['endurance', 'strength', 'skill', 'social', 'consistency'];
-  return categories
-    .filter(cat => (categoryCounts[cat] || 0) < 5)
-    .slice(0, 2);
+  const categories = [
+    'endurance',
+    'strength',
+    'skill',
+    'social',
+    'consistency',
+  ];
+  return categories.filter(cat => (categoryCounts[cat] ?? 0) < 5).slice(0, 2);
 }
 
 function analyzeTrends(achievements: any[]): any {
@@ -2125,12 +2598,21 @@ async function getSocialComparisons(userId: string): Promise<any> {
 }
 
 function getAvailableBadges(achievements: any[]): string[] {
-  return ['speed_demon', 'endurance_expert', 'social_butterfly', 'consistency_king'];
+  return [
+    'speed_demon',
+    'endurance_expert',
+    'social_butterfly',
+    'consistency_king',
+  ];
 }
 
 function getRareBadges(achievements: any[]): string[] {
   return achievements
-    .filter(a => calculateAchievementRarity(a.type) === 'rare' || calculateAchievementRarity(a.type) === 'epic')
+    .filter(
+      a =>
+        calculateAchievementRarity(a.type) === 'rare' ||
+        calculateAchievementRarity(a.type) === 'epic',
+    )
     .map(a => a.title)
     .slice(0, 3);
 }
@@ -2173,22 +2655,33 @@ function getCategoryDescription(category: string): string {
     consistency: 'Regular participation and habit maintenance',
     social: 'Community engagement and team achievements',
   };
-  return descriptions[category as keyof typeof descriptions] || 'General performance metrics';
+  return (
+    descriptions[category as keyof typeof descriptions] ||
+    'General performance metrics'
+  );
 }
 
 function getParticipantCount(category: string): number {
   return Math.floor(Math.random() * 1000) + 100;
 }
 
-function getUserRankInCategory(userId: string, category: string): number | null {
+function getUserRankInCategory(
+  userId: string,
+  category: string,
+): number | null {
   return Math.floor(Math.random() * 100) + 1;
 }
 
-function assessCompetitionLevel(leaderboard: any[]): 'low' | 'moderate' | 'high' | 'intense' {
+function assessCompetitionLevel(
+  leaderboard: any[],
+): 'low' | 'moderate' | 'high' | 'intense' {
   return 'moderate'; // Mock implementation
 }
 
-function generateAchievableGoals(userId: string, userRank: number | undefined): string[] {
+function generateAchievableGoals(
+  userId: string,
+  userRank: number | undefined,
+): string[] {
   return [
     'Improve your rank by 5 positions this month',
     'Complete 3 new achievements this week',
@@ -2198,12 +2691,22 @@ function generateAchievableGoals(userId: string, userRank: number | undefined): 
 
 function generateImprovementTips(userId: string, category: string): string[] {
   const tips = {
-    endurance: ['Focus on longer duration activities', 'Gradually increase distance'],
+    endurance: [
+      'Focus on longer duration activities',
+      'Gradually increase distance',
+    ],
     strength: ['Add resistance training', 'Focus on compound movements'],
-    consistency: ['Set daily activity reminders', 'Start with smaller, achievable goals'],
+    consistency: [
+      'Set daily activity reminders',
+      'Start with smaller, achievable goals',
+    ],
     social: ['Join more club events', 'Participate in team challenges'],
   };
-  return tips[category as keyof typeof tips] || ['Stay consistent with your activities'];
+  return (
+    tips[category as keyof typeof tips] ?? [
+      'Stay consistent with your activities',
+    ]
+  );
 }
 
 function analyzeSeasonalTrends(timeframe: string): any {
@@ -2238,12 +2741,16 @@ function getParticipationRewards(): any {
   };
 }
 
-function assessChallengeDifficulty(challengeData: any): 'easy' | 'moderate' | 'hard' | 'extreme' {
+function assessChallengeDifficulty(
+  challengeData: any,
+): 'easy' | 'moderate' | 'hard' | 'extreme' {
   return 'moderate'; // Mock implementation
 }
 
 function estimateCompletionTime(challengeData: any): string {
-  const duration = new Date(challengeData.endDate).getTime() - new Date(challengeData.startDate).getTime();
+  const duration =
+    new Date(challengeData.endDate).getTime() -
+    new Date(challengeData.startDate).getTime();
   const days = Math.ceil(duration / (1000 * 60 * 60 * 24));
   return `${days} days`;
 }
@@ -2253,7 +2760,10 @@ function generateMilestoneRewards(challengeData: any): any[] {
     { milestone: '25%', reward: 'Progress badge' },
     { milestone: '50%', reward: 'Halfway hero badge' },
     { milestone: '75%', reward: 'Almost there badge' },
-    { milestone: '100%', reward: `${challengeData.points} points + completion badge` },
+    {
+      milestone: '100%',
+      reward: `${challengeData.points} points + completion badge`,
+    },
   ];
 }
 
@@ -2276,7 +2786,11 @@ function defineProgressMetrics(challengeData: any): string[] {
     frequency: ['completion_rate', 'streak_length', 'missed_days'],
     consistency: ['daily_completion', 'week_completion', 'pattern_strength'],
   };
-  return metrics[challengeData.challengeType as keyof typeof metrics] || ['progress_percentage'];
+  return (
+    metrics[challengeData.challengeType as keyof typeof metrics] ?? [
+      'progress_percentage',
+    ]
+  );
 }
 
 function calculateEstimatedDuration(challenge: any): string {
@@ -2294,11 +2808,12 @@ function getFriendsParticipating(userId: string, challengeId: string): number {
 function generateRecommendationReason(userId: string, challenge: any): string {
   const reasons = [
     'Matches your fitness goals',
-    'Similar to challenges you\'ve completed',
+    "Similar to challenges you've completed",
     'Popular among your friends',
     'Good for your current skill level',
   ];
-  return reasons[Math.floor(Math.random() * reasons.length)];
+  const selectedReason = reasons[Math.floor(Math.random() * reasons.length)];
+  return selectedReason ?? reasons[0]!;
 }
 
 function calculateMatchScore(userId: string, challenge: any): number {

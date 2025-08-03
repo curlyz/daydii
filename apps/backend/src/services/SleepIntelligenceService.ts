@@ -14,9 +14,9 @@
  * - Advanced analytics comparable to Oura Ring and AutoSleep
  */
 
-import { eq, and, desc, count, sql, gte, lte, between } from 'drizzle-orm';
-import { getDatabase } from '../db/connection.js';
-import * as schema from '../db/schema.js';
+import { PrismaClient } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+import type { TransactionContext } from '../lib/prisma.js';
 import { nanoid } from 'nanoid';
 import {
   format,
@@ -35,8 +35,10 @@ import type {
   SleepProfile,
   SleepSession,
   SmartAlarm,
-  TransactionContext,
-} from '../types/index.js';
+  User,
+} from '@prisma/client';
+
+// TransactionContext is now imported from '../lib/prisma.js'
 
 // Advanced sleep science types
 interface SleepCycleData {
@@ -100,7 +102,17 @@ export class SleepIntelligenceService extends BusinessLogicService {
   private static readonly CIRCADIAN_RHYTHM_PERIOD = 24.2; // hours (actual human circadian rhythm)
 
   // In-memory caches for performance
-  private static readonly sleepPatternCache = new Map<string, any>();
+  private static readonly sleepPatternCache = new Map<
+    string,
+    {
+      patterns: Record<string, unknown>;
+      insights: Array<Record<string, unknown>>;
+      weekdayWeekendDifference: number;
+      totalSessions: number;
+      weekdaySessions: number;
+      weekendSessions: number;
+    }
+  >();
   private static readonly circadianProfileCache = new Map<
     string,
     CircadianProfile
@@ -119,22 +131,19 @@ export class SleepIntelligenceService extends BusinessLogicService {
       targetWakeTime?: string;
       smartAlarmWindow?: number;
       isSmartAlarmEnabled?: boolean;
-      preferences?: Record<string, any>;
+      preferences?: Record<string, unknown>;
       goals?: string[];
       environmentalPreferences?: EnvironmentalFactors;
     },
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       // Check if profile exists
-      const [existingProfile] = await tx
-        .select()
-        .from(schema.sleepProfiles)
-        .where(eq(schema.sleepProfiles.userId, userId))
-        .orderBy(desc(schema.sleepProfiles.createdAt))
-        .limit(1);
+      const existingProfile = await tx.sleepProfile.findFirst({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+      });
 
-      const profileId = existingProfile?.id || nanoid();
+      const profileId = existingProfile?.id ?? nanoid();
       const now = new Date();
 
       // Calculate chronotype if we have historical data
@@ -148,7 +157,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
         userId,
         targetSleepDuration:
           profileData.targetSleepDuration ||
-          existingProfile?.targetSleepDuration ||
+          Number(existingProfile?.targetSleepDuration) ||
           8.0,
         targetBedtime:
           profileData.targetBedtime ||
@@ -175,39 +184,39 @@ export class SleepIntelligenceService extends BusinessLogicService {
           lastAnalysis: now.toISOString(),
         },
         preferences: {
-          ...existingProfile?.preferences,
-          ...profileData.preferences,
+          ...((existingProfile?.preferences as Record<string, unknown>) || {}),
+          ...(profileData.preferences || {}),
         },
         updatedAt: now,
       };
 
       if (existingProfile) {
-        await tx
-          .update(schema.sleepProfiles)
-          .set(profileValues)
-          .where(eq(schema.sleepProfiles.id, profileId));
+        await tx.sleepProfile.update({
+          where: { id: profileId },
+          data: profileValues,
+        });
       } else {
-        await tx
-          .insert(schema.sleepProfiles)
-          .values({ ...profileValues, createdAt: now });
+        await tx.sleepProfile.create({
+          data: {
+            ...profileValues,
+            createdAt: now,
+          },
+        });
       }
 
       // Clear caches
       this.circadianProfileCache.delete(userId);
       this.sleepDebtCache.delete(userId);
 
-      return await this.getSleepProfile(userId);
+      return this.getSleepProfile(userId);
     });
   }
 
   static async getSleepProfile(userId: string) {
-    const db = getDatabase();
-    const [profile] = await db
-      .select()
-      .from(schema.sleepProfiles)
-      .where(eq(schema.sleepProfiles.userId, userId))
-      .orderBy(desc(schema.sleepProfiles.createdAt))
-      .limit(1);
+    const profile = await prisma.sleepProfile.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
 
     if (!profile) {
       throw new HTTPException(404, {
@@ -232,8 +241,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       environmentalOptimization?: boolean;
     },
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       const sleepProfile = await this.getSleepProfile(userId);
       const circadianProfile = await this.getCircadianProfile(tx, userId);
       const sleepDebt = await this.calculateSleepDebt(tx, userId);
@@ -262,30 +270,32 @@ export class SleepIntelligenceService extends BusinessLogicService {
 
       // Create smart alarm
       const alarmId = nanoid();
-      await tx.insert(schema.smartAlarms).values({
-        id: alarmId,
-        userId,
-        sleepProfileId: sleepProfile.id,
-        plannedBedtime: sleepWindow.optimalBedtime,
-        plannedWakeTime: targetWakeTime,
-        targetWakeTime,
-        earliestWakeTime: sleepWindow.earliestWakeTime,
-        bedtimeReminder: options?.bedtimeReminder
-          ? sleepWindow.bedtimeReminder
-          : null,
-        alarmType,
-        status: 'scheduled',
-        metadata: {
-          sleepAnalysis: sleepWindow.analysis,
-          circadianOptimization: circadianProfile,
-          sleepDebtContext: sleepDebt,
-          environmentalFactors: options?.environmentalOptimization
-            ? await this.getEnvironmentalRecommendations(tx, userId)
+      await tx.smartAlarm.create({
+        data: {
+          id: alarmId,
+          userId,
+          sleepProfileId: sleepProfile.id,
+          plannedBedtime: sleepWindow.optimalBedtime,
+          plannedWakeTime: targetWakeTime,
+          targetWakeTime,
+          earliestWakeTime: sleepWindow.earliestWakeTime,
+          bedtimeReminder: options?.bedtimeReminder
+            ? sleepWindow.bedtimeReminder
             : null,
-          smartWakeWindow: sleepWindow.smartWakeWindow,
-          confidenceScore: sleepWindow.confidence,
+          alarmType,
+          status: 'scheduled',
+          metadata: {
+            sleepAnalysis: sleepWindow.analysis,
+            circadianOptimization: circadianProfile,
+            sleepDebtContext: sleepDebt,
+            environmentalFactors: options?.environmentalOptimization
+              ? await this.getEnvironmentalRecommendations(tx, userId)
+              : null,
+            smartWakeWindow: sleepWindow.smartWakeWindow,
+            confidenceScore: sleepWindow.confidence,
+          },
+          createdAt: new Date(),
         },
-        createdAt: new Date(),
       });
 
       return {
@@ -305,24 +315,15 @@ export class SleepIntelligenceService extends BusinessLogicService {
     userId: string,
     options?: { includeInactive?: boolean },
   ) {
-    const db = getDatabase();
-    let query = db
-      .select()
-      .from(schema.smartAlarms)
-      .where(eq(schema.smartAlarms.userId, userId));
-
+    const whereConditions: any = { userId };
     if (!options?.includeInactive) {
-      query = query.where(
-        and(
-          eq(schema.smartAlarms.userId, userId),
-          eq(schema.smartAlarms.isActive, true),
-        ),
-      );
+      whereConditions.isActive = true;
     }
 
-    const alarms = await query.orderBy(
-      desc(schema.smartAlarms.plannedWakeTime),
-    );
+    const alarms = await prisma.smartAlarm.findMany({
+      where: whereConditions,
+      orderBy: { plannedWakeTime: 'desc' },
+    });
 
     return {
       alarms,
@@ -331,7 +332,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
         a =>
           a.status === 'scheduled' && new Date(a.plannedWakeTime) > new Date(),
       ),
-      analysis: await this.analyzeAlarmPatterns(alarms),
+      analysis: await this.analyzeAlarmPatterns(
+        alarms.map(a => ({
+          id: a.id,
+          plannedWakeTime: a.plannedWakeTime,
+          alarmType: a.alarmType || 'smart',
+          isActive: a.isActive ?? true,
+        })),
+      ),
     };
   }
 
@@ -342,21 +350,17 @@ export class SleepIntelligenceService extends BusinessLogicService {
       targetWakeTime?: Date;
       bedtimeReminder?: Date;
       isActive?: boolean;
-      preferences?: Record<string, any>;
+      preferences?: Record<string, unknown>;
     },
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       // Verify ownership
-      const [alarm] = await tx
-        .select()
-        .from(schema.smartAlarms)
-        .where(
-          and(
-            eq(schema.smartAlarms.id, alarmId),
-            eq(schema.smartAlarms.userId, userId),
-          ),
-        );
+      const alarm = await tx.smartAlarm.findUnique({
+        where: {
+          id: alarmId,
+          userId,
+        },
+      });
 
       if (!alarm) {
         throw new HTTPException(404, { message: 'Alarm not found' });
@@ -374,7 +378,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
           sleepProfile,
           circadianProfile,
           sleepDebt,
-          alarm.alarmType as any,
+          alarm.alarmType as 'smart' | 'weekend_yolo' | 'sleep_debt_recovery',
         );
       }
 
@@ -386,7 +390,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
           targetWakeTime: updates.targetWakeTime,
           earliestWakeTime: sleepWindow.earliestWakeTime,
           metadata: {
-            ...alarm.metadata,
+            ...((alarm.metadata as Record<string, unknown>) || {}),
             sleepAnalysis: sleepWindow.analysis,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             lastModified: new Date().toISOString(),
@@ -395,35 +399,30 @@ export class SleepIntelligenceService extends BusinessLogicService {
         updatedAt: new Date(),
       };
 
-      await tx
-        .update(schema.smartAlarms)
-        .set(updateData)
-        .where(eq(schema.smartAlarms.id, alarmId));
+      await tx.smartAlarm.update({
+        where: { id: alarmId },
+        data: updateData,
+      });
 
-      return await tx
-        .select()
-        .from(schema.smartAlarms)
-        .where(eq(schema.smartAlarms.id, alarmId));
+      return tx.smartAlarm.findUnique({
+        where: { id: alarmId },
+      });
     });
   }
 
   static async deleteAlarm(userId: string, alarmId: string) {
-    const db = getDatabase();
-    const result = await db
-      .delete(schema.smartAlarms)
-      .where(
-        and(
-          eq(schema.smartAlarms.id, alarmId),
-          eq(schema.smartAlarms.userId, userId),
-        ),
-      )
-      .returning();
+    const alarm = await prisma.smartAlarm.delete({
+      where: {
+        id: alarmId,
+        userId,
+      },
+    });
 
-    if (result.length === 0) {
+    if (!alarm) {
       throw new HTTPException(404, { message: 'Alarm not found' });
     }
 
-    return { deleted: true, alarm: result[0] };
+    return { deleted: true, alarm };
   }
 
   // ============================================================================
@@ -444,8 +443,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       environmentalFactors?: EnvironmentalFactors;
     },
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       const duration = sessionData.wakeTime
         ? differenceInHours(sessionData.wakeTime, sessionData.bedtime)
         : null;
@@ -469,20 +467,28 @@ export class SleepIntelligenceService extends BusinessLogicService {
       }
 
       const sessionId = nanoid();
-      await tx.insert(schema.sleepSessions).values({
-        id: sessionId,
-        userId,
-        smartAlarmId: sessionData.smartAlarmId,
-        bedtime: sessionData.bedtime,
-        wakeTime: sessionData.wakeTime,
-        duration: duration ? Number(duration.toFixed(1)) : null,
-        qualityScore: sessionData.qualityScore,
-        moodRating: sessionData.moodRating,
-        energyLevel: sessionData.energyLevel,
-        notes: sessionData.notes,
-        deepSleepPercentage: sleepCycles?.deepSleep,
-        remSleepPercentage: sleepCycles?.remSleep,
-        createdAt: new Date(),
+
+      // Only create sleep session if we have both bedtime and wake time
+      if (!sessionData.wakeTime) {
+        throw new Error('Wake time is required to create a sleep session');
+      }
+
+      await tx.sleepSession.create({
+        data: {
+          id: sessionId,
+          userId,
+          smartAlarmId: sessionData.smartAlarmId,
+          bedtime: sessionData.bedtime,
+          wakeTime: sessionData.wakeTime,
+          duration: duration ? Number(duration.toFixed(1)) : 0,
+          qualityScore: sessionData.qualityScore,
+          moodRating: sessionData.moodRating,
+          energyLevel: sessionData.energyLevel,
+          notes: sessionData.notes,
+          deepSleepPercentage: sleepCycles?.deepSleep || null,
+          remSleepPercentage: sleepCycles?.remSleep || null,
+          createdAt: new Date(),
+        },
       });
 
       // Update sleep debt calculation
@@ -515,29 +521,21 @@ export class SleepIntelligenceService extends BusinessLogicService {
       includeAnalytics?: boolean;
     },
   ) {
-    const db = getDatabase();
-    let query = db
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId));
+    const whereConditions: any = { userId };
 
     if (options?.startDate && options?.endDate) {
-      query = query.where(
-        and(
-          eq(schema.sleepSessions.userId, userId),
-          between(
-            schema.sleepSessions.bedtime,
-            options.startDate,
-            options.endDate,
-          ),
-        ),
-      );
+      whereConditions.bedtime = {
+        gte: options.startDate,
+        lte: options.endDate,
+      };
     }
 
-    const sessions = await query
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(options?.limit || 30)
-      .offset(options?.offset || 0);
+    const sessions = await prisma.sleepSession.findMany({
+      where: whereConditions,
+      orderBy: { bedtime: 'desc' },
+      take: options?.limit || 30,
+      skip: options?.offset || 0,
+    });
 
     let analytics;
     if (options?.includeAnalytics) {
@@ -565,17 +563,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
       notes?: string;
     },
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
-      const [session] = await tx
-        .select()
-        .from(schema.sleepSessions)
-        .where(
-          and(
-            eq(schema.sleepSessions.id, sessionId),
-            eq(schema.sleepSessions.userId, userId),
-          ),
-        );
+    return prisma.$transaction(async tx => {
+      const session = await tx.sleepSession.findUnique({
+        where: {
+          id: sessionId,
+          userId,
+        },
+      });
 
       if (!session) {
         throw new HTTPException(404, { message: 'Sleep session not found' });
@@ -600,22 +594,21 @@ export class SleepIntelligenceService extends BusinessLogicService {
         await this.updateSleepDebt(tx, userId, duration);
       }
 
-      await tx
-        .update(schema.sleepSessions)
-        .set({
+      await tx.sleepSession.update({
+        where: { id: sessionId },
+        data: {
           ...updates,
           ...additionalUpdates,
-        })
-        .where(eq(schema.sleepSessions.id, sessionId));
+        },
+      });
 
       // Clear caches
       this.sleepPatternCache.delete(userId);
       this.sleepDebtCache.delete(userId);
 
-      return await tx
-        .select()
-        .from(schema.sleepSessions)
-        .where(eq(schema.sleepSessions.id, sessionId));
+      return tx.sleepSession.findUnique({
+        where: { id: sessionId },
+      });
     });
   }
 
@@ -627,7 +620,6 @@ export class SleepIntelligenceService extends BusinessLogicService {
     userId: string,
     options: { timeframe: 'week' | 'month' | 'quarter' | 'year' },
   ) {
-    const db = getDatabase();
     const days =
       options.timeframe === 'week'
         ? 7
@@ -639,16 +631,15 @@ export class SleepIntelligenceService extends BusinessLogicService {
 
     const startDate = subDays(new Date(), days);
 
-    const sessions = await db
-      .select()
-      .from(schema.sleepSessions)
-      .where(
-        and(
-          eq(schema.sleepSessions.userId, userId),
-          gte(schema.sleepSessions.bedtime, startDate),
-        ),
-      )
-      .orderBy(desc(schema.sleepSessions.bedtime));
+    const sessions = await prisma.sleepSession.findMany({
+      where: {
+        userId,
+        bedtime: {
+          gte: startDate,
+        },
+      },
+      orderBy: { bedtime: 'desc' },
+    });
 
     if (sessions.length === 0) {
       return {
@@ -662,7 +653,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
     // Calculate comprehensive metrics
     const totalSessions = sessions.length;
     const avgDuration =
-      sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / totalSessions;
+      sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0) /
+      totalSessions;
     const avgQuality =
       sessions.reduce((sum, s) => sum + (s.qualityScore || 0), 0) /
       totalSessions;
@@ -673,7 +665,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       totalSessions;
 
     // Sleep debt analysis
-    const sleepDebt = await this.calculateSleepDebt(db, userId);
+    const sleepDebt = await this.calculateSleepDebt(null, userId);
 
     // Consistency analysis
     const consistency = this.calculateSleepConsistency(sessions);
@@ -705,12 +697,12 @@ export class SleepIntelligenceService extends BusinessLogicService {
       qualityFactors,
       sleepDebt,
       circadianAlignment: await this.analyzeCircadianAlignment(
-        db,
+        null,
         userId,
         sessions,
       ),
       recommendations: await this.generateAdvancedRecommendations(
-        db,
+        null,
         userId,
         sessions,
       ),
@@ -722,13 +714,11 @@ export class SleepIntelligenceService extends BusinessLogicService {
   // ============================================================================
 
   static async generateSleepInsights(userId: string) {
-    const db = getDatabase();
-    const sessions = await db
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(30);
+    const sessions = await prisma.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: 30,
+    });
 
     if (sessions.length < 3) {
       return {
@@ -766,7 +756,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Sleep debt analysis
-    const sleepDebt = await this.calculateSleepDebt(db, userId);
+    const sleepDebt = await this.calculateSleepDebt(null, userId);
     if (sleepDebt.currentDebt > 2) {
       insights.push({
         type: 'debt',
@@ -806,7 +796,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Circadian rhythm analysis
-    const circadianProfile = await this.getCircadianProfile(db, userId);
+    const circadianProfile = await this.getCircadianProfile(null, userId);
     const avgBedtime = this.calculateAverageBedtime(sessions);
     const optimalBedtime = this.parseTimeString(
       circadianProfile.optimalBedtime,
@@ -876,7 +866,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     // Generate personalized recommendations
     recommendations.push(
       ...(await this.generatePersonalizedRecommendations(
-        db,
+        null,
         userId,
         sessions,
         insights,
@@ -901,13 +891,40 @@ export class SleepIntelligenceService extends BusinessLogicService {
   // ============================================================================
 
   static async generatePersonalizedRecommendations(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
-    sessions: any[],
-    insights: any[],
+    sessions: Array<{
+      duration?: number;
+      qualityScore?: number;
+      bedtime?: Date;
+      wakeTime?: Date;
+      id: string;
+      moodRating?: number;
+      energyLevel?: number;
+      createdAt: Date;
+    }>,
+    insights: Array<{
+      type: string;
+      confidence: number;
+      actionable?: boolean;
+      [key: string]: unknown;
+    }>,
   ) {
     const recommendations = [];
     const sleepProfile = await this.getSleepProfile(userId);
+
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.generatePersonalizedRecommendations(
+          dbTx,
+          userId,
+          sessions,
+          insights,
+        );
+      });
+    }
+
     const circadianProfile = await this.getCircadianProfile(tx, userId);
 
     // Duration-based recommendations
@@ -1119,15 +1136,21 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async detectChronotype(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
   ): Promise<CircadianProfile['chronotype']> {
-    const sessions = await tx
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(14);
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.detectChronotype(dbTx, userId);
+      });
+    }
+
+    const sessions = await tx.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: 14,
+    });
 
     if (sessions.length < 7) {
       return 'intermediate'; // Default for insufficient data
@@ -1151,33 +1174,42 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async calculateSleepDebt(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
   ): Promise<SleepDebtData> {
     // Check cache first
     const cached = this.sleepDebtCache.get(userId);
     if (cached) return cached;
 
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.calculateSleepDebt(dbTx, userId);
+      });
+    }
+
     const profile = await this.getSleepProfile(userId);
     const targetDuration = Number(profile.targetSleepDuration);
 
     const twoWeeksAgo = subDays(new Date(), 14);
-    const sessions = await tx
-      .select()
-      .from(schema.sleepSessions)
-      .where(
-        and(
-          eq(schema.sleepSessions.userId, userId),
-          gte(schema.sleepSessions.bedtime, twoWeeksAgo),
-        ),
-      );
+    const sessions = await tx.sleepSession.findMany({
+      where: {
+        userId,
+        bedtime: {
+          gte: twoWeeksAgo,
+        },
+      },
+    });
 
     let currentDebt = 0;
     let chronicDebt = 0;
 
     sessions.forEach(session => {
       if (session.duration) {
-        const nightDebt = Math.max(0, targetDuration - session.duration);
+        const nightDebt = Math.max(
+          0,
+          targetDuration - Number(session.duration),
+        );
         currentDebt += nightDebt;
 
         // Last 7 days for chronic debt
@@ -1208,10 +1240,17 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async updateSleepDebt(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
     actualDuration: number,
   ) {
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.updateSleepDebt(dbTx, userId, actualDuration);
+      });
+    }
+
     const profile = await this.getSleepProfile(userId);
     const targetDuration = Number(profile.targetSleepDuration);
     const currentDebt = Number(profile.sleepDebt) || 0;
@@ -1219,25 +1258,32 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const nightResult = targetDuration - actualDuration;
     const newDebt = Math.max(0, currentDebt + nightResult);
 
-    await tx
-      .update(schema.sleepProfiles)
-      .set({
+    await tx.sleepProfile.update({
+      where: { userId },
+      data: {
         sleepDebt: newDebt,
         updatedAt: new Date(),
-      })
-      .where(eq(schema.sleepProfiles.userId, userId));
+      },
+    });
 
     // Clear cache
     this.sleepDebtCache.delete(userId);
   }
 
   private static async getCircadianProfile(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
   ): Promise<CircadianProfile> {
     // Check cache first
     const cached = this.circadianProfileCache.get(userId);
     if (cached) return cached;
+
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.getCircadianProfile(dbTx, userId);
+      });
+    }
 
     const chronotype = await this.detectChronotype(tx, userId);
 
@@ -1313,7 +1359,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
   // UTILITY METHODS
   // ============================================================================
 
-  private static calculateSleepConsistency(sessions: any[]) {
+  private static calculateSleepConsistency(
+    sessions: Array<{
+      bedtime: Date | string;
+      wakeTime?: Date | string;
+      id: string;
+    }>,
+  ) {
     if (sessions.length < 7) {
       return { bedtimeVariation: 0, waketimeVariation: 0, consistency: 0 };
     }
@@ -1437,7 +1489,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
     return Math.max(0, 1 - difference / 120); // 2 hours = 0 alignment
   }
 
-  private static async identifySleepPatterns(sessions: any[]) {
+  private static async identifySleepPatterns(
+    sessions: Array<{
+      bedtime: Date | string;
+      wakeTime?: Date | string;
+      duration?: number;
+      id: string;
+    }>,
+  ) {
     if (sessions.length < 7) {
       return { patterns: [], insights: [] };
     }
@@ -1483,7 +1542,16 @@ export class SleepIntelligenceService extends BusinessLogicService {
     };
   }
 
-  private static async analyzeQualityFactors(sessions: any[]) {
+  private static async analyzeQualityFactors(
+    sessions: Array<{
+      duration?: number;
+      bedtime?: Date | string;
+      wakeTime?: Date | string;
+      qualityScore?: number;
+      moodRating?: number;
+      energyLevel?: number;
+    }>,
+  ) {
     const factors = {
       duration: 0,
       consistency: 0,
@@ -1497,7 +1565,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
 
     // Duration factor (target 7-9 hours)
     const avgDuration =
-      sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / sessions.length;
+      sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0) /
+      sessions.length;
     factors.duration =
       avgDuration >= 7 && avgDuration <= 9
         ? 100
@@ -1538,7 +1607,9 @@ export class SleepIntelligenceService extends BusinessLogicService {
     return factors;
   }
 
-  private static async analyzeEnvironmentalFactors(sessions: any[]) {
+  private static async analyzeEnvironmentalFactors(
+    sessions: Array<Record<string, unknown>>,
+  ) {
     // This would analyze environmental data if available
     // For now, return generic recommendations
     return [
@@ -1562,12 +1633,19 @@ export class SleepIntelligenceService extends BusinessLogicService {
     ];
   }
 
-  private static calculateSleepTrends(sessions: any[]) {
+  private static calculateSleepTrends(
+    sessions: Array<{
+      duration?: number;
+      qualityScore?: number;
+      moodRating?: number;
+      energyLevel?: number;
+    }>,
+  ) {
     if (sessions.length < 7) {
       return { noData: true };
     }
 
-    const durations = sessions.map(s => s.duration || 0);
+    const durations = sessions.map(s => Number(s.duration) || 0);
     const qualities = sessions.map(s => s.qualityScore || 0);
     const moods = sessions.map(s => s.moodRating || 0);
     const energies = sessions.map(s => s.energyLevel || 0);
@@ -1597,10 +1675,20 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async analyzeCircadianAlignment(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
-    sessions: any[],
+    sessions: Array<{
+      bedtime: Date | string;
+      id: string;
+    }>,
   ) {
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.analyzeCircadianAlignment(dbTx, userId, sessions);
+      });
+    }
+
     const circadianProfile = await this.getCircadianProfile(tx, userId);
 
     if (sessions.length === 0) {
@@ -1637,9 +1725,9 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async generateAdvancedRecommendations(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
-    sessions: any[],
+    sessions: Array<Record<string, unknown>>,
   ) {
     const recommendations = [];
 
@@ -1647,6 +1735,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
       return [
         'Track your sleep for at least 3 nights to receive personalized recommendations',
       ];
+    }
+
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.generateAdvancedRecommendations(dbTx, userId, sessions);
+      });
     }
 
     const analytics = await this.calculateSleepAnalytics(userId, {
@@ -1720,7 +1815,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
   private static async generateSessionInsights(
     tx: TransactionContext,
     userId: string,
-    sessionData: any,
+    sessionData: {
+      bedtime: Date;
+      wakeTime?: Date;
+      qualityScore?: number;
+      moodRating?: number;
+      energyLevel?: number;
+    },
   ) {
     const insights = [];
 
@@ -1778,7 +1879,12 @@ export class SleepIntelligenceService extends BusinessLogicService {
   private static async generateSleepRecommendations(
     tx: TransactionContext,
     userId: string,
-    sleepWindow: any,
+    sleepWindow: {
+      optimalBedtime: Date;
+      earliestWakeTime: Date;
+      smartWakeWindow: number;
+      confidence: number;
+    },
   ) {
     const recommendations = [];
     const profile = await this.getSleepProfile(userId);
@@ -1838,7 +1944,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
     return recommendations;
   }
 
-  private static async analyzeAlarmPatterns(alarms: any[]) {
+  private static async analyzeAlarmPatterns(
+    alarms: Array<{
+      id: string;
+      plannedWakeTime: Date | string;
+      alarmType: string;
+      isActive: boolean;
+    }>,
+  ) {
     if (alarms.length === 0) {
       return { patterns: [], insights: [] };
     }
@@ -1926,9 +2039,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async calculateSleepQualityFactors(
-    tx: TransactionContext,
+    tx: TransactionContext | null,
     userId: string,
-    sessionData: any,
+    sessionData: {
+      bedtime: Date;
+      wakeTime?: Date;
+      qualityScore?: number;
+    },
   ): Promise<SleepQualityFactors> {
     const factors: SleepQualityFactors = {
       duration: 0,
@@ -1940,6 +2057,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
     };
 
     if (!sessionData.wakeTime) return factors;
+
+    // Handle transaction context - if null, create one
+    if (!tx) {
+      return prisma.$transaction(async dbTx => {
+        return this.calculateSleepQualityFactors(dbTx, userId, sessionData);
+      });
+    }
 
     const duration = differenceInHours(
       sessionData.wakeTime,
@@ -1980,12 +2104,11 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Consistency factor (requires historical data)
-    const recentSessions = await tx
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(7);
+    const recentSessions = await tx.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: 7,
+    });
 
     if (recentSessions.length >= 3) {
       const consistency = this.calculateSleepConsistency(recentSessions);

@@ -1,6 +1,6 @@
 /**
  * Advanced Sports Community Service - Enterprise-Grade Social Networking
- * 
+ *
  * Comprehensive sports community platform with features rivaling:
  * - Strava: Activity tracking, leaderboards, segments
  * - Meetup: Event management, group discovery
@@ -8,17 +8,11 @@
  * - MyFitnessPal: Community engagement, goal sharing
  */
 
-import { eq, and, desc, count, sql, asc, gt, lt, inArray, exists, like } from 'drizzle-orm';
-import { getDatabase } from '../db/connection.js';
-import * as schema from '../db/schema.js';
+import { prisma } from '../lib/prisma.js';
+import type { SportClub, SportClubMember, User } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { defaultLogger } from '../utils/logger.js';
-import type {
-  User,
-  SportClub,
-  SportClubMember,
-} from '../types/index.js';
 
 // ============================================================================
 // TYPES AND INTERFACES
@@ -98,6 +92,7 @@ export interface Challenge {
   participants: number;
   isActive: boolean;
   createdBy: string;
+  teamBased?: boolean;
   metadata?: Record<string, any>;
 }
 
@@ -136,14 +131,20 @@ export interface LeaderboardEntry {
 export class SportsCommunityService {
   // In-memory caches for high-performance operations
   private static readonly clubCache = new Map<string, SportClub>();
-  private static readonly membershipCache = new Map<string, SportClubMember[]>();
+  private static readonly membershipCache = new Map<
+    string,
+    SportClubMember[]
+  >();
   private static readonly eventCache = new Map<string, SportsEvent[]>();
   private static readonly achievementCache = new Map<string, Achievement[]>();
-  private static readonly leaderboardCache = new Map<string, LeaderboardEntry[]>();
-  
+  private static readonly leaderboardCache = new Map<
+    string,
+    LeaderboardEntry[]
+  >();
+
   // Cache TTL in milliseconds
   private static readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-  private static cacheTimestamps = new Map<string, number>();
+  private static readonly cacheTimestamps = new Map<string, number>();
 
   // ============================================================================
   // CLUB DISCOVERY AND MANAGEMENT
@@ -156,137 +157,118 @@ export class SportsCommunityService {
     filters: ClubSearchFilters,
     userId?: string,
     limit: number = 20,
-    offset: number = 0
+    offset: number = 0,
   ): Promise<{
-    clubs: (SportClub & { distance?: number; matchScore?: number; isRecommended?: boolean })[];
+    clubs: (SportClub & {
+      distance?: number;
+      matchScore?: number;
+      isRecommended?: boolean;
+    })[];
     total: number;
     recommendations?: string[];
   }> {
-    const db = getDatabase();
-    
     try {
-      let query = db.select({
-        club: schema.sportClubs,
-        memberCount: schema.sportClubs.memberCount,
-      }).from(schema.sportClubs);
-
-      const conditions: any[] = [eq(schema.sportClubs.isActive, true)];
+      // Build where clause for Prisma
+      const whereClause: any = {
+        isActive: true,
+      };
 
       // Sport type filter
       if (filters.sportType) {
-        conditions.push(eq(schema.sportClubs.sportType, filters.sportType));
+        whereClause.sportType = filters.sportType;
       }
 
       // Location filters
       if (filters.location) {
-        const { country, city, ward, latitude, longitude, radiusKm } = filters.location;
-        
-        if (country) conditions.push(eq(schema.sportClubs.locationCountry, country));
-        if (city) conditions.push(eq(schema.sportClubs.locationCity, city));
-        if (ward) conditions.push(eq(schema.sportClubs.locationWard, ward));
-        
-        // Geospatial distance filter using Haversine formula
-        if (latitude && longitude && radiusKm) {
-          const earthRadius = 6371; // Earth's radius in kilometers
-          conditions.push(
-            sql`(
-              ${earthRadius} * acos(
-                cos(radians(${latitude})) * cos(radians(${schema.sportClubs.latitude})) * 
-                cos(radians(${schema.sportClubs.longitude}) - radians(${longitude})) + 
-                sin(radians(${latitude})) * sin(radians(${schema.sportClubs.latitude}))
-              )
-            ) <= ${radiusKm}`
-          );
-        }
+        const { country, city, ward } = filters.location;
+        if (country) whereClause.locationCountry = country;
+        if (city) whereClause.locationCity = city;
+        if (ward) whereClause.locationWard = ward;
       }
 
       // Membership type filter
       if (filters.membershipType === 'public') {
-        conditions.push(eq(schema.sportClubs.isPublic, true));
+        whereClause.isPublic = true;
       } else if (filters.membershipType === 'private') {
-        conditions.push(eq(schema.sportClubs.isPublic, false));
+        whereClause.isPublic = false;
       }
 
       // Max members filter
       if (filters.maxMembers) {
-        conditions.push(
-          or(
-            eq(schema.sportClubs.maxMembers, null),
-            lt(schema.sportClubs.memberCount, filters.maxMembers)
-          )
-        );
+        whereClause.OR = [
+          { maxMembers: null },
+          { memberCount: { lt: filters.maxMembers } },
+        ];
       }
 
-      // Search term filter (club name and description)
+      // Search term filter
       if (filters.searchTerm) {
-        const searchPattern = `%${filters.searchTerm.toLowerCase()}%`;
-        conditions.push(
-          or(
-            sql`LOWER(${schema.sportClubs.name}) LIKE ${searchPattern}`,
-            sql`LOWER(${schema.sportClubs.description}) LIKE ${searchPattern}`,
-            sql`LOWER(${schema.sportClubs.sportType}) LIKE ${searchPattern}`
-          )
-        );
+        const searchTerm = filters.searchTerm.toLowerCase();
+        whereClause.OR = [
+          { name: { contains: searchTerm, mode: 'insensitive' } },
+          { description: { contains: searchTerm, mode: 'insensitive' } },
+          { sportType: { contains: searchTerm, mode: 'insensitive' } },
+        ];
       }
 
-      // Apply all conditions
-      if (conditions.length > 0) {
-        query = query.where(and(...conditions));
-      }
-
-      // Get total count
-      const totalQuery = db
-        .select({ count: count() })
-        .from(schema.sportClubs)
-        .where(conditions.length > 0 ? and(...conditions) : undefined);
-      
-      const [totalResult, clubResults] = await Promise.all([
-        totalQuery,
-        query
-          .orderBy(desc(schema.sportClubs.lastActive))
-          .limit(limit)
-          .offset(offset)
+      // Execute queries in parallel
+      const [clubs, total] = await Promise.all([
+        prisma.sportClub.findMany({
+          where: whereClause,
+          orderBy: { lastActive: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+        prisma.sportClub.count({ where: whereClause }),
       ]);
-
-      const clubs = clubResults.map(result => result.club);
-      const total = totalResult[0]?.count || 0;
 
       // Calculate distance and match scores for each club
       const enrichedClubs = await Promise.all(
         clubs.map(async club => {
-          const enriched = { ...club };
+          const enriched: SportClub & {
+            distance?: number;
+            matchScore?: number;
+            isRecommended?: boolean;
+          } = { ...club };
 
           // Calculate distance if coordinates provided
-          if (filters.location?.latitude && filters.location?.longitude && club.latitude && club.longitude) {
+          if (
+            filters.location?.latitude &&
+            filters.location?.longitude &&
+            club.latitude &&
+            club.longitude
+          ) {
             enriched.distance = this.calculateDistance(
               filters.location.latitude,
               filters.location.longitude,
-              Number(club.latitude),
-              Number(club.longitude)
+              Number(club.latitude.toString()),
+              Number(club.longitude.toString()),
             );
           }
 
           // Calculate match score based on user preferences
           if (userId) {
-            enriched.matchScore = await this.calculateClubMatchScore(userId, club);
+            enriched.matchScore = await this.calculateClubMatchScore(
+              userId,
+              club,
+            );
             enriched.isRecommended = enriched.matchScore > 0.7;
           }
 
           return enriched;
-        })
+        }),
       );
 
       // Generate recommendations based on user activity
-      const recommendations = userId 
+      const recommendations = userId
         ? await this.generateClubRecommendations(userId, filters)
         : [];
 
       return {
         clubs: enrichedClubs,
         total,
-        recommendations
+        recommendations,
       };
-
     } catch (error) {
       defaultLogger.error('Club search failed:', error);
       throw new HTTPException(500, { message: 'Failed to search clubs' });
@@ -301,59 +283,72 @@ export class SportsCommunityService {
     longitude: number,
     radiusKm: number = 10,
     sportType?: string,
-    userId?: string
+    userId?: string,
   ): Promise<(SportClub & { distance: number; travelTime?: number })[]> {
-    const db = getDatabase();
-
     try {
       const earthRadius = 6371; // Earth's radius in kilometers
-      
-      let query = db
-        .select({
-          club: schema.sportClubs,
-          distance: sql<number>`(
-            ${earthRadius} * acos(
-              cos(radians(${latitude})) * cos(radians(${schema.sportClubs.latitude})) * 
-              cos(radians(${schema.sportClubs.longitude}) - radians(${longitude})) + 
-              sin(radians(${latitude})) * sin(radians(${schema.sportClubs.latitude}))
-            )
-          )`.as('distance')
-        })
-        .from(schema.sportClubs);
 
-      const conditions: any[] = [
-        eq(schema.sportClubs.isActive, true),
-        sql`(
-          ${earthRadius} * acos(
-            cos(radians(${latitude})) * cos(radians(${schema.sportClubs.latitude})) * 
-            cos(radians(${schema.sportClubs.longitude}) - radians(${longitude})) + 
-            sin(radians(${latitude})) * sin(radians(${schema.sportClubs.latitude}))
-          )
-        ) <= ${radiusKm}`
-      ];
+      // Build where clause for Prisma
+      const whereClause: any = {
+        isActive: true,
+        AND: [
+          // Geospatial distance filter using raw SQL
+          {
+            id: {
+              in: await prisma.$queryRaw`
+                SELECT id FROM "SportClub" 
+                WHERE (
+                  ${earthRadius} * acos(
+                    cos(radians(${latitude})) * cos(radians(latitude::float)) * 
+                    cos(radians(longitude::float) - radians(${longitude})) + 
+                    sin(radians(${latitude})) * sin(radians(latitude::float))
+                  )
+                ) <= ${radiusKm}
+                AND "isActive" = true
+                ${sportType ? `AND "sportType" = '${sportType}'` : ''}
+                ORDER BY (
+                  ${earthRadius} * acos(
+                    cos(radians(${latitude})) * cos(radians(latitude::float)) * 
+                    cos(radians(longitude::float) - radians(${longitude})) + 
+                    sin(radians(${latitude})) * sin(radians(latitude::float))
+                  )
+                ) ASC
+                LIMIT 50
+              `.then((results: any[]) => results.map(r => r.id))
+            }
+          }
+        ]
+      };
 
       if (sportType) {
-        conditions.push(eq(schema.sportClubs.sportType, sportType));
+        whereClause.sportType = sportType;
       }
 
-      const results = await query
-        .where(and(...conditions))
-        .orderBy(sql`distance ASC`)
-        .limit(50);
+      const clubs = await prisma.sportClub.findMany({
+        where: whereClause,
+        take: 50,
+      });
 
-      const nearbyClubs = await Promise.all(
-        results.map(async result => {
-          const club = { ...result.club, distance: result.distance };
-          
+      return await Promise.all(
+        clubs.map(async club => {
+          // Calculate distance
+          const distance = this.calculateDistance(
+            latitude,
+            longitude,
+            parseFloat(club.latitude?.toString() || '0'),
+            parseFloat(club.longitude?.toString() || '0')
+          );
+
           // Calculate estimated travel time (placeholder - would integrate with maps API)
-          club.travelTime = Math.round(result.distance * 2.5); // Rough estimate: 2.5 minutes per km
-          
-          return club;
-        })
+          const travelTime = Math.round(distance * 2.5); // Rough estimate: 2.5 minutes per km
+
+          return {
+            ...club,
+            distance,
+            travelTime,
+          };
+        }),
       );
-
-      return nearbyClubs;
-
     } catch (error) {
       defaultLogger.error('Nearby clubs search failed:', error);
       throw new HTTPException(500, { message: 'Failed to find nearby clubs' });
@@ -365,82 +360,73 @@ export class SportsCommunityService {
    */
   static async getRecommendedClubs(
     userId: string,
-    limit: number = 10
-  ): Promise<(SportClub & { 
-    recommendationScore: number; 
-    reason: string;
-    similarUsers?: string[];
-  })[]> {
-    const db = getDatabase();
-
+    limit: number = 10,
+  ): Promise<
+    (SportClub & {
+      recommendationScore: number;
+      reason: string;
+      similarUsers?: string[];
+    })[]
+  > {
     try {
       // Get user's current memberships and activity patterns
-      const userMemberships = await db
-        .select()
-        .from(schema.sportClubMembers)
-        .where(and(
-          eq(schema.sportClubMembers.userId, userId),
-          eq(schema.sportClubMembers.isActive, true)
-        ));
+      const userMemberships = await prisma.sportClubMember.findMany({
+        where: {
+          userId,
+          isActive: true,
+        },
+      });
 
       const userClubIds = userMemberships.map(m => m.clubId);
-      
-      // Get user's preferred sports based on current memberships
-      const userSports = await db
-        .select({ sportType: schema.sportClubs.sportType })
-        .from(schema.sportClubs)
-        .where(inArray(schema.sportClubs.id, userClubIds));
 
-      const preferredSports = [...new Set(userSports.map(s => s.sportType))];
+      // Get user's preferred sports based on current memberships
+      const userSports = await prisma.sportClub.findMany({
+        where: {
+          id: { in: userClubIds },
+        },
+        select: {
+          sportType: true,
+        },
+      });
+
+      const preferredSports = Array.from(new Set(userSports.map(s => s.sportType)));
 
       // Find clubs with similar user bases (collaborative filtering)
-      const similarUserClubs = await db
-        .select({
-          club: schema.sportClubs,
-          memberCount: count(schema.sportClubMembers.id).as('commonMembers')
-        })
-        .from(schema.sportClubs)
-        .innerJoin(schema.sportClubMembers, eq(schema.sportClubMembers.clubId, schema.sportClubs.id))
-        .where(and(
-          eq(schema.sportClubs.isActive, true),
-          eq(schema.sportClubs.isPublic, true),
-          not(inArray(schema.sportClubs.id, userClubIds)), // Exclude current memberships
-          exists(
-            db.select()
-              .from(schema.sportClubMembers.as('other_members'))
-              .where(and(
-                eq(other_members.userId, userId),
-                eq(other_members.clubId, schema.sportClubMembers.clubId)
-              ))
-          )
-        ))
-        .groupBy(schema.sportClubs.id)
-        .orderBy(desc(sql`common_members`))
-        .limit(limit * 2);
+      // For now, simplified approach - get public clubs not currently joined
+      const similarUserClubs = await prisma.sportClub.findMany({
+        where: {
+          isActive: true,
+          isPublic: true,
+          id: { notIn: userClubIds },
+        },
+        take: limit * 2,
+        orderBy: {
+          memberCount: 'desc',
+        },
+      });
 
       // Score and rank recommendations
       const recommendations = await Promise.all(
-        similarUserClubs.map(async result => {
-          const club = result.club;
+        similarUserClubs.map(async club => {
           let score = 0;
           let reason = '';
-          
+
           // Sport preference scoring
           if (preferredSports.includes(club.sportType)) {
             score += 0.4;
             reason = `You enjoy ${club.sportType}`;
           }
-          
+
           // Activity level scoring (based on club activity)
           const recentActivity = await this.getClubActivityScore(club.id);
           score += recentActivity * 0.3;
-          
+
           // Location convenience scoring (placeholder)
           score += 0.2;
-          
+
           // Community similarity scoring
-          score += Math.min(result.memberCount * 0.1, 0.3);
-          
+          score += Math.min(club.memberCount * 0.01, 0.3);
+
           if (!reason) {
             reason = `Active ${club.sportType} community in your area`;
           }
@@ -448,19 +434,20 @@ export class SportsCommunityService {
           return {
             ...club,
             recommendationScore: Math.min(score, 1.0),
-            reason
+            reason,
           };
-        })
+        }),
       );
 
       // Sort by recommendation score and return top results
       return recommendations
         .sort((a, b) => b.recommendationScore - a.recommendationScore)
         .slice(0, limit);
-
     } catch (error) {
       defaultLogger.error('Club recommendations failed:', error);
-      throw new HTTPException(500, { message: 'Failed to get club recommendations' });
+      throw new HTTPException(500, {
+        message: 'Failed to get club recommendations',
+      });
     }
   }
 
@@ -484,34 +471,29 @@ export class SportsCommunityService {
       maxMembers?: number;
       clubRules?: string[];
       contactInfo?: Record<string, any>;
-    }
+    },
   ): Promise<{ club: SportClub; membership: SportClubMember }> {
-    const db = getDatabase();
-
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       // Validate club name uniqueness in the area
-      const existingClub = await tx
-        .select()
-        .from(schema.sportClubs)
-        .where(and(
-          eq(schema.sportClubs.name, clubData.name),
-          eq(schema.sportClubs.locationCity, clubData.locationCity),
-          eq(schema.sportClubs.sportType, clubData.sportType),
-          eq(schema.sportClubs.isActive, true)
-        ))
-        .limit(1);
+      const existingClub = await tx.sportClub.findFirst({
+        where: {
+          name: clubData.name,
+          locationCity: clubData.locationCity,
+          sportType: clubData.sportType,
+          isActive: true,
+        },
+      });
 
-      if (existingClub.length > 0) {
-        throw new HTTPException(400, { 
-          message: `A ${clubData.sportType} club named "${clubData.name}" already exists in ${clubData.locationCity}` 
+      if (existingClub) {
+        throw new HTTPException(400, {
+          message: `A ${clubData.sportType} club named "${clubData.name}" already exists in ${clubData.locationCity}`,
         });
       }
 
       // Create the club
       const clubId = nanoid();
-      const [club] = await tx
-        .insert(schema.sportClubs)
-        .values({
+      const club = await tx.sportClub.create({
+        data: {
           id: clubId,
           name: clubData.name,
           description: clubData.description,
@@ -520,8 +502,8 @@ export class SportsCommunityService {
           locationCountry: clubData.locationCountry,
           locationCity: clubData.locationCity,
           locationWard: clubData.locationWard,
-          latitude: clubData.latitude?.toString(),
-          longitude: clubData.longitude?.toString(),
+          latitude: clubData.latitude,
+          longitude: clubData.longitude,
           isPublic: clubData.isPublic ?? true,
           requiresApproval: clubData.requiresApproval ?? false,
           maxMembers: clubData.maxMembers,
@@ -529,20 +511,13 @@ export class SportsCommunityService {
           createdBy: creatorId,
           isActive: true,
           lastActive: new Date(),
-          metadata: {
-            clubRules: clubData.clubRules || [],
-            contactInfo: clubData.contactInfo || {},
-            creationType: 'user_created',
-            version: '1.0'
-          }
-        })
-        .returning();
+        },
+      });
 
       // Create founder membership
       const membershipId = nanoid();
-      const [membership] = await tx
-        .insert(schema.sportClubMembers)
-        .values({
+      const membership = await tx.sportClubMember.create({
+        data: {
           id: membershipId,
           userId: creatorId,
           clubId,
@@ -551,16 +526,119 @@ export class SportsCommunityService {
           isActive: true,
           metadata: {
             joinMethod: 'founder',
-            permissions: ['manage_club', 'manage_members', 'manage_events', 'moderate_discussions']
-          }
-        })
-        .returning();
+            permissions: [
+              'manage_club',
+              'manage_members',
+              'manage_events',
+              'moderate_discussions',
+            ],
+          },
+        },
+      });
 
       // Clear caches
       this.clearClubCache(clubId);
       this.clearUserCache(creatorId);
 
       return { club, membership };
+    });
+  }
+
+  /**
+   * Join a sport club with validation and approval flow
+   */
+  static async joinSportClubWithValidation(
+    userId: string,
+    clubId: string,
+    joinData?: {
+      message?: string;
+      referredBy?: string;
+    },
+  ): Promise<{
+    club: SportClub;
+    membership: SportClubMember;
+    memberCount: number;
+    requiresApproval: boolean;
+  }> {
+    return prisma.$transaction(async tx => {
+      // Get club information
+      const club = await tx.sportClub.findFirst({
+        where: {
+          id: clubId,
+          isActive: true,
+        },
+      });
+
+      if (!club) {
+        throw new HTTPException(404, { message: 'Club not found' });
+      }
+
+      // Check if user is already a member
+      const existingMembership = await tx.sportClubMember.findFirst({
+        where: {
+          clubId,
+          userId,
+        },
+      });
+
+      if (existingMembership) {
+        throw new HTTPException(400, {
+          message: 'Already a member of this club',
+        });
+      }
+
+      // Check member limit
+      if (club.maxMembers && club.memberCount >= club.maxMembers) {
+        throw new HTTPException(400, {
+          message: 'Club has reached maximum member capacity',
+        });
+      }
+
+      // Create membership
+      const membershipId = nanoid();
+      const status = club.requiresApproval ? 'pending' : 'active';
+
+      const membership = await tx.sportClubMember.create({
+        data: {
+          id: membershipId,
+          userId,
+          clubId,
+          role: 'member',
+          status,
+          joinedAt: new Date(),
+          isActive: status === 'active',
+          joinMessage: joinData?.message,
+          metadata: {
+            joinMethod: 'user_request',
+            referredBy: joinData?.referredBy,
+            requestedAt: new Date(),
+          },
+        },
+      });
+
+      // Update club member count if approved immediately
+      if (status === 'active') {
+        await tx.sportClub.update({
+          where: { id: clubId },
+          data: {
+            memberCount: club.memberCount + 1,
+            lastActive: new Date(),
+            updatedAt: new Date(),
+          },
+        });
+      }
+
+      // Clear caches
+      this.clearClubCache(clubId);
+      this.clearUserCache(userId);
+
+      return {
+        club,
+        membership,
+        memberCount:
+          status === 'active' ? club.memberCount + 1 : club.memberCount,
+        requiresApproval: club.requiresApproval,
+      };
     });
   }
 
@@ -588,11 +666,9 @@ export class SportsCommunityService {
       registrationDeadline?: Date;
       isRecurring?: boolean;
       recurringPattern?: Record<string, any>;
-    }
+    },
   ): Promise<SportsEvent> {
-    const db = getDatabase();
-
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       // Verify club membership and permissions
       await this.verifyClubAdminPermission(tx, clubId, creatorId);
 
@@ -620,19 +696,19 @@ export class SportsCommunityService {
           registrationDeadline: eventData.registrationDeadline,
           isRecurring: eventData.isRecurring || false,
           recurringPattern: eventData.recurringPattern,
-          createdByRole: 'admin'
-        }
+          createdByRole: 'admin',
+        },
       };
 
       // Store in database (placeholder - would need proper events table)
       // For now, store in club metadata
-      await tx
-        .update(schema.sportClubs)
-        .set({
+      await tx.sportClub.update({
+        where: { id: clubId },
+        data: {
           lastActive: new Date(),
-          updatedAt: new Date()
-        })
-        .where(eq(schema.sportClubs.id, clubId));
+          updatedAt: new Date(),
+        },
+      });
 
       // Clear event cache
       this.clearEventCache(clubId);
@@ -647,10 +723,10 @@ export class SportsCommunityService {
   static async getClubEvents(
     clubId: string,
     filters: EventFilters = {},
-    userId?: string
+    userId?: string,
   ): Promise<{
-    events: (SportsEvent & { 
-      isRegistered?: boolean; 
+    events: (SportsEvent & {
+      isRegistered?: boolean;
       registrationStatus?: string;
       waitlistPosition?: number;
     })[];
@@ -661,31 +737,39 @@ export class SportsCommunityService {
       // This would be implemented with a proper events table
       // For now, return mock data structure
       const events: SportsEvent[] = [];
-      
+
       const now = new Date();
       const upcomingEvents = events.filter(e => e.startTime > now);
       const pastEvents = events.filter(e => e.startTime <= now);
 
       const enrichedEvents = await Promise.all(
         events.map(async event => {
-          const enriched = { ...event };
-          
+          const enriched: SportsEvent & {
+            isRegistered?: boolean;
+            registrationStatus?: string;
+            waitlistPosition?: number;
+          } = { ...event };
+
           if (userId) {
             // Check if user is registered for the event
-            enriched.isRegistered = await this.isUserRegisteredForEvent(event.id, userId);
-            enriched.registrationStatus = enriched.isRegistered ? 'confirmed' : 'not_registered';
+            enriched.isRegistered = await this.isUserRegisteredForEvent(
+              event.id,
+              userId,
+            );
+            enriched.registrationStatus = enriched.isRegistered
+              ? 'confirmed'
+              : 'not_registered';
           }
-          
+
           return enriched;
-        })
+        }),
       );
 
       return {
         events: enrichedEvents,
         upcomingCount: upcomingEvents.length,
-        pastCount: pastEvents.length
+        pastCount: pastEvents.length,
       };
-
     } catch (error) {
       defaultLogger.error('Get club events failed:', error);
       throw new HTTPException(500, { message: 'Failed to get club events' });
@@ -710,7 +794,7 @@ export class SportsCommunityService {
       location?: string;
       clubId?: string;
       eventId?: string;
-    }
+    },
   ): Promise<{
     achievement: Achievement;
     badges: string[];
@@ -718,12 +802,10 @@ export class SportsCommunityService {
     levelUp?: boolean;
     newLevel?: number;
   }> {
-    const db = getDatabase();
-
     try {
       const achievementId = nanoid();
       const points = this.calculateAchievementPoints(achievementData);
-      
+
       const achievement: Achievement = {
         id: achievementId,
         userId,
@@ -739,13 +821,13 @@ export class SportsCommunityService {
           activityData: achievementData.activityData,
           location: achievementData.location,
           clubId: achievementData.clubId,
-          eventId: achievementData.eventId
-        }
+          eventId: achievementData.eventId,
+        },
       };
 
       // Check for earned badges
       const badges = await this.checkBadgeEligibility(userId, achievement);
-      
+
       // Check for level progression
       const levelProgression = await this.checkLevelProgression(userId, points);
 
@@ -758,9 +840,8 @@ export class SportsCommunityService {
         badges,
         points,
         levelUp: levelProgression.levelUp,
-        newLevel: levelProgression.newLevel
+        newLevel: levelProgression.newLevel,
       };
-
     } catch (error) {
       defaultLogger.error('Log achievement failed:', error);
       throw new HTTPException(500, { message: 'Failed to log achievement' });
@@ -777,7 +858,7 @@ export class SportsCommunityService {
       timeRange?: { start: Date; end: Date };
       limit?: number;
       offset?: number;
-    } = {}
+    } = {},
   ): Promise<{
     achievements: Achievement[];
     summary: {
@@ -798,14 +879,17 @@ export class SportsCommunityService {
       // This would be implemented with proper achievement tracking
       // For now, return mock structure
       const achievements: Achievement[] = [];
-      
+
       const summary = {
         totalPoints: achievements.reduce((sum, a) => sum + a.points, 0),
         totalAchievements: achievements.length,
         categoryCounts: this.calculateCategoryCounts(achievements),
         recentBadges: [],
-        currentLevel: Math.floor(achievements.reduce((sum, a) => sum + a.points, 0) / 1000) + 1,
-        nextLevelProgress: 0.65
+        currentLevel:
+          Math.floor(
+            achievements.reduce((sum, a) => sum + a.points, 0) / 1000,
+          ) + 1,
+        nextLevelProgress: 0.65,
       };
 
       const streaks = await this.calculateUserStreaks(userId);
@@ -813,12 +897,13 @@ export class SportsCommunityService {
       return {
         achievements,
         summary,
-        streaks
+        streaks,
       };
-
     } catch (error) {
       defaultLogger.error('Get user achievements failed:', error);
-      throw new HTTPException(500, { message: 'Failed to get user achievements' });
+      throw new HTTPException(500, {
+        message: 'Failed to get user achievements',
+      });
     }
   }
 
@@ -838,7 +923,7 @@ export class SportsCommunityService {
       timeframe?: 'week' | 'month' | 'year' | 'all-time';
       category?: string;
       limit?: number;
-    } = {}
+    } = {},
   ): Promise<{
     leaderboard: LeaderboardEntry[];
     userRank?: number;
@@ -848,19 +933,24 @@ export class SportsCommunityService {
   }> {
     try {
       const limit = filters.limit || 50;
-      
+
       // This would be implemented with proper scoring algorithms
       // For now, return mock leaderboard structure
       const leaderboard: LeaderboardEntry[] = [];
-      
+
       return {
         leaderboard,
         userRank: undefined,
-        categories: ['overall', 'endurance', 'strength', 'consistency', 'social'],
+        categories: [
+          'overall',
+          'endurance',
+          'strength',
+          'consistency',
+          'social',
+        ],
         timeframe: filters.timeframe || 'month',
-        totalParticipants: leaderboard.length
+        totalParticipants: leaderboard.length,
       };
-
     } catch (error) {
       defaultLogger.error('Get leaderboards failed:', error);
       throw new HTTPException(500, { message: 'Failed to get leaderboards' });
@@ -885,11 +975,9 @@ export class SportsCommunityService {
       attachments?: string[];
       mentions?: string[];
       isPinned?: boolean;
-    }
+    },
   ): Promise<DiscussionPost> {
-    const db = getDatabase();
-
-    return await db.transaction(async tx => {
+    return prisma.$transaction(async tx => {
       // Verify club membership
       await this.verifyClubMembership(tx, clubId, authorId);
 
@@ -907,17 +995,17 @@ export class SportsCommunityService {
         isPinned: postData.isPinned || false,
         isActive: true,
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
       // Update club activity
-      await tx
-        .update(schema.sportClubs)
-        .set({
+      await tx.sportClub.update({
+        where: { id: clubId },
+        data: {
           lastActive: new Date(),
-          updatedAt: new Date()
-        })
-        .where(eq(schema.sportClubs.id, clubId));
+          updatedAt: new Date(),
+        },
+      });
 
       return post;
     });
@@ -936,7 +1024,7 @@ export class SportsCommunityService {
       sortBy?: 'recent' | 'popular' | 'trending';
       limit?: number;
       offset?: number;
-    } = {}
+    } = {},
   ): Promise<{
     discussions: (DiscussionPost & {
       author: { id: string; name: string; avatar?: string };
@@ -953,17 +1041,18 @@ export class SportsCommunityService {
       // For now, return mock structure
       const discussions: DiscussionPost[] = [];
       const pinnedPosts = discussions.filter(d => d.isPinned);
-      
+
       return {
         discussions: [],
         pinnedPosts,
         total: discussions.length,
-        categories: []
+        categories: [],
       };
-
     } catch (error) {
       defaultLogger.error('Get club discussions failed:', error);
-      throw new HTTPException(500, { message: 'Failed to get club discussions' });
+      throw new HTTPException(500, {
+        message: 'Failed to get club discussions',
+      });
     }
   }
 
@@ -988,11 +1077,11 @@ export class SportsCommunityService {
       isPublic?: boolean;
       eligibilityCriteria?: Record<string, any>;
       clubId?: string;
-    }
+    },
   ): Promise<Challenge> {
     try {
       const challengeId = nanoid();
-      
+
       const challenge: Challenge = {
         id: challengeId,
         title: challengeData.title,
@@ -1010,12 +1099,11 @@ export class SportsCommunityService {
           isPublic: challengeData.isPublic ?? true,
           eligibilityCriteria: challengeData.eligibilityCriteria,
           clubId: challengeData.clubId,
-          createdAt: new Date()
-        }
+          createdAt: new Date(),
+        },
       };
 
       return challenge;
-
     } catch (error) {
       defaultLogger.error('Create challenge failed:', error);
       throw new HTTPException(500, { message: 'Failed to create challenge' });
@@ -1035,7 +1123,7 @@ export class SportsCommunityService {
       isActive?: boolean;
       limit?: number;
       offset?: number;
-    } = {}
+    } = {},
   ): Promise<{
     challenges: (Challenge & {
       isParticipating?: boolean;
@@ -1052,17 +1140,18 @@ export class SportsCommunityService {
       // This would be implemented with proper challenge tracking
       // For now, return mock structure
       const challenges: Challenge[] = [];
-      
+
       return {
         challenges: [],
         recommended: [],
         trending: [],
-        total: challenges.length
+        total: challenges.length,
       };
-
     } catch (error) {
       defaultLogger.error('Get available challenges failed:', error);
-      throw new HTTPException(500, { message: 'Failed to get available challenges' });
+      throw new HTTPException(500, {
+        message: 'Failed to get available challenges',
+      });
     }
   }
 
@@ -1070,33 +1159,46 @@ export class SportsCommunityService {
   // UTILITY AND HELPER METHODS
   // ============================================================================
 
-  private static calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  private static calculateDistance(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
     const R = 6371; // Earth's radius in kilometers
     const dLat = this.deg2rad(lat2 - lat1);
     const dLon = this.deg2rad(lon2 - lon1);
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(this.deg2rad(lat1)) * Math.cos(this.deg2rad(lat2)) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.deg2rad(lat1)) *
+        Math.cos(this.deg2rad(lat2)) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }
 
   private static deg2rad(deg: number): number {
-    return deg * (Math.PI/180);
+    return deg * (Math.PI / 180);
   }
 
-  private static async calculateClubMatchScore(userId: string, club: SportClub): Promise<number> {
+  private static async calculateClubMatchScore(
+    userId: string,
+    club: SportClub,
+  ): Promise<number> {
     // Implementation would analyze user preferences, past activities, and club characteristics
     return 0.8; // Mock score
   }
 
-  private static async generateClubRecommendations(userId: string, filters: ClubSearchFilters): Promise<string[]> {
+  private static async generateClubRecommendations(
+    userId: string,
+    filters: ClubSearchFilters,
+  ): Promise<string[]> {
     // Implementation would use ML algorithms to generate recommendations
     return [
       'Join clubs with active communities for better engagement',
       'Consider clubs that match your skill level',
-      'Look for clubs with regular events and activities'
+      'Look for clubs with regular events and activities',
     ];
   }
 
@@ -1105,33 +1207,41 @@ export class SportsCommunityService {
     return 0.7; // Mock score
   }
 
-  private static async verifyClubMembership(tx: any, clubId: string, userId: string): Promise<void> {
-    const [membership] = await tx
-      .select()
-      .from(schema.sportClubMembers)
-      .where(and(
-        eq(schema.sportClubMembers.clubId, clubId),
-        eq(schema.sportClubMembers.userId, userId),
-        eq(schema.sportClubMembers.isActive, true)
-      ));
+  private static async verifyClubMembership(
+    tx: any,
+    clubId: string,
+    userId: string,
+  ): Promise<void> {
+    const membership = await tx.sportClubMember.findFirst({
+      where: {
+        clubId,
+        userId,
+        isActive: true,
+      },
+    });
 
     if (!membership) {
       throw new HTTPException(403, { message: 'Club membership required' });
     }
   }
 
-  private static async verifyClubAdminPermission(tx: any, clubId: string, userId: string): Promise<void> {
-    const [membership] = await tx
-      .select()
-      .from(schema.sportClubMembers)
-      .where(and(
-        eq(schema.sportClubMembers.clubId, clubId),
-        eq(schema.sportClubMembers.userId, userId),
-        eq(schema.sportClubMembers.isActive, true)
-      ));
+  private static async verifyClubAdminPermission(
+    tx: any,
+    clubId: string,
+    userId: string,
+  ): Promise<void> {
+    const membership = await tx.sportClubMember.findFirst({
+      where: {
+        clubId,
+        userId,
+        isActive: true,
+      },
+    });
 
     if (!membership || !['admin', 'moderator'].includes(membership.role)) {
-      throw new HTTPException(403, { message: 'Admin or moderator permissions required' });
+      throw new HTTPException(403, {
+        message: 'Admin or moderator permissions required',
+      });
     }
   }
 
@@ -1148,29 +1258,45 @@ export class SportsCommunityService {
     return `Completed ${achievementData.type} activity`;
   }
 
-  private static async checkBadgeEligibility(userId: string, achievement: Achievement): Promise<string[]> {
+  private static async checkBadgeEligibility(
+    userId: string,
+    achievement: Achievement,
+  ): Promise<string[]> {
     // Implementation would check for badge criteria
     return []; // Mock badges
   }
 
-  private static async checkLevelProgression(userId: string, points: number): Promise<{ levelUp: boolean; newLevel?: number }> {
+  private static async checkLevelProgression(
+    userId: string,
+    points: number,
+  ): Promise<{ levelUp: boolean; newLevel?: number }> {
     // Implementation would calculate level progression
     return { levelUp: false };
   }
 
-  private static calculateCategoryCounts(achievements: Achievement[]): Record<string, number> {
-    return achievements.reduce((counts, achievement) => {
-      counts[achievement.category] = (counts[achievement.category] || 0) + 1;
-      return counts;
-    }, {} as Record<string, number>);
+  private static calculateCategoryCounts(
+    achievements: Achievement[],
+  ): Record<string, number> {
+    return achievements.reduce(
+      (counts, achievement) => {
+        counts[achievement.category] = (counts[achievement.category] || 0) + 1;
+        return counts;
+      },
+      {} as Record<string, number>,
+    );
   }
 
-  private static async calculateUserStreaks(userId: string): Promise<{ current: number; longest: number; type: string }[]> {
+  private static async calculateUserStreaks(
+    userId: string,
+  ): Promise<{ current: number; longest: number; type: string }[]> {
     // Implementation would calculate various activity streaks
     return [];
   }
 
-  private static async isUserRegisteredForEvent(eventId: string, userId: string): Promise<boolean> {
+  private static async isUserRegisteredForEvent(
+    eventId: string,
+    userId: string,
+  ): Promise<boolean> {
     // Implementation would check event registration
     return false;
   }
@@ -1207,7 +1333,160 @@ export class SportsCommunityService {
       eventCacheSize: this.eventCache.size,
       achievementCacheSize: this.achievementCache.size,
       leaderboardCacheSize: this.leaderboardCache.size,
-      memoryUsage: process.memoryUsage()
+      memoryUsage: process.memoryUsage(),
     };
+  }
+
+  // ============================================================================
+  // MISSING METHODS CALLED BY TRPC ROUTER
+  // ============================================================================
+
+  /**
+   * Update an existing event
+   */
+  static async updateEvent(
+    userId: string,
+    clubId: string,
+    eventId: string,
+    updates: {
+      title?: string;
+      description?: string;
+      startTime?: Date;
+      endTime?: Date;
+      location?: string;
+      maxParticipants?: number;
+      skillLevel?: string;
+      equipmentNeeded?: string[];
+      cost?: number;
+    },
+  ): Promise<SportsEvent> {
+    return prisma.$transaction(async tx => {
+      // Verify admin permissions
+      await this.verifyClubAdminPermission(tx, clubId, userId);
+
+      // For now, return a mock updated event since we don't have events table yet
+      const updatedEvent: SportsEvent = {
+        id: eventId,
+        clubId,
+        title: updates.title || 'Updated Event',
+        description: updates.description,
+        eventType: 'training',
+        startTime: updates.startTime || new Date(),
+        endTime: updates.endTime,
+        location: updates.location || 'TBD',
+        maxParticipants: updates.maxParticipants,
+        currentParticipants: 0,
+        skillLevel: updates.skillLevel,
+        equipmentNeeded: updates.equipmentNeeded,
+        cost: updates.cost,
+        isActive: true,
+        createdBy: userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      return updatedEvent;
+    });
+  }
+
+  /**
+   * Cancel an existing event
+   */
+  static async cancelEvent(
+    userId: string,
+    clubId: string,
+    eventId: string,
+    reason?: string,
+  ): Promise<{ success: boolean; event: SportsEvent }> {
+    return prisma.$transaction(async tx => {
+      // Verify admin permissions
+      await this.verifyClubAdminPermission(tx, clubId, userId);
+
+      // For now, return a mock cancelled event
+      const cancelledEvent: SportsEvent = {
+        id: eventId,
+        clubId,
+        title: 'Cancelled Event',
+        description: `Event cancelled. Reason: ${reason || 'No reason provided'}`,
+        eventType: 'cancelled',
+        startTime: new Date(),
+        endTime: undefined,
+        location: 'Cancelled',
+        maxParticipants: 0,
+        currentParticipants: 0,
+        skillLevel: undefined,
+        equipmentNeeded: [],
+        cost: 0,
+        isActive: false,
+        createdBy: userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      return {
+        success: true,
+        event: cancelledEvent,
+      };
+    });
+  }
+
+  /**
+   * Register user for an event
+   */
+  static async registerForEvent(
+    userId: string,
+    clubId: string,
+    eventId: string,
+    options?: {
+      notes?: string;
+      emergencyContact?: string;
+    },
+  ): Promise<{
+    success: boolean;
+    registration: {
+      id: string;
+      userId: string;
+      eventId: string;
+      status: string;
+      registeredAt: Date;
+    };
+  }> {
+    return prisma.$transaction(async tx => {
+      // Verify club membership
+      await this.verifyClubMembership(tx, clubId, userId);
+
+      // For now, return a mock registration
+      const registration = {
+        id: nanoid(),
+        userId,
+        eventId,
+        status: 'confirmed',
+        registeredAt: new Date(),
+        notes: options?.notes,
+        emergencyContact: options?.emergencyContact,
+      };
+
+      return {
+        success: true,
+        registration,
+      };
+    });
+  }
+
+  /**
+   * Unregister user from an event
+   */
+  static async unregisterFromEvent(
+    userId: string,
+    clubId: string,
+    eventId: string,
+  ): Promise<{ success: boolean }> {
+    return prisma.$transaction(async tx => {
+      // Verify club membership
+      await this.verifyClubMembership(tx, clubId, userId);
+
+      // For now, just return success
+      return { success: true };
+    });
   }
 }

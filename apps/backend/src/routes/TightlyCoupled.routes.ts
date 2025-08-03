@@ -131,23 +131,22 @@ routes.get('/users/profile', authMiddleware, async c => {
           ? {
               targetBedtime: fullProfile.sleepProfile.targetBedtime,
               targetWakeTime: fullProfile.sleepProfile.targetWakeTime,
-              targetSleepDuration: fullProfile.sleepProfile.targetSleepDuration,
+              targetSleepDuration: Number(fullProfile.sleepProfile.targetSleepDuration) || Number(fullProfile.sleepProfile.sleepDurationGoal) || 8,
               isSmartAlarmEnabled: fullProfile.sleepProfile.isSmartAlarmEnabled,
               smartAlarmWindow: fullProfile.sleepProfile.smartAlarmWindow,
             }
           : null,
-        habits: fullProfile.habits.map((habit: any) => ({
+        habits: fullProfile.habits.map((habit) => ({
           id: habit.id,
           name: habit.name,
-          type: habit.type,
-          currentStreak: habit.currentStreak,
-          longestStreak: habit.longestStreak,
-          totalCompletions: habit.totalCompletions,
-          lastCompletedAt: habit.lastCompletedAt,
-          priority: habit.priority,
+          // Note: type field not available in Habit schema
+          currentStreak: habit.currentStreak ?? 0,
+          longestStreak: habit.longestStreak ?? 0,
+          totalCompletions: habit.totalCompletions ?? 0,
+          // Note: lastCompletedAt and priority fields not available in Habit schema
           isActive: habit.isActive,
         })),
-        clubs: fullProfile.clubMemberships.map((membership: any) => ({
+        clubs: fullProfile.clubMemberships.map((membership) => ({
           clubId: membership.clubId,
           clubName: membership.clubName,
           role: membership.role,
@@ -366,14 +365,14 @@ routes.post(
         success: true,
         data: {
           membership: {
-            id: membershipResult.membershipId,
-            role: membershipResult.role,
-            joinedAt: membershipResult.joinedAt,
+            id: membershipResult.membership.id,
+            role: membershipResult.membership.role,
+            joinedAt: membershipResult.membership.joinedAt,
           },
           club: membershipResult.club,
           community: {
             totalMembers: membershipResult.memberCount,
-            welcomeMessage: `Welcome to ${membershipResult.club.name}! You're now part of a community of ${membershipResult.memberCount} ${membershipResult.club.sport} enthusiasts.`,
+            welcomeMessage: `Welcome to ${membershipResult.club.name}! You're now part of a community of ${membershipResult.memberCount} ${membershipResult.club.sportType} enthusiasts.`,
             nextSteps: [
               'Complete your club profile',
               'Introduce yourself to other members',
@@ -434,17 +433,17 @@ routes.get('/analytics/dashboard', authMiddleware, async c => {
         totalHabits: fullProfile.habits.length,
         completedToday: 0, // Would calculate from completions
         longestStreak: Math.max(
-          ...fullProfile.habits.map((h: any) => h.longestStreak || 0),
+          ...fullProfile.habits.map((h) => h.longestStreak ?? 0),
         ),
         averageStreak:
           fullProfile.habits.reduce(
-            (sum: number, h: any) => sum + (h.currentStreak || 0),
+            (sum: number, h) => sum + (h.currentStreak ?? 0),
             0,
-          ) / fullProfile.habits.length || 0,
+          ) / (fullProfile.habits.length || 1),
       },
       sleep: fullProfile.sleepProfile
         ? {
-            targetDuration: fullProfile.sleepProfile.targetSleepDuration,
+            targetDuration: Number(fullProfile.sleepProfile.targetSleepDuration) || Number(fullProfile.sleepProfile.sleepDurationGoal) || 8,
             consistency: 85, // Would calculate from sleep sessions
             smartAlarmsActive: fullProfile.sleepProfile.isSmartAlarmEnabled,
           }

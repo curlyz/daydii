@@ -8,13 +8,22 @@
  * - In-memory state management without external caching
  */
 
-import { eq, and, desc, count, sql } from 'drizzle-orm';
-import { getDatabase } from '../db/connection.js';
-import * as schema from '../db/schema.js';
+import { Prisma } from '@prisma/client';
+import { getPrisma, executePrismaTransaction } from '../db/prisma.js';
 import { nanoid } from 'nanoid';
 import { format } from 'date-fns';
-import type { TransactionContext } from '../types/index.js';
 import { HTTPException } from 'hono/http-exception';
+import type {
+  User as DatabaseUser,
+  SleepProfile as DatabaseSleepProfile,
+  Habit as DatabaseHabit,
+  SmartAlarm as DatabaseSmartAlarm,
+  SleepSession as DatabaseSleepSession,
+  SportClub as DatabaseSportClub,
+  ClubMembership as DatabaseClubMembership,
+  SportClubMember as DatabaseSportClubMember,
+  PrismaClient,
+} from '@prisma/client';
 import type {
   User,
   SleepProfile,
@@ -24,13 +33,19 @@ import type {
   ClubMember,
   SmartAlarm,
   SleepSession,
+  UserWithFullProfile,
+  HabitStreakData,
+  SleepRecommendation,
 } from '../types/index.js';
 import { defaultLogger } from '../utils/logger.js';
+
+// Type alias for Prisma transaction context
+type TransactionContext = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
 // Tight coupling: Business logic directly embedded with data access
 export class BusinessLogicService {
   // In-memory cache for frequently accessed data (no Redis needed)
-  private static readonly userCache = new Map<string, UserWithProfile>();
+  private static readonly userCache = new Map<string, UserWithFullProfile>();
   private static readonly habitStreakCache = new Map<string, number>();
   private static readonly clubMembershipCache = new Map<string, string[]>();
 
@@ -45,17 +60,14 @@ export class BusinessLogicService {
     tx: TransactionContext,
     userId: string,
   ): Promise<void> {
-    await tx.insert(schema.sleepProfiles).values({
-      id: nanoid(),
-      userId,
-      targetBedtime: '22:30:00',
-      targetWakeTime: '06:30:00',
-      targetSleepDuration: 8.0,
-      isSmartAlarmEnabled: true,
-      smartAlarmWindow: 30,
-      metadata: {
-        createdReason: 'default_profile',
-        defaultGoals: ['better_sleep', 'consistent_schedule'],
+    await tx.sleepProfile.create({
+      data: {
+        userId,
+        targetBedtime: '22:30:00',
+        targetWakeTime: '06:30:00',
+        targetSleepDuration: new Prisma.Decimal('8.0'),
+        isSmartAlarmEnabled: true,
+        smartAlarmWindow: 30,
       },
     });
   }
@@ -99,12 +111,17 @@ export class BusinessLogicService {
     const defaultHabits = this.getDefaultHabits();
 
     for (const habit of defaultHabits) {
-      await tx.insert(schema.habits).values({
-        id: nanoid(),
-        userId,
-        ...habit,
-        isActive: true,
-        metadata: { isDefault: true },
+      await tx.habit.create({
+        data: {
+          id: nanoid(),
+          userId,
+          name: habit.name,
+          category: 'health', // Map to Prisma enum
+          targetFrequency: habit.type === 'daily' ? 'daily' : 'weekly',
+          targetCount: habit.targetFrequency,
+          isActive: true,
+          // Note: metadata field doesn't exist in Prisma schema, removing it
+        },
       });
     }
 
@@ -126,21 +143,19 @@ export class BusinessLogicService {
         }
       | undefined;
   }): Promise<User> {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return executePrismaTransaction(async tx => {
       // Create user
       const userId = nanoid();
-      const [user] = await tx
-        .insert(schema.users)
-        .values({
+      const user = await tx.user.create({
+        data: {
           id: userId,
           email: userData.email,
           name: userData.name,
           clerkUserId: userData.externalId,
           timezone: userData.timezone ?? 'UTC',
           preferences: userData.profileData ?? {},
-        })
-        .returning();
+        },
+      });
 
       // Create default sleep profile
       await this.createDefaultSleepProfile(tx, userId);
@@ -162,7 +177,7 @@ export class BusinessLogicService {
         cacheTime: Date.now(),
       });
 
-      return user;
+      return user as User;
     });
   }
 
@@ -173,12 +188,11 @@ export class BusinessLogicService {
     tx: TransactionContext,
     userId: string,
   ): Promise<User> {
-    const [user] = await tx
-      .select()
-      .from(schema.users)
-      .where(eq(schema.users.id, userId));
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+    });
     if (!user) throw new HTTPException(404, { message: 'User not found' });
-    return user;
+    return user as User;
   }
 
   /**
@@ -187,14 +201,11 @@ export class BusinessLogicService {
   private static async getUserSleepProfile(
     tx: TransactionContext,
     userId: string,
-  ): Promise<SleepProfile | undefined> {
-    const [sleepProfile] = await tx
-      .select()
-      .from(schema.sleepProfiles)
-      .where(eq(schema.sleepProfiles.userId, userId))
-      .orderBy(desc(schema.sleepProfiles.createdAt))
-      .limit(1);
-    return sleepProfile;
+  ): Promise<DatabaseSleepProfile | null> {
+    return await tx.sleepProfile.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   /**
@@ -203,13 +214,13 @@ export class BusinessLogicService {
   private static async getUserHabits(
     tx: TransactionContext,
     userId: string,
-  ): Promise<Habit[]> {
-    return tx
-      .select()
-      .from(schema.habits)
-      .where(
-        and(eq(schema.habits.userId, userId), eq(schema.habits.isActive, true)),
-      );
+  ): Promise<DatabaseHabit[]> {
+    return tx.habit.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+    });
   }
 
   /**
@@ -219,28 +230,36 @@ export class BusinessLogicService {
     tx: TransactionContext,
     userId: string,
   ) {
-    return tx
-      .select({
-        clubId: schema.sportClubMembers.clubId,
-        clubName: schema.sportClubs.name,
-        role: schema.sportClubMembers.role,
+    return tx.sportClubMember
+      .findMany({
+        where: {
+          userId,
+          isActive: true,
+        },
+        select: {
+          clubId: true,
+          role: true,
+          joinedAt: true,
+          club: {
+            select: {
+              name: true,
+            },
+          },
+        },
       })
-      .from(schema.sportClubMembers)
-      .innerJoin(
-        schema.sportClubs,
-        eq(schema.sportClubMembers.clubId, schema.sportClubs.id),
-      )
-      .where(
-        and(
-          eq(schema.sportClubMembers.userId, userId),
-          eq(schema.sportClubMembers.isActive, true),
-        ),
+      .then(memberships =>
+        memberships.map(membership => ({
+          clubId: membership.clubId,
+          clubName: membership.club.name,
+          role: membership.role,
+          joinedAt: membership.joinedAt,
+        })),
       );
   }
 
   static async getUserWithFullProfile(
     userId: string,
-  ): Promise<UserWithProfile> {
+  ): Promise<UserWithFullProfile> {
     // Check cache first (tight coupling with memory)
     const cached = this.userCache.get(userId);
     if (cached && Date.now() - cached.cacheTime < 300000) {
@@ -248,9 +267,8 @@ export class BusinessLogicService {
       return cached;
     }
 
-    const db = getDatabase();
     // Tightly coupled query - get everything in one go
-    return await db.transaction(async tx => {
+    return executePrismaTransaction(async tx => {
       const user = await this.getUserData(tx, userId);
       const sleepProfile = await this.getUserSleepProfile(tx, userId);
       const habits = await this.getUserHabits(tx, userId);
@@ -263,19 +281,19 @@ export class BusinessLogicService {
         ? this.calculateSleepGoalStatus(sleepProfile)
         : false;
 
-      const fullProfile: UserWithProfile = {
-        ...user,
-        sleepProfile,
-        habits,
+      const fullProfile: UserWithFullProfile = {
+        ...(user as User),
+        sleepProfile: sleepProfile as SleepProfile | undefined,
+        habits: habits as Habit[],
         clubMemberships,
         analytics: {
           activeHabitsCount,
           totalClubMemberships,
           sleepGoalAchieved,
           profileCompleteness: this.calculateProfileCompleteness(
-            user,
-            sleepProfile,
-            habits,
+            user as User,
+            sleepProfile as SleepProfile | undefined,
+            habits as Habit[],
           ),
         },
         cacheTime: Date.now(),
@@ -299,15 +317,15 @@ export class BusinessLogicService {
     habitId: string,
     userId: string,
   ): Promise<Habit> {
-    const [habit] = await tx
-      .select()
-      .from(schema.habits)
-      .where(
-        and(eq(schema.habits.id, habitId), eq(schema.habits.userId, userId)),
-      );
+    const habit = await tx.habit.findFirst({
+      where: {
+        id: habitId,
+        userId,
+      },
+    });
 
     if (!habit) throw new HTTPException(404, { message: 'Habit not found' });
-    return habit;
+    return habit as Habit;
   }
 
   /**
@@ -319,15 +337,18 @@ export class BusinessLogicService {
     completionDate: Date,
   ): Promise<void> {
     const today = format(completionDate, 'yyyy-MM-dd');
-    const [existingCompletion] = await tx
-      .select()
-      .from(schema.habitCompletions)
-      .where(
-        and(
-          eq(schema.habitCompletions.habitId, habitId),
-          sql`DATE(${schema.habitCompletions.completedAt}) = ${today}`,
-        ),
-      );
+    const startOfDay = new Date(`${today}T00:00:00.000Z`);
+    const endOfDay = new Date(`${today}T23:59:59.999Z`);
+
+    const existingCompletion = await tx.habitCompletion.findFirst({
+      where: {
+        habitId,
+        completedAt: {
+          gte: startOfDay,
+          lte: endOfDay,
+        },
+      },
+    });
 
     if (existingCompletion) {
       throw new HTTPException(400, {
@@ -345,13 +366,14 @@ export class BusinessLogicService {
     userId: string,
     completionDate: Date,
   ): Promise<string> {
-    const completionId = nanoid();
-    await tx.insert(schema.habitCompletions).values({
-      habitId,
-      userId,
-      completedAt: completionDate,
+    const completion = await tx.habitCompletion.create({
+      data: {
+        habitId,
+        userId,
+        completedAt: completionDate,
+      },
     });
-    return completionId;
+    return completion.id;
   }
 
   /**
@@ -364,16 +386,15 @@ export class BusinessLogicService {
     streak: HabitStreakData,
     completionDate: Date,
   ): Promise<void> {
-    await tx
-      .update(schema.habits)
-      .set({
+    await tx.habit.update({
+      where: { id: habitId },
+      data: {
         currentStreak: streak.current,
         longestStreak: Math.max(habit.longestStreak ?? 0, streak.current),
         totalCompletions: (habit.totalCompletions ?? 0) + 1,
-        // lastCompletedAt: completionDate, // Field doesn't exist in schema
         updatedAt: new Date(),
-      })
-      .where(eq(schema.habits.id, habitId));
+      },
+    });
   }
 
   static async completeHabitWithStreakCalculation(
@@ -381,8 +402,7 @@ export class BusinessLogicService {
     habitId: string,
     completedAt?: Date,
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return executePrismaTransaction(async tx => {
       // Verify habit belongs to user
       const habit = await this.verifyHabitOwnership(tx, habitId, userId);
 
@@ -435,16 +455,15 @@ export class BusinessLogicService {
     userId: string,
   ): Promise<HabitStreakData> {
     // Tight coupling: Embedded streak calculation logic
-    const completions = await tx
-      .select()
-      .from(schema.habitCompletions)
-      .where(
-        and(
-          eq(schema.habitCompletions.habitId, habitId),
-          eq(schema.habitCompletions.userId, userId),
-        ),
-      )
-      .orderBy(desc(schema.habitCompletions.completedAt));
+    const completions = await tx.habitCompletion.findMany({
+      where: {
+        habitId,
+        userId,
+      },
+      orderBy: {
+        completedAt: 'desc',
+      },
+    });
 
     let currentStreak = 0;
     let maxStreak = 0;
@@ -489,13 +508,11 @@ export class BusinessLogicService {
   private static async getSleepProfileForAlarm(
     tx: TransactionContext,
     userId: string,
-  ): Promise<SleepProfile> {
-    const [sleepProfile] = await tx
-      .select()
-      .from(schema.sleepProfiles)
-      .where(eq(schema.sleepProfiles.userId, userId))
-      .orderBy(desc(schema.sleepProfiles.createdAt))
-      .limit(1);
+  ): Promise<DatabaseSleepProfile> {
+    const sleepProfile = await tx.sleepProfile.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
 
     if (!sleepProfile) {
       throw new HTTPException(400, {
@@ -511,7 +528,7 @@ export class BusinessLogicService {
    */
   private static calculateSleepWindow(
     targetWakeTime: Date,
-    sleepProfile: SleepProfile,
+    sleepProfile: DatabaseSleepProfile,
   ) {
     const targetBedtime = new Date(
       targetWakeTime.getTime() -
@@ -531,13 +548,12 @@ export class BusinessLogicService {
   private static async getRecentSleepData(
     tx: TransactionContext,
     userId: string,
-  ): Promise<SleepSession[]> {
-    return tx
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(7); // Last 7 nights
+  ): Promise<DatabaseSleepSession[]> {
+    return tx.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: 7, // Last 7 nights
+    });
   }
 
   static async createSmartAlarmWithSleepAnalysis(
@@ -545,8 +561,7 @@ export class BusinessLogicService {
     targetWakeTime: Date,
     bedtimeReminder?: Date,
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return executePrismaTransaction(async tx => {
       // Get user's sleep profile
       const sleepProfile = await this.getSleepProfileForAlarm(tx, userId);
 
@@ -564,25 +579,26 @@ export class BusinessLogicService {
       );
 
       // Create smart alarm
-      const alarmId = nanoid();
-      await tx.insert(schema.smartAlarms).values({
-        userId,
-        sleepProfileId: sleepProfile.id,
-        plannedBedtime: targetBedtime,
-        plannedWakeTime: targetWakeTime,
-        targetWakeTime,
-        earliestWakeTime,
-        bedtimeReminder: bedtimeReminder ?? targetBedtime,
-        isActive: true,
-        metadata: {
-          sleepAnalysis: recommendations,
-          createdFromProfile: sleepProfile.id,
-          smartAlarmWindow,
+      const alarm = await tx.smartAlarm.create({
+        data: {
+          userId,
+          sleepProfileId: sleepProfile.id,
+          plannedBedtime: targetBedtime,
+          plannedWakeTime: targetWakeTime,
+          targetWakeTime,
+          earliestWakeTime,
+          bedtimeReminder: bedtimeReminder ?? targetBedtime,
+          isActive: true,
+          metadata: JSON.stringify({
+            sleepAnalysis: recommendations,
+            createdFromProfile: sleepProfile.id,
+            smartAlarmWindow,
+          }),
         },
       });
 
       return {
-        alarmId,
+        alarmId: alarm.id,
         targetWakeTime,
         earliestWakeTime,
         bedtimeReminder: bedtimeReminder ?? targetBedtime,
@@ -603,14 +619,13 @@ export class BusinessLogicService {
     tx: TransactionContext,
     clubId: string,
   ): Promise<SportClub> {
-    const [club] = await tx
-      .select()
-      .from(schema.sportClubs)
-      .where(eq(schema.sportClubs.id, clubId));
+    const club = await tx.sportClub.findUnique({
+      where: { id: clubId },
+    });
     if (!club?.isActive) {
       throw new HTTPException(404, { message: 'Club not found or inactive' });
     }
-    return club;
+    return club as SportClub;
   }
 
   /**
@@ -621,16 +636,13 @@ export class BusinessLogicService {
     userId: string,
     clubId: string,
   ): Promise<void> {
-    const [existingMembership] = await tx
-      .select()
-      .from(schema.sportClubMembers)
-      .where(
-        and(
-          eq(schema.sportClubMembers.userId, userId),
-          eq(schema.sportClubMembers.clubId, clubId),
-          eq(schema.sportClubMembers.isActive, true),
-        ),
-      );
+    const existingMembership = await tx.sportClubMember.findFirst({
+      where: {
+        userId,
+        clubId,
+        isActive: true,
+      },
+    });
 
     if (existingMembership) {
       throw new HTTPException(400, {
@@ -647,23 +659,20 @@ export class BusinessLogicService {
     clubId: string,
     maxMembers: number,
   ): Promise<number> {
-    const memberCount = await tx
-      .select({ count: count() })
-      .from(schema.sportClubMembers)
-      .where(
-        and(
-          eq(schema.sportClubMembers.clubId, clubId),
-          eq(schema.sportClubMembers.isActive, true),
-        ),
-      );
+    const memberCount = await tx.sportClubMember.count({
+      where: {
+        clubId,
+        isActive: true,
+      },
+    });
 
-    if (memberCount[0] && memberCount[0].count >= maxMembers) {
+    if (memberCount >= maxMembers) {
       throw new HTTPException(400, {
         message: 'Club is at maximum capacity',
       });
     }
 
-    return memberCount[0]?.count ?? 0;
+    return memberCount;
   }
 
   static async joinSportClubWithValidation(
@@ -671,8 +680,7 @@ export class BusinessLogicService {
     clubId: string,
     role: 'member' | 'moderator' | 'admin' = 'member',
   ) {
-    const db = getDatabase();
-    return await db.transaction(async tx => {
+    return executePrismaTransaction(async tx => {
       // Verify club exists and is active
       const club = await this.verifyClubExists(tx, clubId);
 
@@ -688,28 +696,29 @@ export class BusinessLogicService {
       );
 
       // Create membership
-      const membershipId = nanoid();
-      await tx.insert(schema.sportClubMembers).values({
-        id: membershipId,
-        userId,
-        clubId,
-        role,
-        joinedAt: new Date(),
-        isActive: true,
-        metadata: {
-          joinMethod: 'direct',
-          welcomeMessageSent: false,
+      const membership = await tx.sportClubMember.create({
+        data: {
+          id: nanoid(),
+          userId,
+          clubId,
+          role,
+          joinedAt: new Date(),
+          isActive: true,
+          metadata: JSON.stringify({
+            joinMethod: 'direct',
+            welcomeMessageSent: false,
+          }),
         },
       });
 
       // Update club statistics
-      await tx
-        .update(schema.sportClubs)
-        .set({
+      await tx.sportClub.update({
+        where: { id: clubId },
+        data: {
           memberCount: currentMemberCount + 1,
           updatedAt: new Date(),
-        })
-        .where(eq(schema.sportClubs.id, clubId));
+        },
+      });
 
       // Update user cache
       const currentMemberships = this.clubMembershipCache.get(userId) ?? [];
@@ -718,15 +727,21 @@ export class BusinessLogicService {
       this.userCache.delete(userId); // Invalidate user cache
 
       return {
-        membershipId,
+        membership: {
+          id: membership.id,
+          clubId: club.id,
+          userId,
+          role,
+          joinedAt: new Date(),
+        },
         club: {
           id: club.id,
           name: club.name,
-          sport: club.sportType,
-          location: club.locationDescription,
+          sportType: club.sportType,
+          sport: club.sportType, // Backward compatibility
+          locationDescription: club.locationDescription,
+          location: club.locationDescription, // Backward compatibility
         },
-        role,
-        joinedAt: new Date(),
         memberCount: currentMemberCount + 1,
       };
     });
@@ -736,11 +751,13 @@ export class BusinessLogicService {
   // UTILITY METHODS FOR TIGHT COUPLING
   // ============================================================================
 
-  private static calculateSleepGoalStatus(sleepProfile: SleepProfile): boolean {
-    const targetDuration = sleepProfile.targetSleepDuration;
-    const recentAverage =
-      ((sleepProfile.metadata as Record<string, unknown>)
-        ?.recentAverageDuration as number) ?? 0;
+  private static calculateSleepGoalStatus(
+    sleepProfile: DatabaseSleepProfile,
+  ): boolean {
+    const targetDuration = Number(sleepProfile.targetSleepDuration);
+    // Since metadata might not exist, use learning data instead or set a default
+    const learningData = sleepProfile.learningData as Record<string, unknown> | null;
+    const recentAverage = (learningData?.recentAverageDuration as number) ?? targetDuration;
     return recentAverage >= targetDuration * 0.9; // Within 10% of goal
   }
 
@@ -754,9 +771,11 @@ export class BusinessLogicService {
     // User profile (40%)
     if (user.name) completeness += 10;
     if (user.email) completeness += 10;
-    if ((user.preferences as Record<string, unknown>)?.age) completeness += 10;
-    if ((user.preferences as Record<string, unknown>)?.fitnessLevel)
-      completeness += 10;
+    if (user.preferences && typeof user.preferences === 'object' && user.preferences !== null) {
+      const prefs = user.preferences as Record<string, unknown>;
+      if (prefs.age) completeness += 10;
+      if (prefs.fitnessLevel) completeness += 10;
+    }
 
     // Sleep profile (30%)
     if (sleepProfile) completeness += 30;
@@ -782,8 +801,8 @@ export class BusinessLogicService {
   }
 
   private static calculateSleepRecommendations(
-    recentSleepData: SleepSession[],
-    sleepProfile: SleepProfile,
+    recentSleepData: DatabaseSleepSession[],
+    sleepProfile: DatabaseSleepProfile,
   ): SleepRecommendation {
     if (recentSleepData.length === 0) {
       return {
@@ -803,7 +822,7 @@ export class BusinessLogicService {
         return sum + duration;
       }, 0) / recentSleepData.length;
 
-    const targetDuration = sleepProfile.targetSleepDuration;
+    const targetDuration = Number(sleepProfile.targetSleepDuration);
     const difference = targetDuration - averageDuration;
 
     if (Math.abs(difference) < 0.5) {

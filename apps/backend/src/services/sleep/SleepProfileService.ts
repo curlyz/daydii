@@ -168,7 +168,6 @@ export class SleepProfileService extends BusinessLogicService {
     userId: string,
     environmentalPreferences: EnvironmentalFactors,
   ) {
-    const db = getDatabase();
     const profile = await this.getSleepProfile(userId);
 
     const updatedLearningData = {
@@ -177,13 +176,13 @@ export class SleepProfileService extends BusinessLogicService {
       lastAnalysis: new Date().toISOString(),
     };
 
-    await db
-      .update(schema.sleepProfiles)
-      .set({
+    await prisma.sleepProfile.update({
+      where: { id: profile.id },
+      data: {
         learningData: updatedLearningData,
         updatedAt: new Date(),
-      })
-      .where(eq(schema.sleepProfiles.id, profile.id));
+      },
+    });
 
     // Clear cache
     this.profileCache.delete(userId);
@@ -195,7 +194,6 @@ export class SleepProfileService extends BusinessLogicService {
    * Update sleep goals
    */
   static async updateSleepGoals(userId: string, goals: string[]) {
-    const db = getDatabase();
     const profile = await this.getSleepProfile(userId);
 
     const updatedLearningData = {
@@ -204,13 +202,13 @@ export class SleepProfileService extends BusinessLogicService {
       lastAnalysis: new Date().toISOString(),
     };
 
-    await db
-      .update(schema.sleepProfiles)
-      .set({
+    await prisma.sleepProfile.update({
+      where: { id: profile.id },
+      data: {
         learningData: updatedLearningData,
         updatedAt: new Date(),
-      })
-      .where(eq(schema.sleepProfiles.id, profile.id));
+      },
+    });
 
     // Clear cache
     this.profileCache.delete(userId);
@@ -230,16 +228,15 @@ export class SleepProfileService extends BusinessLogicService {
       smartAlarmWindow?: number;
     },
   ) {
-    const db = getDatabase();
     const profile = await this.getSleepProfile(userId);
 
-    await db
-      .update(schema.sleepProfiles)
-      .set({
+    await prisma.sleepProfile.update({
+      where: { id: profile.id },
+      data: {
         ...targets,
         updatedAt: new Date(),
-      })
-      .where(eq(schema.sleepProfiles.id, profile.id));
+      },
+    });
 
     // Clear cache
     this.profileCache.delete(userId);

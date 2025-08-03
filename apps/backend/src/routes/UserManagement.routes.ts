@@ -23,9 +23,7 @@ import {
   generateJWTToken,
   refreshJWTToken,
 } from '../middleware/auth.js';
-import { getDatabase } from '../db/connection.js';
-import * as schema from '../db/schema.js';
-import { eq, and, sql } from 'drizzle-orm';
+import { getPrisma } from '../db/prisma.js';
 import { nanoid } from 'nanoid';
 
 const routes = new Hono();
@@ -188,14 +186,12 @@ routes.post(
       const data = c.req.valid('json');
 
       // Check if user already exists
-      const db = getDatabase();
-      const existingUser = await db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.email, data.email))
-        .limit(1);
+      const prisma = getPrisma();
+      const existingUser = await prisma.user.findUnique({
+        where: { email: data.email },
+      });
 
-      if (existingUser.length > 0) {
+      if (existingUser) {
         throw new HTTPException(409, {
           message: 'User with this email already exists',
         });
@@ -215,12 +211,15 @@ routes.post(
       });
 
       // Store password in user preferences for JWT auth
-      await db
-        .update(schema.users)
-        .set({
-          preferences: sql`jsonb_set(COALESCE(preferences, '{}'), '{password}', ${JSON.stringify(hashedPassword)})`,
-        })
-        .where(eq(schema.users.id, user.id));
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          preferences: {
+            ...((user.preferences as object) || {}),
+            password: hashedPassword,
+          },
+        },
+      });
 
       // Generate JWT tokens
       const accessToken = generateJWTToken({
@@ -298,23 +297,25 @@ routes.post(
       const { email, password } = c.req.valid('json');
 
       // Find user by email
-      const db = getDatabase();
-      const users = await db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.email, email))
-        .limit(1);
+      const prisma = getPrisma();
+      const user = await prisma.user.findUnique({
+        where: { email },
+      });
 
-      if (users.length === 0) {
+      if (!user) {
         throw new HTTPException(401, {
           message: 'Invalid email or password',
         });
       }
 
-      const user = users[0];
       // For now, we'll implement password storage later
       // This is a placeholder for JWT auth - password will be stored in metadata
-      const storedPassword = (user!.preferences as any)?.password as string;
+      const storedPassword = (
+        user.preferences as {
+          password?: string;
+          [key: string]: unknown;
+        } | null
+      )?.password;
       if (!storedPassword) {
         throw new HTTPException(401, {
           message: 'Please use your external authentication provider',
@@ -330,20 +331,20 @@ routes.post(
       }
 
       // Update last active timestamp
-      await db
-        .update(schema.users)
-        .set({ lastActiveAt: new Date() })
-        .where(eq(schema.users.id, user!.id));
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastActiveAt: new Date() },
+      });
 
       // Generate tokens
       const accessToken = generateJWTToken({
-        userId: user!.id,
-        email: user!.email ?? undefined,
-        name: user!.name ?? undefined,
+        userId: user.id,
+        email: user.email ?? undefined,
+        name: user.name ?? undefined,
       });
 
       const refreshToken = generateJWTToken({
-        userId: user!.id,
+        userId: user.id,
         email: user.email ?? undefined,
         name: user.name ?? undefined,
       });
@@ -431,6 +432,10 @@ routes.get('/users/profile', authMiddleware, async c => {
       user.id,
     );
 
+    if (!fullProfile) {
+      throw new HTTPException(404, { message: 'User profile not found' });
+    }
+
     return c.json({
       success: true,
       data: {
@@ -438,24 +443,25 @@ routes.get('/users/profile', authMiddleware, async c => {
           id: fullProfile.id,
           email: fullProfile.email,
           name: fullProfile.name,
-          avatar: fullProfile.avatar,
+          avatar: fullProfile.avatar || null,
           timezone: fullProfile.timezone,
-          preferences: fullProfile.preferences,
-          metadata: fullProfile.metadata,
-          isActive: fullProfile.isActive,
-          createdAt: fullProfile.createdAt,
-          updatedAt: fullProfile.updatedAt,
-          lastActiveAt: fullProfile.lastActiveAt,
+          preferences: fullProfile.preferences ?? {},
+          // Note: metadata and isActive fields not available in User schema
+          createdAt: fullProfile.createdAt || new Date(),
+          updatedAt: fullProfile.updatedAt || new Date(),
+          lastActiveAt: fullProfile.lastActiveAt || null,
         },
         sleepProfile: fullProfile.sleepProfile
           ? {
               targetBedtime: fullProfile.sleepProfile.targetBedtime,
               targetWakeTime: fullProfile.sleepProfile.targetWakeTime,
-              targetSleepDuration: fullProfile.sleepProfile.targetSleepDuration,
-              isSmartAlarmEnabled: fullProfile.sleepProfile.isSmartAlarmEnabled,
-              smartAlarmWindow: fullProfile.sleepProfile.smartAlarmWindow,
-              avgSleepOnset: fullProfile.sleepProfile.avgSleepOnset,
-              sleepDebt: fullProfile.sleepProfile.sleepDebt,
+              targetSleepDuration:
+                Number(fullProfile.sleepProfile.targetSleepDuration) || 8,
+              isSmartAlarmEnabled:
+                fullProfile.sleepProfile.isSmartAlarmEnabled || false,
+              smartAlarmWindow: fullProfile.sleepProfile.smartAlarmWindow || 30,
+              avgSleepOnset: Number(fullProfile.sleepProfile.avgSleepOnset) || 0,
+              sleepDebt: Number(fullProfile.sleepProfile.sleepDebt) || 0,
             }
           : null,
         habits: fullProfile.habits.map(habit => ({
@@ -467,9 +473,9 @@ routes.get('/users/profile', authMiddleware, async c => {
           color: habit.color,
           targetFrequency: habit.targetFrequency,
           targetCount: habit.targetCount,
-          currentStreak: habit.currentStreak,
-          longestStreak: habit.longestStreak,
-          totalCompletions: habit.totalCompletions,
+          currentStreak: habit.currentStreak ?? 0,
+          longestStreak: habit.longestStreak || 0,
+          totalCompletions: habit.totalCompletions || 0,
           isActive: habit.isActive,
           reminders: habit.reminders,
         })),
@@ -482,10 +488,12 @@ routes.get('/users/profile', authMiddleware, async c => {
         analytics: fullProfile.analytics,
       },
       metadata: {
-        cacheAge: Date.now() - fullProfile.cacheTime,
+        cacheAge: Date.now() - (fullProfile.cacheTime || Date.now()),
         dataFreshness:
-          fullProfile.cacheTime > Date.now() - 60000 ? 'fresh' : 'cached',
-        lastUpdated: fullProfile.updatedAt,
+          (fullProfile.cacheTime || 0) > Date.now() - 60000
+            ? 'fresh'
+            : 'cached',
+        lastUpdated: fullProfile.updatedAt || new Date(),
       },
     });
   } catch (error) {
@@ -510,17 +518,16 @@ routes.put(
       const updates = c.req.valid('json');
 
       // Update user record
-      const db = getDatabase();
-      const updatedUsers = await db
-        .update(schema.users)
-        .set({
+      const prisma = getPrisma();
+      const updatedUser = await prisma.user.update({
+        where: { id: user.id },
+        data: {
           ...updates,
           updatedAt: new Date(),
-        })
-        .where(eq(schema.users.id, user.id))
-        .returning();
+        },
+      });
 
-      if (updatedUsers.length === 0) {
+      if (!updatedUser) {
         throw new HTTPException(404, { message: 'User not found' });
       }
 
@@ -532,19 +539,19 @@ routes.put(
         message: 'Profile updated successfully',
         data: {
           user: {
-            id: updatedUsers[0].id,
-            email: updatedUsers[0].email,
-            name: updatedUsers[0].name,
-            avatar: updatedUsers[0].avatar,
-            timezone: updatedUsers[0].timezone,
-            preferences: updatedUsers[0].preferences,
-            metadata: updatedUsers[0].metadata,
-            updatedAt: updatedUsers[0].updatedAt,
+            id: updatedUser.id,
+            email: updatedUser.email,
+            name: updatedUser.name,
+            avatar: updatedUser.avatar,
+            timezone: updatedUser.timezone,
+            preferences: updatedUser.preferences ?? {},
+            // Note: metadata field not available in User schema
+            updatedAt: updatedUser.updatedAt,
           },
         },
         metadata: {
           updatedFields: Object.keys(updates),
-          updatedAt: updatedUsers[0].updatedAt,
+          updatedAt: updatedUser.updatedAt,
         },
       });
     } catch (error) {
@@ -571,19 +578,22 @@ routes.get('/users/settings', authMiddleware, async c => {
     const user = c.get('user')!;
 
     // Get all user settings
-    const db = getDatabase();
-    const userSettings = await db
-      .select()
-      .from(schema.userSettings)
-      .where(eq(schema.userSettings.userId, user.id));
+    const prisma = getPrisma();
+    const userSettings = await prisma.userSetting.findMany({
+      where: { userId: user.id },
+    });
 
     // Organize settings by category
     const settings: Record<string, Record<string, any>> = {};
     for (const setting of userSettings) {
-      if (!settings[setting.category]) {
-        settings[setting.category] = {};
+      if (setting && setting.category) {
+        if (!settings[setting.category]) {
+          settings[setting.category] = {};
+        }
+        if (setting.key && settings[setting.category]) {
+          settings[setting.category][setting.key] = setting.value;
+        }
       }
-      settings[setting.category][setting.key] = setting.value;
     }
 
     // Add default settings if not found
@@ -652,7 +662,7 @@ routes.put(
       const user = c.get('user')!;
       const updates = c.req.valid('json');
 
-      const db = getDatabase();
+      const prisma = getPrisma();
       const updatedSettings: Array<{
         category: string;
         key: string;
@@ -664,9 +674,16 @@ routes.put(
         if (categorySettings && typeof categorySettings === 'object') {
           for (const [key, value] of Object.entries(categorySettings)) {
             // Upsert setting
-            await db
-              .insert(schema.userSettings)
-              .values({
+            await prisma.userSetting.upsert({
+              where: {
+                userId: user.id,
+                key,
+              },
+              update: {
+                value,
+                updatedAt: new Date(),
+              },
+              create: {
                 id: nanoid(),
                 userId: user.id,
                 category,
@@ -674,14 +691,8 @@ routes.put(
                 value,
                 createdAt: new Date(),
                 updatedAt: new Date(),
-              })
-              .onConflictDoUpdate({
-                target: [schema.userSettings.userId, schema.userSettings.key],
-                set: {
-                  value,
-                  updatedAt: new Date(),
-                },
-              });
+              },
+            });
 
             updatedSettings.push({ category, key, value });
           }
@@ -703,13 +714,13 @@ routes.put(
           sleepUpdates.smartAlarmWindow = updates.sleep.smartAlarmWindow;
 
         if (Object.keys(sleepUpdates).length > 0) {
-          await db
-            .update(schema.sleepProfiles)
-            .set({
+          await prisma.sleepProfile.updateMany({
+            where: { userId: user.id },
+            data: {
               ...sleepUpdates,
               updatedAt: new Date(),
-            })
-            .where(eq(schema.sleepProfiles.userId, user.id));
+            },
+          });
         }
       }
 
@@ -758,20 +769,22 @@ routes.post(
       const { currentPassword, newPassword } = c.req.valid('json');
 
       // Get current user with password
-      const db = getDatabase();
-      const currentUsers = await db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.id, user.id))
-        .limit(1);
+      const prisma = getPrisma();
+      const currentUser = await prisma.user.findUnique({
+        where: { id: user.id },
+      });
 
-      if (currentUsers.length === 0) {
+      if (!currentUser) {
         throw new HTTPException(404, { message: 'User not found' });
       }
 
-      const currentUser = currentUsers[0];
       // Get stored password from preferences
-      const storedPassword = currentUser.preferences?.password as string;
+      const storedPassword = (
+        currentUser.preferences as {
+          password?: string;
+          [key: string]: unknown;
+        } | null
+      )?.password;
       if (!storedPassword) {
         throw new HTTPException(400, {
           message: 'Cannot change password for this authentication method',
@@ -795,13 +808,16 @@ routes.post(
       const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
 
       // Update password in preferences
-      await db
-        .update(schema.users)
-        .set({
-          preferences: sql`jsonb_set(COALESCE(preferences, '{}'), '{password}', ${JSON.stringify(hashedNewPassword)})`,
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          preferences: {
+            ...((currentUser.preferences as object) || {}),
+            password: hashedNewPassword,
+          },
           updatedAt: new Date(),
-        })
-        .where(eq(schema.users.id, user.id));
+        },
+      });
 
       return c.json({
         success: true,
@@ -834,15 +850,13 @@ routes.post(
       const { email } = c.req.valid('json');
 
       // Check if user exists
-      const db = getDatabase();
-      const users = await db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.email, email))
-        .limit(1);
+      const prisma = getPrisma();
+      const user = await prisma.user.findUnique({
+        where: { email },
+      });
 
       // Always return success for security (don't reveal if email exists)
-      if (users.length === 0) {
+      if (!user) {
         return c.json({
           success: true,
           message:
@@ -855,19 +869,20 @@ routes.post(
       const resetExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
       // Store reset token in user preferences (in production, use separate table)
-      await db
-        .update(schema.users)
-        .set({
-          preferences: sql`jsonb_set(COALESCE(preferences, '{}'), '{passwordReset}', ${JSON.stringify(
-            {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          preferences: {
+            ...((user.preferences as object) || {}),
+            passwordReset: {
               token: resetToken,
               expiry: resetExpiry.toISOString(),
               requestedAt: new Date().toISOString(),
             },
-          )})`,
+          },
           updatedAt: new Date(),
-        })
-        .where(eq(schema.users.id, users[0].id));
+        },
+      });
 
       // TODO: Send email with reset link
       // In production, implement email service integration
@@ -909,37 +924,40 @@ routes.delete('/users/account', authMiddleware, async c => {
     const user = c.get('user')!;
 
     // Soft delete by deactivating account
-    const db = getDatabase();
-    await db
-      .update(schema.users)
-      .set({
+    const prisma = getPrisma();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
         email: `deleted_${user.id}@daydii.app`, // Anonymize email
         name: 'Deleted User',
         avatar: null,
-        preferences: sql`jsonb_set(COALESCE(preferences, '{}'), '{deletedAt}', ${JSON.stringify(new Date().toISOString())})`,
+        preferences: {
+          // Note: user.preferences not available in AuthenticatedUser type
+          deletedAt: new Date().toISOString(),
+        },
         updatedAt: new Date(),
-      })
-      .where(eq(schema.users.id, user.id));
+      },
+    });
 
     // Deactivate related records
     await Promise.all([
       // Deactivate habits
-      db
-        .update(schema.habits)
-        .set({ isActive: false })
-        .where(eq(schema.habits.userId, user.id)),
+      prisma.habit.updateMany({
+        where: { userId: user.id },
+        data: { isActive: false },
+      }),
 
       // Deactivate club memberships
-      db
-        .update(schema.sportClubMembers)
-        .set({ isActive: false })
-        .where(eq(schema.sportClubMembers.userId, user.id)),
+      prisma.sportClubMember.updateMany({
+        where: { userId: user.id },
+        data: { isActive: false },
+      }),
 
       // Deactivate sleep profiles
-      db
-        .update(schema.sleepProfiles)
-        .set({ isActive: false })
-        .where(eq(schema.sleepProfiles.userId, user.id)),
+      prisma.sleepProfile.updateMany({
+        where: { userId: user.id },
+        data: { isActive: false },
+      }),
     ]);
 
     // Clear all caches

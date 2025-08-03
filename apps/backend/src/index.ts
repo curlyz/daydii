@@ -12,14 +12,35 @@ import type { AppVariables } from './types/index.js';
 import { logger } from 'hono/logger';
 import { cors } from 'hono/cors';
 import { compress } from 'hono/compress';
-import { timeout } from 'hono/timeout';
+// Timeout middleware available if needed
+// import { timeout } from 'hono/timeout';
 import { prettyJSON } from 'hono/pretty-json';
 import { HTTPException } from 'hono/http-exception';
 
 // Platform-neutral imports
 import { getCorsOrigins, getEnvironmentSummary, isDevelopment } from './env.js';
-import database from './db/connection.js';
+import { prisma } from './lib/prisma.js';
 import { defaultLogger } from './utils/logger.js';
+
+// Database health check function
+async function checkDatabaseHealth() {
+  try {
+    const start = Date.now();
+    await prisma.$queryRaw`SELECT 1`;
+    const latency = Date.now() - start;
+
+    return {
+      status: 'healthy',
+      latency: `${latency}ms`,
+    };
+  } catch (error) {
+    return {
+      status: 'unhealthy',
+      error:
+        error instanceof Error ? error.message : 'Database connection failed',
+    };
+  }
+}
 
 // Middleware
 import { authMiddleware, optionalAuthMiddleware } from './middleware/auth.js';
@@ -32,9 +53,28 @@ import userManagementRoutes from './routes/UserManagement.routes.js';
 import habitTrackingRoutes from './routes/HabitTracking.routes.js';
 import sleepIntelligenceRoutes from './routes/SleepIntelligence.routes.js';
 import sportsCommunityRoutes from './routes/SportsCommunitty.routes.js';
+import documentationRoutes from './routes/Documentation.routes.js';
+
+// tRPC integration
+import { setupTRPCRoute, setupTRPCWebSocket } from './trpc/hono.js';
+import { routerMetadata } from './trpc/router.js';
 
 // Initialize Hono app
 const app = new Hono<{ Variables: AppVariables }>();
+
+// Constants
+const PLACEHOLDER_MESSAGES = {
+  SLEEP_PROFILE: "This will return the user's sleep profile",
+  USER_HABITS: "This will return the user's habits",
+  NEARBY_CLUBS: 'This will return nearby sports clubs',
+} as const;
+
+const API_ROUTES = {
+  RISE_API: '/rise/api',
+  RISE_API_V1: '/rise/api/v1',
+  API: '/api',
+  API_V1: '/api/v1',
+} as const;
 
 // ============================================================================
 // GLOBAL MIDDLEWARE
@@ -137,7 +177,7 @@ app.notFound(c => {
 app.get('/health', async c => {
   try {
     // Check database health
-    const dbHealth = await database.checkHealth();
+    const dbHealth = await checkDatabaseHealth();
 
     // Check environment
     const envSummary = getEnvironmentSummary();
@@ -178,16 +218,12 @@ app.get('/health', async c => {
 // Detailed health endpoint (authenticated)
 app.get('/health/detailed', authMiddleware, async c => {
   try {
-    const dbStats = await database.getStats();
-    const dbHealth = await database.checkHealth();
+    const dbHealth = await checkDatabaseHealth();
 
     return c.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
-      database: {
-        ...dbHealth,
-        stats: dbStats,
-      },
+      database: dbHealth,
       environment: getEnvironmentSummary(),
       system: {
         nodeVersion: process.version,
@@ -219,11 +255,108 @@ app.get('/', c => {
     features: getEnvironmentSummary(),
     documentation: {
       health: '/health',
-      api: '/rise/api',
+      trpc: '/trpc',
+      'trpc-playground': isDevelopment ? '/trpc-playground' : undefined,
+      'rise-api': API_ROUTES.RISE_API,
       'api-legacy': '/api',
+      modules: {
+        'user-management': '/rise/api/users',
+        'habit-tracking': '/rise/api/habits',
+        'sleep-intelligence': '/rise/api/sleep',
+        'sports-community': '/rise/api/sports',
+      },
+    },
+    tRPC: {
+      version: routerMetadata.version,
+      totalProcedures: routerMetadata.totalProcedures,
+      routes: routerMetadata.routes,
+      features: routerMetadata.features,
+      endpoint: '/trpc',
     },
     timestamp: new Date().toISOString(),
   });
+});
+
+// ============================================================================
+// tRPC ROUTES - TYPE-SAFE API
+// ============================================================================
+
+// tRPC endpoint with full middleware stack
+setupTRPCRoute(app, '/trpc');
+
+// WebSocket support for tRPC subscriptions
+setupTRPCWebSocket(app, '/trpc/ws');
+
+// Development-only tRPC playground
+if (isDevelopment) {
+  app.get('/trpc-playground', c => {
+    return c.html(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>tRPC Playground - Daydii API</title>
+          <style>
+            body { font-family: system-ui, sans-serif; margin: 2rem; }
+            .container { max-width: 800px; margin: 0 auto; }
+            .endpoint { background: #f5f5f5; padding: 1rem; border-radius: 4px; margin: 1rem 0; }
+            .method { color: #0066cc; font-weight: bold; }
+            .path { font-family: monospace; }
+            .description { color: #666; margin-top: 0.5rem; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>🚀 tRPC API Playground</h1>
+            <p>Welcome to the Daydii tRPC API. Below are the available endpoints:</p>
+            
+            <div class="endpoint">
+              <div class="method">GET/POST</div>
+              <div class="path">/trpc</div>
+              <div class="description">Main tRPC endpoint for all procedures</div>
+            </div>
+            
+            <h2>Available Procedures</h2>
+            <p>User Management: register, login, profile, settings, changePassword, deleteAccount</p>
+            <p>For detailed procedure list, check the API documentation.</p>
+            
+            <h2>Usage</h2>
+            <p>Use the tRPC client library to make type-safe API calls:</p>
+            <pre>
+// Example: Get user profile
+const user = await trpc.user.me.query();
+
+// Example: Create a habit
+const habit = await trpc.habits.create.mutate({
+  name: "Daily Exercise",
+  category: "health",
+  targetFrequency: "daily",
+  targetCount: 1,
+  color: "#3b82f6"
+});
+            </pre>
+            
+            <h2>Authentication</h2>
+            <p>Include your JWT token in the Authorization header:</p>
+            <pre>Authorization: Bearer your-jwt-token</pre>
+            
+            <h2>Documentation</h2>
+            <ul>
+              <li><a href="https://trpc.io/docs" target="_blank">tRPC Documentation</a></li>
+              <li><a href="/health" target="_blank">API Health Check</a></li>
+              <li><a href="/" target="_blank">API Overview</a></li>
+            </ul>
+          </div>
+        </body>
+      </html>
+    `);
+  });
+}
+
+defaultLogger.info('tRPC routes configured:', {
+  endpoint: '/trpc',
+  procedures: routerMetadata.totalProcedures,
+  playground: isDevelopment ? '/trpc-playground' : 'disabled',
+  websocket: '/trpc/ws',
 });
 
 // ============================================================================
@@ -267,7 +400,7 @@ api.get('/sleep/profile', authMiddleware, c => {
   return c.json({
     message: 'Sleep profile endpoint working',
     userId: user.id,
-    placeholder: "This will return the user's sleep profile",
+    placeholder: PLACEHOLDER_MESSAGES.SLEEP_PROFILE,
   });
 });
 
@@ -279,7 +412,7 @@ api.get('/habits', authMiddleware, c => {
   return c.json({
     message: 'Habits endpoint working',
     userId: user.id,
-    placeholder: "This will return the user's habits",
+    placeholder: PLACEHOLDER_MESSAGES.USER_HABITS,
   });
 });
 
@@ -288,7 +421,7 @@ api.get('/sports/clubs/nearby', optionalAuthMiddleware, c => {
   return c.json({
     message: 'Sports clubs endpoint working',
     userId: user?.id ?? 'anonymous',
-    placeholder: 'This will return nearby sports clubs',
+    placeholder: PLACEHOLDER_MESSAGES.NEARBY_CLUBS,
   });
 });
 
@@ -297,20 +430,31 @@ api.get('/sports/clubs/nearby', optionalAuthMiddleware, c => {
 // ============================================================================
 
 // User Management Module
-app.route('/rise/api/v1', userManagementRoutes);
-app.route('/rise/api', userManagementRoutes);
+app.route(API_ROUTES.RISE_API_V1, userManagementRoutes);
+app.route(API_ROUTES.RISE_API, userManagementRoutes);
 
 // Habit Tracking Module
-app.route('/rise/api/v1', habitTrackingRoutes);
-app.route('/rise/api', habitTrackingRoutes);
+app.route(API_ROUTES.RISE_API_V1, habitTrackingRoutes);
+app.route(API_ROUTES.RISE_API, habitTrackingRoutes);
 
 // Sleep Intelligence Module
-app.route('/rise/api/v1', sleepIntelligenceRoutes);
-app.route('/rise/api', sleepIntelligenceRoutes);
+app.route(API_ROUTES.RISE_API_V1, sleepIntelligenceRoutes);
+app.route(API_ROUTES.RISE_API, sleepIntelligenceRoutes);
 
 // Sports Community Module
-app.route('/rise/api/v1', sportsCommunityRoutes);
-app.route('/rise/api', sportsCommunityRoutes);
+app.route(API_ROUTES.RISE_API_V1, sportsCommunityRoutes);
+app.route(API_ROUTES.RISE_API, sportsCommunityRoutes);
+
+// API Documentation Module
+app.route(API_ROUTES.RISE_API_V1, documentationRoutes);
+app.route(API_ROUTES.RISE_API, documentationRoutes);
+
+// ============================================================================
+// tRPC API ROUTES (Type-safe procedures)
+// ============================================================================
+
+// tRPC routes are mounted via setupTRPCRoute() above
+// No additional routing needed here
 
 // Tightly coupled legacy routes (original implementation)
 app.route('/rise/api/v1/legacy', tightlyCoupledRoutes);
@@ -321,14 +465,16 @@ app.route('/rise/api/legacy', tightlyCoupledRoutes);
 // ============================================================================
 
 // Legacy routes without /rise prefix for backward compatibility
-app.route('/api/v1', userManagementRoutes);
-app.route('/api', userManagementRoutes);
-app.route('/api/v1', habitTrackingRoutes);
-app.route('/api', habitTrackingRoutes);
-app.route('/api/v1', sleepIntelligenceRoutes);
-app.route('/api', sleepIntelligenceRoutes);
-app.route('/api/v1', sportsCommunityRoutes);
-app.route('/api', sportsCommunityRoutes);
+app.route(API_ROUTES.API_V1, userManagementRoutes);
+app.route(API_ROUTES.API, userManagementRoutes);
+app.route(API_ROUTES.API_V1, habitTrackingRoutes);
+app.route(API_ROUTES.API, habitTrackingRoutes);
+app.route(API_ROUTES.API_V1, sleepIntelligenceRoutes);
+app.route(API_ROUTES.API, sleepIntelligenceRoutes);
+app.route(API_ROUTES.API_V1, sportsCommunityRoutes);
+app.route(API_ROUTES.API, sportsCommunityRoutes);
+app.route(API_ROUTES.API_V1, documentationRoutes);
+app.route(API_ROUTES.API, documentationRoutes);
 
 // Original legacy placeholder routes
 app.route('/api/v1/legacy', api);
@@ -362,13 +508,8 @@ async function initializeServer() {
     defaultLogger.info('Starting Daydii Backend...');
     defaultLogger.info('Environment Summary:', getEnvironmentSummary());
 
-    // Initialize database
-    await database.initialize();
-
-    // Run migrations if needed
-    if (isDevelopment) {
-      await database.runMigrations();
-    }
+    // Initialize database connection
+    await prisma.$connect();
 
     defaultLogger.info('Server initialization completed');
   } catch (error) {
@@ -383,7 +524,7 @@ function setupGracefulShutdown() {
     defaultLogger.info(`Received ${signal}, shutting down gracefully...`);
 
     try {
-      await database.close();
+      await prisma.$disconnect();
       defaultLogger.info('Database connections closed');
 
       defaultLogger.info('Server shutdown completed');
