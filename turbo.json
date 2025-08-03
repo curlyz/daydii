@@ -3,18 +3,88 @@
   "ui": "tui",
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "dependsOn": ["^build", "type-check"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**", "build/**"]
     },
     "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "dependsOn": ["build"],
       "cache": false,
       "persistent": true
     },
     "lint": {
       "dependsOn": ["^lint"]
     },
+    "lint:check": {
+      "dependsOn": ["^lint:check"]
+    },
+    "format": {
+      "dependsOn": ["^format"]
+    },
+    "format:check": {
+      "dependsOn": ["^format:check"]
+    },
+    "type-check": {
+      "dependsOn": ["^type-check"]
+    },
+    "quality-check": {
+      "dependsOn": ["lint:check", "format:check", "type-check"]
+    },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "test:watch": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "db:generate": {
+      "cache": false
+    },
+    "db:push": {
+      "cache": false
+    },
+    "db:studio": {
+      "cache": false,
+      "persistent": true
+    },
+    "db:migrate": {
+      "cache": false
+    },
+    "db:seed": {
+      "cache": false
+    },
+    "deploy:railway": {
+      "dependsOn": ["build", "quality-check"],
+      "cache": false
+    },
+    "deploy:fly": {
+      "dependsOn": ["build", "quality-check"],
+      "cache": false
+    },
+    "deploy:cloudrun": {
+      "dependsOn": ["build", "quality-check"],
+      "cache": false
+    },
+    "deploy:docker": {
+      "dependsOn": ["build", "quality-check"],
+      "cache": false
+    },
+    "docker:dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "docker:down": {
+      "cache": false
+    },
+    "docker:clean": {
+      "cache": false
     },
     "clean": {
       "cache": false
