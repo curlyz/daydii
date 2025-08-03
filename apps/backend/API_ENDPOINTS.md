@@ -7,26 +7,28 @@ Complete API specification for the Daydii Hono serverless backend. All endpoints
 **Base URL**: `https://api.daydii.com/api/v1`  
 **Authentication**: Bearer JWT tokens from Clerk  
 **Rate Limiting**: 1000 requests per hour per user  
-**Response Format**: JSON  
+**Response Format**: JSON
 
 ## Endpoint Summary
 
 **Total Endpoints**: 89  
 **Public Endpoints**: 8  
-**Authenticated Endpoints**: 81  
+**Authenticated Endpoints**: 81
 
 ## 1. Authentication & User Management
 
 ### Public Authentication
+
 ```
 POST /auth/webhook/clerk          # Clerk webhook handler
 GET  /auth/health                 # Health check
 ```
 
 ### User Management
+
 ```
 GET    /users/{userId}            # Get user profile
-PUT    /users/{userId}            # Update user profile  
+PUT    /users/{userId}            # Update user profile
 DELETE /users/{userId}            # Delete user account
 POST   /users/{userId}/avatar     # Upload user avatar
 GET    /users/{userId}/preferences # Get user preferences
@@ -34,6 +36,7 @@ PUT    /users/{userId}/preferences # Update user preferences
 ```
 
 **Services Required**:
+
 - UserService: Profile management, preferences
 - AuthService: JWT validation, Clerk integration
 - FileService: Avatar upload to Cloudflare R2
@@ -41,6 +44,7 @@ PUT    /users/{userId}/preferences # Update user preferences
 ## 2. Sleep Intelligence System
 
 ### Sleep Profiles
+
 ```
 GET    /sleep/profiles/{userId}         # Get user sleep profiles
 POST   /sleep/profiles                  # Create sleep profile
@@ -49,6 +53,7 @@ DELETE /sleep/profiles/{profileId}      # Delete sleep profile
 ```
 
 ### Smart Alarms (AI-Powered)
+
 ```
 GET    /sleep/smart-alarms/{userId}     # Get user smart alarms
 POST   /sleep/smart-alarms              # Create smart alarm
@@ -60,6 +65,7 @@ POST   /sleep/smart-alarms/{alarmId}/dismiss # Dismiss alarm
 ```
 
 ### Sleep Sessions & Analytics
+
 ```
 GET    /sleep/sessions/{userId}         # Get sleep sessions
 POST   /sleep/sessions                  # Record sleep session
@@ -70,6 +76,7 @@ POST   /sleep/sessions/mock-data        # Generate mock data (dev only)
 ```
 
 ### Legacy Alarms (Backward Compatibility)
+
 ```
 GET    /sleep/alarms/{userId}           # Get legacy alarms
 POST   /sleep/alarms                    # Create legacy alarm
@@ -78,6 +85,7 @@ DELETE /sleep/alarms/{alarmId}          # Delete legacy alarm
 ```
 
 **Services Required**:
+
 - SleepService: Profile and session management
 - SmartAlarmService: AI alarm calculations
 - AnalyticsService: Sleep insights and patterns
@@ -87,6 +95,7 @@ DELETE /sleep/alarms/{alarmId}          # Delete legacy alarm
 ## 3. Sports Community Platform
 
 ### Club Discovery & Management
+
 ```
 GET    /sports/clubs/nearby             # Find nearby clubs (geospatial)
 GET    /sports/clubs/search             # Search clubs with filters
@@ -99,6 +108,7 @@ GET    /sports/clubs/{userId}/recommended # Get recommended clubs
 ```
 
 ### Club Membership
+
 ```
 POST   /sports/clubs/{clubId}/join      # Join club
 DELETE /sports/clubs/{clubId}/leave     # Leave club
@@ -108,6 +118,7 @@ POST   /sports/clubs/{clubId}/members/{userId}/approve # Approve member
 ```
 
 ### Activities & Sessions
+
 ```
 GET    /sports/activities/nearby        # Find nearby activities
 GET    /sports/activities/{activityId}  # Get activity details
@@ -120,6 +131,7 @@ POST   /sports/activities/{activityId}/complete # Mark completed
 ```
 
 **Services Required**:
+
 - SportsService: Club and activity management
 - GeospatialService: Location-based discovery
 - SearchService: Typesense integration for club search
@@ -129,6 +141,7 @@ POST   /sports/activities/{activityId}/complete # Mark completed
 ## 4. Habit Tracking System
 
 ### Habit Management
+
 ```
 GET    /habits/{userId}                 # Get user habits
 POST   /habits                          # Create new habit
@@ -140,6 +153,7 @@ GET    /habits/{userId}/analytics       # Get habit analytics
 ```
 
 **Services Required**:
+
 - HabitService: CRUD operations and completion tracking
 - StreakService: Streak calculation and maintenance
 - AnalyticsService: Habit insights and patterns
@@ -147,6 +161,7 @@ GET    /habits/{userId}/analytics       # Get habit analytics
 ## 5. Notification & Push System
 
 ### Push Notifications
+
 ```
 POST   /notifications/send              # Send notification
 GET    /notifications/{userId}          # Get user notifications
@@ -157,6 +172,7 @@ POST   /notifications/test              # Test notification (dev only)
 ```
 
 **Services Required**:
+
 - NotificationService: Push notification delivery
 - PushTokenService: Device token management
 - SchedulerService: Notification scheduling
@@ -164,6 +180,7 @@ POST   /notifications/test              # Test notification (dev only)
 ## 6. File Upload & Media Management
 
 ### Image Upload
+
 ```
 POST   /files/images                    # Upload images
 POST   /files/avatar                    # Upload user avatar
@@ -174,6 +191,7 @@ GET    /files/{fileId}/url              # Get signed URL
 ```
 
 **Services Required**:
+
 - FileService: File upload to Cloudflare R2
 - ImageService: Image optimization and resizing
 - CDNService: Content delivery and caching
@@ -181,6 +199,7 @@ GET    /files/{fileId}/url              # Get signed URL
 ## 7. Settings & Configuration
 
 ### App Settings
+
 ```
 GET    /settings/{userId}               # Get user settings
 PUT    /settings/{userId}               # Update user settings
@@ -188,11 +207,13 @@ GET    /settings/global                 # Get global app settings
 ```
 
 **Services Required**:
+
 - SettingsService: User and global settings management
 
 ## 8. Data Synchronization
 
 ### Offline Sync
+
 ```
 POST   /sync/upload                     # Upload client changes
 GET    /sync/download/{userId}          # Download server changes
@@ -202,6 +223,7 @@ POST   /sync/bulk                       # Bulk operations
 ```
 
 **Services Required**:
+
 - SyncService: Bidirectional data synchronization
 - ConflictService: Conflict resolution algorithms
 - TimestampService: Client/server timestamp management
@@ -209,6 +231,7 @@ POST   /sync/bulk                       # Bulk operations
 ## 9. AI & Smart Features
 
 ### Sleep AI
+
 ```
 POST   /ai/sleep/optimization/{userId}  # Get sleep optimization
 GET    /ai/sleep/recommendations/{userId} # Get sleep recommendations
@@ -217,6 +240,7 @@ POST   /ai/sleep/quality-analysis       # Analyze sleep quality
 ```
 
 ### Smart Recommendations
+
 ```
 GET    /ai/recommendations/clubs/{userId} # Recommended clubs
 GET    /ai/recommendations/activities/{userId} # Recommended activities
@@ -225,6 +249,7 @@ GET    /ai/recommendations/sleep-schedule/{userId} # Optimal schedule
 ```
 
 **Services Required**:
+
 - AIService: OpenAI/Anthropic integration
 - RecommendationService: Personalized recommendations
 - PatternService: Behavior pattern analysis
@@ -232,6 +257,7 @@ GET    /ai/recommendations/sleep-schedule/{userId} # Optimal schedule
 ## 10. Analytics & Reporting
 
 ### Event Tracking
+
 ```
 POST   /analytics/events/batch          # Batch event tracking
 POST   /analytics/events/sleep          # Sleep events
@@ -242,6 +268,7 @@ POST   /analytics/events/system         # System events
 ```
 
 ### Analytics Insights
+
 ```
 GET    /analytics/sleep/{userId}        # Sleep analytics
 GET    /analytics/habits/{userId}       # Habit analytics
@@ -250,6 +277,7 @@ GET    /analytics/dashboard/{userId}    # Dashboard data
 ```
 
 **Services Required**:
+
 - AnalyticsService: Event processing and aggregation
 - InsightsService: Analytics calculations
 - PostHogService: External analytics integration
@@ -258,6 +286,7 @@ GET    /analytics/dashboard/{userId}    # Dashboard data
 ## 11. Real-time Features
 
 ### WebSocket Connections
+
 ```
 WS     /realtime/activities/{activityId} # Activity live updates
 WS     /realtime/clubs/{clubId}         # Club live updates
@@ -265,6 +294,7 @@ WS     /realtime/users/{userId}/notifications # Live notifications
 ```
 
 **Services Required**:
+
 - RealtimeService: Pusher Channels integration
 - WebSocketService: Connection management
 - EventService: Real-time event broadcasting
@@ -272,6 +302,7 @@ WS     /realtime/users/{userId}/notifications # Live notifications
 ## 12. Location & Geography
 
 ### Location Services
+
 ```
 GET    /locations/countries             # Get countries list
 GET    /locations/cities/{countryId}    # Get cities in country
@@ -281,6 +312,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 ```
 
 **Services Required**:
+
 - LocationService: Geographic data management
 - GeospatialService: Distance calculations
 - GeocodingService: Address to coordinates conversion
@@ -288,6 +320,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 ## Service Architecture Overview
 
 ### Core Services (Required for all endpoints)
+
 - **AuthService**: JWT validation, user authentication
 - **DatabaseService**: PlanetScale connection management
 - **CacheService**: Upstash Redis caching
@@ -295,6 +328,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - **ValidationService**: Request/response validation
 
 ### Feature-Specific Services
+
 - **SleepService**: Sleep profiles, sessions, analytics
 - **SmartAlarmService**: AI alarm calculations
 - **SportsService**: Club and activity management
@@ -307,6 +341,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - **RealtimeService**: Live updates
 
 ### External Service Integrations
+
 - **Clerk**: Authentication and user management
 - **PlanetScale**: Primary database
 - **Upstash Redis**: Caching and sessions
@@ -320,6 +355,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 ## Rate Limiting & Performance
 
 ### Rate Limits
+
 - **General API**: 1000 requests/hour per user
 - **File Upload**: 100 uploads/hour per user
 - **Analytics Events**: 10,000 events/hour per user
@@ -327,6 +363,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - **Sync Operations**: 500 operations/hour per user
 
 ### Performance Targets
+
 - **Response Time**: <200ms globally (P95)
 - **Database Query**: <50ms (P95)
 - **Cache Hit Ratio**: >85%
@@ -336,11 +373,13 @@ GET    /locations/hierarchy             # Get full location hierarchy
 ## Security & Compliance
 
 ### Authentication
+
 - JWT token validation on all protected endpoints
 - Clerk integration for user management
 - Role-based access control for admin features
 
 ### Data Protection
+
 - Input validation with Zod schemas
 - SQL injection prevention
 - Rate limiting per user and endpoint
@@ -348,6 +387,7 @@ GET    /locations/hierarchy             # Get full location hierarchy
 - Request/response logging
 
 ### Privacy Compliance
+
 - GDPR-compliant data handling
 - User data export capabilities
 - Data deletion workflows

@@ -3,6 +3,11 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 import prettierPlugin from 'eslint-plugin-prettier';
 import prettierConfig from 'eslint-config-prettier';
+import honoConfig from '@hono/eslint-config';
+import security from 'eslint-plugin-security';
+import sonarjs from 'eslint-plugin-sonarjs';
+import promise from 'eslint-plugin-promise';
+import unicorn from 'eslint-plugin-unicorn';
 
 export default [
   js.configs.recommended,
@@ -39,6 +44,10 @@ export default [
     plugins: {
       '@typescript-eslint': tsPlugin,
       prettier: prettierPlugin,
+      security,
+      sonarjs,
+      promise,
+      unicorn,
     },
     rules: {
       // Base ESLint rules
@@ -53,7 +62,7 @@ export default [
       // TypeScript-specific rules
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { 
+        {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
           caughtErrorsIgnorePattern: '^_',
@@ -98,7 +107,8 @@ export default [
         'error',
         {
           selector: 'CallExpression[callee.property.name="forEach"]',
-          message: 'Use for...of loop instead of forEach for better performance',
+          message:
+            'Use for...of loop instead of forEach for better performance',
         },
       ],
 
@@ -109,10 +119,70 @@ export default [
       'no-script-url': 'error',
 
       // Code quality
-      'complexity': ['warn', 10],
+      complexity: ['warn', 10],
       'max-depth': ['warn', 4],
       'max-lines-per-function': ['warn', 50],
       'max-params': ['warn', 4],
+
+      // Hono-specific rules
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/return-await': 'error',
+
+      // Security rules for serverless
+      'security/detect-object-injection': 'warn',
+      'security/detect-non-literal-regexp': 'error',
+      'security/detect-unsafe-regex': 'error',
+      'security/detect-buffer-noassert': 'error',
+      'security/detect-child-process': 'error',
+      'security/detect-disable-mustache-escape': 'error',
+      'security/detect-eval-with-expression': 'error',
+      'security/detect-no-csrf-before-method-override': 'error',
+      'security/detect-non-literal-fs-filename': 'warn',
+      'security/detect-non-literal-require': 'error',
+      'security/detect-possible-timing-attacks': 'warn',
+      'security/detect-pseudoRandomBytes': 'error',
+
+      // Promise handling (critical for serverless)
+      'promise/prefer-await-to-then': 'error',
+      'promise/no-callback-in-promise': 'error',
+      'promise/no-promise-in-callback': 'error',
+      'promise/no-nesting': 'error',
+      'promise/always-return': 'error',
+      'promise/catch-or-return': 'error',
+
+      // SonarJS code quality rules
+      'sonarjs/cognitive-complexity': ['error', 15],
+      'sonarjs/no-duplicate-string': ['error', { threshold: 5 }],
+      'sonarjs/no-duplicated-branches': 'error',
+      'sonarjs/no-identical-functions': 'error',
+      'sonarjs/no-nested-template-literals': 'error',
+      'sonarjs/prefer-immediate-return': 'error',
+      'sonarjs/prefer-single-boolean-return': 'error',
+
+      // Unicorn rules for modern patterns (most disabled due to ESLint 8 compatibility)
+      'unicorn/prefer-module': 'off',
+      'unicorn/prefer-node-protocol': 'off',
+      'unicorn/prefer-top-level-await': 'off',
+      'unicorn/no-array-for-each': 'off',
+      'unicorn/no-process-exit': 'off',
+      'unicorn/prevent-abbreviations': 'off',
+      'unicorn/filename-case': 'off',
+
+      // Hono Context and Response handling
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'CallExpression[callee.property.name="forEach"]',
+          message:
+            'Use for...of loop instead of forEach for better performance',
+        },
+        {
+          selector:
+            'ReturnStatement > CallExpression[callee.object.name="Response"][callee.property.name="json"]',
+          message:
+            'Use c.json() from Hono context instead of new Response().json()',
+        },
+      ],
 
       // Prettier integration
       'prettier/prettier': 'error',

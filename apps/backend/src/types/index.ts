@@ -2,6 +2,11 @@
  * Core type definitions for Daydii backend
  */
 
+// Import the actual Drizzle transaction type
+import type { PgTransaction } from 'drizzle-orm/pg-core';
+import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
+import type { ExtractTablesWithRelations } from 'drizzle-orm';
+
 // Base types
 export interface BaseEntity {
   id: string;
@@ -304,6 +309,9 @@ export interface AuthenticatedUser {
   clerkId: string;
   email: string | null;
   name: string;
+  authProvider: 'clerk' | 'jwt';
+  role?: string | undefined;
+  permissions?: string[] | undefined;
 }
 
 export interface JWTPayload {
@@ -364,4 +372,119 @@ export interface SleepOptimization {
   reasoning: string;
   confidence: number;
   adjustments: string[];
+}
+
+// Logger types
+export interface Logger {
+  info: (message: string, ...args: unknown[]) => void;
+  warn: (message: string, ...args: unknown[]) => void;
+  error: (message: string, ...args: unknown[]) => void;
+  debug: (message: string, ...args: unknown[]) => void;
+}
+
+export interface DatabaseQueryResult {
+  result: unknown;
+  timestamp: number;
+  ttl: number;
+}
+
+export interface DatabaseConnectionHealth {
+  isHealthy: boolean;
+  lastCheck: number;
+  consecutiveFailures: number;
+  totalQueries: number;
+  averageLatency: number;
+}
+
+export interface PostgresNotice {
+  message: string;
+  severity: string;
+  code: string;
+}
+
+export interface DatabaseHealthCheck {
+  status: 'healthy' | 'unhealthy';
+  latency?: number | undefined;
+  error?: string | undefined;
+  details: {
+    connected: boolean;
+    poolSize?: number;
+    activeConnections?: number;
+  };
+}
+
+export interface DatabaseStats {
+  tables: Record<string, number>;
+  totalRows: number;
+  databaseSize: string;
+}
+
+export interface TableStats {
+  schemaname: string;
+  tablename: string;
+  inserts: string;
+  updates: string;
+  deletes: string;
+  live_rows: string;
+}
+
+export interface DatabaseSizeResult {
+  size: string;
+}
+
+// Extended user types for business logic
+export interface UserWithProfile {
+  id: string;
+  email: string | null;
+  name: string;
+  clerkUserId?: string;
+  timezone: string;
+  preferences: Record<string, unknown>;
+  sleepProfile?: SleepProfile;
+  habits: Habit[];
+  clubMemberships: Array<{
+    clubId: string;
+    clubName: string;
+    role: string;
+  }>;
+  analytics: {
+    activeHabitsCount: number;
+    totalClubMemberships: number;
+    sleepGoalAchieved: boolean;
+    profileCompleteness: number;
+  };
+  cacheTime: number;
+}
+
+export interface HabitStreakData {
+  current: number;
+  max: number;
+}
+
+export interface HabitAchievement {
+  type: string;
+  description: string;
+  unlockedAt: Date;
+}
+
+export interface SleepRecommendation {
+  recommendation: string;
+  confidence: number;
+  averageDuration?: number;
+  targetDuration?: number;
+  adjustment?: string;
+}
+
+export type TransactionContext = PgTransaction<
+  PostgresJsQueryResultHKT,
+  Record<string, unknown>,
+  ExtractTablesWithRelations<Record<string, unknown>>
+>;
+
+// Hono context types using Variables approach (removed duplicate declarations)
+
+// Hono context types
+export interface AppVariables {
+  requestId: string;
+  user?: AuthenticatedUser;
 }
