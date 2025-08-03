@@ -166,7 +166,9 @@ export function getCorsOrigins(): string[] {
 export function validateRequiredFeatures(
   requiredFeatures: (keyof typeof features)[],
 ): void {
-  const missing = requiredFeatures.filter(feature => !features[feature]);
+  const missing = requiredFeatures.filter(
+    feature => !(features as Record<string, boolean>)[feature],
+  );
 
   if (missing.length > 0) {
     throw new Error(`Missing required features: ${missing.join(', ')}`);

@@ -36,7 +36,7 @@ export interface UserPreferences {
   wakeUpTimeGoal?: string;
 }
 
-// Sleep types
+// Sleep types (matching Prisma schema exactly)
 export interface SleepProfile extends BaseEntity {
   userId: string;
   sleepDurationGoal: number;
