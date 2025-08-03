@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Framework**: React Native (0.79.5) with Expo (53.0.20)
 - **Language**: TypeScript with relaxed strictness
-- **Database**: SQLite with Drizzle ORM + Supabase for cloud sync
+- **Database**: SQLite with Drizzle ORM for local-first architecture
 - **State Management**: React Context (BackgroundContext, ModalNavigationContext, NavigationPreferencesContext)
 - **Navigation**: Custom swipe-based navigation with react-native-pager-view
 - **Animations**: react-native-reanimated (3.17.4) + react-native-skia for advanced effects
@@ -51,6 +51,7 @@ npm run build:dev:android # Android development build
 **PostHog Integration**: The app uses PostHog for product analytics, user behavior tracking, feature flags, and session replay. This replaces the previous complex enterprise logging system.
 
 **Key Events Tracked**:
+
 - Sleep session analytics (duration, quality, wake methods)
 - Habit completion and streak tracking
 - Navigation patterns and screen engagement
@@ -148,9 +149,19 @@ import GlassButton from '@/components/GlassButton';
 
 ### Glass Morphism Design System
 
-- Consistent visual language across all components
-- Dynamic color adaptation based on background gradients
-- Performance-optimized with proper memoization
+- **Consistent visual language** across all components
+- **Dynamic color adaptation** based on background gradients
+- **Performance-optimized** with proper memoization
+
+**Advanced Glassmorphism Chart System:**
+
+- **GlassChartContainer**: Sophisticated chart wrapper component
+  - **Dynamic blur backgrounds** using `expo-blur` for depth
+  - **Chapter-adaptive theming** that blends with story progression
+  - **Interactive micro-animations**: breathing effects, press feedback
+  - **Haptic feedback** on all user interactions
+  - **Shimmer effects** synchronized with narrative context
+  - **Spring physics** for premium feel interactions
 
 ### Smart Alarm Architecture
 
@@ -201,6 +212,14 @@ import GlassButton from '@/components/GlassButton';
 3. Implement consistent props interface
 4. Export from `src/components/index.ts`
 
+### Adding Chart Visualizations
+
+1. **Wrap with GlassChartContainer**: Use glassmorphism wrapper
+2. **Pass chapter color**: Use `chapterColor` prop for theme adaptation
+3. **Implement animations**: Use `react-native-reanimated` exclusively
+4. **Add haptic feedback**: Use `expo-haptics` for interactions
+5. **Follow chart patterns**: Reference existing Sleep chart components
+
 ### Database Operations
 
 1. Define schema in `src/db/schema.ts`
@@ -212,18 +231,43 @@ import GlassButton from '@/components/GlassButton';
 
 - `src/screens/`: Main screen components (Sleep, Focus, Habit, Sport)
 - `src/components/`: Glass design system components
+  - `src/components/ui/layout/GlassChartContainer.tsx`: Advanced glassmorphism chart wrapper
+  - `src/components/sleep/`: Sleep visualization chart components
 - `src/contexts/`: React contexts for global state
 - `src/db/`: Database schema, services, and hooks
 - `src/navigation/`: Custom navigation system
 - `src/services/`: Business logic services (includes analytics and notifications)
 - `src/hooks/`: Reusable custom hooks (includes analytics)
+  - `src/hooks/useChapterColor.hook.ts`: Chapter color management for chart theming
 - `src/types/`: TypeScript type definitions
 
 ### Analytics Structure
+
 - `src/services/analytics/`: PostHog integration and event definitions
 - `src/hooks/useAnalytics.hook.ts`: React hooks for tracking user events
 
+### Sleep Chart Visualization System
+
+**Chart Components (6 types):**
+
+1. **SleepRiverTimeline**: Flowing river visualization with animated water flow
+2. **SleepLandscape**: Mountain terrain charts with drifting clouds
+3. **SleepMandala**: Circular pattern visualization with rotation animations
+4. **SleepWavePatterns**: Wave rhythm analysis with multiple flowing patterns
+5. **SleepArchitecture**: Building structure charts for habit progression
+6. **SleepGarden**: Growth visualization with plant stage animations
+
+**Technical Implementation:**
+
+- **SVG-based graphics** using `react-native-svg`
+- **Advanced animations** with `react-native-reanimated` (no legacy Animated API)
+- **Chapter-specific theming** that adapts to story progression
+- **Interactive elements** with haptic feedback
+- **Mock data generation** for development and testing
+- **Performance optimized** with proper memoization patterns
+
 ### Notification Structure
+
 - `src/services/notifications/`: Notification service and alarm management
 - `src/services/database/SmartAlarm.service.ts`: Smart alarm logic with real notifications
 
@@ -232,6 +276,8 @@ import GlassButton from '@/components/GlassButton';
 - **Notifications**: Smart alarm system fully implemented with expo-notifications
 - **No Tests**: Test suite not yet configured (`echo 'No tests configured'`)
 - **ESLint**: Configured with React Native specific rules
+- **Chart System**: All sleep visualizations use glassmorphism containers with chapter-adaptive theming
+- **Animation Architecture**: Exclusive use of `react-native-reanimated` - legacy `Animated` API is banned
 - **Prettier**: Integrated for code formatting
 - **TypeScript**: Relaxed config for rapid development
 - **Package Manager**: npm (no yarn.lock present)
