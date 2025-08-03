@@ -297,7 +297,7 @@ export const GlassChip: React.FC<GlassChipProps> = ({
         <GlassCard
           variant={outlined ? 'lighter' : chipVariant}
           depth={chipDepth}
-          style={
+          style={StyleSheet.flatten(
             [
               styles.chip,
               {
@@ -308,8 +308,8 @@ export const GlassChip: React.FC<GlassChipProps> = ({
               customStyle,
               disabled && styles.disabled,
               style,
-            ].filter((s): s is ViewStyle => Boolean(s)) as ViewStyle[]
-          }
+            ].filter((s): s is ViewStyle => Boolean(s))
+          )}
         >
           <View style={styles.content}>
             {avatar && <View style={styles.avatar}>{avatar}</View>}

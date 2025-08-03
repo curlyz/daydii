@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+  ColorValue,
+} from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -259,7 +266,13 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
           ]}
         >
           <LinearGradient
-            colors={variantConfig.colors}
+            colors={
+              variantConfig.colors as unknown as readonly [
+                ColorValue,
+                ColorValue,
+                ...ColorValue[],
+              ]
+            }
             style={[
               styles.circle,
               {
@@ -330,7 +343,13 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
               ]}
             >
               <LinearGradient
-                colors={variantConfig.colors}
+                colors={
+                  variantConfig.colors as unknown as readonly [
+                    ColorValue,
+                    ColorValue,
+                    ...ColorValue[],
+                  ]
+                }
                 style={[
                   styles.sectorFill,
                   {
@@ -401,7 +420,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   return (
     <GlassCard
       depth={depth}
-      style={[
+      style={StyleSheet.flatten([
         styles.container,
         {
           width: sizeConfig.size + 16,
@@ -409,7 +428,7 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
           backgroundColor: variantConfig.backgroundColor,
         },
         style,
-      ]}
+      ])}
     >
       <View style={styles.content}>
         {renderCircularProgress()}

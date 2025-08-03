@@ -16,6 +16,7 @@ import Svg, {
   G,
   Text as SvgText,
 } from 'react-native-svg';
+import GlassChartContainer from '@/components/ui/layout/GlassChartContainer';
 import { SleepHistoryViewState } from '@/types/sleep';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -24,9 +25,12 @@ interface SleepArchitectureProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
+  chapterColor?: string;
 }
 
-const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
+const SleepArchitecture: React.FC<SleepArchitectureProps> = ({
+  chapterColor = '#78716c',
+}) => {
   const animatedValue = useSharedValue(0);
   const buildingAnimation = useSharedValue(0);
 
@@ -86,128 +90,131 @@ const SleepArchitecture: React.FC<SleepArchitectureProps> = () => {
   });
 
   return (
-    <Animated.View style={[styles.container, animatedContainerStyle]}>
-      <Text style={styles.title}>Sleep Architecture Building</Text>
+    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
+        <Text style={styles.title}>Sleep Architecture Building</Text>
 
-      <View style={styles.architectureContainer}>
-        <Svg width={svgWidth} height={svgHeight}>
-          <Defs>
-            <LinearGradient
-              id="blockGradient"
-              x1="0%"
-              y1="0%"
-              x2="0%"
-              y2="100%"
-            >
-              <Stop offset="0%" stopColor="#6366F1" stopOpacity="0.9" />
-              <Stop offset="50%" stopColor="#8B5CF6" stopOpacity="0.7" />
-              <Stop offset="100%" stopColor="#A855F7" stopOpacity="0.5" />
-            </LinearGradient>
-            <LinearGradient
-              id="foundationGradient"
-              x1="0%"
-              y1="0%"
-              x2="0%"
-              y2="100%"
-            >
-              <Stop offset="0%" stopColor="#1E40AF" stopOpacity="0.9" />
-              <Stop offset="100%" stopColor="#3B82F6" stopOpacity="0.7" />
-            </LinearGradient>
-          </Defs>
+        <View style={styles.architectureContainer}>
+          <Svg width={svgWidth} height={svgHeight}>
+            <Defs>
+              <LinearGradient
+                id="blockGradient"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop offset="0%" stopColor="#6366F1" stopOpacity="0.9" />
+                <Stop offset="50%" stopColor="#8B5CF6" stopOpacity="0.7" />
+                <Stop offset="100%" stopColor="#A855F7" stopOpacity="0.5" />
+              </LinearGradient>
+              <LinearGradient
+                id="foundationGradient"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop offset="0%" stopColor="#1E40AF" stopOpacity="0.9" />
+                <Stop offset="100%" stopColor="#3B82F6" stopOpacity="0.7" />
+              </LinearGradient>
+            </Defs>
 
-          <G>
-            {/* Foundation line */}
-            <Rect
-              x={0}
-              y={baseY}
-              width={svgWidth}
-              height={5}
-              fill="url(#foundationGradient)"
-            />
+            <G>
+              {/* Foundation line */}
+              <Rect
+                x={0}
+                y={baseY}
+                width={svgWidth}
+                height={5}
+                fill="url(#foundationGradient)"
+              />
 
-            {/* Building blocks for each week */}
-            {buildingData.map((weekData, weekIndex) => {
-              const buildingWidth = svgWidth / buildingData.length - 20;
-              const buildingX =
-                weekIndex * (svgWidth / buildingData.length) + 10;
-              const blockHeight = 12;
-              const blocksToShow = Math.floor(
-                weekData.blocks * 0.85 // Static for now, can be enhanced with useAnimatedReaction later
-              );
+              {/* Building blocks for each week */}
+              {buildingData.map((weekData, weekIndex) => {
+                const buildingWidth = svgWidth / buildingData.length - 20;
+                const buildingX =
+                  weekIndex * (svgWidth / buildingData.length) + 10;
+                const blockHeight = 12;
+                const blocksToShow = Math.floor(
+                  weekData.blocks * 0.85 // Static for now, can be enhanced with useAnimatedReaction later
+                );
 
-              return (
-                <G key={weekIndex}>
-                  {Array.from({ length: blocksToShow }, (_, blockIndex) => {
-                    const blockY = baseY - (blockIndex + 1) * (blockHeight + 2);
-                    const blockWidth = buildingWidth - blockIndex * 2; // Tapering effect
-                    const blockX = buildingX + blockIndex;
+                return (
+                  <G key={weekIndex}>
+                    {Array.from({ length: blocksToShow }, (_, blockIndex) => {
+                      const blockY =
+                        baseY - (blockIndex + 1) * (blockHeight + 2);
+                      const blockWidth = buildingWidth - blockIndex * 2; // Tapering effect
+                      const blockX = buildingX + blockIndex;
 
-                    return (
-                      <React.Fragment key={blockIndex}>
-                        <Rect
-                          x={blockX}
-                          y={blockY}
-                          width={Math.max(20, blockWidth)}
-                          height={blockHeight}
-                          fill="url(#blockGradient)"
-                          opacity={0.7 + weekData.stability * 0.3}
-                          rx={2}
-                        />
-                      </React.Fragment>
-                    );
-                  })}
-                </G>
-              );
-            })}
+                      return (
+                        <React.Fragment key={blockIndex}>
+                          <Rect
+                            x={blockX}
+                            y={blockY}
+                            width={Math.max(20, blockWidth)}
+                            height={blockHeight}
+                            fill="url(#blockGradient)"
+                            opacity={0.7 + weekData.stability * 0.3}
+                            rx={2}
+                          />
+                        </React.Fragment>
+                      );
+                    })}
+                  </G>
+                );
+              })}
 
-            {/* Week labels */}
-            {buildingData.map((weekData, weekIndex) => {
-              const labelX =
-                weekIndex * (svgWidth / buildingData.length) +
-                svgWidth / buildingData.length / 2;
+              {/* Week labels */}
+              {buildingData.map((weekData, weekIndex) => {
+                const labelX =
+                  weekIndex * (svgWidth / buildingData.length) +
+                  svgWidth / buildingData.length / 2;
 
-              return (
-                <React.Fragment key={weekIndex}>
-                  <SvgText
-                    x={labelX}
-                    y={baseY + 20}
-                    textAnchor="middle"
-                    fill="rgba(255,255,255,0.8)"
-                    fontSize="12"
-                    fontWeight="500"
-                  >
-                    Week {weekData.week}
-                  </SvgText>
-                </React.Fragment>
-              );
-            })}
-          </G>
-        </Svg>
-      </View>
+                return (
+                  <React.Fragment key={weekIndex}>
+                    <SvgText
+                      x={labelX}
+                      y={baseY + 20}
+                      textAnchor="middle"
+                      fill="rgba(255,255,255,0.8)"
+                      fontSize="12"
+                      fontWeight="500"
+                    >
+                      Week {weekData.week}
+                    </SvgText>
+                  </React.Fragment>
+                );
+              })}
+            </G>
+          </Svg>
+        </View>
 
-      <View style={styles.buildingInfo}>
-        <Text style={styles.infoTitle}>Building Progress</Text>
-        <View style={styles.infoItems}>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Foundation</Text>
-            <Text style={styles.infoValue}>Strong sleep routine</Text>
-          </View>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Structure</Text>
-            <Text style={styles.infoValue}>Consistent timing</Text>
-          </View>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Height</Text>
-            <Text style={styles.infoValue}>Habit strength</Text>
+        <View style={styles.buildingInfo}>
+          <Text style={styles.infoTitle}>Building Progress</Text>
+          <View style={styles.infoItems}>
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Foundation</Text>
+              <Text style={styles.infoValue}>Strong sleep routine</Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Structure</Text>
+              <Text style={styles.infoValue}>Consistent timing</Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Height</Text>
+              <Text style={styles.infoValue}>Habit strength</Text>
+            </View>
           </View>
         </View>
-      </View>
-    </Animated.View>
+      </Animated.View>
+    </GlassChartContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  containerContent: {
     flex: 1,
   },
   title: {

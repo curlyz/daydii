@@ -148,15 +148,16 @@ const GlassTextArea: React.FC<GlassTextAreaProps> = ({
         <View style={styles.headerRow}>
           {/* Floating Label */}
           {label && floatingLabel && (
-            <Animated.Text
-              style={[styles.floatingLabel, animatedLabelStyle, labelStyle]}
-              pointerEvents="none"
-            >
-              {label}
-              {textInputProps.required && (
-                <Text style={styles.required}> *</Text>
-              )}
-            </Animated.Text>
+            <Animated.View pointerEvents="none">
+              <Animated.Text
+                style={[styles.floatingLabel, animatedLabelStyle, labelStyle]}
+              >
+                {label}
+                {textInputProps.required && (
+                  <Text style={styles.required}> *</Text>
+                )}
+              </Animated.Text>
+            </Animated.View>
           )}
 
           {/* Header Right Icons */}

@@ -24,6 +24,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import GlassChartContainer from '@/components/ui/layout/GlassChartContainer';
 import { SleepHistoryViewState } from '@/types/sleep';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -43,9 +44,13 @@ interface SleepGardenProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
+  chapterColor?: string;
 }
 
-const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
+const SleepGarden: React.FC<SleepGardenProps> = ({
+  onDateSelect,
+  chapterColor = '#16A34A',
+}) => {
   const animatedValue = useSharedValue(0);
   const growthAnimation = useSharedValue(0);
   const windAnimation = useSharedValue(0);
@@ -239,94 +244,96 @@ const SleepGarden: React.FC<SleepGardenProps> = ({ onDateSelect }) => {
   });
 
   return (
-    <Animated.View style={[styles.container, animatedContainerStyle]}>
-      <Text style={styles.title}>Sleep Garden Growth</Text>
+    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
+        <Text style={styles.title}>Sleep Garden Growth</Text>
 
-      <View style={styles.gardenContainer}>
-        <Svg width={svgWidth} height={svgHeight}>
-          <Defs>
-            <RadialGradient id="treeGradient" cx="50%" cy="30%" r="70%">
-              <Stop offset="0%" stopColor="#22C55E" stopOpacity="0.9" />
-              <Stop offset="70%" stopColor="#16A34A" stopOpacity="0.8" />
-              <Stop offset="100%" stopColor="#15803D" stopOpacity="0.7" />
-            </RadialGradient>
+        <View style={styles.gardenContainer}>
+          <Svg width={svgWidth} height={svgHeight}>
+            <Defs>
+              <RadialGradient id="treeGradient" cx="50%" cy="30%" r="70%">
+                <Stop offset="0%" stopColor="#22C55E" stopOpacity="0.9" />
+                <Stop offset="70%" stopColor="#16A34A" stopOpacity="0.8" />
+                <Stop offset="100%" stopColor="#15803D" stopOpacity="0.7" />
+              </RadialGradient>
 
-            <RadialGradient id="groundGradient" cx="50%" cy="0%" r="100%">
-              <Stop offset="0%" stopColor="#A3A3A3" stopOpacity="0.3" />
-              <Stop offset="100%" stopColor="#525252" stopOpacity="0.1" />
-            </RadialGradient>
-          </Defs>
+              <RadialGradient id="groundGradient" cx="50%" cy="0%" r="100%">
+                <Stop offset="0%" stopColor="#A3A3A3" stopOpacity="0.3" />
+                <Stop offset="100%" stopColor="#525252" stopOpacity="0.1" />
+              </RadialGradient>
+            </Defs>
 
-          <G>
-            {/* Ground */}
-            <Path
-              d={`M 0 ${groundY} Q ${svgWidth / 2} ${groundY - 10} ${svgWidth} ${groundY} L ${svgWidth} ${svgHeight} L 0 ${svgHeight} Z`}
-              fill="url(#groundGradient)"
-            />
+            <G>
+              {/* Ground */}
+              <Path
+                d={`M 0 ${groundY} Q ${svgWidth / 2} ${groundY - 10} ${svgWidth} ${groundY} L ${svgWidth} ${svgHeight} L 0 ${svgHeight} Z`}
+                fill="url(#groundGradient)"
+              />
 
-            {/* Ground line */}
-            <Path
-              d={`M 0 ${groundY} Q ${svgWidth / 2} ${groundY - 10} ${svgWidth} ${groundY}`}
-              stroke="rgba(255,255,255,0.3)"
-              strokeWidth="2"
-              fill="none"
-            />
+              {/* Ground line */}
+              <Path
+                d={`M 0 ${groundY} Q ${svgWidth / 2} ${groundY - 10} ${svgWidth} ${groundY}`}
+                stroke="rgba(255,255,255,0.3)"
+                strokeWidth="2"
+                fill="none"
+              />
 
-            {/* Plants */}
-            {gardenData.map((plant, index) => renderPlant(plant, index))}
+              {/* Plants */}
+              {gardenData.map((plant, index) => renderPlant(plant, index))}
 
-            {/* Week labels */}
-            {gardenData.map((plant, _index) => (
-              <SvgText
-                x={plant.x}
-                y={svgHeight - 15}
-                textAnchor="middle"
-                fill="rgba(255,255,255,0.8)"
-                fontSize="11"
-                fontWeight="500"
-              >
-                {plant.name}
-              </SvgText>
-            ))}
-          </G>
-        </Svg>
-      </View>
-
-      <View style={styles.gardenLegend}>
-        <Text style={styles.legendTitle}>Growth Stages</Text>
-        <View style={styles.growthStages}>
-          {gardenData.map((stage, index) => {
-            const getStageColor = () => {
-              if (stage.growth < 0.4) return '#8B4513';
-              if (stage.growth < 0.8) return '#22C55E';
-              return '#EC4899';
-            };
-
-            return (
-              <TouchableOpacity
-                key={index}
-                style={styles.stageItem}
-                onPress={() => handleStagePress(stage)}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.stageIndicator,
-                    { backgroundColor: getStageColor() },
-                  ]}
-                />
-                <Text style={styles.stageText}>Week {stage.week}</Text>
-              </TouchableOpacity>
-            );
-          })}
+              {/* Week labels */}
+              {gardenData.map((plant, _index) => (
+                <SvgText
+                  x={plant.x}
+                  y={svgHeight - 15}
+                  textAnchor="middle"
+                  fill="rgba(255,255,255,0.8)"
+                  fontSize="11"
+                  fontWeight="500"
+                >
+                  {plant.name}
+                </SvgText>
+              ))}
+            </G>
+          </Svg>
         </View>
-      </View>
-    </Animated.View>
+
+        <View style={styles.gardenLegend}>
+          <Text style={styles.legendTitle}>Growth Stages</Text>
+          <View style={styles.growthStages}>
+            {gardenData.map((stage, index) => {
+              const getStageColor = () => {
+                if (stage.growth < 0.4) return '#8B4513';
+                if (stage.growth < 0.8) return '#22C55E';
+                return '#EC4899';
+              };
+
+              return (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.stageItem}
+                  onPress={() => handleStagePress(stage)}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={[
+                      styles.stageIndicator,
+                      { backgroundColor: getStageColor() },
+                    ]}
+                  />
+                  <Text style={styles.stageText}>Week {stage.week}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      </Animated.View>
+    </GlassChartContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  containerContent: {
     flex: 1,
   },
   title: {

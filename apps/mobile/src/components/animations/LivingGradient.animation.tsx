@@ -14,9 +14,14 @@ import { AnimatedBackgroundGradient } from '../../contexts/Background.context';
 interface LivingGradientProps {
   gradient: AnimatedBackgroundGradient;
   style?: ViewStyle;
+  scrollVelocity?: number;
 }
 
-const LivingGradient: React.FC<LivingGradientProps> = ({ gradient, style }) => {
+const LivingGradient: React.FC<LivingGradientProps> = ({
+  gradient,
+  style,
+  scrollVelocity: _scrollVelocity,
+}) => {
   // Memoized gradient points to avoid recalculation - NEVER change these to avoid white spaces
   const gradientStart = useMemo(
     () => gradient.start || { x: 0, y: 0 },

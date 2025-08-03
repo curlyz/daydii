@@ -22,7 +22,12 @@ import HapticFeedback from '../../../utils/hapticUtils';
 // Use Animated components from react-native-reanimated
 
 export type { GlassVariant, GlassDepth };
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'danger'
+  | 'ghost'
+  | 'prominent';
 export type ButtonSize = 'small' | 'medium' | 'large';
 
 export interface GlassCardProps {
@@ -80,7 +85,27 @@ const GlassCard: React.FC<GlassCardProps> = ({
         borderColor: 'rgba(255, 255, 255, 0.35)',
         shadowOpacity: 0.18,
       },
-    };
+      shallow: {
+        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        shadowOpacity: 0.06,
+      },
+      medium: {
+        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+        borderColor: 'rgba(255, 255, 255, 0.2)',
+        shadowOpacity: 0.1,
+      },
+      deep: {
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        borderColor: 'rgba(255, 255, 255, 0.3)',
+        shadowOpacity: 0.15,
+      },
+      deeper: {
+        backgroundColor: 'rgba(255, 255, 255, 0.25)',
+        borderColor: 'rgba(255, 255, 255, 0.35)',
+        shadowOpacity: 0.18,
+      },
+    } as const;
 
     // Variant-based styling
     const variantStyles = {
@@ -104,6 +129,11 @@ const GlassCard: React.FC<GlassCardProps> = ({
         backgroundColor: 'rgba(59, 130, 246, 0.3)',
         borderColor: 'rgba(96, 165, 250, 0.5)',
         shadowOpacity: 0.15,
+      },
+      prominent: {
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+        borderColor: 'rgba(255, 255, 255, 0.3)',
+        shadowOpacity: 0.2,
       },
     };
 
@@ -191,6 +221,11 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
         borderColor: 'transparent',
         borderWidth: 0,
       },
+      prominent: {
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        borderColor: 'rgba(255, 255, 255, 0.4)',
+        borderWidth: 1,
+      },
     };
 
     return {
@@ -218,6 +253,7 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       secondary: { color: 'rgba(255, 255, 255, 0.9)' },
       danger: { color: 'rgba(255, 255, 255, 0.95)' },
       ghost: { color: 'rgba(255, 255, 255, 0.8)' },
+      prominent: { color: 'rgba(255, 255, 255, 0.95)' },
     };
 
     return {

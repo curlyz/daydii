@@ -109,6 +109,11 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
         return [];
       }
     }
+    // For single select, handle the case where value might be an array
+    if (Array.isArray(value)) {
+      const firstValue = value[0];
+      return firstValue !== undefined ? [firstValue] : [];
+    }
     return value !== undefined ? [value] : [];
   };
 

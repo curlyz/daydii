@@ -6,6 +6,7 @@ import { GlassVariant } from '../forms/FormTypes';
 export type SpacingSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | number;
 
 export interface GlassSpacingProps {
+  children?: React.ReactNode;
   size?: SpacingSize;
   variant?: GlassVariant;
   style?: ViewStyle;
@@ -24,6 +25,7 @@ const SPACING_SCALE = {
 };
 
 const GlassSpacing: React.FC<GlassSpacingProps> = ({
+  children,
   size = 'md',
   variant = 'default' as GlassVariant,
   style,
@@ -45,6 +47,7 @@ const GlassSpacing: React.FC<GlassSpacingProps> = ({
       lighter: 'rgba(0, 0, 255, 0.1)',
       subtle: 'rgba(128, 128, 128, 0.1)',
       primary: 'rgba(255, 255, 0, 0.1)',
+      prominent: 'rgba(255, 255, 0, 0.1)',
     };
 
     return {
@@ -56,6 +59,27 @@ const GlassSpacing: React.FC<GlassSpacingProps> = ({
   };
 
   const spacingValue = getSpacingValue();
+
+  // If children are provided, this acts as a spacing container
+  // Otherwise, it acts as a spacer element
+  if (children) {
+    return (
+      <View
+        style={[
+          {
+            paddingTop: vertical ? spacingValue : undefined,
+            paddingBottom: vertical ? spacingValue : undefined,
+            paddingLeft: horizontal ? spacingValue : undefined,
+            paddingRight: horizontal ? spacingValue : undefined,
+          },
+          getDebugStyles(),
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    );
+  }
 
   return (
     <View

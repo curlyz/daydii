@@ -166,7 +166,7 @@ const LayoutDemo: React.FC = () => {
                     <Text style={styles.buttonText}>Primary</Text>
                   </GlassButton>
                   <GlassButton
-                    variant="lighter"
+                    variant="secondary"
                     onPress={() =>
                       Alert.alert(
                         'Secondary Button',

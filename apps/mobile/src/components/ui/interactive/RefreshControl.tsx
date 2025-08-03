@@ -32,31 +32,31 @@ export interface GlassRefreshControlProps
 
 const VARIANT_CONFIG = {
   default: {
-    colors: ['#8E8E93', '#6D6D70'],
+    colors: ['#8E8E93', '#6D6D70'] as const,
     tintColor: '#8E8E93',
     backgroundColor: 'rgba(142, 142, 147, 0.1)',
   },
   success: {
-    colors: ['#30D158', '#10B981'],
+    colors: ['#30D158', '#10B981'] as const,
     tintColor: '#30D158',
     backgroundColor: 'rgba(48, 209, 88, 0.1)',
   },
   warning: {
-    colors: ['#FF9F0A', '#FF8C00'],
+    colors: ['#FF9F0A', '#FF8C00'] as const,
     tintColor: '#FF9F0A',
     backgroundColor: 'rgba(255, 159, 10, 0.1)',
   },
   error: {
-    colors: ['#FF3B30', '#DC2626'],
+    colors: ['#FF3B30', '#DC2626'] as const,
     tintColor: '#FF3B30',
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
   },
   info: {
-    colors: ['#007AFF', '#34AADC'],
+    colors: ['#007AFF', '#34AADC'] as const,
     tintColor: '#007AFF',
     backgroundColor: 'rgba(0, 122, 255, 0.1)',
   },
-};
+} as const;
 
 const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
   variant = 'default',
@@ -166,7 +166,7 @@ const GlassRefreshControl: React.FC<GlassRefreshControlProps> = ({
         refreshing={refreshing}
         onRefresh={onRefresh}
         tintColor={variantConfig.tintColor}
-        colors={variantConfig.colors}
+        colors={[...variantConfig.colors]}
         progressBackgroundColor={glassBackground ? 'transparent' : undefined}
         style={[glassBackground && styles.transparentRefresh, props.style]}
       />

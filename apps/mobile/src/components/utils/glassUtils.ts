@@ -434,8 +434,12 @@ export const isValidGlassVariant = (
   );
 };
 
-export const isValidGlassDepth = (depth: number): depth is GlassDepth => {
-  return [1, 2, 3, 4, 5].includes(depth);
+export const isValidGlassDepth = (
+  depth: string | number
+): depth is GlassDepth => {
+  return [1, 2, 3, 4, 5, 'shallow', 'medium', 'deep', 'deeper'].includes(
+    depth as GlassDepth
+  );
 };
 
 // Constants for easy import

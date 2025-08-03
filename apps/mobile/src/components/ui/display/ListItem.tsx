@@ -52,7 +52,32 @@ export interface GlassListItemProps {
   // Accessibility
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  accessibilityRole?: string;
+  accessibilityRole?:
+    | 'button'
+    | 'none'
+    | 'text'
+    | 'link'
+    | 'search'
+    | 'image'
+    | 'keyboardkey'
+    | 'summary'
+    | 'header'
+    | 'alert'
+    | 'checkbox'
+    | 'combobox'
+    | 'menu'
+    | 'menubar'
+    | 'menuitem'
+    | 'progressbar'
+    | 'radio'
+    | 'radiogroup'
+    | 'scrollbar'
+    | 'spinbutton'
+    | 'switch'
+    | 'tab'
+    | 'tablist'
+    | 'timer'
+    | 'toolbar';
 }
 
 export interface GlassListItemContentProps {
@@ -160,7 +185,7 @@ export const GlassListItem: React.FC<GlassListItemProps> = ({
   highlighted = false,
   accessibilityLabel,
   accessibilityHint,
-  accessibilityRole = 'button',
+  accessibilityRole = 'button' as const,
 }) => {
   const translateX = useSharedValue(0);
   const [isSwipeActive, setIsSwipeActive] = useState(false);

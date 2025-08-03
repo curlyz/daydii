@@ -83,18 +83,17 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
 
   const getContainerStyle = (): ViewStyle => {
     const baseStyle = styles.container;
-    const sizeStyle =
-      styles[
-        `container${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
-      ];
-    const variantStyle =
-      styles[
-        `variant${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles
-      ];
+    const sizeStyleKey =
+      `container${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles;
+    const variantStyleKey =
+      `variant${variant.charAt(0).toUpperCase() + variant.slice(1)}` as keyof typeof styles;
+
+    const sizeStyle = styles[sizeStyleKey] || {};
+    const variantStyle = styles[variantStyleKey] || {};
 
     return [baseStyle, sizeStyle, variantStyle, style].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
+      (acc, curr) => ({ ...acc, ...(curr || {}) }),
+      {} as ViewStyle
     );
   };
 
@@ -106,16 +105,16 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
 
   const getTextStyle = (): TextStyle => {
     const baseStyle = styles.text;
-    const sizeStyle =
-      styles[
-        `text${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles
-      ];
+    const sizeStyleKey =
+      `text${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof styles;
+
+    const sizeStyle = styles[sizeStyleKey] || {};
     const activeStyle = isActive ? styles.textActive : styles.textInactive;
     const disabledStyle = disabled ? styles.textDisabled : {};
 
     return [baseStyle, sizeStyle, activeStyle, disabledStyle, textStyle].reduce(
-      (acc, curr) => ({ ...acc, ...curr }),
-      {}
+      (acc, curr) => ({ ...acc, ...(curr || {}) }),
+      {} as TextStyle
     );
   };
 

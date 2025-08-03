@@ -128,19 +128,17 @@ const GlassSearchInput: React.FC<GlassSearchInputProps> = ({
             showClearButton={false} // We handle clear functionality ourselves
             floatingLabel={false} // Search inputs typically don't use floating labels
             returnKeyType="search"
-            clearButtonMode="never"
             autoCapitalize="none"
             autoCorrect={false}
-            blurOnSubmit={false}
             disabled={disabled}
             variant={variant}
-            style={[
+            style={StyleSheet.flatten([
               {
                 backgroundColor: currentStyles.baseBackground,
                 borderColor: currentStyles.baseBorder,
               },
               isFocused && styles.focusedInput,
-            ]}
+            ])}
             containerStyle={styles.textInputContainer}
             testID={`${testID}-input`}
           />

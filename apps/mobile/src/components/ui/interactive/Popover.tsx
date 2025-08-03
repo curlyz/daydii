@@ -277,7 +277,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
         return {
           ...baseStyle,
           top: -arrowSize,
-          left: '50%',
+          left: '50%' as const,
           marginLeft: -arrowSize,
           borderLeftWidth: arrowSize,
           borderRightWidth: arrowSize,
@@ -290,7 +290,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
         return {
           ...baseStyle,
           bottom: -arrowSize,
-          left: '50%',
+          left: '50%' as const,
           marginLeft: -arrowSize,
           borderLeftWidth: arrowSize,
           borderRightWidth: arrowSize,
@@ -303,7 +303,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
         return {
           ...baseStyle,
           left: -arrowSize,
-          top: '50%',
+          top: '50%' as const,
           marginTop: -arrowSize,
           borderTopWidth: arrowSize,
           borderBottomWidth: arrowSize,
@@ -316,7 +316,7 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
         return {
           ...baseStyle,
           right: -arrowSize,
-          top: '50%',
+          top: '50%' as const,
           marginTop: -arrowSize,
           borderTopWidth: arrowSize,
           borderBottomWidth: arrowSize,
@@ -400,7 +400,10 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
                   <GlassCard
                     variant={variant}
                     depth={4}
-                    style={[styles.popoverContent, contentStyle]}
+                    style={StyleSheet.flatten([
+                      styles.popoverContent,
+                      contentStyle,
+                    ])}
                   >
                     {showArrow && (
                       <View

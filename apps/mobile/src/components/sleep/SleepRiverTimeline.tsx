@@ -24,6 +24,7 @@ import Svg, {
   Circle,
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import GlassChartContainer from '@/components/ui/layout/GlassChartContainer';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -34,10 +35,12 @@ interface SleepRiverTimelineProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
+  chapterColor?: string;
 }
 
 const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
   onDateSelect,
+  chapterColor = '#3B82F6',
 }) => {
   const animatedValue = useSharedValue(0);
   const riverFlow = useSharedValue(0);
@@ -155,114 +158,123 @@ const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
   });
 
   return (
-    <Animated.View style={[styles.container, animatedContainerStyle]}>
-      <View style={styles.riverContainer}>
-        <Svg width={svgWidth} height={svgHeight} style={styles.riverSvg}>
-          <Defs>
-            {/* River gradient */}
-            <LinearGradient
-              id="riverGradient"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <Stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.3" />
-              <Stop offset="50%" stopColor="#3B82F6" stopOpacity="0.6" />
-              <Stop offset="100%" stopColor="#60A5FA" stopOpacity="0.8" />
-            </LinearGradient>
+    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
+        <View style={styles.riverContainer}>
+          <Svg width={svgWidth} height={svgHeight} style={styles.riverSvg}>
+            <Defs>
+              {/* River gradient */}
+              <LinearGradient
+                id="riverGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <Stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.3" />
+                <Stop offset="50%" stopColor="#3B82F6" stopOpacity="0.6" />
+                <Stop offset="100%" stopColor="#60A5FA" stopOpacity="0.8" />
+              </LinearGradient>
 
-            {/* Flow gradient for animation */}
-            <LinearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
-              <Stop offset="50%" stopColor="rgba(255,255,255,0.3)" />
-              <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
-            </LinearGradient>
-          </Defs>
+              {/* Flow gradient for animation */}
+              <LinearGradient
+                id="flowGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
+                <Stop offset="50%" stopColor="rgba(255,255,255,0.3)" />
+                <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
+              </LinearGradient>
+            </Defs>
 
-          <G>
-            {/* Main river path */}
-            <Path
-              d={riverPath}
-              stroke="url(#riverGradient)"
-              strokeWidth="40"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
+            <G>
+              {/* Main river path */}
+              <Path
+                d={riverPath}
+                stroke="url(#riverGradient)"
+                strokeWidth="40"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
 
-            {/* Flow animation overlay */}
-            <AnimatedPath
-              d={riverPath}
-              stroke="url(#flowGradient)"
-              strokeWidth="20"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              strokeDasharray="30 60"
-              animatedProps={animatedFlowProps}
-            />
+              {/* Flow animation overlay */}
+              <AnimatedPath
+                d={riverPath}
+                stroke="url(#flowGradient)"
+                strokeWidth="20"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                strokeDasharray="30 60"
+                animatedProps={animatedFlowProps}
+              />
 
-            {/* Day markers */}
-            {riverData.map((day, index) => {
-              const x =
-                (index * svgWidth) / riverData.length +
-                svgWidth / riverData.length / 2;
-              const y = svgHeight / 2 + Math.sin(index * 0.8) * day.turbulence;
+              {/* Day markers */}
+              {riverData.map((day, index) => {
+                const x =
+                  (index * svgWidth) / riverData.length +
+                  svgWidth / riverData.length / 2;
+                const y =
+                  svgHeight / 2 + Math.sin(index * 0.8) * day.turbulence;
 
-              return (
-                <TouchableOpacity
-                  key={index}
-                  onPress={() => handleDayPress(index)}
-                  activeOpacity={0.7}
-                >
-                  <Circle
-                    cx={x}
-                    cy={y}
-                    r={day.wakeUpSuccess ? 8 : 6}
-                    fill={
-                      day.wakeUpSuccess ? '#4ADE80' : 'rgba(255,255,255,0.6)'
-                    }
-                    stroke="rgba(255,255,255,0.8)"
-                    strokeWidth="2"
-                  />
-                </TouchableOpacity>
-              );
-            })}
-          </G>
-        </Svg>
-      </View>
-
-      {/* River legend */}
-      <View style={styles.legend}>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendDot, styles.legendDotGold]} />
-          <Text style={styles.legendText}>Goal achieved</Text>
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    onPress={() => handleDayPress(index)}
+                    activeOpacity={0.7}
+                  >
+                    <Circle
+                      cx={x}
+                      cy={y}
+                      r={day.wakeUpSuccess ? 8 : 6}
+                      fill={
+                        day.wakeUpSuccess ? '#4ADE80' : 'rgba(255,255,255,0.6)'
+                      }
+                      stroke="rgba(255,255,255,0.8)"
+                      strokeWidth="2"
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </G>
+          </Svg>
         </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendDot, styles.legendDotWhite]} />
-          <Text style={styles.legendText}>Missed target</Text>
-        </View>
-      </View>
 
-      {/* River quality indicators */}
-      <View style={styles.qualityIndicators}>
-        <View style={styles.qualityItem}>
-          <View style={[styles.qualityLine, styles.qualityLineBlue]} />
-          <Text style={styles.qualityLabel}>Smooth flow</Text>
+        {/* River legend */}
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, styles.legendDotGold]} />
+            <Text style={styles.legendText}>Goal achieved</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, styles.legendDotWhite]} />
+            <Text style={styles.legendText}>Missed target</Text>
+          </View>
         </View>
-        <View style={styles.qualityItem}>
-          <View style={[styles.qualityLine, styles.qualityLineRed]} />
-          <Text style={styles.qualityLabel}>Choppy waters</Text>
-        </View>
-      </View>
-    </Animated.View>
+
+        {/* River quality indicators */}
+        <Animated.View style={styles.qualityIndicators}>
+          <View style={styles.qualityItem}>
+            <View style={[styles.qualityLine, styles.qualityLineBlue]} />
+            <Text style={styles.qualityLabel}>Smooth flow</Text>
+          </View>
+          <View style={styles.qualityItem}>
+            <View style={[styles.qualityLine, styles.qualityLineRed]} />
+            <Text style={styles.qualityLabel}>Choppy waters</Text>
+          </View>
+        </Animated.View>
+      </Animated.View>
+    </GlassChartContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  containerContent: {
+    minHeight: 400,
   },
   riverContainer: {
     flex: 1,
@@ -292,7 +304,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.9)',
     fontWeight: '500',
   },
   qualityIndicators: {
@@ -311,7 +323,7 @@ const styles = StyleSheet.create({
   },
   qualityLabel: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: 'rgba(255, 255, 255, 0.8)',
     fontWeight: '500',
   },
   legendDotGold: {

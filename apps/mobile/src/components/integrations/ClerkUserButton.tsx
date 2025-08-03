@@ -36,20 +36,18 @@ const ClerkUserButton: React.FC = () => {
 
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.backgroundColor }]}
+      style={[styles.container, { backgroundColor: colors.backgroundPrimary }]}
       onPress={handlePress}
       activeOpacity={0.7}
     >
       <View
         style={[
           styles.avatar,
-          { backgroundColor: colors.borderColor },
+          { backgroundColor: colors.primary },
           !isSignedIn && styles.guestAvatar,
         ]}
       >
-        <Text style={[styles.initials, { color: colors.textColor }]}>
-          {initials}
-        </Text>
+        <Text style={styles.initials}>{initials}</Text>
       </View>
       {!isSignedIn && (
         <View style={[styles.indicator, styles.indicatorColor]} />
@@ -79,6 +77,7 @@ const styles = StyleSheet.create({
   initials: {
     fontSize: 18,
     fontWeight: '600',
+    color: 'white',
   },
   indicator: {
     position: 'absolute',

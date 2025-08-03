@@ -25,6 +25,7 @@ import Svg, {
   Polygon,
 } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import GlassChartContainer from '@/components/ui/layout/GlassChartContainer';
 import { SleepHistoryViewState } from '@/types/sleep';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -45,9 +46,13 @@ interface SleepMandalaProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
+  chapterColor?: string;
 }
 
-const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
+const SleepMandala: React.FC<SleepMandalaProps> = ({
+  onDateSelect,
+  chapterColor = '#7C3AED',
+}) => {
   const animatedValue = useSharedValue(0);
   const rotationValue = useSharedValue(0);
   const pulseValue = useSharedValue(1);
@@ -263,133 +268,144 @@ const SleepMandala: React.FC<SleepMandalaProps> = ({ onDateSelect }) => {
   });
 
   return (
-    <Animated.View style={[styles.container, animatedContainerStyle]}>
-      <View style={styles.mandalaContainer}>
-        <TouchableOpacity onPress={handleMandalaPress} activeOpacity={0.9}>
-          <Animated.View style={animatedRotationStyle}>
-            <Svg width={svgWidth} height={svgHeight} style={styles.mandalaSvg}>
-              <Defs>
-                <RadialGradient id="coreGradient" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0%" stopColor="#4ADE80" stopOpacity="0.8" />
-                  <Stop offset="70%" stopColor="#22C55E" stopOpacity="0.5" />
-                  <Stop offset="100%" stopColor="#1e293b" stopOpacity="0.2" />
-                </RadialGradient>
+    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
+        <View style={styles.mandalaContainer}>
+          <TouchableOpacity onPress={handleMandalaPress} activeOpacity={0.9}>
+            <Animated.View style={animatedRotationStyle}>
+              <Svg
+                width={svgWidth}
+                height={svgHeight}
+                style={styles.mandalaSvg}
+              >
+                <Defs>
+                  <RadialGradient id="coreGradient" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0%" stopColor="#4ADE80" stopOpacity="0.8" />
+                    <Stop offset="70%" stopColor="#22C55E" stopOpacity="0.5" />
+                    <Stop offset="100%" stopColor="#1e293b" stopOpacity="0.2" />
+                  </RadialGradient>
 
-                <RadialGradient id="outerGradient" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
-                  <Stop offset="80%" stopColor="rgba(255,255,255,0.1)" />
-                  <Stop offset="100%" stopColor="rgba(255,255,255,0.3)" />
-                </RadialGradient>
-              </Defs>
+                  <RadialGradient id="outerGradient" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
+                    <Stop offset="80%" stopColor="rgba(255,255,255,0.1)" />
+                    <Stop offset="100%" stopColor="rgba(255,255,255,0.3)" />
+                  </RadialGradient>
+                </Defs>
 
-              <G>
-                {/* Background circle */}
-                <Circle
-                  cx={centerX}
-                  cy={centerY}
-                  r={maxRadius}
-                  fill="url(#outerGradient)"
-                  opacity={0.1}
-                />
+                <G>
+                  {/* Background circle */}
+                  <Circle
+                    cx={centerX}
+                    cy={centerY}
+                    r={maxRadius}
+                    fill="url(#outerGradient)"
+                    opacity={0.1}
+                  />
 
-                {/* Core - sleep quality */}
-                {mandalaLayers.map((layer, index) => {
-                  if (layer.type === 'core') {
+                  {/* Core - sleep quality */}
+                  {mandalaLayers.map((layer, index) => {
+                    if (layer.type === 'core') {
+                      return (
+                        <React.Fragment key={index}>
+                          <Circle
+                            cx={centerX}
+                            cy={centerY}
+                            r={layer.radius}
+                            fill="url(#coreGradient)"
+                            opacity={layer.opacity ?? 1}
+                          />
+                        </React.Fragment>
+                      );
+                    }
+
+                    if (layer.type === 'duration') {
+                      return (
+                        <G key={index}>{generateDurationSegments(layer)}</G>
+                      );
+                    }
+
+                    if (layer.type === 'consistency') {
+                      return (
+                        <G key={index}>{generateConsistencyPattern(layer)}</G>
+                      );
+                    }
+
+                    return null;
+                  })}
+
+                  {/* Outer decorative elements */}
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const angle = (i * 2 * Math.PI) / 12 - Math.PI / 2;
+                    const x = centerX + (maxRadius - 10) * Math.cos(angle);
+                    const y = centerY + (maxRadius - 10) * Math.sin(angle);
+
                     return (
-                      <React.Fragment key={index}>
+                      <React.Fragment key={i}>
                         <Circle
-                          cx={centerX}
-                          cy={centerY}
-                          r={layer.radius}
-                          fill="url(#coreGradient)"
-                          opacity={layer.opacity ?? 1}
+                          cx={x}
+                          cy={y}
+                          r={3}
+                          fill="rgba(255,255,255,0.6)"
+                          opacity={0.7}
                         />
                       </React.Fragment>
                     );
-                  }
-
-                  if (layer.type === 'duration') {
-                    return <G key={index}>{generateDurationSegments(layer)}</G>;
-                  }
-
-                  if (layer.type === 'consistency') {
-                    return (
-                      <G key={index}>{generateConsistencyPattern(layer)}</G>
-                    );
-                  }
-
-                  return null;
-                })}
-
-                {/* Outer decorative elements */}
-                {Array.from({ length: 12 }, (_, i) => {
-                  const angle = (i * 2 * Math.PI) / 12 - Math.PI / 2;
-                  const x = centerX + (maxRadius - 10) * Math.cos(angle);
-                  const y = centerY + (maxRadius - 10) * Math.sin(angle);
-
-                  return (
-                    <React.Fragment key={i}>
-                      <Circle
-                        cx={x}
-                        cy={y}
-                        r={3}
-                        fill="rgba(255,255,255,0.6)"
-                        opacity={0.7}
-                      />
-                    </React.Fragment>
-                  );
-                })}
-              </G>
-            </Svg>
-          </Animated.View>
-        </TouchableOpacity>
-      </View>
-
-      {/* Mandala interpretation */}
-      <View style={styles.interpretation}>
-        <Text style={styles.interpretationTitle}>
-          Today&apos;s Sleep Mandala
-        </Text>
-        <View style={styles.interpretationItems}>
-          <View style={styles.interpretationItem}>
-            <View
-              style={[styles.interpretationDot, styles.interpretationDotCore]}
-            />
-            <Text style={styles.interpretationText}>
-              Core:{' '}
-              {mandalaData.wakeUpSuccess
-                ? 'Harmonious awakening'
-                : 'Gentle adjustment needed'}
-            </Text>
-          </View>
-          <View style={styles.interpretationItem}>
-            <View
-              style={[
-                styles.interpretationDot,
-                styles.interpretationDotDuration,
-              ]}
-            />
-            <Text style={styles.interpretationText}>
-              Duration: {mandalaData.sleepDuration}h of rest
-            </Text>
-          </View>
-          <View style={styles.interpretationItem}>
-            <View
-              style={[styles.interpretationDot, styles.interpretationDotRhythm]}
-            />
-            <Text style={styles.interpretationText}>
-              Rhythm: {Math.round(mandalaData.bedtimeConsistency * 100)}%
-              consistent pattern
-            </Text>
-          </View>
+                  })}
+                </G>
+              </Svg>
+            </Animated.View>
+          </TouchableOpacity>
         </View>
-      </View>
-    </Animated.View>
+
+        {/* Mandala interpretation */}
+        <Animated.View style={styles.interpretation}>
+          <Text style={styles.interpretationTitle}>
+            Today&apos;s Sleep Mandala
+          </Text>
+          <View style={styles.interpretationItems}>
+            <View style={styles.interpretationItem}>
+              <View
+                style={[styles.interpretationDot, styles.interpretationDotCore]}
+              />
+              <Text style={styles.interpretationText}>
+                Core:{' '}
+                {mandalaData.wakeUpSuccess
+                  ? 'Harmonious awakening'
+                  : 'Gentle adjustment needed'}
+              </Text>
+            </View>
+            <View style={styles.interpretationItem}>
+              <View
+                style={[
+                  styles.interpretationDot,
+                  styles.interpretationDotDuration,
+                ]}
+              />
+              <Text style={styles.interpretationText}>
+                Duration: {mandalaData.sleepDuration}h of rest
+              </Text>
+            </View>
+            <View style={styles.interpretationItem}>
+              <View
+                style={[
+                  styles.interpretationDot,
+                  styles.interpretationDotRhythm,
+                ]}
+              />
+              <Text style={styles.interpretationText}>
+                Rhythm: {Math.round(mandalaData.bedtimeConsistency * 100)}%
+                consistent pattern
+              </Text>
+            </View>
+          </View>
+        </Animated.View>
+      </Animated.View>
+    </GlassChartContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  containerContent: {
     flex: 1,
   },
   mandalaContainer: {
@@ -408,7 +424,7 @@ const styles = StyleSheet.create({
   interpretationTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'rgba(255, 255, 255, 0.95)',
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -436,7 +452,7 @@ const styles = StyleSheet.create({
   },
   interpretationText: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '500',
     flex: 1,
   },

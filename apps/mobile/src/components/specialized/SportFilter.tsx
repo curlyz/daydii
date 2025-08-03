@@ -167,7 +167,7 @@ const GlassSportFilter: React.FC<GlassSportFilterProps> = ({
           sportType={sport}
           size="medium"
           variant={isSelected ? 'solid' : 'default'}
-          style={[isDisabled && styles.disabledBadge]}
+          style={isDisabled ? styles.disabledBadge : undefined}
         />
       </TouchableOpacity>
     );

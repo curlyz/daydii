@@ -5,7 +5,7 @@ import { GlassVariant, GlassDepth } from '../layout/Card';
 export interface GlassStackProps {
   children: React.ReactNode;
   direction?: 'column' | 'row';
-  spacing?: number;
+  spacing?: number | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
   variant?: GlassVariant;
   depth?: GlassDepth;
   style?: ViewStyle;
@@ -28,7 +28,6 @@ const GlassStack: React.FC<GlassStackProps> = ({
   direction = 'column',
   spacing = 16,
   variant = 'default',
-
   style,
   alignItems = 'stretch',
   justifyContent = 'flex-start',
@@ -37,6 +36,22 @@ const GlassStack: React.FC<GlassStackProps> = ({
   divider,
   distribution = 'content',
 }) => {
+  // Convert spacing to numeric value
+  const getSpacingValue = (): number => {
+    if (typeof spacing === 'number') return spacing;
+
+    const spacingMap = {
+      xs: 4,
+      sm: 8,
+      md: 16,
+      lg: 24,
+      xl: 32,
+      xxl: 48,
+    };
+
+    return spacingMap[spacing] || 16;
+  };
+
   const getGlassSpacingStyles = () => {
     const spacingStyles = {
       backgroundColor: 'rgba(255, 255, 255, 0.02)',
@@ -49,6 +64,8 @@ const GlassStack: React.FC<GlassStackProps> = ({
       spacingStyles.backgroundColor = 'rgba(255, 255, 255, 0.05)';
     } else if (variant === 'primary') {
       spacingStyles.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+    } else if (variant === 'prominent') {
+      spacingStyles.backgroundColor = 'rgba(255, 255, 255, 0.08)';
     }
 
     return spacingStyles;
@@ -56,6 +73,7 @@ const GlassStack: React.FC<GlassStackProps> = ({
 
   const childrenArray = React.Children.toArray(children);
   const processedChildren = reversed ? childrenArray.reverse() : childrenArray;
+  const spacingValue = getSpacingValue();
 
   const renderSpacer = (key: string) => (
     <View
@@ -65,7 +83,7 @@ const GlassStack: React.FC<GlassStackProps> = ({
           ? styles.verticalSpacer
           : styles.horizontalSpacer,
         {
-          [direction === 'column' ? 'height' : 'width']: spacing,
+          [direction === 'column' ? 'height' : 'width']: spacingValue,
         },
         getGlassSpacingStyles(),
       ]}
@@ -134,7 +152,7 @@ export const GlassCenter: React.FC<{
   <GlassStack
     alignItems="center"
     justifyContent="center"
-    style={[styles.flex1, style]}
+    style={StyleSheet.flatten([styles.flex1, style])}
   >
     {children}
   </GlassStack>

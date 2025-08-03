@@ -7,6 +7,8 @@ import {
   ScrollViewProps,
   RefreshControl,
   Dimensions,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassVariant } from '../layout/Card';
@@ -76,7 +78,7 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   }, [currentScrollY, contentHeight, scrollViewHeight]);
 
   const handleScroll = useCallback(
-    (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { y } = event.nativeEvent.contentOffset;
       setCurrentScrollY(y);
 
@@ -255,7 +257,10 @@ export const GlassSnapScrollView: React.FC<
     <GlassScrollView
       snapToPoints={snapPoints}
       snapToAlignment="start"
-      style={[styles.pickerContainer, { height: itemHeight * visibleItems }]}
+      style={StyleSheet.flatten([
+        styles.pickerContainer,
+        { height: itemHeight * visibleItems },
+      ])}
       {...props}
     >
       {children}
@@ -279,13 +284,7 @@ export const GlassInfiniteScrollView: React.FC<
   ...props
 }) => {
   const handleScroll = useCallback(
-    (event: {
-      nativeEvent: {
-        layoutMeasurement: { height: number };
-        contentOffset: { y: number };
-        contentSize: { height: number };
-      };
-    }) => {
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { layoutMeasurement, contentOffset, contentSize } =
         event.nativeEvent;
       const paddingToBottom = 20;

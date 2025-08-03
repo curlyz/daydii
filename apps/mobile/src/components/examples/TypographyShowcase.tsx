@@ -71,7 +71,7 @@ const TypographyShowcase: React.FC = () => {
               This is caption text for smaller details and metadata.
             </GlassText>
 
-            <GlassText variant="body" weight={600}>
+            <GlassText variant="body" weight="600">
               This is bold body text for emphasis.
             </GlassText>
           </GlassCard>
@@ -126,7 +126,7 @@ const TypographyShowcase: React.FC = () => {
 
             <CustomGlassText
               fontSize={24}
-              fontWeight={500}
+              fontWeight="500"
               shadowIntensity="strong"
             >
               Custom Text with Strong Shadow
@@ -134,7 +134,7 @@ const TypographyShowcase: React.FC = () => {
 
             <CustomGlassText
               fontSize={14}
-              fontWeight={300}
+              fontWeight="300"
               shadowIntensity="light"
               color="#E0E0E0"
             >

@@ -72,8 +72,8 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
 
     return {
       ...sizeStyles[size],
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
       borderWidth: 1.5,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 4 },

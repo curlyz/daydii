@@ -233,14 +233,14 @@ export const GlassAvatar: React.FC<
   return (
     <GlassImage
       {...props}
-      style={[
+      style={StyleSheet.flatten([
         {
           width: size,
           height: size,
           borderRadius: size / 2,
         },
         style,
-      ]}
+      ])}
       aspectRatio={1}
     >
       {initials && (

@@ -11,7 +11,18 @@ export type TypographyVariant =
   | 'callout'
   | 'caption';
 
-export type FontWeight = 300 | 400 | 500 | 600 | 700;
+export type FontWeight =
+  | '100'
+  | '200'
+  | '300'
+  | '400'
+  | '500'
+  | '600'
+  | '700'
+  | '800'
+  | '900'
+  | 'normal'
+  | 'bold';
 
 // Base interface for all typography components
 export interface BaseGlassTypographyProps extends AccessibilityProps {
@@ -31,13 +42,13 @@ export interface BaseGlassTypographyProps extends AccessibilityProps {
 
 // Typography scale configuration
 const TYPOGRAPHY_SCALE = {
-  hero: { fontSize: 34, fontWeight: 700 as FontWeight, lineHeight: 40 },
-  title1: { fontSize: 28, fontWeight: 700 as FontWeight, lineHeight: 34 },
-  title2: { fontSize: 22, fontWeight: 700 as FontWeight, lineHeight: 28 },
-  title3: { fontSize: 20, fontWeight: 600 as FontWeight, lineHeight: 25 },
-  body: { fontSize: 17, fontWeight: 400 as FontWeight, lineHeight: 22 },
-  callout: { fontSize: 16, fontWeight: 400 as FontWeight, lineHeight: 21 },
-  caption: { fontSize: 12, fontWeight: 400 as FontWeight, lineHeight: 16 },
+  hero: { fontSize: 34, fontWeight: '700' as FontWeight, lineHeight: 40 },
+  title1: { fontSize: 28, fontWeight: '700' as FontWeight, lineHeight: 34 },
+  title2: { fontSize: 22, fontWeight: '700' as FontWeight, lineHeight: 28 },
+  title3: { fontSize: 20, fontWeight: '600' as FontWeight, lineHeight: 25 },
+  body: { fontSize: 17, fontWeight: '400' as FontWeight, lineHeight: 22 },
+  callout: { fontSize: 16, fontWeight: '400' as FontWeight, lineHeight: 21 },
+  caption: { fontSize: 12, fontWeight: '400' as FontWeight, lineHeight: 16 },
 } as const;
 
 // Glass text shadow configuration
@@ -58,23 +69,46 @@ const getBaseGlassTextStyle = (variant: TypographyVariant): TextStyle => ({
 export interface GlassTextProps extends BaseGlassTypographyProps {
   variant?: 'body' | 'caption' | 'callout';
   weight?: FontWeight;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  opacity?: number;
 }
 
 export const GlassText: React.FC<GlassTextProps> = ({
   children,
   variant = 'body' as const,
   weight,
+  size,
+  opacity,
   style,
   allowFontScaling = true,
   maxFontSizeMultiplier = 1.5,
   ...props
 }) => {
   const baseStyle = getBaseGlassTextStyle(variant);
-  const customWeight = weight ? { fontWeight: weight } : {};
+
+  // Size mapping for text components
+  const sizeStyles = size
+    ? {
+        xs: { fontSize: 12 },
+        sm: { fontSize: 14 },
+        md: { fontSize: 16 },
+        lg: { fontSize: 18 },
+        xl: { fontSize: 20 },
+      }[size]
+    : {};
+
+  // Handle font weights - all values are now strings compatible with React Native
+  const getValidFontWeight = (weight?: FontWeight) => {
+    if (!weight) return {};
+    return { fontWeight: weight };
+  };
+
+  const customWeight = getValidFontWeight(weight);
+  const opacityStyle = opacity !== undefined ? { opacity } : {};
 
   return (
     <Text
-      style={[baseStyle, customWeight, style]}
+      style={[baseStyle, sizeStyles, customWeight, opacityStyle, style]}
       allowFontScaling={allowFontScaling}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...props}
@@ -89,12 +123,14 @@ export interface GlassHeadingProps extends BaseGlassTypographyProps {
   variant?: 'hero' | 'title1' | 'title2' | 'title3';
   weight?: FontWeight;
   centered?: boolean;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export const GlassHeading: React.FC<GlassHeadingProps> = ({
   children,
   variant = 'title2' as const,
   weight,
+  size,
   centered = false,
   style,
   allowFontScaling = true,
@@ -102,12 +138,30 @@ export const GlassHeading: React.FC<GlassHeadingProps> = ({
   ...props
 }) => {
   const baseStyle = getBaseGlassTextStyle(variant);
-  const customWeight = weight ? { fontWeight: weight } : {};
+
+  // Size mapping for heading components
+  const sizeStyles = size
+    ? {
+        xs: { fontSize: 16 },
+        sm: { fontSize: 18 },
+        md: { fontSize: 22 },
+        lg: { fontSize: 28 },
+        xl: { fontSize: 34 },
+      }[size]
+    : {};
+
+  // Handle font weights - all values are now strings compatible with React Native
+  const getValidFontWeight = (weight?: FontWeight) => {
+    if (!weight) return {};
+    return { fontWeight: weight };
+  };
+
+  const customWeight = getValidFontWeight(weight);
   const alignmentStyle = centered ? { textAlign: 'center' as const } : {};
 
   return (
     <Text
-      style={[baseStyle, customWeight, alignmentStyle, style]}
+      style={[baseStyle, sizeStyles, customWeight, alignmentStyle, style]}
       allowFontScaling={allowFontScaling}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       accessibilityRole="header"
@@ -227,7 +281,7 @@ export interface CustomGlassTextProps extends BaseGlassTypographyProps {
 export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
   children,
   fontSize = 17,
-  fontWeight = 400,
+  fontWeight = '400',
   lineHeight,
   color = '#FFFFFF',
   shadowIntensity = 'normal',

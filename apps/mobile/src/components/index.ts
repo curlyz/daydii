@@ -36,12 +36,11 @@ export { default as SmartAlarmDashboard } from './screens/SmartAlarmDashboard.co
 export { default as ClerkUserButton } from './integrations/ClerkUserButton';
 export { MusicDownloadManager } from './integrations/MusicDownloadManager';
 
-// Demo Components (Development only) - Temporarily disabled due to missing components
-// export { default as ButtonDemo } from './demo/ButtonDemo';
-// export { default as LayoutDemo } from './demo/LayoutDemo';
+// Demo Components (Development only)
+export { default as ButtonDemo } from './demo/ButtonDemo';
+export { default as LayoutDemo } from './demo/LayoutDemo';
 
 // Note: sleep, sport, and examples components available but require direct imports
 
 // Utilities
-// TODO: Re-enable after fixing glassUtils exports
-// export * from './utils/glassUtils';
+export * from './utils/glassUtils';

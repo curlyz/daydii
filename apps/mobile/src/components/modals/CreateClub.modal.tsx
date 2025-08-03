@@ -14,13 +14,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useClubManagement } from '../../hooks/useSupabase.hook';
+import { useClubManagement } from '../../hooks/useClubManagement.hook';
 import { useImageUpload } from '../../hooks/useImageUpload.hook';
 import { useUIColors } from '../../hooks/useUIColors.hook';
-import type {
-  SportType as SupabaseSportType,
-  SportClubInsert,
-} from '../../types/supabase';
+import type { SportType, CreateClubRequest } from '../../types/sport';
 
 interface CreateClubModalProps {
   visible: boolean;
@@ -47,8 +44,7 @@ export default function CreateClubModal({
   // Form state
   const [clubName, setClubName] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedSport, setSelectedSport] =
-    useState<SupabaseSportType>('running');
+  const [selectedSport, setSelectedSport] = useState<SportType>('running');
   const [locationDescription, setLocationDescription] = useState('');
   const [selectedCity, setSelectedCity] = useState(
     defaultLocation?.city || 'Thành phố Hồ Chí Minh'
@@ -60,7 +56,7 @@ export default function CreateClubModal({
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
 
   // Available sport types
-  const sportTypes: SupabaseSportType[] = [
+  const sportTypes: SportType[] = [
     'running',
     'cycling',
     'tennis',
@@ -118,22 +114,23 @@ export default function CreateClubModal({
 
     try {
       // Prepare club data
-      const clubData: SportClubInsert = {
+      const clubData: CreateClubRequest & { createdBy: string } = {
         name: clubName.trim(),
         description: description.trim(),
-        sport_type: selectedSport,
-        location_description: locationDescription.trim(),
-        location_country: 'Vietnam',
-        location_city: selectedCity,
-        location_ward: selectedWard || undefined,
-        is_public: isPublic,
-        requires_approval: requiresApproval,
-        max_members: maxMembers ? parseInt(maxMembers) : undefined,
-        created_by: currentUserId,
+        sportType: selectedSport,
+        location: {
+          description: locationDescription.trim(),
+          coordinates: undefined, // TODO: Add coordinate lookup
+        },
+        meetingTimes: [], // TODO: Add meeting time selection
+        isPublic: isPublic,
+        requiresApproval: requiresApproval,
+        image: selectedImages[0], // Use first image as main image
+        createdBy: currentUserId,
       };
 
       // Create club
-      const newClub = await createClub(clubData as Record<string, unknown>);
+      const newClub = await createClub(clubData);
       if (!newClub) {
         Alert.alert('Error', 'Failed to create club');
         return;
@@ -189,10 +186,8 @@ export default function CreateClubModal({
   };
 
   // Get sport icon
-  const getSportIcon = (
-    sport: SupabaseSportType
-  ): keyof typeof Ionicons.glyphMap => {
-    const iconMap: Record<SupabaseSportType, keyof typeof Ionicons.glyphMap> = {
+  const getSportIcon = (sport: SportType): keyof typeof Ionicons.glyphMap => {
+    const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',

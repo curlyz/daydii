@@ -12,6 +12,7 @@ import Svg, { Path, Defs, LinearGradient, Stop, G } from 'react-native-svg';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G);
 
+import GlassChartContainer from '@/components/ui/layout/GlassChartContainer';
 import { SleepHistoryViewState } from '@/types/sleep';
 import {
   getRandomDarkColor,
@@ -33,9 +34,12 @@ interface SleepWavePatternsProps {
   viewState: SleepHistoryViewState;
   onDateSelect: (date: Date) => void;
   onTimeRangeChange: (start: Date, end: Date) => void;
+  chapterColor?: string;
 }
 
-const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
+const SleepWavePatterns: React.FC<SleepWavePatternsProps> = ({
+  chapterColor = '#0EA5E9',
+}) => {
   const animatedValue = useSharedValue(0);
   const waveAnimation = useSharedValue(0);
 
@@ -148,133 +152,135 @@ const SleepWavePatterns: React.FC<SleepWavePatternsProps> = () => {
   });
 
   return (
-    <Animated.View style={[styles.container, animatedContainerStyle]}>
-      <Text style={styles.title}>Sleep Rhythm Patterns</Text>
+    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
+        <Text style={styles.title}>Sleep Rhythm Patterns</Text>
 
-      <View style={styles.waveContainer}>
-        <Svg width={svgWidth} height={svgHeight}>
-          <Defs>
-            <LinearGradient
-              id="bedtimeGradient"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <Stop
-                offset="0%"
-                stopColor={colorScheme.primary}
-                stopOpacity="0.8"
-              />
-              <Stop
-                offset="100%"
-                stopColor={colorScheme.secondary}
-                stopOpacity="0.6"
-              />
-            </LinearGradient>
-            <LinearGradient
-              id="waketimeGradient"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <Stop
-                offset="0%"
-                stopColor={getRandomDarkColor('neutral')}
-                stopOpacity="0.8"
-              />
-              <Stop
-                offset="100%"
-                stopColor={getRandomDarkColor('tranquil')}
-                stopOpacity="0.6"
-              />
-            </LinearGradient>
-            <LinearGradient
-              id="screenGradient"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <Stop
-                offset="0%"
-                stopColor={colorScheme.accent}
-                stopOpacity="0.8"
-              />
-              <Stop
-                offset="100%"
-                stopColor={colorScheme.background}
-                stopOpacity="0.6"
-              />
-            </LinearGradient>
-          </Defs>
+        <View style={styles.waveContainer}>
+          <Svg width={svgWidth} height={svgHeight}>
+            <Defs>
+              <LinearGradient
+                id="bedtimeGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <Stop
+                  offset="0%"
+                  stopColor={colorScheme.primary}
+                  stopOpacity="0.8"
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={colorScheme.secondary}
+                  stopOpacity="0.6"
+                />
+              </LinearGradient>
+              <LinearGradient
+                id="waketimeGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <Stop
+                  offset="0%"
+                  stopColor={getRandomDarkColor('neutral')}
+                  stopOpacity="0.8"
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={getRandomDarkColor('tranquil')}
+                  stopOpacity="0.6"
+                />
+              </LinearGradient>
+              <LinearGradient
+                id="screenGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <Stop
+                  offset="0%"
+                  stopColor={colorScheme.accent}
+                  stopOpacity="0.8"
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={colorScheme.background}
+                  stopOpacity="0.6"
+                />
+              </LinearGradient>
+            </Defs>
 
-          <G>
-            {/* Bedtime consistency wave */}
-            <AnimatedG>
-              <AnimatedPath
-                d={generateWavePath(20, 3, 0, 80, waveData)}
-                stroke="url(#bedtimeGradient)"
-                strokeWidth="3"
-                fill="none"
-                strokeDasharray="5 5"
-                animatedProps={animatedWave1Props}
-              />
-            </AnimatedG>
+            <G>
+              {/* Bedtime consistency wave */}
+              <AnimatedG>
+                <AnimatedPath
+                  d={generateWavePath(20, 3, 0, 80, waveData)}
+                  stroke="url(#bedtimeGradient)"
+                  strokeWidth="3"
+                  fill="none"
+                  strokeDasharray="5 5"
+                  animatedProps={animatedWave1Props}
+                />
+              </AnimatedG>
 
-            {/* Wake time flow wave */}
-            <AnimatedG>
-              <AnimatedPath
-                d={generateWavePath(25, 2.5, Math.PI / 3, 150, waveData)}
-                stroke="url(#waketimeGradient)"
-                strokeWidth="4"
-                fill="none"
-                animatedProps={animatedWave2Props}
-              />
-            </AnimatedG>
+              {/* Wake time flow wave */}
+              <AnimatedG>
+                <AnimatedPath
+                  d={generateWavePath(25, 2.5, Math.PI / 3, 150, waveData)}
+                  stroke="url(#waketimeGradient)"
+                  strokeWidth="4"
+                  fill="none"
+                  animatedProps={animatedWave2Props}
+                />
+              </AnimatedG>
 
-            {/* Screen time impact wave */}
-            <AnimatedG>
-              <AnimatedPath
-                d={generateWavePath(15, 4, Math.PI / 2, 220, waveData)}
-                stroke="url(#screenGradient)"
-                strokeWidth="2"
-                fill="none"
-                strokeDasharray="3 7"
-                animatedProps={animatedWave3Props}
-              />
-            </AnimatedG>
-          </G>
-        </Svg>
-      </View>
-
-      <View style={styles.legend}>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendLine, styles.legendLineBedtime]} />
-          <Text style={styles.legendText}>Bedtime Consistency</Text>
+              {/* Screen time impact wave */}
+              <AnimatedG>
+                <AnimatedPath
+                  d={generateWavePath(15, 4, Math.PI / 2, 220, waveData)}
+                  stroke="url(#screenGradient)"
+                  strokeWidth="2"
+                  fill="none"
+                  strokeDasharray="3 7"
+                  animatedProps={animatedWave3Props}
+                />
+              </AnimatedG>
+            </G>
+          </Svg>
         </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendLine, styles.legendLineWakeTime]} />
-          <Text style={styles.legendText}>Wake Time Flow</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendLine, styles.legendLineScreen]} />
-          <Text style={styles.legendText}>Screen Impact</Text>
-        </View>
-      </View>
-    </Animated.View>
+
+        <Animated.View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendLine, styles.legendLineBedtime]} />
+            <Text style={styles.legendText}>Bedtime Consistency</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendLine, styles.legendLineWakeTime]} />
+            <Text style={styles.legendText}>Wake Time Flow</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendLine, styles.legendLineScreen]} />
+            <Text style={styles.legendText}>Screen Impact</Text>
+          </View>
+        </Animated.View>
+      </Animated.View>
+    </GlassChartContainer>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  containerContent: {
     flex: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: 'rgba(255, 255, 255, 0.95)',
     textAlign: 'center',
     marginBottom: 30,
   },
@@ -309,7 +315,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '500',
   },
 });

@@ -9,6 +9,7 @@ import {
   TextStyle,
   FlatList,
   ListRenderItem,
+  DimensionValue,
 } from 'react-native';
 import GlassCard from '../layout/Card';
 import { GlassVariant, GlassDepth } from '../forms/FormTypes';
@@ -22,7 +23,7 @@ export interface GlassTableColumn<T = Record<string, unknown>> {
   title: string;
   dataIndex?: keyof T;
   render?: (value: unknown, record: T, index: number) => React.ReactNode;
-  width?: number | string;
+  width?: DimensionValue;
   minWidth?: number;
   maxWidth?: number;
   align?: GlassTableCellAlignment;
@@ -83,7 +84,7 @@ export interface GlassTableProps<T extends GlassTableData> {
 export interface GlassTableCellProps {
   children: React.ReactNode;
   align?: GlassTableCellAlignment;
-  width?: number | string;
+  width?: DimensionValue;
   minWidth?: number;
   maxWidth?: number;
   style?: ViewStyle;
@@ -309,7 +310,7 @@ export function GlassTable<T extends GlassTableData>({
           <GlassTableHeader
             title=""
             size={size}
-            style={[styles.checkboxCell, styles.minWidth48]}
+            style={StyleSheet.flatten([styles.checkboxCell, styles.minWidth48])}
           />
         )}
         {columns.map(column => (
@@ -320,12 +321,12 @@ export function GlassTable<T extends GlassTableData>({
             sortDirection={sortBy === column.key ? sortDirection : null}
             onSort={() => handleSort(column.key)}
             align={column.align}
-            style={[
+            style={StyleSheet.flatten([
               column.width && { width: column.width },
               column.minWidth && { minWidth: column.minWidth },
               column.maxWidth && { maxWidth: column.maxWidth },
               column.headerStyle,
-            ]}
+            ])}
             size={size}
           />
         ))}
@@ -363,7 +364,10 @@ export function GlassTable<T extends GlassTableData>({
             <GlassTableCell
               size={size}
               align="center"
-              style={[styles.checkboxCell, styles.minWidth48]}
+              style={StyleSheet.flatten([
+                styles.checkboxCell,
+                styles.minWidth48,
+              ])}
             >
               <TouchableOpacity
                 style={[styles.checkbox, isSelected && styles.checkboxSelected]}
@@ -425,7 +429,7 @@ export function GlassTable<T extends GlassTableData>({
       <GlassCard
         variant={variant}
         depth={depth}
-        style={[styles.container, style]}
+        style={StyleSheet.flatten([styles.container, style])}
       >
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading...</Text>
@@ -458,25 +462,28 @@ export function GlassTable<T extends GlassTableData>({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[styles.container, style]}
+      style={StyleSheet.flatten([styles.container, style])}
     >
       {horizontal ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.horizontalContent}
-          accessibilityLabel={accessibilityLabel}
-          accessibilityHint={accessibilityHint}
-          accessibilityRole="table"
+          accessibilityLabel={accessibilityLabel || 'Data table'}
+          accessibilityHint={
+            accessibilityHint || 'Swipe horizontally to see more columns'
+          }
         >
           {tableContent}
         </ScrollView>
       ) : (
         <View
           style={styles.verticalContent}
-          accessibilityLabel={accessibilityLabel}
-          accessibilityHint={accessibilityHint}
-          accessibilityRole="table"
+          accessibilityLabel={accessibilityLabel || 'Data table'}
+          accessibilityHint={
+            accessibilityHint ||
+            'Table with sortable columns and selectable rows'
+          }
         >
           {tableContent}
         </View>

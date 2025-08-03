@@ -167,7 +167,7 @@ function GlassList<T>({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[styles.container, sizeStyle, style]}
+      style={StyleSheet.flatten([styles.container, sizeStyle, style])}
     >
       <FlatList
         ref={flatListRef}
@@ -228,7 +228,7 @@ export function GlassHorizontalList<T>({
     <GlassCard
       variant={variant}
       depth={depth}
-      style={[styles.horizontalContainer, style]}
+      style={StyleSheet.flatten([styles.horizontalContainer, style])}
     >
       <FlatList
         data={data}

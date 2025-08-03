@@ -7,8 +7,21 @@ export type GlassVariant =
   | 'lighter'
   | 'darker'
   | 'subtle'
-  | 'primary';
-export type GlassDepth = 1 | 2 | 3 | 4 | 5;
+  | 'primary'
+  | 'prominent'
+  | 'light'
+  | 'medium'
+  | 'dark';
+export type GlassDepth =
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 'shallow'
+  | 'medium'
+  | 'deep'
+  | 'deeper';
 
 // Color types for glass theming
 export interface GlassColorScheme {
@@ -96,12 +109,30 @@ export interface GlassTextAreaProps extends BaseGlassFormProps {
   autoCorrect?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  floatingLabel?: boolean;
+  showClearButton?: boolean;
+  clearButtonColor?: string;
+  characterLimit?: number;
+  showCharacterCount?: boolean;
+  minHeight?: number;
+  maxHeight?: number;
+  autoExpand?: boolean;
+  rows?: number;
+  containerStyle?: ViewStyle;
+  inputStyle?: TextStyle;
+  labelStyle?: TextStyle;
+  errorStyle?: TextStyle;
+  rightIcon?: React.ReactNode;
+  testID?: string;
 }
 
 export interface GlassSearchInputProps extends GlassInputProps {
   onSearch?: (query: string) => void;
   onClear?: () => void;
   showClearButton?: boolean;
+  showCancelButton?: boolean;
+  cancelButtonText?: string;
+  searchIconColor?: string;
   debounceMs?: number;
   suggestions?: string[];
   onSuggestionPress?: (suggestion: string) => void;
@@ -118,6 +149,8 @@ export interface GlassSwitchProps extends BaseGlassFormProps {
     true?: string;
   };
   size?: 'small' | 'medium' | 'large';
+  animated?: boolean;
+  testID?: string;
 }
 
 export interface GlassInputBaseProps extends BaseGlassProps {
@@ -232,11 +265,20 @@ export interface GlassSliderProps extends BaseGlassProps {
   maximumValue?: number;
   step?: number;
   disabled?: boolean;
+  error?: boolean;
+  errorMessage?: string;
+  label?: string;
+  thumbColor?: string;
+  minimumTrackColor?: string;
+  maximumTrackColor?: string;
+  showLabels?: boolean;
+  formatLabel?: (value: number) => string;
   thumbStyle?: ViewStyle;
   trackStyle?: ViewStyle;
   minimumTrackTintColor?: string;
   maximumTrackTintColor?: string;
   thumbTintColor?: string;
+  testID?: string;
 }
 
 // Date and time picker types
@@ -570,6 +612,23 @@ export interface GlassFormStylesResult {
   baseBorder: string;
 }
 
+// Helper function to convert GlassDepth to numeric value
+const getDepthValue = (depth: GlassDepth): number => {
+  if (typeof depth === 'number') return depth;
+  switch (depth) {
+    case 'shallow':
+      return 1;
+    case 'medium':
+      return 2;
+    case 'deep':
+      return 3;
+    case 'deeper':
+      return 4;
+    default:
+      return 2;
+  }
+};
+
 // Form styling utilities
 export const getGlassFormStyles = (
   isFocused: boolean = false,
@@ -579,7 +638,7 @@ export const getGlassFormStyles = (
   depth: GlassDepth = 2
 ): GlassFormStylesResult => {
   const baseOpacity = 0.1;
-  const depthMultiplier = depth * 0.02;
+  const depthMultiplier = getDepthValue(depth) * 0.02;
 
   const baseStyles = {
     borderRadius: 12,

@@ -132,22 +132,23 @@ const GlassTextInput: React.FC<GlassInputProps> = ({
         <View style={styles.inputWrapper}>
           {/* Floating Label */}
           {label && floatingLabel && (
-            <Animated.Text
-              style={[
-                styles.floatingLabel,
-                animatedLabelStyle,
-                {
-                  color: labelColor,
-                },
-                labelStyle,
-              ]}
-              pointerEvents="none"
-            >
-              {label}
-              {textInputProps.required && (
-                <Text style={styles.required}> *</Text>
-              )}
-            </Animated.Text>
+            <Animated.View pointerEvents="none">
+              <Animated.Text
+                style={[
+                  styles.floatingLabel,
+                  animatedLabelStyle,
+                  {
+                    color: labelColor,
+                  },
+                  labelStyle,
+                ]}
+              >
+                {label}
+                {textInputProps.required && (
+                  <Text style={styles.required}> *</Text>
+                )}
+              </Animated.Text>
+            </Animated.View>
           )}
 
           {/* Text Input */}
