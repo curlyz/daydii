@@ -130,6 +130,7 @@ const MainApp: React.FC = () => {
       isMounted = false;
       clearTimeout(initTimeout);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Show loading state while Clerk is loading

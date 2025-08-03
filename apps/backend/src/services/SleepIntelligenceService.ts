@@ -1845,16 +1845,16 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const alignment = await this.analyzeCircadianAlignment(
       tx,
       userId,
-      sessions,
+      sessions.map(s => ({ bedtime: s.bedtime as Date, id: s.id as string })),
     );
-    if (alignment.alignment < 70) {
+    if (typeof alignment.alignment === 'number' && alignment.alignment < 70) {
       recommendations.push(
         `Align your sleep schedule with your ${circadianProfile.chronotype} chronotype`,
       );
     }
 
     // Consistency recommendations
-    if (analytics.consistency.consistency < 70) {
+    if (analytics.consistency && typeof analytics.consistency === 'object' && 'consistency' in analytics.consistency && analytics.consistency.consistency < 70) {
       recommendations.push(
         'Maintain consistent sleep and wake times, even on weekends',
       );

@@ -28,7 +28,6 @@ interface ConnectionState {
 
 // Use proper React Query error handler types
 // @ts-ignore - Temporary fix for tRPC router naming conflicts
-type QueryError = TRPCClientError<AppRouter>;
 type QueryCacheErrorHandler = (error: unknown) => void;
 
 export function TRPCProvider({ children }: TRPCProviderProps) {
@@ -163,7 +162,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   }
 
   // Temporary cast to bypass tRPC router naming conflicts
-  const TRPCProvider = (trpc as any).Provider;
+  const TRPCProvider = (trpc as { Provider: React.ComponentType<{ client: unknown; queryClient: unknown; children: React.ReactNode }> }).Provider;
 
   return (
     <TRPCProvider client={trpcClient} queryClient={queryClient}>
