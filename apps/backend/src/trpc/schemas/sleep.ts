@@ -66,10 +66,10 @@ export const sleepPreferencesSchema = z.object({
 });
 
 export const environmentalPreferencesSchema = z.object({
-  lightExposure: environmentalLevelSchema.optional(),
-  temperature: environmentalLevelSchema.optional(),
-  noise: environmentalLevelSchema.optional(),
-  humidity: environmentalLevelSchema.optional(),
+  lightExposure: z.enum(['too_bright', 'optimal', 'too_dark']).optional(),
+  temperature: z.enum(['too_hot', 'optimal', 'too_cold']).optional(),
+  noise: z.enum(['too_loud', 'optimal', 'too_quiet']).optional(),
+  humidity: z.enum(['too_dry', 'optimal', 'too_humid']).optional(),
   idealTemperature: z.number().min(60).max(80).optional(), // Fahrenheit
   preferredSounds: z.array(z.string()).optional(),
   lightingPreference: z.enum(['blackout', 'dim', 'natural']).optional(),
@@ -174,10 +174,10 @@ export const alarmFiltersSchema = z.object({
 // ============================================================================
 
 export const environmentalFactorsSchema = z.object({
-  lightExposure: environmentalLevelSchema.optional(),
-  temperature: environmentalLevelSchema.optional(),
-  noise: environmentalLevelSchema.optional(),
-  humidity: environmentalLevelSchema.optional(),
+  lightExposure: z.enum(['too_bright', 'optimal', 'too_dark']).optional(),
+  temperature: z.enum(['too_hot', 'optimal', 'too_cold']).optional(),
+  noise: z.enum(['too_loud', 'optimal', 'too_quiet']).optional(),
+  humidity: z.enum(['too_dry', 'optimal', 'too_humid']).optional(),
   roomTemperature: z.number().optional(),
   mattressComfort: z.number().int().min(1).max(5).optional(),
   partnerDisturbance: z.boolean().optional(),

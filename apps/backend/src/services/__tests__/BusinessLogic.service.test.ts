@@ -94,7 +94,7 @@ class MockBusinessLogicService {
     };
   }
 
-  static clearUserCache(userId: string): void {
+  static clearUserCache(_userId: string): void {
     // Mock implementation
   }
 

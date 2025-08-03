@@ -1,101 +1,151 @@
 /**
- * Comprehensive Habit Tracking API Routes - Enterprise Grade
+ * Simplified Habit Tracking Routes - Basic CRUD for potential web dashboard
  *
- * NOTE: This file contains stub implementations since HabitTrackingService is not yet implemented.
- * All routes return 501 Not Implemented status until the service is fully developed.
+ * Mobile app is offline-first with local habit tracking - these routes are only for
+ * potential future web dashboard or data export needs.
  */
 
 import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
 import { HTTPException } from 'hono/http-exception';
 import { authMiddleware } from '../middleware/auth.js';
+import { prisma } from '../lib/prisma.js';
 
 const routes = new Hono();
 
-// Stub implementation - all habit tracking endpoints return 501 until service is implemented
-routes.get('/habits', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit tracking service not implemented yet',
-  });
-});
+// Get user's habits
+routes.get('/habits', authMiddleware, async c => {
+  try {
+    const user = c.get('user');
+    if (!user) {
+      throw new HTTPException(401, { message: 'User not authenticated' });
+    }
 
-routes.post('/habits', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit creation not implemented yet',
-  });
-});
-
-routes.get('/habits/:habitId', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit details not implemented yet',
-  });
-});
-
-routes.put('/habits/:habitId', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit updates not implemented yet',
-  });
-});
-
-routes.delete('/habits/:habitId', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit deletion not implemented yet',
-  });
-});
-
-routes.post('/habits/:habitId/complete', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit completion not implemented yet',
-  });
-});
-
-routes.delete(
-  '/habits/:habitId/completions/:completionId',
-  authMiddleware,
-  _c => {
-    throw new HTTPException(501, {
-      message: 'Undo completion not implemented yet',
+    const habits = await prisma.habit.findMany({
+      where: { userId: user.id, isActive: true },
+      orderBy: { createdAt: 'desc' },
     });
+
+    return c.json({
+      success: true,
+      data: habits,
+    });
+  } catch (error) {
+    return c.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get habits',
+      },
+      500,
+    );
+  }
+});
+
+// Create new habit
+routes.post(
+  '/habits',
+  authMiddleware,
+  zValidator(
+    'json',
+    z.object({
+      name: z.string().min(1).max(100),
+      description: z.string().optional(),
+      category: z.string(),
+      color: z.string().default('#007AFF'),
+      targetFrequency: z.string().default('daily'),
+      targetCount: z.number().default(1),
+    }),
+  ),
+  async c => {
+    try {
+      const user = c.get('user');
+      if (!user) {
+        throw new HTTPException(401, { message: 'User not authenticated' });
+      }
+
+      const data = c.req.valid('json');
+
+      const habit = await prisma.habit.create({
+        data: {
+          ...data,
+          userId: user.id,
+          currentStreak: 0,
+          longestStreak: 0,
+          totalCompletions: 0,
+          isActive: true,
+        },
+      });
+
+      return c.json({
+        success: true,
+        data: habit,
+      });
+    } catch (error) {
+      return c.json(
+        {
+          success: false,
+          error:
+            error instanceof Error ? error.message : 'Failed to create habit',
+        },
+        500,
+      );
+    }
   },
 );
 
-routes.post('/habits/:habitId/skip', authMiddleware, _c => {
-  throw new HTTPException(501, { message: 'Skip habit not implemented yet' });
-});
+// Complete habit
+routes.post('/habits/:habitId/complete', authMiddleware, async c => {
+  try {
+    const user = c.get('user');
+    if (!user) {
+      throw new HTTPException(401, { message: 'User not authenticated' });
+    }
 
-routes.put('/habits/:habitId/pause', authMiddleware, _c => {
-  throw new HTTPException(501, { message: 'Pause habit not implemented yet' });
-});
+    const habitId = c.req.param('habitId');
 
-routes.put('/habits/:habitId/resume', authMiddleware, _c => {
-  throw new HTTPException(501, { message: 'Resume habit not implemented yet' });
-});
+    // Check if habit exists and belongs to user
+    const habit = await prisma.habit.findFirst({
+      where: { id: habitId, userId: user.id },
+    });
 
-routes.get('/habits/:habitId/history', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit history not implemented yet',
-  });
-});
+    if (!habit) {
+      throw new HTTPException(404, { message: 'Habit not found' });
+    }
 
-routes.get('/habits/:habitId/analytics', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit analytics not implemented yet',
-  });
-});
+    // Create completion record
+    await prisma.habitCompletion.create({
+      data: {
+        habitId,
+        userId: user.id,
+        completedAt: new Date(),
+        value: 1,
+      },
+    });
 
-routes.get('/habits/analytics', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Overall analytics not implemented yet',
-  });
-});
+    // Update habit stats (simplified)
+    await prisma.habit.update({
+      where: { id: habitId },
+      data: {
+        totalCompletions: { increment: 1 },
+        currentStreak: { increment: 1 },
+      },
+    });
 
-routes.get('/habits/templates', authMiddleware, _c => {
-  throw new HTTPException(501, {
-    message: 'Habit templates not implemented yet',
-  });
-});
-
-routes.post('/habits/bulk-update', authMiddleware, _c => {
-  throw new HTTPException(501, { message: 'Bulk updates not implemented yet' });
+    return c.json({
+      success: true,
+      message: 'Habit completed successfully',
+    });
+  } catch (error) {
+    return c.json(
+      {
+        success: false,
+        error:
+          error instanceof Error ? error.message : 'Failed to complete habit',
+      },
+      500,
+    );
+  }
 });
 
 export default routes;

@@ -11,6 +11,9 @@ import ModalNavigator from './src/components/providers/ModalNavigator.provider';
 import { db } from './src/db/database';
 import { analytics } from './src/services/analytics';
 import { SmartAlarmService } from './src/services/database/SmartAlarm.service';
+import { ErrorBoundary } from './src/components/utils/ErrorBoundary';
+import { logger } from './src/services/logger';
+import { TRPCProvider } from './src/providers/TRPCProvider';
 
 // Replace with your actual Clerk publishable key
 const CLERK_PUBLISHABLE_KEY =
@@ -28,47 +31,95 @@ const MainApp: React.FC = () => {
 
     const initializeApp = async () => {
       try {
-        // Initialize PostHog analytics first
-        await analytics.initialize();
-        analytics.track('app_started', {
-          platform: 'react-native',
-          environment: __DEV__ ? 'development' : 'production',
-        });
+        logger.info('Starting app initialization');
 
-        // Initialize database
-        await db.initialize();
+        // Initialize PostHog analytics first (with fallback)
+        logger.info('Initializing analytics');
+        try {
+          await analytics.initialize();
+          logger.success('Analytics initialized');
 
-        // Initialize Smart Alarm Service (includes notification setup)
-        await SmartAlarmService.initialize();
+          analytics.track('app_started', {
+            platform: 'react-native',
+            environment: __DEV__ ? 'development' : 'production',
+          });
+        } catch (analyticsError) {
+          logger.error('Analytics initialization failed, continuing without it', analyticsError as Error);
+          // Continue app initialization even if analytics fails
+        }
+
+        // Initialize database (critical - app cannot function without it)
+        logger.info('Initializing database');
+        try {
+          await db.initialize();
+          logger.success('Database initialized');
+        } catch (dbError) {
+          logger.error('Database initialization failed - app cannot continue', dbError as Error);
+          if (isMounted) {
+            setDbError(`Database failed: ${(dbError as Error).message}`);
+          }
+          return; // Stop initialization if database fails
+        }
+
+        // Initialize Smart Alarm Service (with fallback)
+        logger.info('Initializing Smart Alarm Service');
+        try {
+          await SmartAlarmService.initialize();
+          logger.success('Smart Alarm Service initialized');
+        } catch (notifError) {
+          logger.error('Smart Alarm initialization failed, continuing without notifications', notifError as Error);
+          // Continue - app can work without notifications
+        }
 
         if (isMounted) {
           setIsDbInitialized(true);
-          analytics.track('app_initialization_completed', {
+          logger.success('App initialization completed', {
             db_initialized: true,
             analytics_initialized: true,
             notifications_initialized: true,
           });
+          
+          try {
+            analytics.track('app_initialization_completed', {
+              db_initialized: true,
+              analytics_initialized: true,
+              notifications_initialized: true,
+            });
+          } catch {
+            // Ignore analytics errors at this point
+          }
         }
       } catch (error) {
-        analytics.error(
+        const errorObj =
           error instanceof Error
             ? error
-            : new Error('App initialization failed'),
-          { stage: 'startup' }
-        );
+            : new Error('App initialization failed');
+
+        logger.error('App initialization failed', errorObj, {
+          stage: 'startup',
+        });
 
         if (isMounted) {
-          setDbError(
-            error instanceof Error ? error.message : 'App initialization failed'
-          );
+          setDbError(`Startup failed: ${errorObj.message}`);
         }
       }
     };
 
-    initializeApp();
+    // Add timeout to prevent indefinite hanging
+    const initTimeout = setTimeout(() => {
+      if (isMounted && !isDbInitialized) {
+        logger.error('App initialization timed out after 30 seconds');
+        setDbError('Initialization timed out - please restart the app');
+      }
+    }, 30000);
+
+    initializeApp().finally(() => {
+      clearTimeout(initTimeout);
+    });
 
     return () => {
       isMounted = false;
+      clearTimeout(initTimeout);
     };
   }, []);
 
@@ -107,29 +158,35 @@ const MainApp: React.FC = () => {
 
   // Show main app
   return (
-    <NavigationPreferencesProvider>
-      <BackgroundProvider initialBackground="sleep">
-        <MusicPlayerProvider>
-          <ModalNavigationProvider>
-            <View style={styles.container}>
-              <SwipeNavigator />
-              <ModalNavigator />
-            </View>
-          </ModalNavigationProvider>
-        </MusicPlayerProvider>
-      </BackgroundProvider>
-    </NavigationPreferencesProvider>
+    <ErrorBoundary>
+      <TRPCProvider>
+        <NavigationPreferencesProvider>
+          <BackgroundProvider initialBackground="sleep">
+            <MusicPlayerProvider>
+              <ModalNavigationProvider>
+                <View style={styles.container}>
+                  <SwipeNavigator />
+                  <ModalNavigator />
+                </View>
+              </ModalNavigationProvider>
+            </MusicPlayerProvider>
+          </BackgroundProvider>
+        </NavigationPreferencesProvider>
+      </TRPCProvider>
+    </ErrorBoundary>
   );
 };
 
 export default function App(): React.JSX.Element {
   return (
-    <ClerkProvider
-      publishableKey={CLERK_PUBLISHABLE_KEY}
-      tokenCache={tokenCache}
-    >
-      <MainApp />
-    </ClerkProvider>
+    <ErrorBoundary>
+      <ClerkProvider
+        publishableKey={CLERK_PUBLISHABLE_KEY}
+        tokenCache={tokenCache}
+      >
+        <MainApp />
+      </ClerkProvider>
+    </ErrorBoundary>
   );
 }
 

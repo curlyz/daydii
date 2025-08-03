@@ -506,15 +506,15 @@ export const habitsRouter = router({
           success: true,
           message: 'Welcome back! Ready to rebuild that momentum?',
           data: {
-            adjustedTargets: input.resumeData.adjustedTargets,
-            streakReset: input.resumeData.resetStreak,
+            habitId: input.resumeData.habitId,
+            resumed: true,
           },
           metadata: {
             resumedAt: new Date().toISOString(),
             restartStrategy: {
               phase: 'gentle_restart',
               duration: '1_week',
-              targetReduction: input.resumeData.adjustedTargets ? 50 : 0,
+              targetReduction: 25, // Default reduction
             },
             motivation: {
               tips: [
@@ -616,7 +616,7 @@ export const habitsRouter = router({
           },
           metadata: {
             analyzedAt: new Date().toISOString(),
-            timeRange: input.filters.timeRange,
+            period: input.filters.period,
             dataPoints: 100,
             confidenceLevel: 'high',
           },

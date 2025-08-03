@@ -33,39 +33,84 @@ class DatabaseService {
         enableChangeListener: true, // Required for live queries
       });
 
-      // Enable WAL mode for better performance
-      await this.database.execAsync('PRAGMA journal_mode = WAL;');
-      await this.database.execAsync('PRAGMA foreign_keys = ON;');
-      await this.database.execAsync('PRAGMA synchronous = NORMAL;');
+      console.log('Database opened successfully');
+
+      // Test basic database connectivity first
+      await this.database.execAsync('SELECT 1;');
+      console.log('Database connectivity test passed');
+
+      // Enable WAL mode for better performance (with error handling)
+      try {
+        await this.database.execAsync('PRAGMA journal_mode = WAL;');
+        await this.database.execAsync('PRAGMA foreign_keys = ON;');
+        await this.database.execAsync('PRAGMA synchronous = NORMAL;');
+        console.log('Database PRAGMA settings applied');
+      } catch (pragmaError) {
+        console.warn('PRAGMA settings failed, continuing with defaults:', pragmaError);
+        // Continue - these are optimizations, not critical
+      }
 
       // Create Drizzle instance
       this.drizzleDb = drizzle(this.database, { schema });
+      console.log('Drizzle ORM instance created');
 
-      // Run migrations
+      // Run migrations (with retry logic)
       await this.runMigrations();
 
-      // Seed demo data for development
-      await this.seedDemoData();
+      // Seed demo data for development (non-critical)
+      try {
+        await this.seedDemoData();
+      } catch (seedError) {
+        console.warn('Demo data seeding failed, continuing:', seedError);
+        // Continue - demo data is not critical
+      }
 
       this.isInitialized = true;
       console.log('Database initialized successfully');
     } catch (error) {
       console.error('Failed to initialize database:', error);
-      throw new Error(`Database initialization failed: ${error}`);
+      
+      // Cleanup on failure
+      if (this.database) {
+        try {
+          await this.database.closeAsync();
+        } catch (closeError) {
+          console.warn('Failed to close database during cleanup:', closeError);
+        }
+        this.database = null;
+        this.drizzleDb = null;
+      }
+      
+      throw new Error(`Database initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
   private async runMigrations(): Promise<void> {
-    try {
-      console.log('Running database migrations...');
+    const maxRetries = 3;
+    let retryCount = 0;
 
-      // For now, we'll create tables manually since we don't have migration files yet
-      await this.createTables();
+    while (retryCount < maxRetries) {
+      try {
+        console.log(`Running database migrations... (attempt ${retryCount + 1}/${maxRetries})`);
 
-      console.log('Database migrations completed');
-    } catch (error) {
-      console.error('Migration failed:', error);
-      throw error;
+        // For now, we'll create tables manually since we don't have migration files yet
+        await this.createTables();
+
+        console.log('Database migrations completed');
+        return; // Success - exit retry loop
+      } catch (error) {
+        retryCount++;
+        console.error(`Migration failed (attempt ${retryCount}/${maxRetries}):`, error);
+        
+        if (retryCount >= maxRetries) {
+          throw new Error(`Migration failed after ${maxRetries} attempts: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+        
+        // Wait before retrying (exponential backoff)
+        const waitTime = Math.pow(2, retryCount) * 1000; // 2s, 4s, 8s
+        console.log(`Retrying migration in ${waitTime}ms...`);
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+      }
     }
   }
 

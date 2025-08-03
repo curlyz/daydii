@@ -190,7 +190,8 @@ describe('SleepIntelligenceService', () => {
       expect(result).toBeDefined();
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThan(0);
-      expect(result[0].userId).toBe(userId);
+      expect(result[0]).toBeDefined();
+      expect(result[0]?.userId).toBe(userId);
     });
 
     it('should validate alarm time format', () => {

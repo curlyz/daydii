@@ -75,7 +75,7 @@ export const completeHabitSchema = z.object({
   habitId: z.string().uuid(),
   count: z.number().min(1).default(1),
   notes: z.string().max(500).optional(),
-  mood: z.number().min(1).max(5).optional(),
+  // Note: mood field removed - not in HabitCompletion schema
   completedAt: z.date().optional(),
 });
 
@@ -115,7 +115,7 @@ export const habitCompletionFiltersSchema = z.object({
   habitId: z.string().uuid().optional(),
   startDate: z.date().optional(),
   endDate: z.date().optional(),
-  mood: z.number().min(1).max(5).optional(),
+  // Note: mood field removed - not in HabitCompletion schema
 });
 
 // Analytics schemas

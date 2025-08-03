@@ -45,13 +45,11 @@ async function checkDatabaseHealth() {
 // Middleware
 import { authMiddleware, optionalAuthMiddleware } from './middleware/auth.js';
 
-
 // Enterprise-grade feature modules with /rise prefix
 import userManagementRoutes from './routes/UserManagement.routes.js';
 import habitTrackingRoutes from './routes/HabitTracking.routes.js';
 import sleepIntelligenceRoutes from './routes/SleepIntelligence.routes.js';
 import sportsCommunityRoutes from './routes/SportsCommunitty.routes.js';
-import documentationRoutes from './routes/Documentation.routes.js';
 
 // tRPC integration
 import { setupTRPCRoute, setupTRPCWebSocket } from './trpc/hono.js';
@@ -444,8 +442,6 @@ app.route(API_ROUTES.RISE_API_V1, sportsCommunityRoutes);
 app.route(API_ROUTES.RISE_API, sportsCommunityRoutes);
 
 // API Documentation Module
-app.route(API_ROUTES.RISE_API_V1, documentationRoutes);
-app.route(API_ROUTES.RISE_API, documentationRoutes);
 
 // ============================================================================
 // tRPC API ROUTES (Type-safe procedures)
@@ -469,8 +465,6 @@ app.route(API_ROUTES.API_V1, sleepIntelligenceRoutes);
 app.route(API_ROUTES.API, sleepIntelligenceRoutes);
 app.route(API_ROUTES.API_V1, sportsCommunityRoutes);
 app.route(API_ROUTES.API, sportsCommunityRoutes);
-app.route(API_ROUTES.API_V1, documentationRoutes);
-app.route(API_ROUTES.API, documentationRoutes);
 
 // Original legacy placeholder routes
 app.route('/api/v1/legacy', api);

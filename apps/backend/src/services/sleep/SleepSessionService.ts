@@ -72,6 +72,13 @@ export class SleepSessionService extends BusinessLogicService {
         );
       }
 
+      // Only create sleep session if we have both bedtime and wake time
+      if (!sessionData.wakeTime) {
+        throw new HTTPException(400, {
+          message: 'Wake time is required to create a sleep session',
+        });
+      }
+
       const sessionId = nanoid();
       await tx.sleepSession.create({
         data: {
@@ -80,7 +87,7 @@ export class SleepSessionService extends BusinessLogicService {
           smartAlarmId: sessionData.smartAlarmId,
           bedtime: sessionData.bedtime,
           wakeTime: sessionData.wakeTime,
-          duration: duration ? Number(duration.toFixed(1)) : null,
+          duration: duration ? Number(duration.toFixed(1)) : 0,
           qualityScore: sessionData.qualityScore,
           moodRating: sessionData.moodRating,
           energyLevel: sessionData.energyLevel,
@@ -246,14 +253,10 @@ export class SleepSessionService extends BusinessLogicService {
       },
     });
 
-    if (result.length === 0) {
-      throw new HTTPException(404, { message: 'Sleep session not found' });
-    }
-
     // Clear cache
     this.sessionCache.delete(userId);
 
-    return { deleted: true, session: result[0] };
+    return { deleted: true, session: result };
   }
 
   /**
@@ -279,7 +282,7 @@ export class SleepSessionService extends BusinessLogicService {
     }
 
     const sleepCycles = SleepUtils.calculateSleepCycles(
-      session.duration,
+      Number(session.duration),
       session.qualityScore || 3,
     );
 
@@ -291,7 +294,7 @@ export class SleepSessionService extends BusinessLogicService {
     // Get user profile for comparison
     const profile = await SleepProfileService.getSleepProfile(userId);
     const targetDuration = Number(profile.targetSleepDuration);
-    const durationDifference = session.duration - targetDuration;
+    const durationDifference = Number(session.duration) - targetDuration;
 
     return {
       session,
@@ -302,19 +305,19 @@ export class SleepSessionService extends BusinessLogicService {
         actualDuration: session.duration,
         difference: Number(durationDifference.toFixed(1)),
         percentageOfTarget: Number(
-          ((session.duration / targetDuration) * 100).toFixed(1),
+          ((Number(session.duration) / targetDuration) * 100).toFixed(1),
         ),
       },
       phases: {
-        totalCycles: Math.round(session.duration / 1.5), // 90-minute cycles
+        totalCycles: Math.round(Number(session.duration) / 1.5), // 90-minute cycles
         lightSleep: SleepUtils.formatDuration(
-          (session.duration * sleepCycles.lightSleep) / 100,
+          (Number(session.duration) * sleepCycles.lightSleep) / 100,
         ),
         deepSleep: SleepUtils.formatDuration(
-          (session.duration * sleepCycles.deepSleep) / 100,
+          (Number(session.duration) * sleepCycles.deepSleep) / 100,
         ),
         remSleep: SleepUtils.formatDuration(
-          (session.duration * sleepCycles.remSleep) / 100,
+          (Number(session.duration) * sleepCycles.remSleep) / 100,
         ),
       },
     };
@@ -335,6 +338,7 @@ export class SleepSessionService extends BusinessLogicService {
       timing: 0,
       recovery: 0,
       environmental: 0,
+      mood: 0,
     };
 
     if (!sessionData.wakeTime) return factors;
@@ -381,13 +385,19 @@ export class SleepSessionService extends BusinessLogicService {
       factors.environmental = 75; // Default assumption
     }
 
+    // Mood factor (based on session mood rating)
+    if (sessionData.moodRating) {
+      factors.mood = (sessionData.moodRating / 5) * 100;
+    } else {
+      factors.mood = 60; // Default assumption
+    }
+
     // Consistency factor (requires historical data)
-    const recentSessions = await tx
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(7);
+    const recentSessions = await tx.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: 7,
+    });
 
     if (recentSessions.length >= 3) {
       const consistency = SleepUtils.calculateSleepConsistency(recentSessions);
@@ -523,7 +533,7 @@ export class SleepSessionService extends BusinessLogicService {
 
     const consistency = SleepUtils.calculateSleepConsistency(sessions);
     const avgDuration =
-      sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / sessions.length;
+      sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0) / sessions.length;
 
     return {
       weekdayWeekendDifference,
@@ -548,13 +558,11 @@ export class SleepSessionService extends BusinessLogicService {
       return cached.slice(0, limit);
     }
 
-    const db = getDatabase();
-    const sessions = await db
-      .select()
-      .from(schema.sleepSessions)
-      .where(eq(schema.sleepSessions.userId, userId))
-      .orderBy(desc(schema.sleepSessions.bedtime))
-      .limit(limit);
+    const sessions = await prisma.sleepSession.findMany({
+      where: { userId },
+      orderBy: { bedtime: 'desc' },
+      take: limit,
+    });
 
     // Update cache
     this.sessionCache.set(userId, sessions);

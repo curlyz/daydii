@@ -12,26 +12,17 @@ import { router, publicProcedure, protectedProcedure } from '../index.js';
 import { TRPCError } from '@trpc/server';
 import type { Prisma } from '@prisma/client';
 import { BusinessLogicService } from '../../services/BusinessLogic.service.js';
-import { generateJWTToken, refreshJWTToken } from '../../middleware/auth.js';
 import {
   createUserWithHashedPassword,
   generateAuthTokens,
   refreshAccessToken,
-  findUserByEmailWithAuth,
   updateUserLastActive,
-  generatePasswordResetToken,
-  updateUserPassword,
-  softDeleteUserAccount,
   generateOnboardingData,
   calculateUserProfileCompleteness,
   validateUserCredentials,
 } from '../../utils/authHelpers.js';
 import {
   handleTRPCAuthError,
-  handleTRPCValidationError,
-  handleTRPCDatabaseError,
-  handleTRPCServiceError,
-  handleTRPCRateLimitError,
   handleGenericTRPCError,
 } from '../../utils/errorHandling.js';
 import { defaultLogger } from '../../utils/logger.js';
@@ -279,7 +270,6 @@ export const userRouter = router({
           timezone: fullProfile.timezone,
           preferences: fullProfile.preferences,
           metadata: fullProfile.metadata,
-          isActive: fullProfile.isActive,
           createdAt: fullProfile.createdAt,
           updatedAt: fullProfile.updatedAt,
           lastActiveAt: fullProfile.lastActiveAt,

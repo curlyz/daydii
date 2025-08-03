@@ -232,8 +232,10 @@ describe('SportsCommunityService', () => {
       expect(result.clubs).toBeDefined();
       expect(Array.isArray(result.clubs)).toBe(true);
       expect(result.total).toBe(1);
-      expect(result.clubs[0].sportType).toBe('basketball');
-      expect(result.clubs[0].locationCity).toBe('New York');
+      expect(result.clubs.length).toBeGreaterThan(0);
+      expect(result.clubs[0]).toBeDefined();
+      expect(result.clubs[0]?.sportType).toBe('basketball');
+      expect(result.clubs[0]?.locationCity).toBe('New York');
     });
 
     it('should find nearby clubs using geospatial search', async () => {
@@ -250,9 +252,10 @@ describe('SportsCommunityService', () => {
       expect(result).toBeDefined();
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThan(0);
-      expect(result[0].club).toBeDefined();
-      expect(result[0].distance).toBeDefined();
-      expect(typeof result[0].distance).toBe('number');
+      expect(result[0]).toBeDefined();
+      expect(result[0]?.club).toBeDefined();
+      expect(result[0]?.distance).toBeDefined();
+      expect(typeof result[0]?.distance).toBe('number');
     });
 
     it('should validate search parameters', () => {

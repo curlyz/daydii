@@ -14,29 +14,18 @@
  * - Advanced analytics comparable to Oura Ring and AutoSleep
  */
 
-import { PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import type { TransactionContext } from '../lib/prisma.js';
 import { nanoid } from 'nanoid';
 import {
   format,
-  startOfDay,
-  endOfDay,
   subDays,
-  addMinutes,
   differenceInMinutes,
   differenceInHours,
-  parseISO,
-  addDays,
 } from 'date-fns';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from './BusinessLogic.service.js';
-import type {
-  SleepProfile,
-  SleepSession,
-  SmartAlarm,
-  User,
-} from '@prisma/client';
+import type { SleepProfile, Prisma } from '@prisma/client';
 
 // TransactionContext is now imported from '../lib/prisma.js'
 
@@ -84,6 +73,7 @@ interface SleepQualityFactors {
   timing: number;
   recovery: number;
   environmental: number;
+  mood: number;
 }
 
 interface EnvironmentalFactors {
@@ -178,15 +168,16 @@ export class SleepIntelligenceService extends BusinessLogicService {
         sleepDebt: sleepDebt.currentDebt,
         learningData: {
           chronotype,
-          sleepDebt,
-          environmentalPreferences: profileData.environmentalPreferences,
+          sleepDebt: sleepDebt as unknown as Prisma.InputJsonValue,
+          environmentalPreferences:
+            profileData.environmentalPreferences as Prisma.InputJsonValue,
           goals: profileData.goals || ['better_sleep', 'consistent_schedule'],
           lastAnalysis: now.toISOString(),
-        },
+        } as Prisma.InputJsonValue,
         preferences: {
           ...((existingProfile?.preferences as Record<string, unknown>) || {}),
           ...(profileData.preferences || {}),
-        },
+        } as Prisma.InputJsonValue,
         updatedAt: now,
       };
 
@@ -293,7 +284,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
               : null,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             confidenceScore: sleepWindow.confidence,
-          },
+          } as Prisma.InputJsonValue,
           createdAt: new Date(),
         },
       });
@@ -548,7 +539,12 @@ export class SleepIntelligenceService extends BusinessLogicService {
       sessions,
       total: sessions.length,
       analytics,
-      patterns: await this.identifySleepPatterns(sessions),
+      patterns: await this.identifySleepPatterns(sessions.map(s => ({
+        bedtime: s.bedtime,
+        wakeTime: s.wakeTime,
+        duration: Number(s.duration),
+        id: s.id
+      }))),
     };
   }
 
@@ -668,10 +664,21 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const sleepDebt = await this.calculateSleepDebt(null, userId);
 
     // Consistency analysis
-    const consistency = this.calculateSleepConsistency(sessions);
+    const consistency = this.calculateSleepConsistency(sessions.map(s => ({
+      bedtime: s.bedtime,
+      wakeTime: s.wakeTime,
+      id: s.id
+    })));
 
     // Quality factors
-    const qualityFactors = await this.analyzeQualityFactors(sessions);
+    const qualityFactors = await this.analyzeQualityFactors(sessions.map(s => ({
+      duration: Number(s.duration),
+      bedtime: s.bedtime,
+      wakeTime: s.wakeTime,
+      qualityScore: s.qualityScore,
+      moodRating: s.moodRating,
+      energyLevel: s.energyLevel
+    })));
 
     // Sleep efficiency
     const avgEfficiency =
@@ -692,19 +699,24 @@ export class SleepIntelligenceService extends BusinessLogicService {
         avgEfficiency: Number(avgEfficiency.toFixed(1)),
         sleepDebt: sleepDebt.currentDebt,
       },
-      trends: this.calculateSleepTrends(sessions),
+      trends: this.calculateSleepTrends(sessions.map(s => ({
+        duration: Number(s.duration),
+        qualityScore: s.qualityScore,
+        moodRating: s.moodRating,
+        energyLevel: s.energyLevel
+      }))),
       consistency,
       qualityFactors,
       sleepDebt,
       circadianAlignment: await this.analyzeCircadianAlignment(
         null,
         userId,
-        sessions,
+        sessions.map(s => ({ bedtime: s.bedtime, id: s.id })),
       ),
       recommendations: await this.generateAdvancedRecommendations(
         null,
         userId,
-        sessions,
+        sessions.map(s => ({ id: s.id, duration: Number(s.duration), bedtime: s.bedtime, wakeTime: s.wakeTime, qualityScore: s.qualityScore })),
       ),
     };
   }
@@ -742,8 +754,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const recommendations = [];
 
     // Pattern recognition
-    const patterns = await this.identifySleepPatterns(sessions);
-    if (patterns.weekdayWeekendDifference > 1) {
+    const patterns = await this.identifySleepPatterns(sessions.map(s => ({
+      bedtime: s.bedtime,
+      wakeTime: s.wakeTime,
+      duration: Number(s.duration),
+      id: s.id
+    })));
+    if (patterns.weekdayWeekendDifference && patterns.weekdayWeekendDifference > 1) {
       insights.push({
         type: 'pattern',
         title: 'Social Sleep Lag Detected',
@@ -839,7 +856,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
 
     // Future predictions based on current trends
     const durationTrend = this.calculateTrend(
-      sessions.map(s => s.duration || 0),
+      sessions.map(s => Number(s.duration) || 0),
     );
     const qualityTrend = this.calculateTrend(
       sessions.map(s => s.qualityScore || 0),
@@ -868,7 +885,16 @@ export class SleepIntelligenceService extends BusinessLogicService {
       ...(await this.generatePersonalizedRecommendations(
         null,
         userId,
-        sessions,
+        sessions.map(s => ({
+          duration: Number(s.duration),
+          qualityScore: s.qualityScore,
+          bedtime: s.bedtime,
+          wakeTime: s.wakeTime,
+          id: s.id,
+          moodRating: s.moodRating,
+          energyLevel: s.energyLevel,
+          createdAt: s.createdAt
+        })),
         insights,
       )),
     );
@@ -909,7 +935,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       actionable?: boolean;
       [key: string]: unknown;
     }>,
-  ) {
+  ): Promise<Array<Record<string, unknown>>> {
     const recommendations = [];
     const sleepProfile = await this.getSleepProfile(userId);
 
@@ -949,7 +975,11 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Consistency recommendations
-    const consistency = this.calculateSleepConsistency(sessions);
+    const consistency = this.calculateSleepConsistency(sessions.map(s => ({
+      bedtime: s.bedtime,
+      wakeTime: s.wakeTime,
+      id: s.id
+    })));
     if (
       consistency.bedtimeVariation > 60 ||
       consistency.waketimeVariation > 60
@@ -1104,8 +1134,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
     duration: number,
     quality: number,
   ): SleepCycleData {
-    const totalMinutes = duration * 60;
-    const cycles = totalMinutes / this.SLEEP_CYCLE_DURATION;
+    const _totalMinutes = duration * 60;
+    // const cycles = _totalMinutes / this.SLEEP_CYCLE_DURATION;
 
     // Estimates based on sleep research and quality indicators
     const qualityMultiplier = quality / 5; // Normalize to 0-1
@@ -1243,7 +1273,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     tx: TransactionContext | null,
     userId: string,
     actualDuration: number,
-  ) {
+  ): Promise<void> {
     // Handle transaction context - if null, create one
     if (!tx) {
       return prisma.$transaction(async dbTx => {
@@ -1258,7 +1288,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const nightResult = targetDuration - actualDuration;
     const newDebt = Math.max(0, currentDebt + nightResult);
 
-    await tx.sleepProfile.update({
+    await tx.sleepProfile.updateMany({
       where: { userId },
       data: {
         sleepDebt: newDebt,
@@ -1608,7 +1638,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async analyzeEnvironmentalFactors(
-    sessions: Array<Record<string, unknown>>,
+    _sessions: Array<Record<string, unknown>>,
   ) {
     // This would analyze environmental data if available
     // For now, return generic recommendations
@@ -1699,9 +1729,9 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     const avgBedtime = this.calculateAverageBedtime(sessions);
-    const optimalBedtime = this.parseTimeString(
-      circadianProfile.optimalBedtime,
-    );
+    // const optimalBedtime = this.parseTimeString(
+    //   circadianProfile.optimalBedtime,
+    // );
     const alignment = this.calculateCircadianAlignment(
       avgBedtime,
       circadianProfile,
@@ -1887,7 +1917,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     },
   ) {
     const recommendations = [];
-    const profile = await this.getSleepProfile(userId);
+    // const profile = await this.getSleepProfile(userId);
     const circadianProfile = await this.getCircadianProfile(tx, userId);
 
     // Bedtime recommendations
@@ -2013,8 +2043,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
   }
 
   private static async getEnvironmentalRecommendations(
-    tx: TransactionContext,
-    userId: string,
+    _tx: TransactionContext,
+    _userId: string,
   ) {
     // This would analyze user's environmental preferences and past data
     // For now, return general best practices
@@ -2054,6 +2084,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       timing: 0,
       recovery: 0,
       environmental: 0,
+      mood: 0,
     };
 
     if (!sessionData.wakeTime) return factors;
@@ -2069,8 +2100,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
       sessionData.wakeTime,
       sessionData.bedtime,
     );
-    const profile = await this.getSleepProfile(userId);
-    const target = Number(profile.targetSleepDuration);
+    // const profile = await this.getSleepProfile(userId);
+    // const target = Number(profile.targetSleepDuration);
 
     // Duration factor (optimal 7-9 hours)
     factors.duration =
@@ -2101,6 +2132,22 @@ export class SleepIntelligenceService extends BusinessLogicService {
       factors.environmental = (sessionData.qualityScore / 5) * 100;
     } else {
       factors.environmental = 75; // Default assumption
+    }
+
+    // Mood factor (requires historical data for average)
+    const recentMoodSessions = await tx.sleepSession.findMany({
+      where: { userId, moodRating: { not: null } },
+      orderBy: { bedtime: 'desc' },
+      take: 7,
+    });
+
+    if (recentMoodSessions.length > 0) {
+      const avgMood =
+        recentMoodSessions.reduce((sum, s) => sum + (s.moodRating || 0), 0) /
+        recentMoodSessions.length;
+      factors.mood = (avgMood / 5) * 100;
+    } else {
+      factors.mood = 60; // Default assumption
     }
 
     // Consistency factor (requires historical data)

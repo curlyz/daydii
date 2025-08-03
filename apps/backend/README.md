@@ -1,25 +1,24 @@
 # Daydii Simple Backend
 
-**🚀 Tightly-coupled, high-performance backend with strict TypeScript and zero dependencies**
+**🌐 Simplified online-only features for Daydii's offline-first mobile architecture**
 
 ## Philosophy
 
-This backend is built with **tight coupling and simplicity** principles:
+This backend follows the **Simple Feature Classification** from `TRPC_INTEGRATION.md`:
 
-- No unnecessary abstractions or interface layers
-- Direct database access for maximum performance
-- Strict TypeScript for compile-time safety
-- In-memory caching instead of external services
-- Single service layer with embedded business logic
+- **📱 Offline-First Features**: Sleep, habits, alarms live entirely in mobile SQLite
+- **🌐 Online-Only Features**: Sports community, AI insights, social features use tRPC
+- **🚫 No Complex Sync**: Zero sync operations, zero hybrid states, clear separation
+- **🎯 Mobile-First**: Designed to complement, not replace, the mobile app's SQLite database
 
 ## ✅ What This Gives You
 
-- **⚡ Maximum Performance**: Direct database access, no abstraction overhead
-- **🔒 Type Safety**: Strict TypeScript with zero `any` types
-- **🧠 Simple Stack**: PostgreSQL + TypeScript + Hono, nothing else
-- **💰 Cost Efficient**: No Redis, no external caching, minimal dependencies
-- **🔧 Easy Debugging**: Tight coupling makes error tracing straightforward
-- **🧠 In-Memory Caching**: High-performance data caching
+- **🎯 Clear Mental Model**: Features are either local (SQLite) or remote (tRPC), never both
+- **🔒 Type Safety**: Full TypeScript with tRPC for end-to-end type safety
+- **🧠 Simple Stack**: PostgreSQL + tRPC + TypeScript, focused on online features
+- **💰 Cost Efficient**: Minimal server resources, mobile handles core features offline
+- **🔧 Easy Debugging**: No sync conflicts or hybrid states to troubleshoot
+- **📱 Reliable Core**: Offline features always work, online features enhance the experience
 
 ## Quick Start
 

@@ -9,35 +9,25 @@
  */
 
 import { Prisma } from '@prisma/client';
-import { getPrisma, executePrismaTransaction } from '../db/prisma.js';
+import { executePrismaTransaction } from '../db/prisma.js';
 import { nanoid } from 'nanoid';
 import { format } from 'date-fns';
 import { HTTPException } from 'hono/http-exception';
 import type {
-  User as DatabaseUser,
   SleepProfile as DatabaseSleepProfile,
   Habit as DatabaseHabit,
-  SmartAlarm as DatabaseSmartAlarm,
   SleepSession as DatabaseSleepSession,
-  SportClub as DatabaseSportClub,
-  ClubMembership as DatabaseClubMembership,
-  SportClubMember as DatabaseSportClubMember,
   PrismaClient,
 } from '@prisma/client';
 import type {
   User,
   SleepProfile,
   Habit,
-  HabitCompletion,
   SportClub,
-  ClubMember,
-  SmartAlarm,
-  SleepSession,
   UserWithFullProfile,
   HabitStreakData,
   SleepRecommendation,
 } from '../types/index.js';
-import { defaultLogger } from '../utils/logger.js';
 
 // Type alias for Prisma transaction context
 type TransactionContext = Parameters<
@@ -232,11 +222,11 @@ export class BusinessLogicService {
     tx: TransactionContext,
     userId: string,
   ) {
-    return tx.sportClubMember
+    return tx.clubMembership
       .findMany({
         where: {
           userId,
-          isActive: true,
+          status: 'active',
         },
         select: {
           clubId: true,
@@ -386,7 +376,7 @@ export class BusinessLogicService {
     habitId: string,
     habit: Habit,
     streak: HabitStreakData,
-    completionDate: Date,
+    _completionDate: Date,
   ): Promise<void> {
     await tx.habit.update({
       where: { id: habitId },
@@ -638,11 +628,11 @@ export class BusinessLogicService {
     userId: string,
     clubId: string,
   ): Promise<void> {
-    const existingMembership = await tx.sportClubMember.findFirst({
+    const existingMembership = await tx.clubMembership.findFirst({
       where: {
         userId,
         clubId,
-        isActive: true,
+        status: 'active',
       },
     });
 
@@ -661,10 +651,10 @@ export class BusinessLogicService {
     clubId: string,
     maxMembers: number,
   ): Promise<number> {
-    const memberCount = await tx.sportClubMember.count({
+    const memberCount = await tx.clubMembership.count({
       where: {
         clubId,
-        isActive: true,
+        status: 'active',
       },
     });
 
@@ -698,18 +688,13 @@ export class BusinessLogicService {
       );
 
       // Create membership
-      const membership = await tx.sportClubMember.create({
+      const membership = await tx.clubMembership.create({
         data: {
-          id: nanoid(),
           userId,
           clubId,
           role,
+          status: 'active',
           joinedAt: new Date(),
-          isActive: true,
-          metadata: JSON.stringify({
-            joinMethod: 'direct',
-            welcomeMessageSent: false,
-          }),
         },
       });
 
@@ -868,7 +853,9 @@ export class BusinessLogicService {
     this.userCache.delete(userId);
 
     // Replace forEach with for...of for better performance
-    const keysToDelete = Array.from(this.habitStreakCache.keys()).filter(key => key.includes(userId));
+    const keysToDelete = Array.from(this.habitStreakCache.keys()).filter(key =>
+      key.includes(userId),
+    );
     keysToDelete.forEach(key => this.habitStreakCache.delete(key));
 
     this.clubMembershipCache.delete(userId);

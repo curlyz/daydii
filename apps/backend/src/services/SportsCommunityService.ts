@@ -9,7 +9,7 @@
  */
 
 import { prisma } from '../lib/prisma.js';
-import type { SportClub, SportClubMember, User } from '@prisma/client';
+import type { SportClub, SportClubMember } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { defaultLogger } from '../utils/logger.js';
@@ -283,7 +283,7 @@ export class SportsCommunityService {
     longitude: number,
     radiusKm: number = 10,
     sportType?: string,
-    userId?: string,
+    _userId?: string,
   ): Promise<(SportClub & { distance: number; travelTime?: number })[]> {
     try {
       const earthRadius = 6371; // Earth's radius in kilometers
@@ -722,8 +722,8 @@ export class SportsCommunityService {
    */
   static async getClubEvents(
     clubId: string,
-    filters: EventFilters = {},
-    userId?: string,
+    _filters: EventFilters = {},
+    _userId?: string,
   ): Promise<{
     events: (SportsEvent & {
       isRegistered?: boolean;
@@ -853,7 +853,7 @@ export class SportsCommunityService {
    */
   static async getUserAchievements(
     userId: string,
-    filters: {
+    _filters: {
       category?: string;
       timeRange?: { start: Date; end: Date };
       limit?: number;
@@ -1016,7 +1016,7 @@ export class SportsCommunityService {
    */
   static async getClubDiscussions(
     clubId: string,
-    filters: {
+    _filters: {
       postType?: string;
       tags?: string[];
       authorId?: string;
@@ -1115,7 +1115,7 @@ export class SportsCommunityService {
    */
   static async getAvailableChallenges(
     userId?: string,
-    filters: {
+    _filters: {
       challengeType?: string;
       difficulty?: string;
       timeframe?: string;
@@ -1183,16 +1183,16 @@ export class SportsCommunityService {
   }
 
   private static async calculateClubMatchScore(
-    userId: string,
-    club: SportClub,
+    _userId: string,
+    _club: SportClub,
   ): Promise<number> {
     // Implementation would analyze user preferences, past activities, and club characteristics
     return 0.8; // Mock score
   }
 
   private static async generateClubRecommendations(
-    userId: string,
-    filters: ClubSearchFilters,
+    _userId: string,
+    _filters: ClubSearchFilters,
   ): Promise<string[]> {
     // Implementation would use ML algorithms to generate recommendations
     return [
@@ -1245,7 +1245,7 @@ export class SportsCommunityService {
     }
   }
 
-  private static calculateAchievementPoints(achievementData: any): number {
+  private static calculateAchievementPoints(_achievementData: any): number {
     // Implementation would calculate points based on achievement type, difficulty, etc.
     return 100; // Mock points
   }
@@ -1259,16 +1259,16 @@ export class SportsCommunityService {
   }
 
   private static async checkBadgeEligibility(
-    userId: string,
-    achievement: Achievement,
+    _userId: string,
+    _achievement: Achievement,
   ): Promise<string[]> {
     // Implementation would check for badge criteria
     return []; // Mock badges
   }
 
   private static async checkLevelProgression(
-    userId: string,
-    points: number,
+    _userId: string,
+    _points: number,
   ): Promise<{ levelUp: boolean; newLevel?: number }> {
     // Implementation would calculate level progression
     return { levelUp: false };
@@ -1287,15 +1287,15 @@ export class SportsCommunityService {
   }
 
   private static async calculateUserStreaks(
-    userId: string,
+    _userId: string,
   ): Promise<{ current: number; longest: number; type: string }[]> {
     // Implementation would calculate various activity streaks
     return [];
   }
 
   private static async isUserRegisteredForEvent(
-    eventId: string,
-    userId: string,
+    _eventId: string,
+    _userId: string,
   ): Promise<boolean> {
     // Implementation would check event registration
     return false;
@@ -1479,7 +1479,7 @@ export class SportsCommunityService {
   static async unregisterFromEvent(
     userId: string,
     clubId: string,
-    eventId: string,
+    _eventId: string,
   ): Promise<{ success: boolean }> {
     return prisma.$transaction(async tx => {
       // Verify club membership

@@ -15,7 +15,6 @@ import { TRPCError } from '@trpc/server';
 import { getPrisma } from '../db/prisma.js';
 import type { Prisma } from '@prisma/client';
 import { defaultLogger } from '../utils/logger.js';
-import type { AuthenticatedUser } from '../types/index.js';
 
 // Prisma types
 type Habit = Prisma.HabitGetPayload<{}>;
@@ -583,14 +582,9 @@ export class HabitTrackingService {
     completionData: {
       completedAt?: Date;
       value?: number;
-      mood?: number;
-      energy?: number;
       notes?: string;
-      location?: string;
-      duration?: number;
-      tags?: string[];
-      photos?: string[];
-      isPrivate?: boolean;
+      // Note: mood, energy, location, duration, tags, photos, isPrivate
+      // are not in HabitCompletion schema - could be stored in notes or future metadata
     } = {},
   ): Promise<{
     completion: HabitCompletion;
@@ -703,8 +697,7 @@ export class HabitTrackingService {
         await this.logHabitEvent(tx, userId, habitId, 'completed', {
           streakLength: streakInfo.currentStreak,
           completionValue: completionData.value ?? 1,
-          mood: completionData.mood,
-          energy: completionData.energy,
+          // Note: mood, energy fields removed - not in HabitCompletion schema
           isNewRecord: streakInfo.isNewRecord,
         });
 
@@ -847,7 +840,7 @@ export class HabitTrackingService {
 
   private static async enrichHabitWithStats(
     habit: Habit,
-    userId: string,
+    _userId: string,
   ): Promise<HabitWithStats> {
     const prisma = getPrisma();
 

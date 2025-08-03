@@ -11,7 +11,7 @@ import { BusinessLogicService } from '../BusinessLogic.service.js';
 import { SleepProfileService } from './SleepProfileService.js';
 import { CircadianService } from './CircadianService.js';
 import { SleepUtils } from './utils.js';
-import type { TransactionContext } from '../../types/index.js';
+import type { TransactionContext } from '../../lib/prisma.js';
 import type {
   SmartAlarmOptions,
   AlarmQueryOptions,
@@ -86,7 +86,7 @@ export class SmartAlarmService extends BusinessLogicService {
               : null,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             confidenceScore: sleepWindow.confidence,
-          },
+          } as Prisma.InputJsonValue,
         },
       });
 
@@ -188,11 +188,11 @@ export class SmartAlarmService extends BusinessLogicService {
           targetWakeTime: updates.targetWakeTime,
           earliestWakeTime: sleepWindow.earliestWakeTime,
           metadata: {
-            ...alarm.metadata,
+            ...((alarm.metadata as Record<string, unknown>) || {}),
             sleepAnalysis: sleepWindow.analysis,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             lastModified: new Date().toISOString(),
-          },
+          } as Prisma.InputJsonValue,
         }),
         updatedAt: new Date(),
       };
@@ -236,17 +236,13 @@ export class SmartAlarmService extends BusinessLogicService {
     alarmId: string,
     actualWakeTime: Date,
   ) {
-    const db = getDatabase();
-    return db.transaction(async tx => {
-      const [alarm] = await tx
-        .select()
-        .from(schema.smartAlarms)
-        .where(
-          and(
-            eq(schema.smartAlarms.id, alarmId),
-            eq(schema.smartAlarms.userId, userId),
-          ),
-        );
+    return prisma.$transaction(async tx => {
+      const alarm = await tx.smartAlarm.findFirst({
+        where: {
+          id: alarmId,
+          userId,
+        },
+      });
 
       if (!alarm) {
         throw new HTTPException(404, { message: 'Alarm not found' });
@@ -255,7 +251,7 @@ export class SmartAlarmService extends BusinessLogicService {
       // Calculate effectiveness metrics
       const targetWakeTime = new Date(alarm.targetWakeTime);
       const plannedWakeTime = new Date(alarm.plannedWakeTime);
-      const earliestWakeTime = new Date(alarm.earliestWakeTime);
+      const earliestWakeTime = alarm.earliestWakeTime ? new Date(alarm.earliestWakeTime) : new Date(alarm.targetWakeTime);
 
       const wakeTimeDifference = Math.abs(
         (actualWakeTime.getTime() - targetWakeTime.getTime()) / (1000 * 60),
@@ -274,12 +270,12 @@ export class SmartAlarmService extends BusinessLogicService {
           status: 'triggered',
           adaptedWakeTime: actualWakeTime,
           metadata: {
-            ...alarm.metadata,
+            ...((alarm.metadata as Record<string, unknown>) || {}),
             effectiveness: Number(effectiveness.toFixed(1)),
             wakeTimeDifference: Number(wakeTimeDifference.toFixed(1)),
             withinSmartWindow,
             triggeredAt: new Date().toISOString(),
-          },
+          } as Prisma.InputJsonValue,
           updatedAt: new Date(),
         },
       });
@@ -300,21 +296,17 @@ export class SmartAlarmService extends BusinessLogicService {
     userId: string,
     timeframe: 'week' | 'month' = 'month',
   ) {
-    const db = getDatabase();
     const days = timeframe === 'week' ? 7 : 30;
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - days);
 
-    const alarms = await db
-      .select()
-      .from(schema.smartAlarms)
-      .where(
-        and(
-          eq(schema.smartAlarms.userId, userId),
-          eq(schema.smartAlarms.status, 'triggered'),
-        ),
-      )
-      .orderBy(desc(schema.smartAlarms.actualWakeTime));
+    const alarms = await prisma.smartAlarm.findMany({
+      where: {
+        userId,
+        status: 'triggered',
+      },
+      orderBy: { adaptedWakeTime: 'desc' },
+    });
 
     if (alarms.length === 0) {
       return {
@@ -324,24 +316,24 @@ export class SmartAlarmService extends BusinessLogicService {
     }
 
     const validAlarms = alarms.filter(
-      a => a.actualWakeTime && a.metadata?.effectiveness !== undefined,
+      a => a.adaptedWakeTime && (a.metadata as Record<string, unknown>)?.effectiveness !== undefined,
     );
 
     const avgEffectiveness =
       validAlarms.reduce(
-        (sum, a) => sum + (a.metadata?.effectiveness || 0),
+        (sum, a) => sum + ((a.metadata as Record<string, unknown>)?.effectiveness as number || 0),
         0,
       ) / validAlarms.length;
 
     const withinWindowCount = validAlarms.filter(
-      a => a.metadata?.withinSmartWindow,
+      a => (a.metadata as Record<string, unknown>)?.withinSmartWindow,
     ).length;
     const withinWindowPercentage =
       (withinWindowCount / validAlarms.length) * 100;
 
     const avgWakeTimeDifference =
       validAlarms.reduce(
-        (sum, a) => sum + (a.metadata?.wakeTimeDifference || 0),
+        (sum, a) => sum + ((a.metadata as Record<string, unknown>)?.wakeTimeDifference as number || 0),
         0,
       ) / validAlarms.length;
 

@@ -27,7 +27,9 @@
       "@/navigation/*": ["src/navigation/*"],
       "@/hooks/*": ["src/hooks/*"],
       "@/utils/*": ["src/utils/*"],
-      "@/assets/*": ["src/assets/*"]
+      "@/assets/*": ["src/assets/*"],
+      "@daydii/shared-types": ["../../packages/shared-types"],
+      "@daydii/shared-types/*": ["../../packages/shared-types/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "./src/types/global.d.ts"],

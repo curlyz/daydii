@@ -36,6 +36,8 @@ class AnalyticsService {
         persistence: 'file',
         flushAt: 20,
         flushInterval: 30000,
+        // Note: debug option not available in PostHog React Native
+        // Use __DEV__ console logging instead
       });
 
       await this.posthog.ready();
@@ -65,17 +67,29 @@ class AnalyticsService {
     event: string,
     properties?: Record<string, string | number | boolean | undefined | null>
   ): void {
+    // Console logging for all events
+    if (__DEV__) {
+      console.log(`📊 Analytics: ${event}`, properties);
+    }
+
     if (!this.initialized || !this.posthog) {
       if (__DEV__) {
-        console.warn('Analytics not initialized, skipping event:', event);
+        console.warn('⚠️ Analytics not initialized, skipping event:', event);
       }
       return;
     }
 
-    this.posthog.capture(event, {
+    const eventData = {
       ...properties,
       platform: Platform.OS,
-    });
+    };
+
+    this.posthog.capture(event, eventData);
+
+    // Additional console log for successful tracking
+    if (__DEV__) {
+      console.log(`✅ Tracked to PostHog: ${event}`, eventData);
+    }
   }
 
   /**
@@ -115,6 +129,12 @@ class AnalyticsService {
     error: Error,
     context?: Record<string, string | number | boolean | undefined | null>
   ): void {
+    // Always console.error for errors
+    console.error('💥 Error tracked:', error.message, error);
+    if (context) {
+      console.error('📍 Error context:', context);
+    }
+
     this.track('error', {
       error_message: error.message,
       error_name: error.name,

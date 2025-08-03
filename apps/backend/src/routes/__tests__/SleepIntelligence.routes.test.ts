@@ -50,11 +50,17 @@ describe('SleepIntelligence Routes', () => {
       const wakeTime = '06:30:00';
       const expectedDuration = 8.0;
 
-      // Parse time strings
-      const bedHour = parseInt(bedtime.split(':')[0]);
-      const bedMinute = parseInt(bedtime.split(':')[1]);
-      const wakeHour = parseInt(wakeTime.split(':')[0]);
-      const wakeMinute = parseInt(wakeTime.split(':')[1]);
+      // Parse time strings with proper null checks
+      const bedTimeParts = bedtime.split(':');
+      const wakeTimeParts = wakeTime.split(':');
+
+      expect(bedTimeParts.length).toBeGreaterThanOrEqual(2);
+      expect(wakeTimeParts.length).toBeGreaterThanOrEqual(2);
+
+      const bedHour = parseInt(bedTimeParts[0] || '0');
+      const bedMinute = parseInt(bedTimeParts[1] || '0');
+      const wakeHour = parseInt(wakeTimeParts[0] || '0');
+      const wakeMinute = parseInt(wakeTimeParts[1] || '0');
 
       // Calculate duration (simplified)
       let duration = wakeHour - bedHour + (wakeMinute - bedMinute) / 60;

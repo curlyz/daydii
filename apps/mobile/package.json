@@ -27,9 +27,16 @@
     "quality-check": "yarn lint:check && yarn format:check && yarn type-check"
   },
   "dependencies": {
+    "@daydii/shared-types": "workspace:*",
+    "@trpc/client": "^10.45.2",
+    "@trpc/react-query": "^10.45.2",
+    "@trpc/server": "^10.45.2",
+    "@tanstack/react-query": "^4.36.1",
+    "superjson": "^2.2.1",
     "@clerk/clerk-expo": "^2.14.14",
     "@react-native-async-storage/async-storage": "2.1.2",
     "@react-native-community/datetimepicker": "8.4.1",
+    "@react-native-community/netinfo": "^11.3.1",
     "@react-navigation/bottom-tabs": "^7.4.4",
     "@react-navigation/native": "^7.1.16",
     "drizzle-orm": "^0.44.4",

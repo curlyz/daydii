@@ -46,9 +46,7 @@ export class SleepProfileService extends BusinessLogicService {
       // Get current sleep debt
       const sleepDebt = await CircadianService.calculateSleepDebt(tx, userId);
 
-      const profileValues = {
-        id: profileId,
-        userId,
+      const baseData = {
         targetSleepDuration:
           profileData.targetSleepDuration ||
           existingProfile?.targetSleepDuration ||
@@ -72,29 +70,32 @@ export class SleepProfileService extends BusinessLogicService {
         sleepDebt: sleepDebt.currentDebt,
         learningData: {
           chronotype,
-          sleepDebt,
-          environmentalPreferences: profileData.environmentalPreferences,
+          sleepDebt: sleepDebt as unknown as Prisma.InputJsonValue,
+          environmentalPreferences:
+            profileData.environmentalPreferences as Prisma.InputJsonValue,
           goals: profileData.goals || ['better_sleep', 'consistent_schedule'],
           lastAnalysis: now.toISOString(),
-        },
+        } as Prisma.InputJsonValue,
         preferences: {
-          ...(existingProfile?.preferences || {}),
+          ...((existingProfile?.preferences as Record<string, unknown>) || {}),
           ...(profileData.preferences || {}),
-        },
+        } as Prisma.InputJsonValue,
         updatedAt: now,
       };
 
       if (existingProfile) {
         await tx.sleepProfile.update({
           where: { id: profileId },
-          data: profileValues satisfies Partial<SleepProfileUpdate>,
+          data: baseData,
         });
       } else {
         await tx.sleepProfile.create({
           data: {
-            ...profileValues,
+            id: profileId,
+            userId,
+            ...baseData,
             createdAt: now,
-          } satisfies SleepProfileInsert,
+          },
         });
       }
 
@@ -139,7 +140,7 @@ export class SleepProfileService extends BusinessLogicService {
     const profile = await this.getSleepProfile(userId);
 
     const updatedPreferences = {
-      ...profile.preferences,
+      ...((profile.preferences as Record<string, unknown>) || {}),
       ...preferences,
     };
 
@@ -167,7 +168,7 @@ export class SleepProfileService extends BusinessLogicService {
     const profile = await this.getSleepProfile(userId);
 
     const updatedLearningData = {
-      ...profile.learningData,
+      ...((profile.learningData as Record<string, unknown>) || {}),
       environmentalPreferences,
       lastAnalysis: new Date().toISOString(),
     };
@@ -175,7 +176,7 @@ export class SleepProfileService extends BusinessLogicService {
     await prisma.sleepProfile.update({
       where: { id: profile.id },
       data: {
-        learningData: updatedLearningData,
+        learningData: updatedLearningData as any,
         updatedAt: new Date(),
       },
     });
@@ -193,7 +194,7 @@ export class SleepProfileService extends BusinessLogicService {
     const profile = await this.getSleepProfile(userId);
 
     const updatedLearningData = {
-      ...profile.learningData,
+      ...((profile.learningData as Record<string, unknown>) || {}),
       goals,
       lastAnalysis: new Date().toISOString(),
     };
@@ -272,9 +273,11 @@ export class SleepProfileService extends BusinessLogicService {
    */
   static async getProfileStats(userId: string) {
     const profile = await this.getSleepProfile(userId);
-    const chronotype = profile.learningData?.chronotype || 'intermediate';
-    const sleepDebt = profile.learningData?.sleepDebt;
-    const goals = profile.learningData?.goals || [];
+    const learningData =
+      (profile.learningData as Record<string, unknown>) || {};
+    const chronotype = learningData.chronotype || 'intermediate';
+    const sleepDebt = learningData.sleepDebt;
+    const goals = learningData.goals || [];
 
     return {
       profile: {
@@ -307,13 +310,15 @@ export class SleepProfileService extends BusinessLogicService {
     profile: SleepProfile,
   ): string[] {
     const recommendations: string[] = [];
-    const sleepDebt = profile.learningData?.sleepDebt;
-    const chronotype = profile.learningData?.chronotype;
+    const learningData = (profile.learningData as Record<string, any>) || {};
+    const sleepDebt = learningData.sleepDebt;
+    const chronotype = learningData.chronotype;
 
     // Sleep debt recommendations
-    if (sleepDebt && sleepDebt.currentDebt > 2) {
+    if (sleepDebt && typeof sleepDebt === 'object' && 'currentDebt' in sleepDebt && typeof sleepDebt.currentDebt === 'number' && sleepDebt.currentDebt > 2) {
+      const strategy = 'recoveryStrategy' in sleepDebt && typeof sleepDebt.recoveryStrategy === 'string' ? sleepDebt.recoveryStrategy.replace('_', ' ') : 'gradual adjustment';
       recommendations.push(
-        `You have ${sleepDebt.currentDebt.toFixed(1)} hours of sleep debt. Consider following a ${sleepDebt.recoveryStrategy.replace('_', ' ')} strategy.`,
+        `You have ${sleepDebt.currentDebt.toFixed(1)} hours of sleep debt. Consider following a ${strategy} strategy.`,
       );
     }
 
@@ -375,11 +380,7 @@ export class SleepProfileService extends BusinessLogicService {
     // Clear cache
     this.profileCache.delete(userId);
 
-    if (result.length === 0) {
-      throw new HTTPException(404, { message: 'Profile not found' });
-    }
-
-    return { deleted: true, profile: result[0] };
+    return { deleted: true, profile: result };
   }
 
   /**

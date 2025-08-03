@@ -39,11 +39,7 @@ model User {
   habitCompletions     HabitCompletion[]
   createdClubs         SportClub[]
   clubMemberships      ClubMembership[]
-  sportClubMemberships SportClubMember[]
   focusSessions        FocusSession[]
-  syncOperations       SyncOperation[]
-  notifications        Notification[]
-  settings             UserSetting[]
 
   @@index([email], name: "users_email_idx")
   @@index([clerkUserId], name: "users_clerk_idx")
@@ -269,7 +265,6 @@ model SportClub {
   // Relations
   creator             User @relation(fields: [createdBy], references: [id], onDelete: Cascade)
   memberships         ClubMembership[]
-  sportClubMemberships SportClubMember[]
 
   @@index([locationCountry, locationCity, locationWard], name: "sport_clubs_location_idx")
   @@index([sportType, locationCountry, locationCity], name: "sport_clubs_sport_location_idx")
@@ -304,38 +299,11 @@ model ClubMembership {
   @@map("club_memberships")
 }
 
-// Legacy table for backward compatibility
-model SportClubMember {
-  id          String    @id @default(uuid()) @db.Uuid
-  clubId      String    @map("club_id") @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-
-  // Membership details
-  role        String    @default("member") @db.VarChar(20) // member, admin, owner
-  status      String    @default("active") @db.VarChar(20) // active, pending, suspended
-  joinMessage String?   @map("join_message") @db.Text
-  isActive    Boolean   @default(true) @map("is_active")
-
-  // Timestamps
-  joinedAt    DateTime  @default(now()) @map("joined_at")
-  approvedAt  DateTime? @map("approved_at")
-  leftAt      DateTime? @map("left_at")
-
-  // Metadata
-  metadata    Json?
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
-
-  // Relations
-  club        SportClub @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([clubId, userId], name: "sport_club_members_club_user_unique")
-  @@index([clubId, status], name: "sport_club_members_club_status_idx")
-  @@index([userId, status], name: "sport_club_members_user_status_idx")
-  @@index([isActive], name: "sport_club_members_active_idx")
-  @@map("sport_club_members")
-}
+// ============================================================================
+// REMOVED: LEGACY SPORT CLUB MEMBER MODEL
+// ============================================================================
+// SportClubMember model removed - redundant with ClubMembership.
+// Using ClubMembership for simplified sports community features.
 
 // ============================================================================
 // FOCUS AND PRODUCTIVITY
@@ -375,101 +343,19 @@ model FocusSession {
 }
 
 // ============================================================================
-// OFFLINE SYNCHRONIZATION
+// REMOVED: OFFLINE SYNCHRONIZATION 
 // ============================================================================
-
-model SyncOperation {
-  id                  String    @id @default(uuid()) @db.Uuid
-  userId              String    @map("user_id") @db.Uuid
-
-  // Operation details
-  tableName           String    @map("table_name") @db.VarChar(50)
-  recordId            String    @map("record_id") @db.VarChar(255)
-  operation           String    @db.VarChar(10) // create, update, delete
-
-  // Sync status
-  status              String    @default("pending") @db.VarChar(20) // pending, processing, completed, failed
-  attempts            Int       @default(0)
-  lastAttempt         DateTime? @map("last_attempt")
-  errorMessage        String?   @map("error_message") @db.Text
-
-  // Data payload
-  data                Json
-
-  // Conflict resolution
-  conflictResolution  String?   @map("conflict_resolution") @db.VarChar(20) // client_wins, server_wins, manual
-
-  // Timestamps
-  clientTimestamp     DateTime  @map("client_timestamp")
-  serverTimestamp     DateTime  @default(now()) @map("server_timestamp")
-
-  // Relations
-  user                User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status], name: "sync_operations_user_status_idx")
-  @@index([tableName, recordId], name: "sync_operations_table_record_idx")
-  @@index([status, lastAttempt], name: "sync_operations_pending_idx")
-  @@index([clientTimestamp], name: "sync_operations_client_timestamp_idx")
-  @@map("sync_operations")
-}
+// SyncOperation model removed - mobile app uses offline-first SQLite only.
+// No complex sync needed per TRPC_INTEGRATION.md philosophy.
 
 // ============================================================================
-// NOTIFICATIONS AND MESSAGING
+// REMOVED: NOTIFICATIONS AND MESSAGING
 // ============================================================================
-
-model Notification {
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @map("user_id") @db.Uuid
-
-  // Notification content
-  type         String    @db.VarChar(30) // smart_alarm, habit_reminder, club_invite, etc.
-  title        String    @db.VarChar(200)
-  body         String    @db.Text
-  data         Json? // additional payload
-
-  // Delivery details
-  status       String    @default("pending") @db.VarChar(20) // pending, sent, delivered, failed
-  scheduledFor DateTime? @map("scheduled_for")
-  sentAt       DateTime? @map("sent_at")
-  readAt       DateTime? @map("read_at")
-
-  // External notification ID (from push service)
-  externalId   String?   @map("external_id") @db.VarChar(255)
-
-  // Metadata
-  createdAt    DateTime  @default(now()) @map("created_at")
-
-  // Relations
-  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status], name: "notifications_user_status_idx")
-  @@index([type], name: "notifications_type_idx")
-  @@index([scheduledFor], name: "notifications_scheduled_idx")
-  @@index([readAt], name: "notifications_read_idx")
-  @@map("notifications")
-}
+// Notification model removed - mobile app handles notifications locally.
+// No server-side notification management needed for simplified tRPC integration.
 
 // ============================================================================
-// USER SETTINGS AND PREFERENCES
+// REMOVED: USER SETTINGS AND PREFERENCES
 // ============================================================================
-
-model UserSetting {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-
-  // Setting key-value pairs
-  category  String   @db.VarChar(50) // sleep, habits, notifications, etc.
-  key       String   @db.VarChar(100)
-  value     Json
-
-  // Metadata
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
-
-  // Relations
-  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, key], name: "user_settings_user_key_unique")
-  @@index([userId, category], name: "user_settings_user_category_idx")
-  @@map("user_settings")
-}
+// UserSetting model removed - mobile app handles settings locally in SQLite.
+// User preferences stored in User.preferences JSON field for basic online features.

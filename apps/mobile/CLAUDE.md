@@ -10,11 +10,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Framework**: React Native (0.79.5) with Expo (53.0.20)
 - **Language**: TypeScript with relaxed strictness
-- **Database**: SQLite with Drizzle ORM for local-first architecture
+- **Database**: SQLite with Drizzle ORM for local-first architecture + tRPC for online-only features
 - **State Management**: React Context (BackgroundContext, ModalNavigationContext, NavigationPreferencesContext)
 - **Navigation**: Custom swipe-based navigation with react-native-pager-view
 - **Animations**: react-native-reanimated (3.17.4) + react-native-skia for advanced effects
-- **Storage**: expo-sqlite for local data, Supabase for cloud sync
+- **Storage**: expo-sqlite for local data, tRPC backend for online-only features
 
 ## Development Commands
 
@@ -74,17 +74,19 @@ npm run build:dev:android # Android development build
 - **Animation Types**: heartbeat, wave, wind, breathing animations
 - **Screen-Specific**: Each screen has its own gradient theme
 
-### Database Architecture (Drizzle ORM)
+### Database Architecture (Hybrid: SQLite + tRPC)
 
-Key tables in `src/db/schema.ts`:
-
+**Local SQLite tables** in `src/db/schema.ts` (offline-first):
 - **sleepProfiles**: Smart sleep profiling (replaces traditional alarms)
 - **smartAlarms**: AI-generated wake times based on sleep patterns
 - **alarms**: Legacy alarm support
 - **habits**: Habit tracking with streaks
-- **activities**: Community sports activities
 - **sleepSessions**: Detailed sleep analytics
-- **syncStatus**: Offline-first sync management
+- **syncStatus**: Local data state management
+
+**Online-only features** via tRPC (`src/services/api/SimpleAPI.service.ts`):
+- **Sports Community**: Club discovery, joining, basic CRUD operations
+- **Future**: AI-powered insights, social features, leaderboards
 
 ### Component System (Glass Design)
 
@@ -129,9 +131,10 @@ import GlassButton from '@/components/GlassButton';
 
 ### Database Patterns
 
-- **Drizzle ORM**: Type-safe SQL with `src/db/schema.ts`
+- **Drizzle ORM**: Type-safe SQL with `src/db/schema.ts` for offline features
 - **Hook-Based**: Database operations wrapped in custom hooks (`useAlarms`, `useDatabase`)
-- **Offline-First**: Local SQLite with Supabase sync via `syncStatus` table
+- **Offline-First**: Local SQLite for core features, tRPC for online-only features
+- **Simple API Integration**: `SimpleAPI.service.ts` provides tRPC hooks (`useSportsClubs`, `useCreateClub`)
 
 ### Animation Patterns
 

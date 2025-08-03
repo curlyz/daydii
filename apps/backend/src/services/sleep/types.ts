@@ -47,6 +47,7 @@ export interface SleepQualityFactors {
   timing: number;
   recovery: number;
   environmental: number;
+  mood: number;
 }
 
 export interface EnvironmentalFactors {

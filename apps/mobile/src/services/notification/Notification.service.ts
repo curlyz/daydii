@@ -35,23 +35,56 @@ class NotificationService {
     if (this.isInitialized) return;
 
     try {
-      // Request permissions
-      await this.requestPermissions();
+      console.log('🔔 Initializing NotificationService...');
 
-      // Set notification handler
-      this.setupNotificationHandler();
+      // Request permissions (critical)
+      try {
+        const hasPermissions = await this.requestPermissions();
+        if (!hasPermissions) {
+          console.warn('⚠️ Notification permissions not granted - notifications will be disabled');
+          // Continue initialization - app can work without notifications
+        }
+      } catch (permError) {
+        console.error('❌ Failed to request permissions:', permError);
+        // Continue - app should work without notifications
+      }
+
+      // Set notification handler (safe operation)
+      try {
+        this.setupNotificationHandler();
+        console.log('✅ Notification handler set up');
+      } catch (handlerError) {
+        console.error('❌ Failed to set up notification handler:', handlerError);
+        // Continue - this is not critical for basic functionality
+      }
 
       // Set notification categories for interactive notifications
-      await this.setupNotificationCategories();
+      try {
+        await this.setupNotificationCategories();
+        console.log('✅ Notification categories set up');
+      } catch (categoryError) {
+        console.error('❌ Failed to set up notification categories:', categoryError);
+        // Continue - interactive notifications just won't work
+      }
 
-      // Register background tasks
-      await this.registerBackgroundTasks();
+      // Register background tasks (best effort)
+      try {
+        await this.registerBackgroundTasks();
+        console.log('✅ Background tasks registered');
+      } catch (taskError) {
+        console.error('❌ Failed to register background tasks:', taskError);
+        // Continue - background functionality just won't work
+      }
 
       this.isInitialized = true;
       console.log('🔔 NotificationService initialized successfully');
     } catch (error) {
-      console.error('❌ Failed to initialize NotificationService:', error);
-      throw error;
+      console.error('❌ NotificationService initialization had errors, but continuing:', error);
+      
+      // Mark as initialized even with errors - partial functionality is better than crashing
+      this.isInitialized = true;
+      
+      // Don't throw - let the app continue without full notification support
     }
   }
 

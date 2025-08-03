@@ -26,42 +26,32 @@ import {
   joinClubSchema,
   updateMemberRoleSchema,
   clubIdSchema,
-  clubAndUserIdSchema,
+  // Discovery schemas
+  nearbySearchSchema,
 
   // Event schemas
   createEventSchema,
   updateEventSchema,
   eventFiltersSchema,
   eventRegistrationSchema,
-  clubAndEventIdSchema,
-  eventIdSchema,
-
-  // Discovery schemas
-  nearbySearchSchema,
 
   // Social schemas
   createDiscussionSchema,
   discussionFiltersSchema,
-  discussionIdSchema,
 
   // Achievement schemas
   logAchievementSchema,
   achievementFiltersSchema,
-  achievementIdSchema,
 
   // Challenge schemas
   createChallengeSchema,
   challengeFiltersSchema,
-  challengeIdSchema,
 
   // Leaderboard schemas
   leaderboardFiltersSchema,
 
   // Subscription schemas
   subscriptionFiltersSchema,
-
-  // Utility schemas
-  paginationSchema,
   uuidSchema,
 } from '../schemas/sports.js';
 
@@ -307,7 +297,7 @@ const clubProcedures = {
   // Update club information
   update: protectedProcedure
     .input(z.object({ clubId: uuidSchema, updates: updateClubSchema }))
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -326,7 +316,7 @@ const clubProcedures = {
   // Delete/deactivate club
   delete: protectedProcedure
     .input(clubIdSchema)
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -425,7 +415,7 @@ const clubProcedures = {
         feedback: z.string().max(500).optional(),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -462,7 +452,7 @@ const clubProcedures = {
           .default({}),
       }),
     )
-    .query(async ({ ctx, input }) => {
+    .query(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -487,7 +477,7 @@ const clubProcedures = {
         roleUpdate: updateMemberRoleSchema,
       }),
     )
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -513,7 +503,7 @@ const clubProcedures = {
         banDuration: z.number().int().min(1).max(365).optional(), // days
       }),
     )
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async ({ ctx, input: _input }) => {
       try {
         // Method doesn't exist yet - return not implemented
         throw new TRPCError({
@@ -785,7 +775,7 @@ const eventProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       try {
-        const result = await SportsCommunityService.cancelEvent(
+        const _result = await SportsCommunityService.cancelEvent(
           ctx.user.id,
           input.clubId,
           input.eventId,
@@ -907,7 +897,7 @@ const eventProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       try {
-        const result = await SportsCommunityService.unregisterFromEvent(
+        const _result = await SportsCommunityService.unregisterFromEvent(
           ctx.user.id,
           input.clubId,
           input.eventId,
@@ -1646,7 +1636,7 @@ const subscriptionProcedures = {
   // Subscribe to club updates
   onClubUpdates: protectedProcedure
     .input(subscriptionFiltersSchema)
-    .subscription(({ ctx, input }) => {
+    .subscription(({ ctx: _ctx, input }) => {
       return observable<{
         type: 'member_joined' | 'event_created' | 'achievement' | 'discussion';
         clubId?: string;
@@ -1679,7 +1669,7 @@ const subscriptionProcedures = {
   // Subscribe to event updates
   onEventUpdates: protectedProcedure
     .input(subscriptionFiltersSchema)
-    .subscription(({ ctx, input }) => {
+    .subscription(({ ctx: _ctx, input }) => {
       return observable<{
         type: 'registration' | 'cancellation' | 'update' | 'reminder';
         eventId?: string;

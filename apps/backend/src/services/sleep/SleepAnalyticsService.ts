@@ -87,6 +87,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
           timing: 0,
           recovery: 0,
           environmental: 0,
+          mood: 0,
         },
         sleepDebt: {
           currentDebt: 0,
@@ -534,6 +535,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
       consistency: 0,
       timing: 0,
       efficiency: 0,
+      recovery: 0,
       mood: 0,
       environmental: 0,
     };
