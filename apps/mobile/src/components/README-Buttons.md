@@ -1,6 +1,6 @@
 # Glass Button System
 
-Complete interactive button system with glass morphism effects, animations, and haptic feedback.
+Complete interactive button system with glass morphism effects, animations, and haptic feedback. Integrated with Daydii's tRPC + SQLite hybrid architecture for seamless user interactions.
 
 ## Components
 
@@ -9,17 +9,40 @@ Complete interactive button system with glass morphism effects, animations, and 
 Enhanced version of the original glass button with all variants, animations, and states.
 
 ```tsx
-import { GlassButton } from './components';
+import { GlassButton } from '@/components';
+import { analytics } from '@/services/analytics';
+import { useSportsClubs } from '@/services/api/SimpleAPI.service';
 
-<GlassButton
-  title="Click Me"
-  variant="primary" // primary, secondary, danger, ghost
-  size="medium" // small, medium, large
-  onPress={() => console.log('Pressed')}
-  loading={false}
-  disabled={false}
-  hapticEnabled={true}
-/>;
+function SportClubCard({ club }) {
+  const { joinClub } = useSportsClubs();
+  const [isJoining, setIsJoining] = useState(false);
+
+  const handleJoinClub = async () => {
+    setIsJoining(true);
+    analytics.track('club_join_button_pressed', { clubId: club.id });
+
+    try {
+      await joinClub(club.id, {
+        introduction: 'Excited to join!',
+        skillLevel: 'intermediate',
+      });
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
+  return (
+    <GlassButton
+      title="Join Club"
+      variant="primary"
+      size="medium"
+      onPress={handleJoinClub}
+      loading={isJoining}
+      disabled={club.isFull}
+      hapticEnabled={true}
+    />
+  );
+}
 ```
 
 **Features:**
@@ -37,15 +60,27 @@ import { GlassButton } from './components';
 Icon-only buttons for actions that don't need text labels.
 
 ```tsx
-import { GlassIconButton } from './components';
+import { GlassIconButton } from '@/components';
+import { logger } from '@/services/logger';
+import { PlusIcon } from 'react-native-heroicons/solid';
 
-<GlassIconButton
-  variant="primary"
-  size="medium"
-  onPress={() => console.log('Icon pressed')}
->
-  <YourIconComponent />
-</GlassIconButton>;
+function CreateHabitButton() {
+  const handleCreateHabit = () => {
+    logger.info('Create habit button pressed');
+    // Navigate to habit creation (SQLite operation)
+    navigation.navigate('CreateHabit');
+  };
+
+  return (
+    <GlassIconButton
+      variant="primary"
+      size="medium"
+      onPress={handleCreateHabit}
+    >
+      <PlusIcon size={24} color="white" />
+    </GlassIconButton>
+  );
+}
 ```
 
 **Features:**
@@ -59,20 +94,37 @@ import { GlassIconButton } from './components';
 Toggle buttons with animated state transitions.
 
 ```tsx
-import { GlassToggleButton } from './components';
+import { GlassToggleButton } from '@/components';
+import { analytics } from '@/services/analytics';
+import { useUserPreferences } from '@/hooks/useDatabase';
 
-const [isToggled, setIsToggled] = useState(false);
+function SmartAlarmToggle() {
+  const { preferences, updatePreference } = useUserPreferences();
+  const [isSmartAlarmEnabled, setIsSmartAlarmEnabled] = useState(
+    preferences.smartAlarmEnabled
+  );
 
-<GlassToggleButton
-  title="Toggle Feature"
-  isToggled={isToggled}
-  onToggle={setIsToggled}
-  size="medium"
-  activeColor="rgba(59, 130, 246, 0.4)"
-  inactiveColor="rgba(255, 255, 255, 0.1)"
->
-  <ToggleIcon />
-</GlassToggleButton>;
+  const handleToggle = (enabled: boolean) => {
+    setIsSmartAlarmEnabled(enabled);
+    updatePreference('smartAlarmEnabled', enabled); // SQLite update
+
+    analytics.track('smart_alarm_toggled', {
+      enabled,
+      screen: 'sleep_settings',
+    });
+  };
+
+  return (
+    <GlassToggleButton
+      title="Smart Alarm"
+      isToggled={isSmartAlarmEnabled}
+      onToggle={handleToggle}
+      size="medium"
+      activeColor="rgba(59, 130, 246, 0.4)"
+      inactiveColor="rgba(255, 255, 255, 0.1)"
+    />
+  );
+}
 ```
 
 **Features:**
@@ -87,16 +139,36 @@ const [isToggled, setIsToggled] = useState(false);
 Floating Action Buttons with glass effects and show/hide animations.
 
 ```tsx
-import { GlassFloatingButton } from './components';
+import { GlassFloatingButton } from '@/components';
+import { useCreateClub } from '@/services/api/SimpleAPI.service';
+import { PlusIcon } from 'react-native-heroicons/solid';
 
-<GlassFloatingButton
-  size="medium"
-  position="bottom-right"
-  visible={true}
-  onPress={() => console.log('FAB pressed')}
->
-  <PlusIcon />
-</GlassFloatingButton>;
+function SportScreen() {
+  const createClubMutation = useCreateClub();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const handleCreateClub = () => {
+    setShowCreateModal(true);
+    analytics.track('create_club_fab_pressed', {
+      screen: 'sports_community',
+    });
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Sports content */}
+      <GlassFloatingButton
+        size="medium"
+        position="bottom-right"
+        visible={true}
+        onPress={handleCreateClub}
+        loading={createClubMutation.isLoading}
+      >
+        <PlusIcon size={24} color="white" />
+      </GlassFloatingButton>
+    </View>
+  );
+}
 ```
 
 **Features:**
@@ -168,9 +240,19 @@ See `/src/components/ButtonDemo.tsx` for comprehensive examples of all button ty
 - Border: Transparent
 - Text: White with lower opacity
 
-## Performance
+## Performance & Integration
 
-- Uses `useNativeDriver: true` for all transform animations
-- Optimized touch handling with `Pressable`
-- Minimal re-renders with proper state management
-- Efficient memory usage with reused animation values
+### React Native Optimization
+
+- **Native Driver**: Uses `useNativeDriver: true` for 60fps animations
+- **Pressable API**: Modern touch handling with better accessibility
+- **Memoization**: Minimal re-renders with `React.memo` and `useCallback`
+- **Animation Values**: Reused Reanimated SharedValues for memory efficiency
+
+### Architecture Integration
+
+- **tRPC Loading States**: Buttons automatically show loading during API calls
+- **SQLite Operations**: Instant feedback for offline-first database operations
+- **Analytics Tracking**: Built-in PostHog event tracking for user interactions
+- **Error Handling**: Integrated with unified logger service for debugging
+- **Accessibility**: Full VoiceOver/TalkBack support with proper ARIA labels

@@ -3,9 +3,9 @@
  * Handles comprehensive sleep analytics, insights, and AI-powered recommendations
  */
 
-import { subDays, format } from 'date-fns';
+import { subDays } from 'date-fns';
 import { prisma } from '../../lib/prisma.js';
-import type { SleepSession, SleepProfile, User } from '@prisma/client';
+import type { SleepSession } from '@prisma/client';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
 import { SleepProfileService } from './SleepProfileService.js';
 import { CircadianService } from './CircadianService.js';
@@ -106,7 +106,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
       };
     }
 
-    return prisma.$transaction(async tx => {
+    return prisma.$transaction(async (tx: TransactionContext) => {
       // Calculate comprehensive metrics
       const analytics = await this.buildAnalytics(
         tx,
@@ -152,7 +152,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
       };
     }
 
-    return prisma.$transaction(async tx => {
+    return prisma.$transaction(async (tx: TransactionContext) => {
       const insights: SleepInsight[] = [];
       const predictions: SleepPrediction[] = [];
       const recommendations: SleepRecommendation[] = [];
@@ -189,11 +189,17 @@ export class SleepAnalyticsService extends BusinessLogicService {
       const recentQuality =
         sessions
           .slice(0, 7)
-          .reduce((sum, s) => sum + (s.qualityScore || 0), 0) / 7;
+          .reduce(
+            (sum: number, s: SleepSession) => sum + (s.qualityScore || 0),
+            0,
+          ) / 7;
       const olderQuality =
         sessions
           .slice(7, 14)
-          .reduce((sum, s) => sum + (s.qualityScore || 0), 0) / 7;
+          .reduce(
+            (sum: number, s: SleepSession) => sum + (s.qualityScore || 0),
+            0,
+          ) / 7;
 
       if (recentQuality > olderQuality + 0.5) {
         insights.push({
@@ -255,10 +261,10 @@ export class SleepAnalyticsService extends BusinessLogicService {
 
       // Future predictions based on current trends
       const durationTrend = SleepUtils.calculateTrend(
-        sessions.map(s => Number(s.duration) || 0),
+        sessions.map((s: SleepSession) => Number(s.duration) || 0),
       );
       const qualityTrend = SleepUtils.calculateTrend(
-        sessions.map(s => Number(s.qualityScore) || 0),
+        sessions.map((s: SleepSession) => Number(s.qualityScore) || 0),
       );
 
       if (Math.abs(durationTrend) > 0.1) {
@@ -311,7 +317,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
     tx: TransactionContext,
     userId: string,
     sessions: any[],
-    timeframe: string,
+    _timeframe: string,
   ): Promise<SleepAnalytics> {
     const totalSessions = sessions.length;
     const avgDuration =
@@ -595,7 +601,7 @@ export class SleepAnalyticsService extends BusinessLogicService {
   /**
    * Analyze environmental factors
    */
-  private static async analyzeEnvironmentalFactors(sessions: any[]) {
+  private static async analyzeEnvironmentalFactors(_sessions: any[]) {
     // This would analyze environmental data if available
     // For now, return generic recommendations
     return [

@@ -201,7 +201,7 @@ class NavigationPersistenceService {
         hapticEnabled: true,
         swipeSensitivity: 1.0,
         autoSaveScrollPosition: true,
-        rememberLastScreen: true,
+        rememberLastScreen: false, // Disabled to prevent initialization crashes
       };
 
       for (const result of results) {
@@ -233,7 +233,7 @@ class NavigationPersistenceService {
         hapticEnabled: true,
         swipeSensitivity: 1.0,
         autoSaveScrollPosition: true,
-        rememberLastScreen: true,
+        rememberLastScreen: false, // Disabled to prevent initialization crashes
       };
     }
   }

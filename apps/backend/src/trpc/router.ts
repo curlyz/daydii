@@ -4,7 +4,7 @@
  * Centralized router information for documentation and introspection
  */
 
-import type { AppRouter } from './index.js';
+// import type { AppRouter } from './index.js';
 
 export const routerMetadata = {
   name: 'Daydii tRPC API',

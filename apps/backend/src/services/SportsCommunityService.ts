@@ -723,7 +723,7 @@ export class SportsCommunityService {
   static async getClubEvents(
     clubId: string,
     _filters: EventFilters = {},
-    _userId?: string,
+    userId?: string,
   ): Promise<{
     events: (SportsEvent & {
       isRegistered?: boolean;
@@ -932,7 +932,7 @@ export class SportsCommunityService {
     totalParticipants: number;
   }> {
     try {
-      const limit = filters.limit || 50;
+      // const limit = filters.limit || 50;
 
       // This would be implemented with proper scoring algorithms
       // For now, return mock leaderboard structure
@@ -1202,7 +1202,7 @@ export class SportsCommunityService {
     ];
   }
 
-  private static async getClubActivityScore(clubId: string): Promise<number> {
+  private static async getClubActivityScore(_clubId: string): Promise<number> {
     // Implementation would calculate activity based on recent events, posts, member activity
     return 0.7; // Mock score
   }

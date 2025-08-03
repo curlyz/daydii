@@ -5,7 +5,7 @@
 
 import { differenceInHours } from 'date-fns';
 import { prisma } from '../../lib/prisma.js';
-import type { SleepSession, SleepProfile, User } from '@prisma/client';
+// import type { SleepSession, SleepProfile, User } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
@@ -18,7 +18,7 @@ import type {
   SessionQueryOptions,
   SleepCycleData,
   SleepQualityFactors,
-  EnvironmentalFactors,
+  // EnvironmentalFactors,
   SleepPatterns,
 } from './types.js';
 
@@ -348,8 +348,8 @@ export class SleepSessionService extends BusinessLogicService {
       sessionData.bedtime,
     );
 
-    const profile = await SleepProfileService.getSleepProfile(userId);
-    const target = Number(profile.targetSleepDuration);
+    // Note: Using hardcoded 7-9 hour range for now
+    // Future: Could use profile.targetSleepDuration for personalized ranges
 
     // Duration factor (optimal 7-9 hours)
     factors.duration =

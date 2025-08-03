@@ -1,6 +1,6 @@
 # Glassmorphism Typography System
 
-A comprehensive, accessibility-compliant typography system for React Native glassmorphism designs.
+A comprehensive, accessibility-compliant typography system for React Native glassmorphism designs, integrated with Daydii's hybrid tRPC + SQLite architecture.
 
 ## Components Overview
 
@@ -50,21 +50,25 @@ const GLASS_TEXT_SHADOW = {
 
 ### GlassText
 
-Basic text component with glassmorphism styling:
+Basic text component with glassmorphism styling, commonly used throughout Daydii screens:
 
 ```tsx
-import { GlassText } from '../components';
+import { GlassText } from '@/components';
+import { analytics } from '@/services/analytics';
 
+// Sleep screen content
 <GlassText variant="body">
-  This is body text with proper glassmorphism styling.
+  Your sleep quality has improved by 15% this week.
 </GlassText>
 
+// Sports community features with tRPC data
 <GlassText variant="callout" weight={600}>
-  Bold callout text
+  {club.name} - {club.memberCount} members
 </GlassText>
 
+// Habit tracking details from SQLite
 <GlassText variant="caption">
-  Caption text for smaller details
+  Streak: {habit.currentStreak} days
 </GlassText>
 ```
 
@@ -343,10 +347,12 @@ interface CustomGlassTextProps extends BaseGlassTypographyProps {
 
 ## Performance Considerations
 
-- Text shadows are optimized for React Native performance
-- All components support `allowFontScaling` for accessibility
-- Dynamic Type scaling is capped at reasonable multipliers
-- Font weights are limited to system-supported values
+- **React Native Optimized**: Text shadows use native driver for 60fps performance
+- **Accessibility Compliant**: All components support `allowFontScaling` for iOS Dynamic Type
+- **Memory Efficient**: Components are memoized and reuse style objects
+- **Database Integration**: Typography works seamlessly with SQLite data rendering
+- **tRPC Loading States**: Built-in support for loading text placeholders during API calls
+- **Font System**: Uses system fonts for optimal performance and consistency
 
 ## Testing
 
@@ -368,43 +374,65 @@ To test accessibility:
 </GlassHeading>
 ```
 
-## Migration Guide
+## Integration Examples
 
-### From Standard Text
+### With tRPC Data
 
 ```tsx
-// Before
+// Sports community integration
+import { useSportsClubs } from '@/services/api/SimpleAPI.service';
+
+function ClubsList() {
+  const { clubs, isLoading } = useSportsClubs();
+
+  if (isLoading) {
+    return <GlassText variant="body">Loading clubs...</GlassText>;
+  }
+
+  return (
+    <ScrollView>
+      {clubs.map(club => (
+        <GlassHeading key={club.id} variant="title2">
+          {club.name}
+        </GlassHeading>
+      ))}
+    </ScrollView>
+  );
+}
+```
+
+### With SQLite Data
+
+```tsx
+// Habit tracking from local database
+import { useHabits } from '@/hooks/useDatabase';
+
+function HabitCard({ habit }: { habit: HabitType }) {
+  return (
+    <Card>
+      <GlassHeading variant="title3">{habit.name}</GlassHeading>
+      <GlassText variant="body">{habit.description}</GlassText>
+      <GlassText variant="caption">
+        Current streak: {habit.currentStreak} days
+      </GlassText>
+    </Card>
+  );
+}
+```
+
+### Migration Guide
+
+```tsx
+// Legacy Text component
 <Text style={{ color: '#FFFFFF', fontSize: 17 }}>
   Some text
 </Text>
 
-// After
-<GlassText variant="body">
+// Modern Glass Text with analytics
+<GlassText
+  variant="body"
+  onPress={() => analytics.track('text_interaction')}
+>
   Some text
 </GlassText>
-```
-
-### From Custom Typography
-
-```tsx
-// Before
-<Text style={{
-  color: '#FFFFFF',
-  fontSize: 24,
-  fontWeight: '600',
-  textShadowColor: 'rgba(0, 0, 0, 0.3)',
-  textShadowOffset: { width: 0, height: 2 },
-  textShadowRadius: 4,
-}}>
-  Custom text
-</Text>
-
-// After
-<CustomGlassText
-  fontSize={24}
-  fontWeight={600}
-  shadowIntensity="normal"
->
-  Custom text
-</CustomGlassText>
 ```

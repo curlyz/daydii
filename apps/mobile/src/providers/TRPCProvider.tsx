@@ -9,7 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import { TRPCClientError } from '@trpc/client';
-import NetInfo from '@react-native-community/netinfo';
+// import NetInfo from '@react-native-community/netinfo'; // Temporarily disabled due to native module linking issue
 // @ts-ignore - Temporary fix for tRPC router naming conflicts
 import { trpc, queryClient, useTRPCClient } from '@/lib/trpc';
 import { analytics } from '@/services/analytics';
@@ -42,58 +42,18 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   // Initialize tRPC client with authentication
   const trpcClient = useTRPCClient();
 
-  // Monitor network connectivity
+  // Monitor network connectivity - temporarily disabled
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(state => {
-      const newConnectionState = {
-        isOnline: state.isConnected ?? false,
-        isConnected: state.isInternetReachable ?? false,
-        connectionType: state.type,
-      };
+    // TODO: Re-enable when NetInfo native module is properly linked
+    console.log('🔄 Network monitoring temporarily disabled');
 
-      setConnectionState(newConnectionState);
-
-      // Track connectivity changes for analytics
-      if (isSignedIn) {
-        analytics.track('network_state_changed', {
-          isOnline: newConnectionState.isOnline,
-          isConnected: newConnectionState.isConnected,
-          connectionType: newConnectionState.connectionType,
-          userId: user?.id,
-        });
-      }
-
-      // Handle reconnection - refetch critical data
-      if (newConnectionState.isConnected && !connectionState.isConnected) {
-        console.log('🔄 Network reconnected - triggering data sync');
-        queryClient.invalidateQueries();
-
-        analytics.track('network_reconnected', {
-          userId: user?.id,
-          wasOfflineFor:
-            Date.now() - (connectionState.lastDisconnected || Date.now()),
-        });
-      }
-
-      // Handle disconnection - prepare for offline mode
-      if (!newConnectionState.isConnected && connectionState.isConnected) {
-        console.log('📱 Network disconnected - entering offline mode');
-        (newConnectionState as ConnectionState).lastDisconnected = Date.now();
-
-        analytics.track('network_disconnected', {
-          userId: user?.id,
-          connectionType: state.type,
-        });
-      }
+    // Assume always connected for now
+    setConnectionState({
+      isOnline: true,
+      isConnected: true,
+      connectionType: 'wifi',
     });
-
-    return unsubscribe;
-  }, [
-    isSignedIn,
-    user?.id,
-    connectionState.isConnected,
-    connectionState.lastDisconnected,
-  ]);
+  }, []);
 
   // Handle authentication state changes
   useEffect(() => {
@@ -174,23 +134,31 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
 
 // Export connection state hook for use in components
 export function useConnectionState() {
-  const [connectionState, setConnectionState] = useState({
+  // Return static connection state until NetInfo native module is properly linked
+  const connectionState = {
     isOnline: true,
     isConnected: true,
-    connectionType: null,
-  });
+    connectionType: 'wifi' as const,
+  };
 
-  useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(state => {
-      setConnectionState({
-        isOnline: state.isConnected ?? false,
-        isConnected: state.isInternetReachable ?? false,
-        connectionType: state.type,
-      });
-    });
+  // TODO: Re-enable when NetInfo native module is properly linked
+  // const [connectionState, setConnectionState] = useState({
+  //   isOnline: true,
+  //   isConnected: true,
+  //   connectionType: 'wifi',
+  // });
 
-    return unsubscribe;
-  }, []);
+  // useEffect(() => {
+  //   const unsubscribe = NetInfo.addEventListener(state => {
+  //     setConnectionState({
+  //       isOnline: state.isConnected ?? false,
+  //       isConnected: state.isInternetReachable ?? false,
+  //       connectionType: state.type,
+  //     });
+  //   });
+
+  //   return unsubscribe;
+  // }, []);
 
   return connectionState;
 }

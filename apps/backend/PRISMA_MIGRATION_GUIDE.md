@@ -1,47 +1,69 @@
-# Prisma Migration Guide
+# Prisma Migration Guide - Simplified Schema
 
-This guide explains how to use the newly created Prisma schema alongside your existing Drizzle setup.
+This guide explains the current Prisma schema implementation for the Daydii backend with simplified feature classification.
 
-## 🔥 BRUTALLY HONEST ASSESSMENT
+## 🎯 SIMPLIFIED APPROACH
 
-**Listen up!** You've got a perfectly good Drizzle setup and now you want Prisma too? That's like having two different ways to talk to your database - unnecessary complexity that will bite you in the ass later.
+**No more complexity!** We've implemented a **Simple Feature Classification** that eliminates the need for complex sync operations:
 
-**But since you asked for it**, here's your complete Prisma setup. Use it wisely or don't come crying when you have schema conflicts.
+- **Mobile SQLite**: Handles sleep, habits, and settings (offline-first)
+- **PostgreSQL Backend**: Only handles sports community (online-only)
+- **No hybrid sync**: Clean separation means no complex migration headaches
 
-## Files Created
+**This is the smart approach** - each feature lives where it makes the most sense.
+
+## Current Implementation
 
 ### 1. Prisma Schema
 
 - **Location**: `/prisma/schema.prisma`
-- **Purpose**: Complete database schema definition for Prisma
+- **Purpose**: Simplified PostgreSQL schema for online-only features
 - **Features**:
-  - All 15 tables converted from Drizzle
-  - Proper relationships and constraints
-  - Optimized indexes
-  - PostgreSQL-specific types
+  - **8 models only** (removed sync complexity)
+  - **Primary focus**: Sports community (SportClub, ClubMembership)
+  - **Optional models**: Sleep/habit models mirror mobile for future sync
+  - **Removed models**: SyncOperation, Notification, UserSetting, SportClubMember
 
 ### 2. Prisma Client Setup
 
-- **Location**: `/src/lib/prisma.ts`
-- **Purpose**: Singleton Prisma client with production optimizations
+- **Location**: `/src/db/prisma.ts`
+- **Purpose**: Production-ready Prisma client with transaction support
 - **Features**:
-  - Connection pooling
-  - Query logging in development
-  - Transaction helpers
-  - Health check utilities
+  - Singleton pattern for optimal connection management
+  - Transaction helpers with proper error handling
+  - Query logging in development mode
+  - Health check utilities for monitoring
 
-## Key Conversions
+## Simplified Database Models
 
-### Drizzle → Prisma Mapping
+### Current PostgreSQL Schema (8 Models)
 
-| Drizzle Type                                     | Prisma Type                                      | Notes                           |
-| ------------------------------------------------ | ------------------------------------------------ | ------------------------------- |
-| `uuid('id').defaultRandom().primaryKey()`        | `@id @default(dbgenerated("gen_random_uuid()"))` | UUID with DB generation         |
-| `varchar('email', { length: 320 }).unique()`     | `String @unique @db.VarChar(320)`                | Constrained string              |
-| `jsonb('preferences')`                           | `Json? @db.JsonB`                                | JSON type with PostgreSQL JSONB |
-| `timestamp('created_at').defaultNow()`           | `DateTime @default(now()) @db.Timestamp(6)`      | Timestamp with precision        |
-| `decimal('amount', { precision: 10, scale: 2 })` | `Decimal @db.Decimal(10, 2)`                     | Precision decimal               |
-| `index('users_email_idx').on(table.email)`       | `@@index([email], map: "users_email_idx")`       | Named index                     |
+**Primary Models (Production Use):**
+
+```sql
+User              -- Basic user profiles for community features
+SportClub         -- Sports club information and management
+ClubMembership    -- User membership in sports clubs (replaces SportClubMember)
+```
+
+**Optional Models (Mirror Mobile for Future Sync):**
+
+```sql
+SleepProfile      -- Sleep preferences (currently mobile-only)
+SmartAlarm        -- Smart alarm configurations (currently mobile-only)
+SleepSession      -- Sleep tracking data (currently mobile-only)
+Habit             -- Habit definitions (currently mobile-only)
+HabitCompletion   -- Habit completion records (currently mobile-only)
+```
+
+**Removed Models (No Longer Needed):**
+
+```sql
+❌ SyncOperation    -- Mobile app uses offline-first SQLite only
+❌ Notification     -- Mobile app handles notifications locally
+❌ UserSetting      -- Mobile app handles settings locally
+❌ SportClubMember  -- Replaced with ClubMembership model
+```
 
 ### Relationship Mapping
 

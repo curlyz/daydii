@@ -1,19 +1,20 @@
-# Wake Up - Glassmorphism Design System
+# Daydii - Glassmorphism Design System
 
-A comprehensive UI component library based on glassmorphism design patterns, adapted from the speakup-web design system for React Native mobile applications.
+A comprehensive UI component library based on glassmorphism design patterns, designed for React Native mobile applications with tRPC integration.
 
 ## Design Philosophy
 
-**"Premium glass interfaces with morning-friendly usability"**
+**"Premium glass interfaces with intelligent hybrid architecture"**
 
-The Wake Up app employs glassmorphism as the core design language to create an immersive, premium experience while maintaining excellent usability for morning routines when users may be groggy or in low-light conditions.
+Daydii employs glassmorphism as the core design language to create an immersive, premium experience while maintaining excellent usability for both offline-first features (sleep, habits) and online-only features (sports community) through seamless tRPC integration.
 
 ### Core Principles
 - **Glass-first architecture** - All components use glassmorphism effects
 - **White text only** - Never white backgrounds, always high contrast
 - **Dynamic gradient backgrounds** - Context-aware background switching
 - **Depth through transparency** - 5-level depth system for visual hierarchy
-- **Morning optimization** - Large touch targets and high contrast for early hours
+- **Hybrid data integration** - Seamless visual patterns for SQLite and tRPC data
+- **Loading state consistency** - Unified glass patterns for all data sources
 
 ## Foundation System
 

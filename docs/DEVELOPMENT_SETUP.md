@@ -193,51 +193,99 @@ MOCK_API=false
 - Use different keys for development/production
 - Consider using Expo SecureStore for sensitive data
 
-## TypeScript Configuration
+## Project Structure
 
-### Project Structure
+### Monorepo Architecture
 ```
-apps/mobile/
-├── src/
-│   ├── components/     # Reusable UI components
-│   ├── screens/        # Screen components
-│   ├── navigation/     # Navigation configuration
-│   ├── services/       # API and business logic
-│   ├── hooks/          # Custom React hooks
-│   ├── utils/          # Utility functions
-│   ├── types/          # TypeScript type definitions
-│   └── assets/         # Images, fonts, etc.
-├── App.tsx             # Main app component
-├── index.js            # Expo entry point
-├── tsconfig.json       # TypeScript configuration
-└── package.json        # Dependencies and scripts
+daydii/
+├── apps/
+│   ├── mobile/                    # React Native Expo app
+│   │   ├── src/
+│   │   │   ├── components/            # Glass morphism UI components
+│   │   │   ├── screens/               # Screen components (Sleep, Habit, Sport, Focus)
+│   │   │   ├── navigation/            # Custom swipe navigation
+│   │   │   ├── services/
+│   │   │   │   ├── database/          # Offline SQLite services
+│   │   │   │   └── api/               # Online tRPC services
+│   │   │   ├── db/                    # SQLite schema + Drizzle ORM
+│   │   │   ├── contexts/              # React contexts (Background, Navigation)
+│   │   │   ├── hooks/                 # Custom React hooks
+│   │   │   ├── lib/                   # tRPC client configuration
+│   │   │   └── types/                 # TypeScript definitions
+│   │   ├── App.tsx                    # Main app component
+│   │   └── tsconfig.json              # TypeScript config (relaxed)
+│   └── backend/                   # tRPC Hono serverless backend
+│       ├── src/
+│       │   ├── trpc/                  # tRPC router configuration
+│       │   │   ├── routers/           # Feature-specific routers
+│       │   │   └── schemas/           # Zod validation schemas
+│       │   ├── services/              # Business logic services
+│       │   ├── middleware/            # Authentication + validation
+│       │   └── lib/                   # Prisma client + utilities
+│       ├── prisma/                    # Database schema + migrations
+│       └── tsconfig.json              # TypeScript config (strict)
+├── packages/                      # Shared packages (future)
+├── docs/                          # Documentation
+└── turbo.json                     # Turborepo configuration
 ```
 
-### TypeScript Best Practices
-- Enable strict mode in tsconfig.json
-- Use proper typing for all components
-- Avoid `any` type - use proper interfaces
-- Leverage React Native's built-in types
+### TypeScript Configuration
 
-## Testing Setup
+**Mobile App (Relaxed)**
+- `strict: false` for faster development iteration
+- Path mapping with `@/*` aliases
+- React Native + Expo type definitions
+- Custom types for database and contexts
 
-### Unit Testing (Future)
+**Backend (Strict)**
+- `strict: true` for production reliability
+- Prisma-generated database types
+- tRPC end-to-end type safety
+- Zod schema validation types
+
+### Type Safety Principles
+- **End-to-End**: PostgreSQL → Prisma → tRPC → React Native
+- **No `any` Types**: Use proper interfaces and Zod schemas
+- **Database Types**: Auto-generated from Prisma schema
+- **API Types**: Auto-generated from tRPC router
+- **Component Props**: Explicit interface definitions
+
+## Testing Strategy
+
+### Backend Testing (Active)
 ```bash
-# Install testing dependencies
-npm install --save-dev jest @testing-library/react-native
+cd apps/backend
 
-# Run tests
-npm run test
+# Install testing dependencies (already included)
+yarn test           # Run Vitest unit tests
+yarn test:watch     # Watch mode for development
+yarn test:coverage  # Generate coverage report
 ```
 
-### E2E Testing (Future)
+**Test Coverage:**
+- tRPC router procedures
+- Database operations with Prisma
+- Authentication middleware
+- Business logic services
+- API validation schemas
+
+### Mobile Testing (Planned)
 ```bash
-# Install Detox for E2E testing
-npm install --save-dev detox
+cd apps/mobile
 
-# Run E2E tests
-npm run e2e
+# Current status: Manual testing with debug interfaces
+echo 'No tests configured'
+
+# Future: React Native Testing Library + Jest
+# yarn test           # Unit tests
+# yarn test:e2e       # Detox E2E tests
 ```
+
+**Testing Approach:**
+- **Backend**: Comprehensive unit and integration tests
+- **Mobile**: Manual testing with real-time debug tools
+- **Integration**: tRPC contract testing between mobile and backend
+- **E2E**: Future Detox implementation for critical user flows
 
 ## Debugging
 
@@ -286,36 +334,88 @@ npx react-native-bundle-visualizer
 
 ## Deployment Preparation
 
-### EAS Build Setup
+### Mobile App Deployment (EAS)
 ```bash
+cd apps/mobile
+
 # Login to Expo
 eas login
 
 # Configure build profiles
 eas build:configure
 
-# Create development build
+# Development builds
 eas build --profile development --platform all
+eas build --profile development --platform ios
+eas build --profile development --platform android
+
+# Production builds
+eas build --profile production --platform all
+
+# Submit to app stores
+eas submit --profile production --platform all
+```
+
+### Backend Deployment (Multiple Platforms)
+
+**Railway (Recommended)**
+```bash
+cd apps/backend
+yarn deploy:railway
+```
+
+**Fly.io**
+```bash
+cd apps/backend
+yarn deploy:fly
+```
+
+**Google Cloud Run**
+```bash
+cd apps/backend
+yarn deploy:cloudrun
+```
+
+**Docker (Self-Hosted)**
+```bash
+cd apps/backend
+yarn deploy:docker
 ```
 
 ### Build Profiles
-Create `apps/mobile/eas.json`:
+
+**Mobile EAS Configuration** (`apps/mobile/eas.json`):
 ```json
 {
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_TRPC_URL": "http://localhost:8080/trpc"
+      }
     },
-    "preview": {
-      "distribution": "internal"
+    "staging": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_TRPC_URL": "https://daydii-staging.railway.app/trpc"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_TRPC_URL": "https://api.daydii.app/trpc"
+      }
     }
   }
 }
 ```
+
+**Backend Deployment Configs:**
+- `fly.toml` - Fly.io configuration
+- `railway.toml` - Railway configuration
+- `cloudrun.yaml` - Google Cloud Run
+- `Dockerfile` - Container deployment
 
 ## Troubleshooting
 
@@ -360,18 +460,28 @@ npx expo install --fix
 
 ## Code Quality Standards
 
-### ESLint Configuration
-The project uses ESLint with these configs:
+### Mobile ESLint Configuration
+Strictly enforced rules for React Native development:
 - `@typescript-eslint/recommended`
-- `eslint:recommended`
-- `prettier` (for formatting)
+- `@react-native-community/eslint-config`
+- **react-native-reanimated safety rules** (prevents worklet crashes)
+- **Import restrictions** (bans legacy Animated API)
+- **Render safety** (prevents direct .value access)
 
-### Prettier Configuration
-Prettier handles code formatting with these settings:
+### Backend ESLint Configuration
+Production-grade rules for server development:
+- `@hono/eslint-config`
+- `@typescript-eslint/recommended`
+- `eslint-plugin-security` (security best practices)
+- `eslint-plugin-sonarjs` (code quality)
+- `eslint-plugin-unicorn` (modern patterns)
+
+### Prettier Configuration (Monorepo-Wide)
 - 2-space indentation
 - Single quotes for strings
 - Semicolons required
 - Trailing commas where valid
+- Consistent formatting across workspaces
 
 ### Pre-commit Hooks (Recommended)
 Install Husky for pre-commit checks:
@@ -414,34 +524,68 @@ jobs:
 
 ## Security Considerations
 
-### Development Security
-- Never commit sensitive data (API keys, passwords)
-- Use environment variables for configuration
-- Regularly update dependencies for security patches
-- Enable 2FA on development accounts
+### Mobile App Security
+- **Offline-First**: Core features work without network exposure
+- **Clerk Authentication**: Secure OAuth with Google, Apple, Discord
+- **Secure Storage**: SQLite database with encryption
+- **Environment Variables**: Sensitive keys via Expo SecureStore
+- **Input Validation**: Client-side validation with TypeScript types
 
-### Code Security
-- Validate all user inputs
-- Sanitize data before storage/display
-- Use HTTPS for all API communications
-- Implement proper authentication flows
+### Backend Security
+- **JWT Authentication**: Clerk token validation on all protected routes
+- **Input Validation**: Zod schemas for all tRPC procedures
+- **Rate Limiting**: Configurable per-route request limits
+- **CORS Protection**: Restricted origins for production
+- **SQL Injection Prevention**: Prisma ORM with parameterized queries
+- **Security Headers**: Comprehensive security middleware
+
+### Development Security
+- **Environment Separation**: Different keys for dev/staging/production
+- **Secrets Management**: Never commit API keys or passwords
+- **Dependency Updates**: Regular security patch application
+- **2FA Enforcement**: Required for all team development accounts
 
 ## Project Maintenance
 
 ### Regular Tasks
-- Update dependencies monthly
-- Review and update documentation
-- Monitor performance metrics
-- Test on latest iOS/Android versions
+- **Dependencies**: Update monthly with testing
+- **Documentation**: Keep setup guides current
+- **Performance**: Monitor mobile + backend metrics
+- **Platform Testing**: Latest iOS/Android/Node.js versions
+- **Database**: Review query performance and indexes
+- **Security**: Apply patches promptly
 
-### Dependency Updates
+### Dependency Management
+
+**Monorepo Dependencies**
 ```bash
-# Check outdated packages
-npm outdated
+# Check outdated across all workspaces
+yarn outdated
 
-# Update with care (test thoroughly)
-npm update
+# Update specific workspace
+cd apps/mobile && yarn upgrade
+cd apps/backend && yarn upgrade
 
-# Or use tools like npm-check-updates
-npx npm-check-updates -u
+# Or use tools for major updates
+yarn dlx npm-check-updates -u
+```
+
+**Critical Dependencies to Monitor**
+- **Mobile**: React Native, Expo SDK, react-native-reanimated
+- **Backend**: Hono, tRPC, Prisma, PostgreSQL
+- **Security**: Authentication libraries, validation schemas
+- **Performance**: Database drivers, caching libraries
+
+### Health Monitoring
+```bash
+# Mobile app health
+cd apps/mobile
+yarn quality-check  # Code quality
+yarn build          # Build success
+
+# Backend health
+cd apps/backend
+yarn quality-check  # Code quality + tests
+yarn db:generate    # Database schema sync
+yarn build          # TypeScript compilation
 ```

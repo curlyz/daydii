@@ -28,6 +28,7 @@ import SportScreen from '../screens/Sport.screen';
 import { SLEEP_GRADIENTS } from '../constants/sleepColors';
 import navigationPersistence from '../services/data/NavigationPersistence.service';
 import { useNavigationPreferences } from '../contexts/NavigationPreferences.context';
+import { db } from '../db/database';
 
 const { height } = Dimensions.get('window');
 
@@ -177,6 +178,9 @@ const SwipeNavigator: React.FC = () => {
       if (!navigationPreferences) return; // Wait for preferences to load
 
       try {
+        // Ensure database is initialized before accessing navigation persistence
+        await db.initialize();
+        
         // Determine initial screen
         let initialScreen = navigationPreferences.startScreen; // Default from preferences
 

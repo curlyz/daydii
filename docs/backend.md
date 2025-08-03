@@ -118,172 +118,91 @@ CORS and security headers for production deployment
 └─────────────────────────────────────────────────────────┘
 ```
 
-## Database Schema Migration
+## Database Architecture
 
-### PlanetScale Schema Design
+### Simplified PostgreSQL Schema (8 Models Only)
+
+The backend uses a **dramatically simplified** database schema focusing only on online-only features:
 
 ```sql
--- Users and Authentication
-CREATE TABLE users (
-  id VARCHAR(255) PRIMARY KEY, -- Clerk user ID
-  email VARCHAR(320) UNIQUE,
-  name VARCHAR(255) NOT NULL,
-  avatar TEXT,
-  timezone VARCHAR(50) DEFAULT 'UTC',
-  preferences JSON,
-  clerk_user_id VARCHAR(255) UNIQUE NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
-  INDEX idx_users_clerk_id (clerk_user_id),
-  INDEX idx_users_email (email)
-);
+-- Core Models (Production)
+User              -- Basic user profiles for community features
+SportClub         -- Sports club information and settings  
+ClubMembership    -- User membership in sports clubs
 
--- Sleep Intelligence
-CREATE TABLE sleep_profiles (
-  id VARCHAR(255) PRIMARY KEY,
-  user_id VARCHAR(255) NOT NULL,
-  sleep_duration_goal DECIMAL(3,1) DEFAULT 8.0,
-  latest_wake_time_weekday TIME DEFAULT '08:00:00',
-  latest_wake_time_weekend TIME DEFAULT '10:00:00',
-  yolo_weekend_mode BOOLEAN DEFAULT FALSE,
-  avg_sleep_onset DECIMAL(4,1) DEFAULT 20.0,
-  sleep_debt DECIMAL(4,1) DEFAULT 0.0,
-  is_active BOOLEAN DEFAULT TRUE,
-  learning_data JSON,
-  preferences JSON,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_sleep_profiles_user (user_id),
-  INDEX idx_sleep_profiles_active (user_id, is_active)
-);
+-- Sleep Models (Backend mirrors mobile for optional sync)
+SleepProfile      -- Sleep preferences (mirrors mobile SQLite)
+SmartAlarm        -- Smart alarm configurations
+SleepSession      -- Sleep tracking data
 
--- Smart AI-driven alarms
-CREATE TABLE smart_alarms (
-  id VARCHAR(255) PRIMARY KEY,
-  user_id VARCHAR(255) NOT NULL,
-  sleep_profile_id VARCHAR(255) NOT NULL,
-  planned_bedtime TIMESTAMP NOT NULL,
-  actual_bedtime TIMESTAMP NULL,
-  planned_wake_time TIMESTAMP NOT NULL,
-  adapted_wake_time TIMESTAMP NULL,
-  status ENUM('scheduled', 'active', 'triggered', 'dismissed', 'snoozed') DEFAULT 'scheduled',
-  alarm_type ENUM('smart', 'weekend_yolo', 'sleep_debt_recovery') DEFAULT 'smart',
-  metadata JSON,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  FOREIGN KEY (sleep_profile_id) REFERENCES sleep_profiles(id) ON DELETE CASCADE,
-  INDEX idx_smart_alarms_user_status (user_id, status),
-  INDEX idx_smart_alarms_wake_time (planned_wake_time),
-  INDEX idx_smart_alarms_type (alarm_type, status)
-);
+-- Habit Models (Backend mirrors mobile for optional sync)  
+Habit             -- Habit definitions and settings
+HabitCompletion   -- Habit completion records
 
--- Sports Community Platform
-CREATE TABLE sport_clubs (
-  id VARCHAR(255) PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
-  description TEXT,
-  sport_type ENUM('running','cycling','tennis','basketball','volleyball','swimming','hiking','yoga','soccer','badminton','table_tennis','other') NOT NULL,
-  
-  -- Location with hierarchy
-  location_description VARCHAR(200) NOT NULL,
-  location_country VARCHAR(50) NOT NULL,
-  location_city VARCHAR(100) NOT NULL,
-  location_ward VARCHAR(100),
-  latitude DECIMAL(10, 8),
-  longitude DECIMAL(11, 8),
-  
-  -- Privacy and membership
-  is_public BOOLEAN DEFAULT TRUE,
-  requires_approval BOOLEAN DEFAULT FALSE,
-  max_members INT UNSIGNED,
-  member_count INT UNSIGNED DEFAULT 1,
-  
-  -- Management
-  created_by VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
-  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_sport_clubs_location (location_country, location_city, location_ward),
-  INDEX idx_sport_clubs_sport_location (sport_type, location_country, location_city),
-  INDEX idx_sport_clubs_coords (latitude, longitude),
-  INDEX idx_sport_clubs_public_active (is_public, last_active),
-  FULLTEXT idx_sport_clubs_search (name, description)
-);
+-- Bonus Features
+FocusSession      -- Focus/pomodoro session tracking
 
--- Habit Tracking System
-CREATE TABLE habits (
-  id VARCHAR(255) PRIMARY KEY,
-  user_id VARCHAR(255) NOT NULL,
-  name VARCHAR(100) NOT NULL,
-  description TEXT,
-  category ENUM('health', 'productivity', 'mindfulness', 'custom') NOT NULL,
-  icon VARCHAR(50),
-  color VARCHAR(7) DEFAULT '#3B82F6',
-  target_frequency ENUM('daily', 'weekly', 'custom') NOT NULL,
-  target_count INT UNSIGNED DEFAULT 1,
-  current_streak INT UNSIGNED DEFAULT 0,
-  longest_streak INT UNSIGNED DEFAULT 0,
-  total_completions INT UNSIGNED DEFAULT 0,
-  is_active BOOLEAN DEFAULT TRUE,
-  reminders JSON,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_habits_user_active (user_id, is_active),
-  INDEX idx_habits_category (category),
-  INDEX idx_habits_streak (user_id, current_streak)
-);
-
--- Offline Synchronization
-CREATE TABLE sync_operations (
-  id VARCHAR(255) PRIMARY KEY,
-  user_id VARCHAR(255) NOT NULL,
-  table_name VARCHAR(50) NOT NULL,
-  record_id VARCHAR(255) NOT NULL,
-  operation ENUM('create', 'update', 'delete') NOT NULL,
-  status ENUM('pending', 'processing', 'completed', 'failed') DEFAULT 'pending',
-  attempts INT UNSIGNED DEFAULT 0,
-  last_attempt TIMESTAMP NULL,
-  error_message TEXT NULL,
-  data JSON NOT NULL,
-  client_timestamp TIMESTAMP NOT NULL,
-  server_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_sync_user_status (user_id, status),
-  INDEX idx_sync_table_record (table_name, record_id),
-  INDEX idx_sync_pending (status, last_attempt)
-);
-
--- Analytics Events (Hot data - 30 days retention)
-CREATE TABLE analytics_events (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id VARCHAR(255),
-  event_name VARCHAR(100) NOT NULL,
-  properties JSON,
-  timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  session_id VARCHAR(255),
-  app_version VARCHAR(20),
-  platform ENUM('ios', 'android') NOT NULL,
-  
-  INDEX idx_analytics_user_time (user_id, timestamp),
-  INDEX idx_analytics_event_time (event_name, timestamp),
-  INDEX idx_analytics_session (session_id)
-) PARTITION BY RANGE (UNIX_TIMESTAMP(timestamp)) (
-  PARTITION p_current VALUES LESS THAN (UNIX_TIMESTAMP('2024-02-01')),
-  PARTITION p_future VALUES LESS THAN MAXVALUE
-);
+-- Removed Models (No longer needed)
+❌ SyncOperation    -- Mobile app uses offline-first SQLite only
+❌ Notification     -- Mobile app handles notifications locally  
+❌ UserSetting      -- Mobile app handles settings locally in SQLite
+❌ SportClubMember  -- Redundant with ClubMembership model
 ```
 
-## Complete API Specification (89 Endpoints)
+### Key Architectural Decisions
+
+**Simple Feature Classification:**
+- **Sports Community**: Online-only, requires backend for sharing between users
+- **Sleep & Habits**: Offline-first, mobile SQLite handles everything locally
+- **No Complex Sync**: Sleep and habit models exist in backend for optional future sync only
+
+## Current tRPC Implementation
+
+### Type-Safe API Procedures
+
+The backend implements **tRPC procedures** instead of traditional REST endpoints, providing end-to-end type safety and better developer experience:
+
+**Sports Community (Primary Feature):**
+- `sports.searchClubs` - Find clubs by location, sport type, and filters
+- `sports.createClub` - Create new sports club with validation
+- `sports.joinClub` - Join club with automatic membership management
+- `sports.leaveClub` - Leave club and update member counts
+- `sports.getClub` - Get detailed club information
+- `sports.myClubs` - Get user's club memberships
+
+**User Management (Supporting Feature):**
+- `user.register` - Create user account with Clerk integration
+- `user.profile` - Get/update user profile and preferences
+- `user.me` - Get current authenticated user data
+
+**Sleep & Habits (Optional Backend Sync):**
+- `sleep.createProfile` - Create sleep profile (mirrors mobile)
+- `sleep.createAlarm` - Create smart alarm (mirrors mobile)
+- `habits.create` - Create habit (mirrors mobile)
+- `habits.complete` - Mark habit completed (mirrors mobile)
+
+### BusinessLogic Service (Tight Coupling)
+
+The backend uses a **unified BusinessLogic service** that combines data access and business rules for optimal performance:
+
+```typescript
+// Tight coupling example: User creation with default data
+BusinessLogicService.createUserWithProfile(userData)
+// - Creates user record
+// - Creates default sleep profile  
+// - Creates default habits (Water, Exercise, Meditation)
+// - Updates in-memory cache
+// - Returns complete user profile
+
+// Sports community example: Club joining with validation
+BusinessLogicService.joinSportClubWithValidation(userId, clubId)
+// - Verifies club exists and is active
+// - Checks membership limits
+// - Prevents duplicate memberships
+// - Updates club member count
+// - Updates user cache
+// - Returns membership details
+```
 
 ### Authentication & User Management
 

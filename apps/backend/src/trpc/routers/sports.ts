@@ -775,7 +775,7 @@ const eventProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       try {
-        const _result = await SportsCommunityService.cancelEvent(
+        await SportsCommunityService.cancelEvent(
           ctx.user.id,
           input.clubId,
           input.eventId,
@@ -897,7 +897,7 @@ const eventProcedures = {
     )
     .mutation(async ({ ctx, input }) => {
       try {
-        const _result = await SportsCommunityService.unregisterFromEvent(
+        await SportsCommunityService.unregisterFromEvent(
           ctx.user.id,
           input.clubId,
           input.eventId,

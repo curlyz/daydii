@@ -4,7 +4,7 @@
  */
 
 import { prisma } from '../../lib/prisma.js';
-import type { SleepProfile, User, Prisma } from '@prisma/client';
+import type { SleepProfile, Prisma } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
@@ -13,7 +13,7 @@ import type { TransactionContext } from '../../lib/prisma.js';
 import type {
   SleepProfileData,
   EnvironmentalFactors,
-  SleepDebtData,
+  // SleepDebtData,
 } from './types.js';
 
 export type SleepProfileInsert = Prisma.SleepProfileCreateInput;
@@ -289,8 +289,18 @@ export class SleepProfileService extends BusinessLogicService {
       },
       insights: {
         chronotype,
-        sleepDebt: (sleepDebt && typeof sleepDebt === 'object' && 'currentDebt' in sleepDebt) ? sleepDebt.currentDebt : 0,
-        recoveryStrategy: (sleepDebt && typeof sleepDebt === 'object' && 'recoveryStrategy' in sleepDebt) ? sleepDebt.recoveryStrategy : undefined,
+        sleepDebt:
+          sleepDebt &&
+          typeof sleepDebt === 'object' &&
+          'currentDebt' in sleepDebt
+            ? sleepDebt.currentDebt
+            : 0,
+        recoveryStrategy:
+          sleepDebt &&
+          typeof sleepDebt === 'object' &&
+          'recoveryStrategy' in sleepDebt
+            ? sleepDebt.recoveryStrategy
+            : undefined,
         goals,
         profileAge: profile.createdAt
           ? Math.floor(

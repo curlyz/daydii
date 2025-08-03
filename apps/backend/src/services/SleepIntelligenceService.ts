@@ -14,6 +14,39 @@
  * - Advanced analytics comparable to Oura Ring and AutoSleep
  */
 
+// Export types for tRPC compatibility
+export interface SleepCycleData {
+  totalCycles: number;
+  lightSleep: number;
+  deepSleep: number;
+  remSleep: number;
+  awakeTime: number;
+  efficiency: number;
+}
+
+export interface SleepDebtData {
+  currentDebt: number;
+  recoveryStrategy:
+    | 'weekend_catchup'
+    | 'gradual_adjustment'
+    | 'power_naps'
+    | 'full_reset';
+  weeklyTrend: number;
+  recoveryTimeEstimate: number;
+  chronicDebt: number;
+  recoveryNeeded: number;
+}
+
+export interface SleepQualityFactors {
+  duration: number;
+  consistency: number;
+  timing: number;
+  efficiency: number;
+  recovery: number;
+  environmental: number;
+  mood: number;
+}
+
 import { prisma } from '../lib/prisma.js';
 import type { TransactionContext } from '../lib/prisma.js';
 import { nanoid } from 'nanoid';
@@ -30,14 +63,6 @@ import type { SleepProfile, Prisma } from '@prisma/client';
 // TransactionContext is now imported from '../lib/prisma.js'
 
 // Advanced sleep science types
-interface SleepCycleData {
-  lightSleep: number;
-  deepSleep: number;
-  remSleep: number;
-  awakeTime: number;
-  efficiency: number;
-}
-
 interface CircadianProfile {
   chronotype:
     | 'extreme_morning'
@@ -53,27 +78,6 @@ interface CircadianProfile {
   optimalWakeTime: string;
   alertnessPeak: string;
   sleepDrive: number; // 0-100
-}
-
-interface SleepDebtData {
-  currentDebt: number; // hours
-  chronicDebt: number; // hours over 2 weeks
-  recoveryNeeded: number; // hours
-  recoveryStrategy:
-    | 'weekend_catchup'
-    | 'gradual_adjustment'
-    | 'power_naps'
-    | 'full_reset';
-}
-
-interface SleepQualityFactors {
-  duration: number;
-  efficiency: number;
-  consistency: number;
-  timing: number;
-  recovery: number;
-  environmental: number;
-  mood: number;
 }
 
 interface EnvironmentalFactors {
@@ -1169,6 +1173,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const efficiency = 100 - awakeTime;
 
     return {
+      totalCycles: Math.round(duration / 1.5), // 90-minute cycles
       lightSleep: Number(lightSleep.toFixed(1)),
       deepSleep: Number(deepSleep.toFixed(1)),
       remSleep: Number(remSleep.toFixed(1)),
@@ -1284,6 +1289,8 @@ export class SleepIntelligenceService extends BusinessLogicService {
       chronicDebt: Number(chronicDebt.toFixed(1)),
       recoveryNeeded: Number(recoveryNeeded.toFixed(1)),
       recoveryStrategy,
+      weeklyTrend: 0, // Default value - would calculate from historical data
+      recoveryTimeEstimate: Math.ceil(recoveryNeeded / 2), // Estimate in days
     };
 
     this.sleepDebtCache.set(userId, sleepDebt);
@@ -1624,7 +1631,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
         : Math.max(0, 100 - Math.abs(8 - avgDuration) * 20);
 
     // Consistency factor
-    const consistency = this.calculateSleepConsistency(sessions);
+    const consistency = this.calculateSleepConsistency(
+      sessions.map(s => ({
+        bedtime: s.bedtime || new Date(),
+        wakeTime: s.wakeTime,
+        id: 'temp-' + Math.random(),
+      })),
+    );
     factors.consistency = consistency.consistency;
 
     // Timing factor (based on optimal circadian timing)
@@ -1637,7 +1650,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const avgEfficiency =
       sessions.reduce((sum, s) => {
         if (s.bedtime && s.wakeTime) {
-          return sum + this.calculateSleepEfficiency(s.bedtime, s.wakeTime);
+          return (
+            sum +
+            this.calculateSleepEfficiency(
+              new Date(s.bedtime),
+              new Date(s.wakeTime),
+            )
+          );
         }
         return sum;
       }, 0) / sessions.filter(s => s.bedtime && s.wakeTime).length;
@@ -1802,14 +1821,22 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const circadianProfile = await this.getCircadianProfile(tx, userId);
 
     // Duration recommendations
-    if (analytics.overview && analytics.overview.avgDuration && analytics.overview.avgDuration < 7) {
+    if (
+      analytics.overview &&
+      analytics.overview.avgDuration &&
+      analytics.overview.avgDuration < 7
+    ) {
       recommendations.push(
         'Aim for 7-9 hours of sleep nightly by going to bed earlier',
       );
     }
 
     // Quality recommendations
-    if (analytics.overview && analytics.overview.avgQuality && analytics.overview.avgQuality < 3.5) {
+    if (
+      analytics.overview &&
+      analytics.overview.avgQuality &&
+      analytics.overview.avgQuality < 3.5
+    ) {
       recommendations.push(
         'Improve sleep quality with better sleep hygiene and environment optimization',
       );
@@ -1854,7 +1881,12 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Consistency recommendations
-    if (analytics.consistency && typeof analytics.consistency === 'object' && 'consistency' in analytics.consistency && analytics.consistency.consistency < 70) {
+    if (
+      analytics.consistency &&
+      typeof analytics.consistency === 'object' &&
+      'consistency' in analytics.consistency &&
+      analytics.consistency.consistency < 70
+    ) {
       recommendations.push(
         'Maintain consistent sleep and wake times, even on weekends',
       );

@@ -4,7 +4,7 @@
  */
 
 import { prisma } from '../../lib/prisma.js';
-import type { SmartAlarm, SleepProfile, User, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
@@ -250,7 +250,7 @@ export class SmartAlarmService extends BusinessLogicService {
 
       // Calculate effectiveness metrics
       const targetWakeTime = new Date(alarm.targetWakeTime);
-      const plannedWakeTime = new Date(alarm.plannedWakeTime);
+      // const plannedWakeTime = new Date(alarm.plannedWakeTime);
       const earliestWakeTime = alarm.earliestWakeTime
         ? new Date(alarm.earliestWakeTime)
         : new Date(alarm.targetWakeTime);
@@ -502,8 +502,8 @@ export class SmartAlarmService extends BusinessLogicService {
    * Get environmental recommendations for better sleep
    */
   private static async getEnvironmentalRecommendations(
-    tx: TransactionContext,
-    userId: string,
+    _tx: TransactionContext,
+    _userId: string,
   ) {
     // This would analyze user's environmental preferences and past data
     // For now, return general best practices

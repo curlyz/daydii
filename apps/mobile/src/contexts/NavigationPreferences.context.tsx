@@ -185,7 +185,7 @@ export const useRememberLastScreenPreference = () => {
   const { preferences, updatePreferences } = useNavigationPreferences();
 
   return {
-    rememberLastScreen: preferences?.rememberLastScreen ?? true,
+    rememberLastScreen: preferences?.rememberLastScreen ?? false, // Disabled by default to prevent crashes
     setRememberLastScreen: (remember: boolean) =>
       updatePreferences({ rememberLastScreen: remember }),
   };

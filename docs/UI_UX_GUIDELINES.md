@@ -148,51 +148,126 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 - **Clear Dismiss**: Always provide obvious way to close
 - **Context Preservation**: Return to exact previous state
 
-## Component Guidelines
+## tRPC Integration Patterns
 
-### Buttons
+### Loading States with Glass Design
 
-#### Primary Button
+#### tRPC Query Loading
+```typescript
+// Glass loading component for tRPC queries
+function GlassQueryContainer({ query, children, loadingComponent }) {
+  if (query.isLoading) return loadingComponent || <GlassActivityIndicator />;
+  if (query.error) return <GlassAlert variant="error" message={query.error.message} />;
+  return children(query.data);
+}
+
+// Usage with sports club data
+const clubs = trpc.sports.searchClubs.useQuery({ country: 'Vietnam' });
+
+return (
+  <GlassQueryContainer query={clubs}>
+    {(data) => (
+      <GlassList>
+        {data.map(club => <ClubCard key={club.id} club={club} />)}
+      </GlassList>
+    )}
+  </GlassQueryContainer>
+);
 ```
+
+#### tRPC Mutation States
+```typescript
+// Glass button with mutation loading state
+function JoinClubButton({ clubId }) {
+  const joinClub = trpc.sports.joinClub.useMutation();
+  
+  return (
+    <GlassButton
+      variant="primary"
+      loading={joinClub.isLoading}
+      disabled={joinClub.isLoading}
+      onPress={() => joinClub.mutate({ clubId })}
+    >
+      {joinClub.isLoading ? 'Joining...' : 'Join Club'}
+    </GlassButton>
+  );
+}
+```
+
+## Glass Component Guidelines
+
+### Glass Buttons with tRPC States
+
+#### Primary Glass Button
+```typescript
+interface GlassButtonProps {
+  variant: 'primary' | 'secondary' | 'danger';
+  loading?: boolean;
+  disabled?: boolean;
+  depth?: 1 | 2 | 3 | 4 | 5;
+}
+
+// Styling
 - Height: 50pt minimum
 - Corner Radius: 12pt
-- Background: Wake Blue
-- Text: White, Semibold, 17pt
+- Background: Glass effect with depth-based transparency
+- Text: White, Semibold, 17pt with shadow
 - Padding: 16pt horizontal, 14pt vertical
+- Loading State: Animated glass shimmer effect
 ```
 
-#### Secondary Button
-```
+#### Secondary Glass Button
+```typescript
+// Glass button with border emphasis
 - Height: 50pt minimum
 - Corner Radius: 12pt
-- Background: Transparent
-- Border: 2pt Wake Blue
-- Text: Wake Blue, Semibold, 17pt
+- Background: rgba(255, 255, 255, 0.1)
+- Border: 2pt rgba(255, 255, 255, 0.3)
+- Text: White, Semibold, 17pt with shadow
 - Padding: 16pt horizontal, 14pt vertical
+- Press Animation: Scale to 0.95 with haptic feedback
 ```
 
-#### Destructive Button
-```
-- Same as Primary but Error Red background
-- Used for delete, cancel, or dangerous actions
+#### Danger Glass Button
+```typescript
+// Glass button with red accent for destructive actions
+- Same glass structure as primary
+- Border accent: rgba(239, 68, 68, 0.5) (red accent)
+- Background tint: rgba(239, 68, 68, 0.1)
+- Used for leave club, delete habits, etc.
+- Requires confirmation modal for destructive actions
 ```
 
-### Cards
+### Glass Cards with Data Loading
 
-#### Standard Card
-```
+#### Standard Glass Card
+```typescript
+interface GlassCardProps {
+  depth?: 1 | 2 | 3 | 4 | 5;
+  loading?: boolean;
+  error?: string;
+  variant?: 'default' | 'darker' | 'lighter';
+}
+
+// Styling
 - Corner Radius: 12pt
-- Background: Card background color
-- Shadow: Subtle drop shadow (iOS) / Elevation 2dp (Android)
+- Background: Depth-based glass transparency
+- Border: Subtle white border with opacity
 - Padding: 16pt all sides
 - Margin: 16pt between cards
+- Loading State: Animated shimmer effect
+- Error State: Red accent border with error message
 ```
 
-#### Interactive Cards
-```
-- Add press state (scale 0.95 or background color change)
-- Clear visual feedback for touch
-- Minimum touch target 44pt height
+#### Interactive Glass Cards
+```typescript
+// Glass cards with tRPC interaction states
+- Press Animation: Scale to 0.95 with increased glass depth
+- Hover State: Subtle glow effect around border
+- Loading State: Pulsing transparency animation
+- Success State: Brief green accent glow
+- Error State: Red accent border with shake animation
+- Minimum touch target: 50pt height for premium feel
 ```
 
 ### Form Elements

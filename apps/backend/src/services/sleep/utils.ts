@@ -18,8 +18,8 @@ export class SleepUtils {
     duration: number,
     quality: number,
   ): SleepCycleData {
-    const totalMinutes = duration * 60;
-    const cycles = totalMinutes / SLEEP_CONSTANTS.SLEEP_CYCLE_DURATION;
+    // Note: Cycle calculation currently uses quality-based estimates
+    // Future: Could use precise cycle timing with totalMinutes / SLEEP_CONSTANTS.SLEEP_CYCLE_DURATION
 
     // Estimates based on sleep research and quality indicators
     const qualityMultiplier = quality / 5; // Normalize to 0-1

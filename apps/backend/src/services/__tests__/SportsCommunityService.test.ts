@@ -41,7 +41,7 @@ class MockSportsCommunityService {
   static async getNearbyClubs(
     latitude: number,
     longitude: number,
-    radiusKm: number,
+    _radiusKm: number,
   ) {
     return [
       {
@@ -123,7 +123,7 @@ class MockSportsCommunityService {
     };
   }
 
-  static async getClubEvents(clubId: string, filters?: any, userId?: string) {
+  static async getClubEvents(clubId: string, _filters?: any, _userId?: string) {
     return {
       events: [
         {
@@ -161,7 +161,7 @@ class MockSportsCommunityService {
     };
   }
 
-  static async getUserAchievements(userId: string, filters?: any) {
+  static async getUserAchievements(userId: string, _filters?: any) {
     return {
       achievements: [
         {

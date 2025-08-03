@@ -22,7 +22,7 @@ import {
   habitFiltersSchema,
   habitIdSchema,
   completeHabitSchema,
-  completionIdSchema,
+  // completionIdSchema,
   skipHabitSchema,
   pauseHabitSchema,
   resumeHabitSchema,
@@ -31,7 +31,7 @@ import {
   bulkUpdateHabitsSchema,
   templateFiltersSchema,
   habitCompletionFiltersSchema,
-  paginationSchema,
+  // paginationSchema,
 } from '../schemas/habits.js';
 
 // ============================================================================
@@ -903,7 +903,7 @@ export const habitsRouter = router({
         habitId: z.string().uuid().optional(),
       }),
     )
-    .subscription(({ ctx, input }) => {
+    .subscription(({ input }) => {
       return observable<{
         type: 'completion' | 'streak_milestone' | 'achievement' | 'reminder';
         habitId?: string;
@@ -936,7 +936,7 @@ export const habitsRouter = router({
     }),
 
   // Subscribe to daily habit reminders
-  onDailyReminders: protectedProcedure.subscription(({ ctx }) => {
+  onDailyReminders: protectedProcedure.subscription(() => {
     return observable<{
       type: 'reminder';
       habits: Array<{

@@ -52,7 +52,7 @@ class MockHabitTrackingService {
     };
   }
 
-  static async getHabitAnalytics(userId: string, habitId: string) {
+  static async getHabitAnalytics(_userId: string, _habitId: string) {
     return {
       overview: {
         totalCompletions: 25,

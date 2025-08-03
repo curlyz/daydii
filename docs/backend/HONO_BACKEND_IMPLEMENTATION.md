@@ -1,27 +1,31 @@
-# Daydii Hono Serverless Backend Implementation Guide
+# Daydii Backend Implementation Guide - Simplified tRPC Architecture
 
 ## Executive Summary
 
-This document outlines the complete replacement of Supabase with a modern Hono-based serverless backend for the Daydii wellness mobile application. The implementation leverages cutting-edge serverless technologies while maintaining the app's sophisticated offline-first architecture and real-time features.
+This document outlines the **successfully implemented** Hono + tRPC backend for the Daydii wellness mobile application. The implementation uses a **Simple Feature Classification** approach with platform-neutral deployment capabilities.
 
-## Current Architecture Analysis
+## Implementation Status - Migration Complete
 
-### Existing Supabase Integration
+### Supabase Successfully Replaced
 
-**Current State**: Minimal Supabase integration with stub implementations
-- `src/hooks/useSupabase.hook.ts` - Stub implementation with placeholder functions
-- `src/types/supabase.ts` - Basic sport club type definitions  
-- `src/components/modals/CreateClub.modal.tsx` - Only file with actual Supabase imports
+**Migration Status**: Supabase completely replaced with tRPC backend
+- ✅ All Supabase hooks and types removed
+- ✅ Sports community now uses tRPC procedures
+- ✅ Type-safe end-to-end communication established
+- ✅ No remaining Supabase dependencies
 
-**Key Finding**: Supabase integration is largely placeholder-based, making migration straightforward.
+### Simple Feature Classification
 
-### Local SQLite Architecture
+**Offline-first features** (Mobile SQLite only):
+- **Sleep Intelligence**: sleepProfiles, smartAlarms, sleepSessions with AI optimization
+- **Habit Tracking**: habits, habitCompletions with streak calculations
+- **User Preferences**: settings, preferences stored locally
+- **No backend sync needed**: These features work entirely offline
 
-**Current Local Database** (`src/db/schema.ts`):
-- **12 core tables**: users, sleepProfiles, smartAlarms, alarms, activities, participations, habits, habitCompletions, sleepSessions, notifications, settings, syncStatus
-- **Offline-first design**: All data stored locally with sync mechanism via `syncStatus` table
-- **Drizzle ORM**: Type-safe database operations with auto-generated TypeScript types
-- **Sophisticated sync logic**: Tracks pending, synced, and failed operations for conflict resolution
+**Online-only features** (tRPC Backend):
+- **Sports Community**: SportClub, ClubMembership for user interaction
+- **User Management**: Basic user profiles for community features
+- **Authentication**: JWT/Clerk integration for secure access
 
 ### Authentication Flow
 
@@ -44,36 +48,36 @@ Based on the codebase analysis, the backend needs to support:
 7. **Analytics Pipeline**: PostHog events, user behavior tracking, performance monitoring
 8. **Real-time Features**: Push notifications, live updates, WebSocket connections
 
-## Proposed Hono Serverless Architecture
+## Current Implemented Architecture
 
 ### Technology Stack
 
 ```typescript
 // Core Framework
-Hono + TypeScript + Zod validation
+Hono + tRPC + TypeScript + Zod validation + Prisma ORM
 
-// Serverless Platforms (Multi-cloud strategy)
-Primary: Cloudflare Workers
-Fallback: Vercel Edge Functions
-Enterprise: AWS Lambda (Deno runtime)
+// Platform-Neutral Deployment
+✅ Railway (currently deployed)
+✅ Fly.io (tested and working)
+✅ Vercel (edge functions compatible)
+✅ Docker containers (self-hosted ready)
+✅ Traditional VPS (simple Node.js deployment)
 
-// Database Stack
-Primary: PlanetScale (MySQL serverless)
-Cache: Upstash Redis (serverless)
-Analytics: ClickHouse Cloud (time-series events)
-Search: Typesense Cloud (sport club discovery)
+// Database Stack  
+PostgreSQL (Railway PostgreSQL in production)
+- Prisma ORM for type-safe operations
+- Simplified schema (8 models only)
+- No external caching needed
 
-// Storage & CDN
-Cloudflare R2 (S3-compatible)
-Cloudflare Images (optimization)
+// Simple Feature Classification Philosophy
+Offline-first: Mobile SQLite (sleep, habits, settings)
+Online-only: tRPC backend (sports community only)  
+No hybrid complexity: Clear separation of concerns
 
-// Real-time
-Pusher Channels (WebSocket as a service)
-AWS SQS (background jobs)
-
-// Monitoring
-Sentry (error tracking)
-Grafana Cloud (metrics)
+// Authentication & Security
+Clerk JWT integration with Hono middleware
+Built-in rate limiting and request validation
+CORS and security headers for production
 ```
 
 ### Serverless Architecture Design

@@ -1,22 +1,23 @@
-# Daydii Mobile App - Project Summary
+# Daydii Wellness Platform - Project Summary
 
 ## 🚀 Project Overview
 
-**Daydii** is a comprehensive React Native mobile application that combines wellness tracking, authentication, and subscription management into a production-ready platform. The app demonstrates modern mobile architecture patterns with real-time data synchronization and native payment integration.
+**Daydii** is a comprehensive wellness platform built with modern monorepo architecture, featuring a tRPC-powered backend and glassmorphism-designed React Native mobile app. The platform demonstrates advanced full-stack development patterns with end-to-end type safety and simplified feature classification.
 
 ### Vision Statement
-Transform daily wellness routines through technology-enabled habit tracking, community engagement, and premium feature access via a subscription-based business model.
+Transform daily wellness routines through intelligent habit tracking, sleep optimization, focus enhancement, and community sports discovery - all unified in a premium glassmorphism interface with type-safe backend integration.
 
-## 🏗️ Technical Architecture
+## 🏗️ Monorepo Technical Architecture
 
 ### Core Technology Stack
-- **Frontend**: React Native with Expo
-- **Authentication**: Clerk (OAuth with Google, Apple, Discord)
-- **Subscriptions**: RevenueCat (Native iOS/Android payments)
-- **Database**: Supabase (PostgreSQL with real-time features)
-- **Language**: TypeScript for type safety
-- **State Management**: React Context API
-- **Navigation**: Custom swipe-based navigation system
+- **Monorepo**: Turborepo for unified build system and dependency management
+- **Backend**: Node.js with tRPC + Hono framework + PostgreSQL + Prisma ORM
+- **Frontend**: React Native with Expo + Glassmorphism design system
+- **Authentication**: Clerk OAuth (Google, Apple, Discord) with JWT validation
+- **Database**: PostgreSQL (online) + SQLite (offline-first mobile)
+- **Language**: TypeScript with end-to-end type safety
+- **State Management**: React Context + React Query for tRPC
+- **Analytics**: PostHog for user behavior tracking
 
 ### Integration Architecture
 ```

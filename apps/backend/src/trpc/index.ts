@@ -5,7 +5,7 @@
  */
 
 import { initTRPC, TRPCError } from '@trpc/server';
-import { z } from 'zod';
+// import { z } from 'zod';
 import type { Context } from './context.js';
 import { habitsRouter } from './routers/habits.js';
 import { userRouter } from './routers/user.js';

@@ -16,10 +16,10 @@ import { TRPCError } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
 import { router, protectedProcedure } from '../index.js';
 import { SleepIntelligenceService } from '../../services/SleepIntelligenceService.js';
-import type { SleepSessionInsert } from '../../types/index.js';
+// import type { SleepSessionInsert } from '../../types/index.js';
 import {
   // Profile schemas
-  createSleepProfileSchema,
+  // createSleepProfileSchema,
   updateSleepProfileSchema,
 
   // Smart alarm schemas
@@ -47,8 +47,8 @@ import {
   alarmSubscriptionSchema,
 
   // Utility schemas
-  paginationSchema,
-  idSchema,
+  // paginationSchema,
+  // idSchema,
 } from '../schemas/sleep.js';
 
 // ============================================================================
@@ -434,12 +434,9 @@ export const sleepRouter = router({
             impact: {
               affectedSchedule: !!result.alarm?.isActive,
               alternativeAlarms: 0, // alternativeCount not available in service response
-              recommendations:
-                0 === 0 // Always true since alternativeCount not available
-                  ? [
-                      'Consider setting up a new alarm to maintain sleep consistency',
-                    ]
-                  : ['You have other active alarms'],
+              recommendations: [
+                'Consider setting up a new alarm to maintain sleep consistency',
+              ],
             },
           },
           metadata: {
@@ -533,7 +530,7 @@ export const sleepRouter = router({
               input.qualityScore && input.qualityScore >= 4
                 ? 'Excellent sleep quality! Maintain these conditions.'
                 : 'Focus on sleep hygiene and environment optimization',
-              false // interruptionCount field doesn't exist in schema
+              input.interruptionCount && input.interruptionCount > 3 // interruption check
                 ? 'Multiple interruptions detected - investigate causes'
                 : '',
             ].filter(Boolean),
@@ -1102,9 +1099,7 @@ export const sleepRouter = router({
               .slice(0, 3),
             longTermGoals: enhancedRecommendations
               .filter(
-                rec =>
-                  rec.timeToEffect?.includes('weeks') ||
-                  rec.timeToEffect?.includes('months'),
+                _rec => false, // timeToEffect property not available in current type
               )
               .slice(0, 3),
             urgentActions: enhancedRecommendations
@@ -1142,25 +1137,24 @@ export const sleepRouter = router({
     .mutation(async ({ ctx, input }) => {
       try {
         // Update the sleep session with detailed quality data
-        const updatedSession =
-          await SleepIntelligenceService.updateSleepSession(
-            ctx.user.id,
-            input.sessionId,
-            {
-              qualityScore: input.qualityScore,
-              moodRating: input.moodRating,
-              energyLevel: input.energyLevel,
-              notes: [
-                input.notes,
-                `Cognitive: ${input.cognitiveFunction || 'N/A'}`,
-                `Physical: ${input.physicalFeeling || 'N/A'}`,
-                `Stress: ${input.stressLevel || 'N/A'}`,
-                `Alertness: ${input.alertnessLevel || 'N/A'}`,
-              ]
-                .filter(Boolean)
-                .join(' | '),
-            },
-          );
+        await SleepIntelligenceService.updateSleepSession(
+          ctx.user.id,
+          input.sessionId,
+          {
+            qualityScore: input.qualityScore,
+            moodRating: input.moodRating,
+            energyLevel: input.energyLevel,
+            notes: [
+              input.notes,
+              `Cognitive: ${input.cognitiveFunction || 'N/A'}`,
+              `Physical: ${input.physicalFeeling || 'N/A'}`,
+              `Stress: ${input.stressLevel || 'N/A'}`,
+              `Alertness: ${input.alertnessLevel || 'N/A'}`,
+            ]
+              .filter(Boolean)
+              .join(' | '),
+          },
+        );
 
         // Calculate comprehensive quality factors
         const qualityFactors = {
@@ -1329,8 +1323,8 @@ export const sleepRouter = router({
         // Simulate real-time notifications
         const interval = setInterval(() => {
           const now = new Date();
-          const currentHour = now.getHours();
-          const currentMinute = now.getMinutes();
+          // const currentHour = now.getHours();
+          // const currentMinute = now.getMinutes();
 
           // Simulate different types of notifications
           if (Math.random() > 0.98) {
@@ -1510,7 +1504,7 @@ function calculateCircadianAlignment(profile: any): number {
   return 0.5;
 }
 
-function calculateAlarmEffectiveness(alarm: any): number {
+function calculateAlarmEffectiveness(_alarm: any): number {
   // Would calculate based on actual usage data
   return Math.random() * 30 + 70; // 70-100% effectiveness
 }
@@ -1531,12 +1525,12 @@ function calculateAlarmConsistency(alarms: any[]): number {
   return Math.max(0, 100 - stdDev);
 }
 
-function calculateAlarmSuccessRate(alarms: any[]): number {
+function calculateAlarmSuccessRate(_alarms: any[]): number {
   // Would calculate based on actual success data
   return Math.random() * 20 + 80; // 80-100% success rate
 }
 
-function calculateAverageSnooze(alarms: any[]): number {
+function calculateAverageSnooze(_alarms: any[]): number {
   // Would calculate based on actual snooze data
   return Math.random() * 2; // 0-2 average snoozes
 }
@@ -1576,7 +1570,7 @@ function calculateEnvironmentalScore(factors: any): number {
     too_humid: 2,
   };
 
-  for (const [key, value] of Object.entries(factors)) {
+  for (const [, value] of Object.entries(factors)) {
     if (value && optimalValues[value as string]) {
       score += optimalValues[value as string] || 0;
       count++;
@@ -1649,7 +1643,7 @@ function calculateAverage(values: number[]): number {
   return values.reduce((sum, val) => sum + val, 0) / values.length;
 }
 
-function calculateBestSleepStreak(sessions: any[]): number {
+function calculateBestSleepStreak(_sessions: any[]): number {
   // Would calculate actual streak from session data
   return Math.floor(Math.random() * 20) + 5; // 5-25 days
 }
@@ -1781,7 +1775,7 @@ function predictSleepDebtRecovery(sleepDebt: any): {
   return { timeToRecover: '1-2 weeks', strategy: 'weekend_recovery' };
 }
 
-function predictOptimalBedtime(analytics: any): string {
+function predictOptimalBedtime(_analytics: any): string {
   // Would analyze patterns to suggest optimal bedtime
   return '22:30:00';
 }
@@ -1851,11 +1845,11 @@ function assessEvidenceLevel(item: any): 'strong' | 'moderate' | 'limited' {
   return 'limited';
 }
 
-function calculatePersonalizationScore(item: any, userId: string): number {
+function calculatePersonalizationScore(_item: any, _userId: string): number {
   return Math.random() * 40 + 60; // Simulated 60-100% personalization score
 }
 
-function generateImplementationSteps(item: any): string[] {
+function generateImplementationSteps(_item: any): string[] {
   return [
     'Assess current situation',
     'Set specific, measurable goals',
@@ -1865,7 +1859,7 @@ function generateImplementationSteps(item: any): string[] {
   ];
 }
 
-function generateExpectedOutcomes(item: any): string[] {
+function generateExpectedOutcomes(_item: any): string[] {
   return [
     'Improved sleep quality within 1-2 weeks',
     'Better daytime energy and mood',
