@@ -27,6 +27,12 @@ import { authMiddleware, optionalAuthMiddleware } from './middleware/auth.js';
 // Tightly coupled routes - direct business logic integration
 import tightlyCoupledRoutes from './routes/TightlyCoupled.routes.js';
 
+// Enterprise-grade feature modules with /rise prefix
+import userManagementRoutes from './routes/UserManagement.routes.js';
+import habitTrackingRoutes from './routes/HabitTracking.routes.js';
+import sleepIntelligenceRoutes from './routes/SleepIntelligence.routes.js';
+import sportsCommunityRoutes from './routes/SportsCommunitty.routes.js';
+
 // Initialize Hono app
 const app = new Hono<{ Variables: AppVariables }>();
 
@@ -286,17 +292,47 @@ api.get('/sports/clubs/nearby', optionalAuthMiddleware, c => {
   });
 });
 
-// Mount tightly coupled API routes with /rise prefix
-app.route('/rise/api/v1', tightlyCoupledRoutes);
-app.route('/rise/api', tightlyCoupledRoutes); // Default to v1
+// ============================================================================
+// ENTERPRISE-GRADE API ROUTES WITH /RISE PREFIX
+// ============================================================================
 
-// Mount legacy placeholder routes for compatibility
-app.route('/rise/api/v1/legacy', api);
-app.route('/rise/api/legacy', api);
+// User Management Module
+app.route('/rise/api/v1', userManagementRoutes);
+app.route('/rise/api', userManagementRoutes);
+
+// Habit Tracking Module
+app.route('/rise/api/v1', habitTrackingRoutes);
+app.route('/rise/api', habitTrackingRoutes);
+
+// Sleep Intelligence Module
+app.route('/rise/api/v1', sleepIntelligenceRoutes);
+app.route('/rise/api', sleepIntelligenceRoutes);
+
+// Sports Community Module
+app.route('/rise/api/v1', sportsCommunityRoutes);
+app.route('/rise/api', sportsCommunityRoutes);
+
+// Tightly coupled legacy routes (original implementation)
+app.route('/rise/api/v1/legacy', tightlyCoupledRoutes);
+app.route('/rise/api/legacy', tightlyCoupledRoutes);
+
+// ============================================================================
+// BACKWARD COMPATIBILITY ROUTES (WITHOUT /RISE PREFIX)
+// ============================================================================
 
 // Legacy routes without /rise prefix for backward compatibility
-app.route('/api/v1', tightlyCoupledRoutes);
-app.route('/api', tightlyCoupledRoutes);
+app.route('/api/v1', userManagementRoutes);
+app.route('/api', userManagementRoutes);
+app.route('/api/v1', habitTrackingRoutes);
+app.route('/api', habitTrackingRoutes);
+app.route('/api/v1', sleepIntelligenceRoutes);
+app.route('/api', sleepIntelligenceRoutes);
+app.route('/api/v1', sportsCommunityRoutes);
+app.route('/api', sportsCommunityRoutes);
+
+// Original legacy placeholder routes
+app.route('/api/v1/legacy', api);
+app.route('/api/legacy', api);
 
 // ============================================================================
 // WEBSOCKET SUPPORT (for real-time features)

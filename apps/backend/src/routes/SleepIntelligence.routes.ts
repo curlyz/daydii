@@ -720,7 +720,7 @@ routes.get(
           },
           detailedMetrics,
           insights: [
-            session.duration && session.duration >= 7 && session.duration <= 9
+            session.duration && Number(session.duration) >= 7 && Number(session.duration) <= 9
               ? 'Optimal sleep duration achieved'
               : 'Sleep duration outside optimal 7-9 hour range',
             session.qualityScore && session.qualityScore >= 4
