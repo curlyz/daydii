@@ -5,7 +5,7 @@
 import type { Logger } from '../types/index.js';
 
 class SimpleLogger implements Logger {
-  private prefix: string;
+  private readonly prefix: string;
 
   constructor(prefix = 'APP') {
     this.prefix = prefix;
