@@ -15,7 +15,8 @@ import { SmartAlarmService } from './src/services/database/SmartAlarm.service';
 import { ErrorBoundary } from './src/components/utils/ErrorBoundary';
 import CrashDetector from './src/components/utils/CrashDetector';
 import { logger } from './src/services/logger';
-// import { TRPCProvider } from './src/providers/TRPCProvider';
+import { debugLogger } from './src/services/debug/DebugLogger.service';
+import { TRPCProvider } from './src/providers/TRPCProvider';
 
 // Replace with your actual Clerk publishable key
 const CLERK_PUBLISHABLE_KEY =
@@ -171,20 +172,20 @@ const MainApp: React.FC = () => {
   // Show main app
   return (
     <ErrorBoundary>
-      {/* <TRPCProvider> */}
-      {/* <NavigationPreferencesProvider> */}
-      <BackgroundProvider initialBackground="sleep">
-        <MusicPlayerProvider>
-          <ModalNavigationProvider>
-            <View style={styles.container}>
-              <SwipeNavigator />
-              <ModalNavigator />
-            </View>
-          </ModalNavigationProvider>
-        </MusicPlayerProvider>
-      </BackgroundProvider>
-      {/* </NavigationPreferencesProvider> */}
-      {/* </TRPCProvider> */}
+      <TRPCProvider>
+        {/* <NavigationPreferencesProvider> */}
+        <BackgroundProvider initialBackground="sleep">
+          <MusicPlayerProvider>
+            <ModalNavigationProvider>
+              <View style={styles.container}>
+                <SwipeNavigator />
+                <ModalNavigator />
+              </View>
+            </ModalNavigationProvider>
+          </MusicPlayerProvider>
+        </BackgroundProvider>
+        {/* </NavigationPreferencesProvider> */}
+      </TRPCProvider>
     </ErrorBoundary>
   );
 };
@@ -192,7 +193,12 @@ const MainApp: React.FC = () => {
 export default function App(): React.JSX.Element {
   const handleCrashDetected = () => {
     logger.error('Silent crash detected by CrashDetector');
-    // Could trigger analytics, show user notification, etc.
+    debugLogger.critical('system', 'silent_crash_detected', 
+      'Silent crash detected by CrashDetector - app likely crashed and restarted', {
+        timestamp: Date.now(),
+        source: 'CrashDetector',
+        sessionInfo: debugLogger.getSessionSummary(),
+      });
   };
 
   return (

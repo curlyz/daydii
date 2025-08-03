@@ -6,6 +6,7 @@ import FocusScreen from '../screens/Focus.screen';
 import HabitScreen from '../screens/Habit.screen';
 import SportScreen from '../screens/Sport.screen';
 // import { useBackground } from '../contexts/Background.context';
+import { useDebugLogger } from '../hooks/useDebugLogger.hook';
 
 
 // Screen titles for simple header
@@ -21,14 +22,39 @@ const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit
   // const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
+  
+  // Comprehensive debug logging
+  const logger = useDebugLogger({ 
+    componentName: 'SwipeNavigator',
+    enableLifecycleLogging: true 
+  });
 
   // Handle page changes - simplified
   const onPageSelected = (event: { nativeEvent: { position: number } }) => {
     const index = event.nativeEvent.position;
+    const oldIndex = currentIndex;
+    const screenName = SCREEN_TITLES[index];
+    
+    // Log navigation event with full context
+    logger.logNavigation('page_selected', SCREEN_TITLES[oldIndex], screenName, {
+      oldIndex,
+      newIndex: index,
+      timestamp: Date.now(),
+      triggerSource: 'PagerView.onPageSelected',
+    });
+    
     setCurrentIndex(index);
 
     // Set background based on screen - DISABLED DUE TO CRASHES
+    // This is where the crashes were happening - now we'd catch them immediately!
     // const backgrounds = ['sleep', 'focus', 'habit', 'sport'] as const;
+    // logger.info('background', 'background_change_attempt', 
+    //   `Would attempt background change to: ${backgrounds[index]}`, {
+    //     targetBackground: backgrounds[index],
+    //     source: 'SwipeNavigator.onPageSelected',
+    //     disabled: true,
+    //     reason: 'Disabled due to native crashes'
+    //   });
     // setBackground(backgrounds[index]);
   };
 
