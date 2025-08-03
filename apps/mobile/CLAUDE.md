@@ -77,6 +77,7 @@ npm run build:dev:android # Android development build
 ### Database Architecture (Hybrid: SQLite + tRPC)
 
 **Local SQLite tables** in `src/db/schema.ts` (offline-first):
+
 - **sleepProfiles**: Smart sleep profiling (replaces traditional alarms)
 - **smartAlarms**: AI-generated wake times based on sleep patterns
 - **alarms**: Legacy alarm support
@@ -85,6 +86,7 @@ npm run build:dev:android # Android development build
 - **syncStatus**: Local data state management
 
 **Online-only features** via tRPC (`src/services/api/SimpleAPI.service.ts`):
+
 - **Sports Community**: Club discovery, joining, basic CRUD operations
 - **Future**: AI-powered insights, social features, leaderboards
 
