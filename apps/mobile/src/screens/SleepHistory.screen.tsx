@@ -1,4 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useCallback,
+} from 'react';
 import {
   View,
   Text,
@@ -21,20 +27,16 @@ import * as Haptics from 'expo-haptics';
 import { GlassButton } from '../components/ui/layout/Card';
 import { SleepHistoryViewState } from '../types/sleep';
 import SleepStorySection from '../components/sleep/SleepStorySection';
-import SleepRiverTimeline from '../components/sleep/SleepRiverTimeline';
-import SleepMandala from '../components/sleep/SleepMandala';
-import SleepLandscape from '../components/sleep/SleepLandscape';
-import SleepWavePatterns from '../components/sleep/SleepWavePatterns';
+import SleepRiverTimelineSkia from '../components/sleep/SleepRiverTimelineSkia';
+import LightweightVisualization from '../components/sleep/LightweightVisualization';
 import { useUIColors } from '../hooks/useUIColors.hook';
-import SleepArchitecture from '../components/sleep/SleepArchitecture';
-import SleepGarden from '../components/sleep/SleepGarden';
 import { sleepDataService } from '../services/data/SleepData.service';
 import {
   SLEEP_STORY_CHAPTERS,
   getContextualEncouragement,
 } from '@/constants/sleepStoryContent';
 
-// Animated Petal Component
+// Animated Petal Component - Memoized for performance
 interface AnimatedPetalProps {
   index: number;
   angle: number;
@@ -43,41 +45,44 @@ interface AnimatedPetalProps {
   backgroundColor: string;
 }
 
-const AnimatedPetal: React.FC<AnimatedPetalProps> = ({
-  index,
-  angle,
-  isActive,
-  progressAnim,
-  backgroundColor,
-}) => {
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: interpolate(
-        progressAnim.value,
-        [0, (index + 1) / 8],
-        [0.2, isActive ? 0.8 : 0.2],
-        'clamp'
-      ),
-    };
-  }, [progressAnim, index, isActive]);
+const AnimatedPetal = React.memo<AnimatedPetalProps>(
+  ({ index, angle, isActive, progressAnim, backgroundColor }) => {
+    const animatedStyle = useAnimatedStyle(() => {
+      return {
+        opacity: interpolate(
+          progressAnim.value,
+          [0, (index + 1) / 8],
+          [0.2, isActive ? 0.8 : 0.2],
+          'clamp'
+        ),
+      };
+    }, [progressAnim, index, isActive]);
 
-  return (
-    <Animated.View
-      style={[
-        styles.petal,
-        {
-          transform: [
-            { translateX: Math.cos(angle) * 60 },
-            { translateY: Math.sin(angle) * 60 },
-            { rotate: `${index * 45}deg` },
-          ],
-          backgroundColor,
-        },
-        animatedStyle,
-      ]}
-    />
-  );
-};
+    const staticTransform = useMemo(
+      () => [
+        { translateX: Math.cos(angle) * 60 },
+        { translateY: Math.sin(angle) * 60 },
+        { rotate: `${index * 45}deg` },
+      ],
+      [angle, index]
+    );
+
+    return (
+      <Animated.View
+        style={[
+          styles.petal,
+          {
+            transform: staticTransform,
+            backgroundColor,
+          },
+          animatedStyle,
+        ]}
+      />
+    );
+  }
+);
+
+AnimatedPetal.displayName = 'AnimatedPetal';
 
 interface BasicNavigation {
   goBack: () => void;
@@ -87,23 +92,23 @@ interface SleepHistoryScreenProps {
   navigation: BasicNavigation;
 }
 
-// Hero Summary Component
-const HeroSummary: React.FC<{
+// Hero Summary Component - Memoized for performance
+const HeroSummary = React.memo<{
   sleepScore: number;
   streak: number;
   improvement: number;
-}> = ({ sleepScore, streak, improvement }) => {
+}>(({ sleepScore, streak, improvement }) => {
   const progressAnim = useSharedValue(0);
   const pulseAnim = useSharedValue(1);
 
   useEffect(() => {
-    progressAnim.value = withTiming(sleepScore / 10, { duration: 2000 });
+    progressAnim.value = withTiming(sleepScore / 10, { duration: 1000 }); // Faster animation
 
-    // Gentle breathing animation
+    // Reduced breathing animation frequency for performance
     pulseAnim.value = withRepeat(
       withSequence(
-        withTiming(1.05, { duration: 2000 }),
-        withTiming(1, { duration: 2000 })
+        withTiming(1.02, { duration: 3000 }), // Smaller scale, longer duration
+        withTiming(1, { duration: 3000 })
       ),
       -1,
       false
@@ -111,35 +116,33 @@ const HeroSummary: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sleepScore]);
 
-  // Convert score to natural language
-  const getSleepWellness = (
-    score: number
-  ): { text: string; color: string; description: string } => {
-    if (score >= 8.5)
+  // Memoize expensive calculations
+  const wellness = useMemo(() => {
+    if (sleepScore >= 8.5)
       return {
         text: 'Flourishing',
         color: '#4ADE80',
         description: 'Your sleep is thriving',
       };
-    if (score >= 7.5)
+    if (sleepScore >= 7.5)
       return {
         text: 'Growing Strong',
         color: '#84CC16',
         description: 'Beautiful progress',
       };
-    if (score >= 6.5)
+    if (sleepScore >= 6.5)
       return {
         text: 'Blooming',
         color: '#10B981',
         description: 'Steady improvement',
       };
-    if (score >= 5.5)
+    if (sleepScore >= 5.5)
       return {
         text: 'Taking Root',
         color: '#4b5563',
         description: 'Building foundations',
       };
-    if (score >= 4.5)
+    if (sleepScore >= 4.5)
       return {
         text: 'Sprouting',
         color: '#64748b',
@@ -150,42 +153,30 @@ const HeroSummary: React.FC<{
       color: '#8B5CF6',
       description: 'Beginning your journey',
     };
-  };
+  }, [sleepScore]);
 
-  const wellness = getSleepWellness(sleepScore);
-
-  // Convert streak to natural language
-  const getStreakDescription = (days: number): string => {
-    if (days >= 21) return 'Deeply Rooted';
-    if (days >= 14) return 'Well Established';
-    if (days >= 7) return 'Growing Steady';
-    if (days >= 3) return 'Taking Hold';
-    if (days >= 1) return 'Fresh Start';
+  const streakDescription = useMemo(() => {
+    if (streak >= 21) return 'Deeply Rooted';
+    if (streak >= 14) return 'Well Established';
+    if (streak >= 7) return 'Growing Steady';
+    if (streak >= 3) return 'Taking Hold';
+    if (streak >= 1) return 'Fresh Start';
     return 'New Beginning';
-  };
+  }, [streak]);
 
-  // Convert improvement to natural language
-  const getGrowthMomentum = (
-    change: number
-  ): { text: string; color: string } => {
-    if (change >= 1.0) return { text: 'Rapid Growth', color: '#4ADE80' };
-    if (change >= 0.5) return { text: 'Steady Progress', color: '#84CC16' };
-    if (change >= 0.1) return { text: 'Gentle Rise', color: '#10B981' };
-    if (change >= -0.1) return { text: 'Stable Ground', color: '#60A5FA' };
+  const growth = useMemo(() => {
+    if (improvement >= 1.0) return { text: 'Rapid Growth', color: '#4ADE80' };
+    if (improvement >= 0.5)
+      return { text: 'Steady Progress', color: '#84CC16' };
+    if (improvement >= 0.1) return { text: 'Gentle Rise', color: '#10B981' };
+    if (improvement >= -0.1) return { text: 'Stable Ground', color: '#60A5FA' };
     return { text: 'Resting Phase', color: '#A78BFA' };
-  };
-
-  const growth = getGrowthMomentum(improvement);
+  }, [improvement]);
 
   return (
     <View style={styles.heroContainer}>
-      {/* Natural Sleep Wellness Display */}
-      <Animated.View
-        style={[
-          styles.wellnessContainer,
-          { transform: [{ scale: pulseAnim }] },
-        ]}
-      >
+      {/* Natural Sleep Wellness Display - Static for performance */}
+      <View style={styles.wellnessContainer}>
         <View style={[styles.wellnessCircle, { borderColor: wellness.color }]}>
           <Text style={[styles.wellnessText, { color: wellness.color }]}>
             {wellness.text}
@@ -193,30 +184,38 @@ const HeroSummary: React.FC<{
           <Text style={styles.wellnessDescription}>{wellness.description}</Text>
         </View>
 
-        {/* Organic Progress Petals */}
+        {/* Simplified Progress Petals - Static for performance */}
         <View style={styles.petalsContainer}>
           {Array.from({ length: 8 }, (_, i) => {
             const angle = (i * 45 * Math.PI) / 180;
             const isActive = i < Math.floor((sleepScore / 10) * 8);
+            const opacity = isActive ? 0.8 : 0.2;
 
             return (
-              <AnimatedPetal
+              <View
                 key={i}
-                index={i}
-                angle={angle}
-                isActive={isActive}
-                progressAnim={progressAnim}
-                backgroundColor={wellness.color}
+                style={[
+                  styles.petal,
+                  {
+                    transform: [
+                      { translateX: Math.cos(angle) * 60 },
+                      { translateY: Math.sin(angle) * 60 },
+                      { rotate: `${i * 45}deg` },
+                    ],
+                    backgroundColor: wellness.color,
+                    opacity,
+                  },
+                ]}
               />
             );
           })}
         </View>
-      </Animated.View>
+      </View>
 
       {/* Natural Metrics */}
       <View style={styles.metricsRow}>
         <View style={styles.metric}>
-          <Text style={styles.metricValue}>{getStreakDescription(streak)}</Text>
+          <Text style={styles.metricValue}>{streakDescription}</Text>
           <Text style={styles.metricLabel}>{streak} day journey</Text>
         </View>
         <View style={styles.metric}>
@@ -239,7 +238,9 @@ const HeroSummary: React.FC<{
       </View>
     </View>
   );
-};
+});
+
+HeroSummary.displayName = 'HeroSummary';
 
 const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   navigation,
@@ -263,52 +264,76 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   const [currentChapter, setCurrentChapter] = useState(0);
   const backgroundColorAnim = useSharedValue(0);
   const scrollViewRef = useRef<ScrollView>(null);
+  const isScrolling = useRef(false);
 
-  // Chapter color themes that match the story narrative
-  const chapterColors = [
-    { primary: '#6366F1', secondary: '#8B5CF6' }, // Chapter 1: Hero - Purple (Beginning)
-    { primary: '#3B82F6', secondary: '#60A5FA' }, // Chapter 2: River - Blue (Flow)
-    { primary: '#059669', secondary: '#10B981' }, // Chapter 3: Landscape - Green (Growth)
-    { primary: '#78716c', secondary: '#4b5563' }, // Chapter 4: Fortress - Orange (Building)
-    { primary: '#7C3AED', secondary: '#A855F7' }, // Chapter 5: Signature - Purple (Personal)
-    { primary: '#0EA5E9', secondary: '#38BDF8' }, // Chapter 6: Rhythm - Light Blue (Waves)
-    { primary: '#16A34A', secondary: '#22C55E' }, // Chapter 7: Garden - Bright Green (Blooming)
-    { primary: '#374151', secondary: '#64748b' }, // Chapter 8: Future - Red (Energy)
-  ];
+  // Aggressive lazy loading - only render current chapter + 1 adjacent
+  const [visibleChapters, setVisibleChapters] = useState(new Set([0])); // Start with only first chapter
 
-  // Handle scroll and determine current chapter
-  const handleScroll = (event: {
-    nativeEvent: {
-      contentOffset: { y: number };
-      layoutMeasurement: { height: number };
-    };
-  }) => {
-    const { contentOffset, layoutMeasurement } = event.nativeEvent;
-    const scrollY = contentOffset.y;
-    const screenHeight = layoutMeasurement.height;
+  // Memoized chapter color themes
+  const chapterColors = useMemo(
+    () => [
+      { primary: '#6366F1', secondary: '#8B5CF6' }, // Chapter 1: Hero - Purple (Beginning)
+      { primary: '#3B82F6', secondary: '#60A5FA' }, // Chapter 2: River - Blue (Flow)
+      { primary: '#059669', secondary: '#10B981' }, // Chapter 3: Landscape - Green (Growth)
+      { primary: '#78716c', secondary: '#4b5563' }, // Chapter 4: Fortress - Orange (Building)
+      { primary: '#7C3AED', secondary: '#A855F7' }, // Chapter 5: Signature - Purple (Personal)
+      { primary: '#0EA5E9', secondary: '#38BDF8' }, // Chapter 6: Rhythm - Light Blue (Waves)
+      { primary: '#16A34A', secondary: '#22C55E' }, // Chapter 7: Garden - Bright Green (Blooming)
+      { primary: '#374151', secondary: '#64748b' }, // Chapter 8: Future - Red (Energy)
+    ],
+    []
+  );
 
-    // Calculate which chapter is most visible (each chapter ~800px)
-    const chapterHeight = 800; // Increased height per chapter
-    const newChapter = Math.min(
-      Math.max(0, Math.floor((scrollY + screenHeight / 3) / chapterHeight)),
-      chapterColors.length - 1
-    );
+  // Optimized scroll handling with debouncing
+  const handleScroll = useCallback(
+    (event: {
+      nativeEvent: {
+        contentOffset: { y: number };
+        layoutMeasurement: { height: number };
+      };
+    }) => {
+      const { contentOffset, layoutMeasurement } = event.nativeEvent;
+      const scrollY = contentOffset.y;
+      const screenHeight = layoutMeasurement.height;
 
-    if (__DEV__)
-      console.log(`Scroll Y: ${scrollY}, Current Chapter: ${newChapter}`); // Debug log
+      // Calculate which chapter is most visible (each chapter ~800px)
+      const chapterHeight = 800;
+      const newChapter = Math.min(
+        Math.max(0, Math.floor((scrollY + screenHeight / 3) / chapterHeight)),
+        chapterColors.length - 1
+      );
 
-    if (newChapter !== currentChapter) {
-      if (__DEV__)
-        console.log(`Chapter transition: ${currentChapter} -> ${newChapter}`); // Debug log
-      setCurrentChapter(newChapter);
+      if (newChapter !== currentChapter) {
+        setCurrentChapter(newChapter);
 
-      // Animate background color transition
-      backgroundColorAnim.value = withTiming(newChapter, { duration: 600 });
+        // Aggressive lazy loading - only load current and next chapter
+        setVisibleChapters(_prev => {
+          const newVisible = new Set();
+          // Only load current chapter and next one
+          newVisible.add(newChapter);
+          if (newChapter + 1 < chapterColors.length) {
+            newVisible.add(newChapter + 1);
+          }
+          // Keep previous chapter if scrolling up
+          if (newChapter > 0) {
+            newVisible.add(newChapter - 1);
+          }
+          return newVisible;
+        });
 
-      // Subtle haptic feedback for chapter transitions
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
-  };
+        // Only animate background if not actively scrolling
+        if (!isScrolling.current) {
+          backgroundColorAnim.value = withTiming(newChapter, { duration: 400 }); // Faster transition
+        } else {
+          backgroundColorAnim.value = newChapter; // Instant during scroll
+        }
+
+        // Subtle haptic feedback for chapter transitions
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+    },
+    [currentChapter, backgroundColorAnim, chapterColors.length]
+  );
 
   // View state for component props
   const [viewState] = useState<SleepHistoryViewState>({
@@ -346,13 +371,9 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
   useEffect(() => {
     const initializeMockData = async () => {
       try {
-        if (__DEV__)
-          console.log('Generating mock sleep data for visualization...');
         await sleepDataService.generateMockData(21); // Generate 3 weeks of data
-        if (__DEV__) console.log('Mock data generated successfully');
-      } catch (error) {
-        if (__DEV__)
-          console.log('Mock data already exists or generation failed:', error);
+      } catch {
+        // Mock data already exists or generation failed - continue silently
       }
     };
 
@@ -363,33 +384,45 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const goBack = () => {
+  const goBack = useCallback(() => {
     subtleHaptic();
     if (navigation && navigation.goBack) {
       navigation.goBack();
-    } else {
-      if (__DEV__) console.log('Navigation goBack not available');
     }
-  };
+  }, [navigation]);
+
+  // Memoized color arrays for performance
+  const colorIndices = useMemo(
+    () => chapterColors.map((_, index) => index),
+    [chapterColors]
+  );
+  const primaryColors = useMemo(
+    () => chapterColors.map(color => color.primary),
+    [chapterColors]
+  );
+  const secondaryColors = useMemo(
+    () => chapterColors.map(color => color.secondary),
+    [chapterColors]
+  );
 
   // Generate animated background colors using useAnimatedStyle
   const animatedBackgroundStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
       backgroundColorAnim.value,
-      chapterColors.map((_, index) => index),
-      chapterColors.map(color => color.primary)
+      colorIndices,
+      primaryColors
     );
     return { backgroundColor };
-  });
+  }, [backgroundColorAnim, colorIndices, primaryColors]);
 
   const animatedSecondaryStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
       backgroundColorAnim.value,
-      chapterColors.map((_, index) => index),
-      chapterColors.map(color => color.secondary)
+      colorIndices,
+      secondaryColors
     );
     return { backgroundColor };
-  });
+  }, [backgroundColorAnim, colorIndices, secondaryColors]);
 
   return (
     <View style={styles.container}>
@@ -436,7 +469,15 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         onScroll={handleScroll}
-        scrollEventThrottle={8}
+        scrollEventThrottle={32}
+        onScrollBeginDrag={() => {
+          isScrolling.current = true;
+        }}
+        onScrollEndDrag={() => {
+          setTimeout(() => {
+            isScrolling.current = false;
+          }, 100);
+        }}
       >
         {/* Chapter 1: Hero Summary */}
         <SleepStorySection
@@ -468,16 +509,18 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             SLEEP_STORY_CHAPTERS.river?.encouragingMessage || 'Flowing forward'
           }
         >
-          <SleepRiverTimeline
-            viewState={viewState}
-            chapterColor={chapterColors[1]?.primary || '#3B82F6'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(1) ? (
+            <SleepRiverTimelineSkia
+              viewState={viewState}
+              chapterColor={chapterColors[1]?.primary || '#3B82F6'}
+              onDateSelect={() => {}} // Noop to prevent console logs
+              onTimeRangeChange={() => {}} // Noop to prevent console logs
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>Scroll to view...</Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 3: Sleep Landscape */}
@@ -494,16 +537,19 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             'Building your landscape'
           }
         >
-          <SleepLandscape
-            viewState={viewState}
-            chapterColor={chapterColors[2]?.primary || '#059669'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(2) ? (
+            <LightweightVisualization
+              chapterColor={chapterColors[2]?.primary || '#059669'}
+              title="Sleep Landscape"
+              type="landscape"
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>
+                Loading visualization...
+              </Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 4: Building Sleep Fortress */}
@@ -518,16 +564,19 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             'Strengthening habits'
           }
         >
-          <SleepArchitecture
-            viewState={viewState}
-            chapterColor={chapterColors[3]?.primary || '#78716c'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(3) ? (
+            <LightweightVisualization
+              chapterColor={chapterColors[3]?.primary || '#78716c'}
+              title="Sleep Architecture"
+              type="architecture"
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>
+                Loading visualization...
+              </Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 5: Unique Sleep Signature */}
@@ -544,16 +593,19 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             'Finding your rhythm'
           }
         >
-          <SleepMandala
-            viewState={viewState}
-            chapterColor={chapterColors[4]?.primary || '#7C3AED'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(4) ? (
+            <LightweightVisualization
+              chapterColor={chapterColors[4]?.primary || '#7C3AED'}
+              title="Sleep Signature"
+              type="mandala"
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>
+                Loading visualization...
+              </Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 6: Rhythm of Renewal */}
@@ -566,16 +618,19 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             'Finding your rhythm'
           }
         >
-          <SleepWavePatterns
-            viewState={viewState}
-            chapterColor={chapterColors[5]?.primary || '#0EA5E9'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(5) ? (
+            <LightweightVisualization
+              chapterColor={chapterColors[5]?.primary || '#0EA5E9'}
+              title="Wave Patterns"
+              type="waves"
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>
+                Loading visualization...
+              </Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 7: Sleep Garden Blooms */}
@@ -590,16 +645,19 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             'Cultivating rest'
           }
         >
-          <SleepGarden
-            viewState={viewState}
-            chapterColor={chapterColors[6]?.primary || '#16A34A'}
-            onDateSelect={date =>
-              __DEV__ && console.log('Selected date:', date)
-            }
-            onTimeRangeChange={(start, end) =>
-              __DEV__ && console.log('Time range changed:', start, end)
-            }
-          />
+          {visibleChapters.has(6) ? (
+            <LightweightVisualization
+              chapterColor={chapterColors[6]?.primary || '#16A34A'}
+              title="Sleep Garden"
+              type="garden"
+            />
+          ) : (
+            <View style={styles.placeholderContainer}>
+              <Text style={styles.placeholderText}>
+                Loading visualization...
+              </Text>
+            </View>
+          )}
         </SleepStorySection>
 
         {/* Chapter 8: Path Forward */}
@@ -654,7 +712,6 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             size="large"
             onPress={() => {
               subtleHaptic();
-              __DEV__ && console.log('Set sleep intention');
             }}
             style={StyleSheet.flatten([
               styles.footerButton,
@@ -901,6 +958,22 @@ const styles = StyleSheet.create({
   whiteButton: {
     backgroundColor: '#FFFFFF',
     borderColor: '#FFFFFF',
+  },
+
+  // Placeholder styles for lazy loading
+  placeholderContainer: {
+    height: 300,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  placeholderText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.6)',
   },
 });
 

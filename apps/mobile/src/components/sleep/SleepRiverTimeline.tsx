@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,9 +10,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   useAnimatedProps,
-  withSpring,
   withTiming,
-  withRepeat,
   interpolate,
 } from 'react-native-reanimated';
 import Svg, {
@@ -38,239 +36,233 @@ interface SleepRiverTimelineProps {
   chapterColor?: string;
 }
 
-const SleepRiverTimeline: React.FC<SleepRiverTimelineProps> = ({
-  onDateSelect,
-  chapterColor = '#3B82F6',
-}) => {
-  const animatedValue = useSharedValue(0);
-  const riverFlow = useSharedValue(0);
+const SleepRiverTimeline = React.memo<SleepRiverTimelineProps>(
+  ({ onDateSelect, chapterColor = '#3B82F6' }) => {
+    const animatedValue = useSharedValue(0);
+    const riverFlow = useSharedValue(0);
 
-  useEffect(() => {
-    // Start river flow animation
-    riverFlow.value = withRepeat(
-      withTiming(1, {
-        duration: 8000,
-      }),
-      -1,
-      false
+    useEffect(() => {
+      // Simplified entrance animation - no continuous river flow
+      animatedValue.value = withTiming(1, { duration: 500 }); // Fast, simple fade in
+      // No continuous animations for performance
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Memoize expensive river data generation
+    const riverData = useMemo(() => {
+      const days = 7;
+      const data = [];
+
+      for (let i = 0; i < days; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+
+        // Mock sleep quality (1-5) - use deterministic values for performance
+        const quality = 1 + ((i * 0.7) % 4);
+
+        // Generate river path based on quality
+        const smoothness = quality / 5; // 0-1
+        const width = 20 + quality * 8; // river width
+        const turbulence = (5 - quality) * 2; // how choppy
+
+        data.unshift({
+          date,
+          quality,
+          smoothness,
+          width,
+          turbulence,
+          sleepDuration: 6 + ((i * 0.5) % 3), // 6-9 hours
+          wakeUpSuccess: quality > 2.5,
+        });
+      }
+
+      return data;
+    }, []);
+
+    // Memoize SVG path generation - CRITICAL for performance
+    const riverPath = useMemo(() => {
+      const svgWidth = screenWidth - 40;
+      const svgHeight = 400;
+      const segmentWidth = svgWidth / riverData.length;
+
+      let path = `M 0 ${svgHeight / 2}`;
+
+      riverData.forEach((day, index) => {
+        const x = index * segmentWidth;
+        const centerY = svgHeight / 2;
+
+        // Use deterministic variation instead of Math.random()
+        const variation = Math.sin(index * 0.8) * day.turbulence;
+        const y = centerY + variation;
+
+        if (index === 0) {
+          path += ` L ${x} ${y}`;
+        } else {
+          // Deterministic curves instead of random
+          const cp1x = x - segmentWidth * 0.5;
+          const cp1y = y + Math.sin(index * 1.2) * day.turbulence * 0.5;
+          const cp2x = x - segmentWidth * 0.3;
+          const cp2y = y;
+
+          path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x} ${y}`;
+        }
+      });
+
+      return path;
+    }, [riverData]);
+
+    const handleDayPress = useCallback(
+      (dayIndex: number) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        const dayData = riverData[dayIndex];
+        if (dayData) {
+          onDateSelect(dayData.date);
+        }
+      },
+      [riverData, onDateSelect]
     );
 
-    // Entrance animation
-    animatedValue.value = withSpring(1, {
-      damping: 8,
-      stiffness: 50,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const svgWidth = useMemo(() => screenWidth - 40, []);
+    const svgHeight = useMemo(() => 400, []);
 
-  // Generate mock sleep data for demonstration
-  const generateRiverData = () => {
-    const days = 7;
-    const data = [];
-
-    for (let i = 0; i < days; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-
-      // Mock sleep quality (1-5)
-      const quality = Math.random() * 4 + 1;
-
-      // Generate river path based on quality
-      const smoothness = quality / 5; // 0-1
-      const width = 20 + quality * 8; // river width
-      const turbulence = (5 - quality) * 2; // how choppy
-
-      data.unshift({
-        date,
-        quality,
-        smoothness,
-        width,
-        turbulence,
-        sleepDuration: 6 + Math.random() * 3, // 6-9 hours
-        wakeUpSuccess: quality > 2.5,
-      });
-    }
-
-    return data;
-  };
-
-  const riverData = generateRiverData();
-
-  // Generate SVG path for river
-  const generateRiverPath = () => {
-    const svgWidth = screenWidth - 40;
-    const svgHeight = 400;
-    const segmentWidth = svgWidth / riverData.length;
-
-    let path = `M 0 ${svgHeight / 2}`;
-
-    riverData.forEach((day, index) => {
-      const x = index * segmentWidth;
-      const centerY = svgHeight / 2;
-
-      // Add some organic variation based on sleep quality
-      const variation = Math.sin(index * 0.8) * day.turbulence;
-      const y = centerY + variation;
-
-      if (index === 0) {
-        path += ` L ${x} ${y}`;
-      } else {
-        // Smooth curves for better sleep, jagged for poor sleep
-        const cp1x = x - segmentWidth * 0.5;
-        const cp1y = y + (Math.random() - 0.5) * day.turbulence;
-        const cp2x = x - segmentWidth * 0.3;
-        const cp2y = y;
-
-        path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x} ${y}`;
-      }
+    const animatedContainerStyle = useAnimatedStyle(() => {
+      return {
+        opacity: animatedValue.value,
+        transform: [
+          {
+            translateY: interpolate(animatedValue.value, [0, 1], [50, 0]),
+          },
+        ],
+      };
     });
 
-    return path;
-  };
+    const animatedFlowProps = useAnimatedProps(() => {
+      return {
+        strokeDashoffset: interpolate(riverFlow.value, [0, 1], [0, -90]),
+      };
+    });
 
-  const handleDayPress = (dayIndex: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const dayData = riverData[dayIndex];
-    if (dayData) {
-      onDateSelect(dayData.date);
-    }
-  };
+    return (
+      <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
+        <Animated.View
+          style={[styles.containerContent, animatedContainerStyle]}
+        >
+          <View style={styles.riverContainer}>
+            <Svg width={svgWidth} height={svgHeight} style={styles.riverSvg}>
+              <Defs>
+                {/* River gradient */}
+                <LinearGradient
+                  id="riverGradient"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <Stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.3" />
+                  <Stop offset="50%" stopColor="#3B82F6" stopOpacity="0.6" />
+                  <Stop offset="100%" stopColor="#60A5FA" stopOpacity="0.8" />
+                </LinearGradient>
 
-  const riverPath = generateRiverPath();
-  const svgWidth = screenWidth - 40;
-  const svgHeight = 400;
+                {/* Flow gradient for animation */}
+                <LinearGradient
+                  id="flowGradient"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
+                  <Stop offset="50%" stopColor="rgba(255,255,255,0.3)" />
+                  <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
+                </LinearGradient>
+              </Defs>
 
-  const animatedContainerStyle = useAnimatedStyle(() => {
-    return {
-      opacity: animatedValue.value,
-      transform: [
-        {
-          translateY: interpolate(animatedValue.value, [0, 1], [50, 0]),
-        },
-      ],
-    };
-  });
+              <G>
+                {/* Main river path */}
+                <Path
+                  d={riverPath}
+                  stroke="url(#riverGradient)"
+                  strokeWidth="40"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
 
-  const animatedFlowProps = useAnimatedProps(() => {
-    return {
-      strokeDashoffset: interpolate(riverFlow.value, [0, 1], [0, -90]),
-    };
-  });
+                {/* Flow animation overlay */}
+                <AnimatedPath
+                  d={riverPath}
+                  stroke="url(#flowGradient)"
+                  strokeWidth="20"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeDasharray="30 60"
+                  animatedProps={animatedFlowProps}
+                />
 
-  return (
-    <GlassChartContainer chapterColor={chapterColor} pulseEffect={true}>
-      <Animated.View style={[styles.containerContent, animatedContainerStyle]}>
-        <View style={styles.riverContainer}>
-          <Svg width={svgWidth} height={svgHeight} style={styles.riverSvg}>
-            <Defs>
-              {/* River gradient */}
-              <LinearGradient
-                id="riverGradient"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="0%"
-              >
-                <Stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.3" />
-                <Stop offset="50%" stopColor="#3B82F6" stopOpacity="0.6" />
-                <Stop offset="100%" stopColor="#60A5FA" stopOpacity="0.8" />
-              </LinearGradient>
+                {/* Day markers */}
+                {riverData.map((day, index) => {
+                  const x =
+                    (index * svgWidth) / riverData.length +
+                    svgWidth / riverData.length / 2;
+                  const y =
+                    svgHeight / 2 + Math.sin(index * 0.8) * day.turbulence;
 
-              {/* Flow gradient for animation */}
-              <LinearGradient
-                id="flowGradient"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="0%"
-              >
-                <Stop offset="0%" stopColor="rgba(255,255,255,0)" />
-                <Stop offset="50%" stopColor="rgba(255,255,255,0.3)" />
-                <Stop offset="100%" stopColor="rgba(255,255,255,0)" />
-              </LinearGradient>
-            </Defs>
-
-            <G>
-              {/* Main river path */}
-              <Path
-                d={riverPath}
-                stroke="url(#riverGradient)"
-                strokeWidth="40"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-
-              {/* Flow animation overlay */}
-              <AnimatedPath
-                d={riverPath}
-                stroke="url(#flowGradient)"
-                strokeWidth="20"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeDasharray="30 60"
-                animatedProps={animatedFlowProps}
-              />
-
-              {/* Day markers */}
-              {riverData.map((day, index) => {
-                const x =
-                  (index * svgWidth) / riverData.length +
-                  svgWidth / riverData.length / 2;
-                const y =
-                  svgHeight / 2 + Math.sin(index * 0.8) * day.turbulence;
-
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    onPress={() => handleDayPress(index)}
-                    activeOpacity={0.7}
-                  >
-                    <Circle
-                      cx={x}
-                      cy={y}
-                      r={day.wakeUpSuccess ? 8 : 6}
-                      fill={
-                        day.wakeUpSuccess ? '#4ADE80' : 'rgba(255,255,255,0.6)'
-                      }
-                      stroke="rgba(255,255,255,0.8)"
-                      strokeWidth="2"
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </G>
-          </Svg>
-        </View>
-
-        {/* River legend */}
-        <View style={styles.legend}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, styles.legendDotGold]} />
-            <Text style={styles.legendText}>Goal achieved</Text>
+                  return (
+                    <TouchableOpacity
+                      key={index}
+                      onPress={() => handleDayPress(index)}
+                      activeOpacity={0.7}
+                    >
+                      <Circle
+                        cx={x}
+                        cy={y}
+                        r={day.wakeUpSuccess ? 8 : 6}
+                        fill={
+                          day.wakeUpSuccess
+                            ? '#4ADE80'
+                            : 'rgba(255,255,255,0.6)'
+                        }
+                        stroke="rgba(255,255,255,0.8)"
+                        strokeWidth="2"
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </G>
+            </Svg>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, styles.legendDotWhite]} />
-            <Text style={styles.legendText}>Missed target</Text>
-          </View>
-        </View>
 
-        {/* River quality indicators */}
-        <Animated.View style={styles.qualityIndicators}>
-          <View style={styles.qualityItem}>
-            <View style={[styles.qualityLine, styles.qualityLineBlue]} />
-            <Text style={styles.qualityLabel}>Smooth flow</Text>
+          {/* River legend */}
+          <View style={styles.legend}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendDotGold]} />
+              <Text style={styles.legendText}>Goal achieved</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendDotWhite]} />
+              <Text style={styles.legendText}>Missed target</Text>
+            </View>
           </View>
-          <View style={styles.qualityItem}>
-            <View style={[styles.qualityLine, styles.qualityLineRed]} />
-            <Text style={styles.qualityLabel}>Choppy waters</Text>
-          </View>
+
+          {/* River quality indicators */}
+          <Animated.View style={styles.qualityIndicators}>
+            <View style={styles.qualityItem}>
+              <View style={[styles.qualityLine, styles.qualityLineBlue]} />
+              <Text style={styles.qualityLabel}>Smooth flow</Text>
+            </View>
+            <View style={styles.qualityItem}>
+              <View style={[styles.qualityLine, styles.qualityLineRed]} />
+              <Text style={styles.qualityLabel}>Choppy waters</Text>
+            </View>
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
-    </GlassChartContainer>
-  );
-};
+      </GlassChartContainer>
+    );
+  }
+);
+
+SleepRiverTimeline.displayName = 'SleepRiverTimeline';
 
 const styles = StyleSheet.create({
   containerContent: {
