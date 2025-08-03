@@ -55,24 +55,19 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
           [0.2, isActive ? 0.8 : 0.2],
           'clamp'
         ),
+        transform: [
+          { translateX: Math.cos(angle) * 60 },
+          { translateY: Math.sin(angle) * 60 },
+          { rotate: `${index * 45}deg` },
+        ],
       };
-    }, [progressAnim, index, isActive]);
-
-    const staticTransform = useMemo(
-      () => [
-        { translateX: Math.cos(angle) * 60 },
-        { translateY: Math.sin(angle) * 60 },
-        { rotate: `${index * 45}deg` },
-      ],
-      [angle, index]
-    );
+    }, [progressAnim, index, isActive, angle]);
 
     return (
       <Animated.View
         style={[
           styles.petal,
           {
-            transform: staticTransform,
             backgroundColor,
           },
           animatedStyle,
@@ -308,7 +303,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
 
         // Aggressive lazy loading - only load current and next chapter
         setVisibleChapters(_prev => {
-          const newVisible = new Set();
+          const newVisible = new Set<number>();
           // Only load current chapter and next one
           newVisible.add(newChapter);
           if (newChapter + 1 < chapterColors.length) {

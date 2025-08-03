@@ -558,6 +558,9 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
             </View>
           </GlassButton>
         </View>
+
+        {/* Development Test Tools - Only visible in development */}
+        {/* DevTestButtons component removed */}
       </View>
     </View>
   );

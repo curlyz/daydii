@@ -11,7 +11,6 @@ import Animated, {
   withSpring,
   withTiming,
   withRepeat,
-  withSequence,
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import GlassCard from '@/components/ui/layout/Card';
@@ -47,7 +46,7 @@ const AuthModal: React.FC = () => {
     return () => {
       WebBrowser.coolDownAsync();
     };
-  }, []);
+  }, [modalScale, modalOpacity, backdropOpacity]);
 
   // Animation styles
   const animatedModalStyle = useAnimatedStyle(() => ({
@@ -82,7 +81,7 @@ const AuthModal: React.FC = () => {
       } else if (signIn || signUp) {
         console.log('Additional steps required:', { signIn, signUp });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google OAuth error:', err);
       // TODO: Show toast notification
     } finally {
@@ -110,7 +109,7 @@ const AuthModal: React.FC = () => {
       } else if (signIn || signUp) {
         console.log('Additional steps required:', { signIn, signUp });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Apple OAuth error:', err);
       // TODO: Show toast notification
     } finally {

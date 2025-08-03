@@ -158,10 +158,8 @@ const SleepRiverTimelineSkia = React.memo<SleepRiverTimelineSkiaProps>(
                   {
                     left: point.x - 8,
                     top: point.y - 8,
-                    backgroundColor: point.wakeUpSuccess
-                      ? '#4ADE80'
-                      : 'rgba(255,255,255,0.6)',
                   },
+                  point.wakeUpSuccess ? styles.dayMarkerSuccess : styles.dayMarkerMissed,
                 ]}
                 onPress={() => handleDayPress(index)}
                 activeOpacity={0.7}
@@ -173,16 +171,13 @@ const SleepRiverTimelineSkia = React.memo<SleepRiverTimelineSkiaProps>(
           <View style={styles.legend}>
             <View style={styles.legendItem}>
               <View
-                style={[styles.legendDot, { backgroundColor: '#4ADE80' }]}
+                style={[styles.legendDot, styles.legendDotSuccess]}
               />
               <Text style={styles.legendText}>Goal achieved</Text>
             </View>
             <View style={styles.legendItem}>
               <View
-                style={[
-                  styles.legendDot,
-                  { backgroundColor: 'rgba(255,255,255,0.6)' },
-                ]}
+                style={[styles.legendDot, styles.legendDotMissed]}
               />
               <Text style={styles.legendText}>Missed target</Text>
             </View>
@@ -255,6 +250,18 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
+  },
+  legendDotSuccess: {
+    backgroundColor: '#4ADE80',
+  },
+  legendDotMissed: {
+    backgroundColor: 'rgba(255,255,255,0.6)',
+  },
+  dayMarkerSuccess: {
+    backgroundColor: '#4ADE80',
+  },
+  dayMarkerMissed: {
+    backgroundColor: 'rgba(255,255,255,0.6)',
   },
   legendText: {
     fontSize: 14,

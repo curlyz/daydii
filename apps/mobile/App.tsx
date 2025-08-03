@@ -191,14 +191,92 @@ const MainApp: React.FC = () => {
 };
 
 export default function App(): React.JSX.Element {
+  // Global error handlers
+  useEffect(() => {
+    // Global unhandled promise rejection handler
+    const handleUnhandledRejection = (
+      event: { reason?: unknown } | unknown
+    ) => {
+      const error =
+        typeof event === 'object' && event !== null && 'reason' in event
+          ? event.reason
+          : event;
+      logger.error(
+        'Unhandled Promise Rejection',
+        error instanceof Error ? error : new Error(String(error))
+      );
+      debugLogger.critical(
+        'system',
+        'unhandled_promise_rejection',
+        `Unhandled promise rejection: ${error}`,
+        {
+          timestamp: Date.now(),
+          source: 'global_handler',
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        }
+      );
+    };
+
+    // Global unhandled error handler
+    const handleGlobalError = (error: unknown) => {
+      logger.error(
+        'Global unhandled error',
+        error instanceof Error ? error : new Error(String(error))
+      );
+      debugLogger.critical(
+        'system',
+        'global_error',
+        `Global unhandled error: ${error}`,
+        {
+          timestamp: Date.now(),
+          source: 'global_handler',
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        }
+      );
+    };
+
+    // Set up global error handlers
+    if (typeof global !== 'undefined') {
+      // @ts-ignore - React Native global error handling
+      global.ErrorUtils?.setGlobalHandler?.(handleGlobalError);
+
+      // Promise rejection handler
+      const hermesInternal = (
+        global as {
+          HermesInternal?: {
+            getPromiseRejectionTracker?: () => unknown;
+            setPromiseRejectionTracker?: (
+              handler: (event: unknown) => void
+            ) => void;
+          };
+        }
+      ).HermesInternal;
+      const originalHandler = hermesInternal?.getPromiseRejectionTracker?.();
+      hermesInternal?.setPromiseRejectionTracker?.(handleUnhandledRejection);
+
+      return () => {
+        // Restore original handlers
+        if (originalHandler && typeof originalHandler === 'function') {
+          hermesInternal?.setPromiseRejectionTracker?.(originalHandler as (event: unknown) => void);
+        }
+      };
+    }
+  }, []);
+
   const handleCrashDetected = () => {
     logger.error('Silent crash detected by CrashDetector');
-    debugLogger.critical('system', 'silent_crash_detected', 
-      'Silent crash detected by CrashDetector - app likely crashed and restarted', {
+    debugLogger.critical(
+      'system',
+      'silent_crash_detected',
+      'Silent crash detected by CrashDetector - app likely crashed and restarted',
+      {
         timestamp: Date.now(),
         source: 'CrashDetector',
         sessionInfo: debugLogger.getSessionSummary(),
-      });
+      }
+    );
   };
 
   return (

@@ -1,18 +1,25 @@
 /**
  * Background Debug Wrapper Service
- * 
+ *
  * Wraps all background operations with comprehensive logging
  * This would have caught the setBackground() crashes immediately
  */
 
 import { debugLogger } from './DebugLogger.service';
 
+type LogMetadata = Record<string, unknown>;
+type ContextValue = unknown;
+type UseBackgroundHook = {
+  setBackground: (background: string) => void;
+  [key: string]: unknown;
+};
+
 export interface BackgroundOperation {
   operation: string;
   source: string;
   newBackground: string;
   oldBackground?: string;
-  metadata?: Record<string, any>;
+  metadata?: LogMetadata;
 }
 
 class BackgroundDebugWrapperService {
@@ -28,7 +35,7 @@ class BackgroundDebugWrapperService {
     originalSetBackground: (background: string) => void,
     source: string
   ) {
-    return (newBackground: string, metadata?: Record<string, any>) => {
+    return (newBackground: string, metadata?: LogMetadata) => {
       const operation: BackgroundOperation = {
         operation: 'setBackground',
         source,
@@ -38,15 +45,19 @@ class BackgroundDebugWrapperService {
       };
 
       // Log the attempt BEFORE execution
-      debugLogger.info('background', 'background_change_attempt', 
-        `Attempting to change background: ${this.currentBackground} → ${newBackground}`, {
+      debugLogger.info(
+        'background',
+        'background_change_attempt',
+        `Attempting to change background: ${this.currentBackground} → ${newBackground}`,
+        {
           source,
           operation: 'setBackground',
           oldBackground: this.currentBackground,
           newBackground,
           metadata,
           stackTrace: this.getCallStack(),
-        });
+        }
+      );
 
       try {
         // Track timing
@@ -56,16 +67,20 @@ class BackgroundDebugWrapperService {
         originalSetBackground(newBackground);
 
         const duration = Date.now() - startTime;
-        
+
         // Log successful completion
-        debugLogger.info('background', 'background_change_success', 
-          `Background changed successfully: ${this.currentBackground} → ${newBackground}`, {
+        debugLogger.info(
+          'background',
+          'background_change_success',
+          `Background changed successfully: ${this.currentBackground} → ${newBackground}`,
+          {
             source,
             duration,
             oldBackground: this.currentBackground,
             newBackground,
             metadata,
-          });
+          }
+        );
 
         // Update tracking
         this.currentBackground = newBackground;
@@ -73,18 +88,24 @@ class BackgroundDebugWrapperService {
 
         // Log performance if slow
         if (duration > 100) {
-          debugLogger.warn('performance', 'slow_background_change', 
-            `Background change took ${duration}ms (>100ms threshold)`, {
+          debugLogger.warn(
+            'performance',
+            'slow_background_change',
+            `Background change took ${duration}ms (>100ms threshold)`,
+            {
               source,
               duration,
               operation: 'setBackground',
-            });
+            }
+          );
         }
-
       } catch (error) {
         // This would have caught the native crash!
-        debugLogger.critical('background', 'background_change_error', 
-          `CRITICAL: Background change failed - ${error}`, {
+        debugLogger.critical(
+          'background',
+          'background_change_error',
+          `CRITICAL: Background change failed - ${error}`,
+          {
             source,
             error: error instanceof Error ? error.message : String(error),
             stackTrace: error instanceof Error ? error.stack : undefined,
@@ -93,7 +114,8 @@ class BackgroundDebugWrapperService {
             currentBackground: this.currentBackground,
             metadata,
             operationHistory: this.getRecentHistory(5),
-          });
+          }
+        );
 
         // Re-throw to maintain original error behavior
         throw error;
@@ -104,10 +126,16 @@ class BackgroundDebugWrapperService {
   /**
    * Wrap useBackground hook with logging
    */
-  public wrapUseBackground(originalHook: any, componentName: string) {
+  public wrapUseBackground(
+    originalHook: UseBackgroundHook,
+    componentName: string
+  ): UseBackgroundHook {
     return {
       ...originalHook,
-      setBackground: this.wrapSetBackground(originalHook.setBackground, componentName),
+      setBackground: this.wrapSetBackground(
+        originalHook.setBackground,
+        componentName
+      ),
     };
   }
 
@@ -118,7 +146,7 @@ class BackgroundDebugWrapperService {
     event: string,
     source: string,
     message: string,
-    metadata?: Record<string, any>
+    metadata?: LogMetadata
   ): void {
     debugLogger.info('background', event, message, {
       source,
@@ -135,10 +163,13 @@ class BackgroundDebugWrapperService {
     threshold: number,
     debounce: number,
     backgroundChange?: string,
-    metadata?: Record<string, any>
+    metadata?: LogMetadata
   ): void {
-    debugLogger.info('shake_detection', 'shake_detected', 
-      `Shake detected in ${source}${backgroundChange ? ` - changing to ${backgroundChange}` : ''}`, {
+    debugLogger.info(
+      'shake_detection',
+      'shake_detected',
+      `Shake detected in ${source}${backgroundChange ? ` - changing to ${backgroundChange}` : ''}`,
+      {
         source,
         threshold,
         debounce,
@@ -146,7 +177,8 @@ class BackgroundDebugWrapperService {
         targetBackground: backgroundChange,
         timestamp: Date.now(),
         ...metadata,
-      });
+      }
+    );
   }
 
   /**
@@ -155,19 +187,23 @@ class BackgroundDebugWrapperService {
   public logContextUpdate(
     contextName: string,
     property: string,
-    oldValue: any,
-    newValue: any,
+    oldValue: ContextValue,
+    newValue: ContextValue,
     source?: string
   ): void {
-    debugLogger.debug('context_update', 'context_state_change', 
-      `${contextName} context updated: ${property}`, {
+    debugLogger.debug(
+      'context_update',
+      'context_state_change',
+      `${contextName} context updated: ${property}`,
+      {
         contextName,
         property,
         oldValue,
         newValue,
         source,
         currentBackground: this.currentBackground,
-      });
+      }
+    );
   }
 
   private addToHistory(operation: BackgroundOperation): void {
@@ -193,28 +229,38 @@ class BackgroundDebugWrapperService {
     try {
       throw new Error('Call stack');
     } catch (error) {
-      return (error as Error).stack?.split('\n').slice(2, 8).join('\n') || 'No stack available';
+      return (
+        (error as Error).stack?.split('\n').slice(2, 8).join('\n') ||
+        'No stack available'
+      );
     }
   }
 
-  public getDebugSummary(): Record<string, any> {
+  public getDebugSummary(): LogMetadata {
     return {
       currentBackground: this.currentBackground,
       totalOperations: this.operationHistory.length,
       recentOperations: this.getRecentHistory(5),
-      operationsBySource: this.operationHistory.reduce((acc, op) => {
-        acc[op.source] = (acc[op.source] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>),
+      operationsBySource: this.operationHistory.reduce(
+        (acc, op) => {
+          acc[op.source] = (acc[op.source] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>
+      ),
     };
   }
 
   public exportHistory(): string {
-    return JSON.stringify({
-      currentBackground: this.currentBackground,
-      operationHistory: this.operationHistory,
-      timestamp: Date.now(),
-    }, null, 2);
+    return JSON.stringify(
+      {
+        currentBackground: this.currentBackground,
+        operationHistory: this.operationHistory,
+        timestamp: Date.now(),
+      },
+      null,
+      2
+    );
   }
 }
 

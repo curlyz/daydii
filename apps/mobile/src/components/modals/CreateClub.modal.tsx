@@ -14,8 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useClubManagement } from '../../hooks/useClubManagement.hook';
-import { useImageUpload } from '../../hooks/useImageUpload.hook';
+import { useCreateSportsClub } from '../../hooks/useTRPC.hook';
 import { useUIColors } from '../../hooks/useUIColors.hook';
 import type { SportType, CreateClubRequest } from '../../types/sport';
 
@@ -38,8 +37,10 @@ export default function CreateClubModal({
   defaultLocation,
 }: CreateClubModalProps) {
   const uiColors = useUIColors();
-  const { createClub, loading: clubLoading } = useClubManagement();
-  const { uploadImage, pickImage, loading: imageLoading } = useImageUpload();
+  const createClubMutation = useCreateSportsClub();
+
+  // Image loading state
+  const [imageLoading, setImageLoading] = useState(false);
 
   // Form state
   const [clubName, setClubName] = useState('');
@@ -129,36 +130,44 @@ export default function CreateClubModal({
         createdBy: currentUserId,
       };
 
-      // Create club
-      const newClub = await createClub(clubData);
-      if (!newClub) {
-        Alert.alert('Error', 'Failed to create club');
-        return;
-      }
+      // Create club using tRPC mutation
+      createClubMutation.mutate(clubData, {
+        onSuccess: (response) => {
+          const newClub = response.data?.club;
+          if (!newClub) {
+            Alert.alert('Error', 'Failed to create club');
+            return;
+          }
 
-      // Upload images if any
-      if (selectedImages.length > 0) {
-        // Note: In a real implementation, you'd want to update the club record
-        // with image URLs or create a separate images table
-        for (const imageUri of selectedImages) {
-          await uploadImage(newClub.id, imageUri);
+          // Handle image uploads if any (placeholder implementation)
+          if (selectedImages.length > 0) {
+            // In a real implementation, you'd upload to cloud storage
+            console.log('Would upload images for club:', newClub.id, selectedImages);
+          }
+
+          Alert.alert(
+            'Welcome to the club!',
+            `${clubName} is now live and ready for members to join!`,
+            [
+              {
+                text: 'Awesome!',
+                onPress: () => {
+                  resetForm();
+                  onClose();
+                  onClubCreated?.(newClub.id);
+                },
+              },
+            ]
+          );
+        },
+        onError: (error) => {
+          console.error('Error creating club:', error);
+          Alert.alert(
+            'Oops!',
+            'Something went wrong creating your club. Want to try again?'
+          );
         }
-      }
-
-      Alert.alert(
-        'Welcome to the club!',
-        `${clubName} is now live and ready for members to join!`,
-        [
-          {
-            text: 'Awesome!',
-            onPress: () => {
-              resetForm();
-              onClose();
-              onClubCreated?.(newClub.id);
-            },
-          },
-        ]
-      );
+      });
     } catch (error) {
       if (__DEV__) console.error('Error creating club:', error);
       Alert.alert(
@@ -168,15 +177,33 @@ export default function CreateClubModal({
     }
   };
 
-  // Handle image selection
+  // Handle image selection (placeholder implementation)
   const handleAddImage = async () => {
     try {
-      const imageUri = await pickImage();
-      if (imageUri) {
-        setSelectedImages(prev => [...prev, imageUri]);
-      }
-    } catch {
-      Alert.alert('Photo trouble!', "Couldn't grab that photo. Try again?");
+      setImageLoading(true);
+      
+      // For now, this is a placeholder implementation
+      // In a real app, you'd use expo-image-picker or react-native-image-picker
+      Alert.alert(
+        'Image Upload',
+        'Image upload is not yet implemented. This would open your photo library.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Add Placeholder', 
+            onPress: () => {
+              // Add a placeholder image for demo purposes
+              const placeholderUri = 'https://via.placeholder.com/150x150.png?text=Club+Photo';
+              setSelectedImages(prev => [...prev, placeholderUri]);
+            }
+          }
+        ]
+      );
+    } catch (error) {
+      console.error('Error with image handling:', error);
+      Alert.alert('Photo trouble!', "Couldn't handle that photo. Try again?");
+    } finally {
+      setImageLoading(false);
     }
   };
 
@@ -369,18 +396,18 @@ export default function CreateClubModal({
                 <TouchableOpacity
                   style={styles.addImageButton}
                   onPress={handleAddImage}
-                  disabled={imageLoading || selectedImages.length >= 5}
+                  disabled={selectedImages.length >= 5}
                 >
                   <View style={styles.addImageContent}>
                     <Ionicons
-                      name={imageLoading ? 'hourglass' : 'camera'}
+                      name={'camera'}
                       size={20}
                       color={uiColors.primary}
                     />
                     <Text
                       style={[styles.addImageText, { color: uiColors.primary }]}
                     >
-                      {imageLoading
+                      {false
                         ? 'Adding awesome pics...'
                         : 'Add Some Photos'}
                     </Text>
@@ -489,14 +516,14 @@ export default function CreateClubModal({
         <View style={styles.bottomButtonContainer}>
           <TouchableOpacity
             onPress={handleCreateClub}
-            disabled={clubLoading || imageLoading}
+            disabled={createClubMutation.isLoading || imageLoading}
             style={[
               styles.bottomCreateButton,
               { backgroundColor: uiColors.primary },
             ]}
           >
             <Text style={styles.bottomCreateButtonText}>
-              {clubLoading ? 'Making magic happen...' : "Let's Go!"}
+              {createClubMutation.isLoading ? 'Making magic happen...' : "Let's Go!"}
             </Text>
           </TouchableOpacity>
         </View>

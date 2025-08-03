@@ -8,8 +8,6 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { useBackground } from '../contexts/Background.context';
-import { useShakeDetection } from '../hooks/useShakeDetection.hook';
 import { useMusicPlayer } from '../contexts/MusicPlayer.context';
 import { MusicDownloadManager } from '../components/integrations/MusicDownloadManager';
 import { MusicAsset } from '../services/data/LocalStore.service';
@@ -17,8 +15,6 @@ import { getMusicByCategory } from '../services/audio/MusicLibrary.service';
 import GlassCard from '../components/ui/layout/Card';
 
 const HealingScreen: React.FC = () => {
-  // Tab navigator handles gradient changes
-  const { setBackground } = useBackground();
   const { play, pause, state, getProgress, formatTime } = useMusicPlayer();
 
   const [showMusicManager, setShowMusicManager] = useState(false);

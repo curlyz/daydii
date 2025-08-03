@@ -17,12 +17,12 @@ import { Platform } from 'react-native';
 import superjson from 'superjson';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@clerk/clerk-expo';
-import type { AppRouter } from '@daydii/shared-types/trpc';
+// Import AppRouter type from local type definitions
+import type { AppRouter } from '@/types/trpc';
 
 // Remove unused type definitions - keeping only what's actually used
 
-// Create tRPC React hooks
-// @ts-ignore - Temporary fix for tRPC router naming conflicts
+// Create tRPC React hooks with full type safety
 export const trpc = createTRPCReact<AppRouter>();
 
 // Backend URL configuration
@@ -60,12 +60,11 @@ export const queryClient = new QueryClient({
         error: TRPCClientError<AppRouter> | Error
       ) => {
         // Don't retry on 4xx errors (client errors)
-        const trpcError = error as TRPCClientError<AppRouter>;
-        if (
-          trpcError?.data?.httpStatus >= 400 &&
-          trpcError?.data?.httpStatus < 500
-        ) {
-          return false;
+        if (error instanceof TRPCClientError) {
+          const httpStatus = error.data?.httpStatus;
+          if (httpStatus && httpStatus >= 400 && httpStatus < 500) {
+            return false;
+          }
         }
         // Retry up to 3 times for other errors
         return failureCount < 3;
@@ -93,7 +92,7 @@ export const queryClient = new QueryClient({
 export const useTRPCClient = () => {
   const { getToken } = useAuth();
 
-  // @ts-ignore - Temporary fix for tRPC router naming conflicts
+  // Create fully type-safe tRPC client
   return trpc.createClient({
     transformer: superjson,
     links: [
@@ -141,7 +140,7 @@ export const createVanillaTRPCClient = async () => {
   // Get stored token for non-React contexts
   const token = await AsyncStorage.getItem('clerk-session-token');
 
-  // @ts-ignore - Temporary fix for tRPC router naming conflicts
+  // Create properly typed server-side tRPC client
   return createTRPCProxyClient<AppRouter>({
     transformer: superjson,
     links: [

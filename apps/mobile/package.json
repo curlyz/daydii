@@ -27,7 +27,6 @@
     "quality-check": "yarn lint:check && yarn format:check && yarn type-check"
   },
   "dependencies": {
-    "@daydii/shared-types": "workspace:*",
     "@trpc/client": "^10.45.2",
     "@trpc/react-query": "^10.45.2",
     "@trpc/server": "^10.45.2",
@@ -38,7 +37,9 @@
     "@react-native-community/datetimepicker": "8.4.1",
     "@react-native-community/netinfo": "^11.3.1",
     "@react-navigation/bottom-tabs": "^7.4.4",
+    "@react-navigation/material-top-tabs": "^7.0.11",
     "@react-navigation/native": "^7.1.16",
+    "react-native-tab-view": "^3.5.2",
     "drizzle-orm": "^0.44.4",
     "expo": "~53.0.20",
     "expo-audio": "^0.4.8",

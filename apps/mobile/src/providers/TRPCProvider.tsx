@@ -10,10 +10,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import { TRPCClientError } from '@trpc/client';
 // import NetInfo from '@react-native-community/netinfo'; // Temporarily disabled due to native module linking issue
-// @ts-ignore - Temporary fix for tRPC router naming conflicts
 import { trpc, queryClient, useTRPCClient } from '@/lib/trpc';
 import { analytics } from '@/services/analytics';
-import type { AppRouter } from '@daydii/shared-types/trpc';
+// Import AppRouter type from local type definitions
+import type { AppRouter } from '@/types/trpc';
 
 interface TRPCProviderProps {
   children: React.ReactNode;
@@ -27,7 +27,6 @@ interface ConnectionState {
 }
 
 // Use proper React Query error handler types
-// @ts-ignore - Temporary fix for tRPC router naming conflicts
 type QueryCacheErrorHandler = (error: unknown) => void;
 
 export function TRPCProvider({ children }: TRPCProviderProps) {
@@ -79,27 +78,29 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
     const handleQueryError: QueryCacheErrorHandler = (error: unknown) => {
       console.error('🚨 Global tRPC error:', error);
 
-      // Type guard for tRPC errors
-      const trpcError = error as TRPCClientError<AppRouter>;
-
-      if (trpcError?.data) {
+      // Handle tRPC errors with proper type checking
+      if (error instanceof TRPCClientError) {
+        const trpcError = error as TRPCClientError<AppRouter>;
+        const errorData = trpcError.data as { code?: string; httpStatus?: number } | undefined;
+        
         analytics.track('trpc_error', {
           error: trpcError.message || 'Unknown error',
-          code: trpcError.data.code,
-          httpStatus: trpcError.data.httpStatus,
+          code: errorData?.code || 'UNKNOWN',
+          httpStatus: errorData?.httpStatus || 0,
           userId: user?.id,
           isOnline: connectionState.isOnline,
         });
 
         // Handle specific error types
-        if (trpcError.data.code === 'UNAUTHORIZED') {
+        const errorCode = errorData?.code;
+        if (errorCode === 'UNAUTHORIZED') {
           console.log(
             '🔐 Unauthorized error - user may need to re-authenticate'
           );
           // Could trigger re-authentication flow here
         }
 
-        if (trpcError.data.code === 'INTERNAL_SERVER_ERROR') {
+        if (errorCode === 'INTERNAL_SERVER_ERROR') {
           console.log('🔧 Server error - may need to retry later');
           // Could show user-friendly error message
         }
