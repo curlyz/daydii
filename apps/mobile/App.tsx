@@ -4,10 +4,10 @@ import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
 import { tokenCache } from '@clerk/clerk-expo/token-cache';
 import { BackgroundProvider } from './src/contexts/Background.context';
 import { ModalNavigationProvider } from './src/contexts/ModalNavigation.context';
-import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferences.context';
+// import { NavigationPreferencesProvider } from './src/contexts/NavigationPreferences.context';
 import { MusicPlayerProvider } from './src/contexts/MusicPlayer.context';
-import { NavigationContainer } from '@react-navigation/native';
-import TabNavigator from './src/navigation/Tab.navigator';
+// import { NavigationContainer } from '@react-navigation/native';
+import SwipeNavigator from './src/navigation/Swipe.navigator';
 import ModalNavigator from './src/components/providers/ModalNavigator.provider';
 import { db } from './src/db/database';
 import { analytics } from './src/services/analytics';
@@ -172,20 +172,18 @@ const MainApp: React.FC = () => {
   return (
     <ErrorBoundary>
       {/* <TRPCProvider> */}
-        <NavigationPreferencesProvider>
-          <BackgroundProvider initialBackground="sleep">
-            <MusicPlayerProvider>
-              <ModalNavigationProvider>
-                <NavigationContainer>
-                  <View style={styles.container}>
-                    <TabNavigator />
-                    <ModalNavigator />
-                  </View>
-                </NavigationContainer>
-              </ModalNavigationProvider>
-            </MusicPlayerProvider>
-          </BackgroundProvider>
-        </NavigationPreferencesProvider>
+      {/* <NavigationPreferencesProvider> */}
+      <BackgroundProvider initialBackground="sleep">
+        <MusicPlayerProvider>
+          <ModalNavigationProvider>
+            <View style={styles.container}>
+              <SwipeNavigator />
+              <ModalNavigator />
+            </View>
+          </ModalNavigationProvider>
+        </MusicPlayerProvider>
+      </BackgroundProvider>
+      {/* </NavigationPreferencesProvider> */}
       {/* </TRPCProvider> */}
     </ErrorBoundary>
   );

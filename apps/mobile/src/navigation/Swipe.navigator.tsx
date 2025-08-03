@@ -1,37 +1,35 @@
 import React, { useState, useRef } from 'react';
-import { View, StyleSheet, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, Text, ScrollView } from 'react-native';
 import PagerView from 'react-native-pager-view';
-import { AnimatedScrollView } from '../components/utils/animatedComponents';
 import SleepScreen from '../screens/Sleep.screen';
 import FocusScreen from '../screens/Focus.screen';
 import HabitScreen from '../screens/Habit.screen';
 import SportScreen from '../screens/Sport.screen';
-import { useBackground } from '../contexts/Background.context';
+// import { useBackground } from '../contexts/Background.context';
 
-const { height } = Dimensions.get('window');
 
 // Screen titles for simple header
 const SCREEN_TITLES = ['Sleep', 'Focus', 'Habit', 'Sport'];
 const SCREEN_SUBTITLES = [
   'Build better sleep habits',
-  'Mindful productivity', 
+  'Mindful productivity',
   'Build your morning routine',
-  'Join sports clubs near you'
+  'Join sports clubs near you',
 ];
 
 const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit
-  const { setBackground } = useBackground();
+  // const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
 
   // Handle page changes - simplified
   const onPageSelected = (event: { nativeEvent: { position: number } }) => {
     const index = event.nativeEvent.position;
     setCurrentIndex(index);
-    
-    // Set background based on screen
-    const backgrounds = ['sleep', 'focus', 'habit', 'sport'] as const;
-    setBackground(backgrounds[index]);
+
+    // Set background based on screen - DISABLED DUE TO CRASHES
+    // const backgrounds = ['sleep', 'focus', 'habit', 'sport'] as const;
+    // setBackground(backgrounds[index]);
   };
 
   return (
@@ -52,48 +50,36 @@ const SwipeNavigator: React.FC = () => {
         offscreenPageLimit={1}
       >
         <View key="sleep" style={styles.screenContainer}>
-          <AnimatedScrollView
+          <ScrollView 
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
           >
-            <View style={styles.scrollContent}>
-              <SleepScreen />
-            </View>
-          </AnimatedScrollView>
+            <SleepScreen />
+          </ScrollView>
         </View>
         <View key="focus" style={styles.screenContainer}>
-          <AnimatedScrollView
+          <ScrollView 
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
           >
-            <View style={styles.scrollContent}>
-              <FocusScreen />
-            </View>
-          </AnimatedScrollView>
+            <FocusScreen />
+          </ScrollView>
         </View>
         <View key="habit" style={styles.screenContainer}>
-          <AnimatedScrollView
+          <ScrollView 
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
           >
-            <View style={styles.scrollContent}>
-              <HabitScreen />
-            </View>
-          </AnimatedScrollView>
+            <HabitScreen />
+          </ScrollView>
         </View>
         <View key="sport" style={styles.screenContainer}>
-          <AnimatedScrollView
+          <ScrollView 
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
           >
-            <View style={styles.scrollContent}>
-              <SportScreen />
-            </View>
-          </AnimatedScrollView>
+            <SportScreen />
+          </ScrollView>
         </View>
       </PagerView>
     </View>
@@ -130,9 +116,16 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  scrollContent: {
-    paddingTop: 20, // Reduced since header is separate
-    minHeight: height - 120, // Account for header height
+  placeholderScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1E293B',
+  },
+  placeholderText: {
+    fontSize: 24,
+    color: 'white',
+    fontWeight: 'bold',
   },
 });
 
