@@ -489,9 +489,9 @@ routes.delete(
         data: {
           deleted: result.deleted,
           alarm: {
-            id: result.alarm.id,
-            targetWakeTime: result.alarm.targetWakeTime,
-            alarmType: result.alarm.alarmType,
+            id: result.alarm!.id,
+            targetWakeTime: result.alarm!.targetWakeTime,
+            alarmType: result.alarm!.alarmType,
           },
         },
         metadata: {
@@ -627,7 +627,7 @@ routes.get('/sleep/sessions', authMiddleware, async c => {
         analytics: sessionsData.analytics,
         trends: {
           sleepDuration: calculateTrend(
-            sessionsData.sessions.map(s => s.duration || 0),
+            sessionsData.sessions.map(s => Number(s.duration) || 0),
           ),
           sleepQuality: calculateTrend(
             sessionsData.sessions.map(s => s.qualityScore || 0),
@@ -694,11 +694,11 @@ routes.get(
         sleepStages: {
           light: session.deepSleepPercentage
             ? 100 -
-              session.deepSleepPercentage -
-              (session.remSleepPercentage || 20)
+              Number(session.deepSleepPercentage) -
+              Number(session.remSleepPercentage || 20)
             : null,
-          deep: session.deepSleepPercentage,
-          rem: session.remSleepPercentage,
+          deep: Number(session.deepSleepPercentage) || null,
+          rem: Number(session.remSleepPercentage) || null,
           awake: 5, // Estimated
         },
       };
