@@ -9,16 +9,16 @@ const HabitScreen: React.FC = () => {
   // Tab navigator handles gradient changes
   const { setBackground } = useBackground();
 
-  // 🔥 SHAKE FOR HABIT PROGRESS COLORS!
-  useShakeDetection({
-    threshold: 1.4,
-    debounce: 900,
-    onShake: () => {
-      if (__DEV__)
-        console.log('📈 SHAKE in HabitScreen! New progress colors...');
-      setBackground('habit');
-    },
-  });
+  // 🔥 SHAKE FOR HABIT PROGRESS COLORS! - DISABLED DUE TO BACKGROUND CRASHES
+  // useShakeDetection({
+  //   threshold: 1.4,
+  //   debounce: 900,
+  //   onShake: () => {
+  //     if (__DEV__)
+  //       console.log('📈 SHAKE in HabitScreen! New progress colors...');
+  //     setBackground('habit');
+  //   },
+  // });
 
   return (
     <View style={styles.screenContent}>

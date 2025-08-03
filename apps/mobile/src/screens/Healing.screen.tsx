@@ -26,16 +26,16 @@ const HealingScreen: React.FC = () => {
     getMusicByCategory('healing')
   );
 
-  // 🔥 SHAKE FOR HEALING COLORS!
-  useShakeDetection({
-    threshold: 1.3,
-    debounce: 1200, // Slower for peaceful healing vibes
-    onShake: () => {
-      if (__DEV__)
-        console.log('🌸 SHAKE in HealingScreen! New healing colors...');
-      setBackground('healing');
-    },
-  });
+  // 🔥 SHAKE FOR HEALING COLORS! - DISABLED DUE TO BACKGROUND CRASHES
+  // useShakeDetection({
+  //   threshold: 1.3,
+  //   debounce: 1200, // Slower for peaceful healing vibes
+  //   onShake: () => {
+  //     if (__DEV__)
+  //       console.log('🌸 SHAKE in HealingScreen! New healing colors...');
+  //     setBackground('healing');
+  //   },
+  // });
 
   const handlePlayMusic = async (asset: MusicAsset) => {
     try {

@@ -148,14 +148,38 @@ The **progressive elimination approach** successfully isolated the exact problem
 - **Status**: Fixed (workaround applied)
 - **Investigation**: Complete
 
+## 🔄 UPDATE: Secondary Crash Discovery
+
+### Additional Root Cause - Screen-Level Background Changes
+After fixing SwipeNavigator background updates, **secondary crashes discovered**:
+
+**Crash Trigger**: `📈 SHAKE in HabitScreen! New progress colors...`
+- **HabitScreen shake detection** calling `setBackground('habit')`
+- **HealingScreen shake detection** calling `setBackground('healing')`
+- Same root cause: **Any `setBackground()` call triggers native crashes**
+
+### Expanded Fix Applied
+✅ **SwipeNavigator**: Background updates disabled in navigation callbacks
+✅ **HabitScreen**: Shake-to-change background disabled  
+✅ **HealingScreen**: Shake-to-change background disabled
+✅ **BackgroundProvider**: Maintained for hook context but no state changes
+
+### Final Crash Pattern Identified
+**ANY call to `setBackground()` from any component causes silent native crashes**
+- Not limited to navigation callbacks
+- Affects shake detection, user interactions, any background state changes
+- BackgroundProvider itself must remain active for hook context
+
 ## 📝 Files Modified
-- `src/navigation/Swipe.navigator.tsx` - Disabled background updates
-- `App.tsx` - Context provider configuration maintained
-- `src/contexts/Background.context.tsx` - Provider kept active but unused
+- `src/navigation/Swipe.navigator.tsx` - Disabled navigation background updates
+- `src/screens/Habit.screen.tsx` - Disabled shake-to-change background  
+- `src/screens/Healing.screen.tsx` - Disabled shake-to-change background
+- `App.tsx` - BackgroundProvider maintained for hook context
+- `src/contexts/Background.context.tsx` - Provider active but state changes disabled
 
 ---
 
 **Bug Report Created**: 2025-08-03  
-**Investigation Duration**: 2+ hours of systematic debugging  
-**Fix Applied**: Immediate (background updates disabled)  
-**Stability**: Confirmed stable after fix
+**Investigation Duration**: 3+ hours of systematic debugging  
+**Fix Applied**: Complete (all background state changes disabled)  
+**Stability**: Confirmed stable after comprehensive fix
