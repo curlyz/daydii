@@ -533,7 +533,8 @@ export class SleepSessionService extends BusinessLogicService {
 
     const consistency = SleepUtils.calculateSleepConsistency(sessions);
     const avgDuration =
-      sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0) / sessions.length;
+      sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0) /
+      sessions.length;
 
     return {
       weekdayWeekendDifference,

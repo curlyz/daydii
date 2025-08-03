@@ -284,7 +284,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
               : null,
             smartWakeWindow: sleepWindow.smartWakeWindow,
             confidenceScore: sleepWindow.confidence,
-          } as Prisma.InputJsonValue,
+          } as unknown as Prisma.InputJsonValue,
           createdAt: new Date(),
         },
       });
@@ -539,12 +539,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
       sessions,
       total: sessions.length,
       analytics,
-      patterns: await this.identifySleepPatterns(sessions.map(s => ({
-        bedtime: s.bedtime,
-        wakeTime: s.wakeTime,
-        duration: Number(s.duration),
-        id: s.id
-      }))),
+      patterns: await this.identifySleepPatterns(
+        sessions.map(s => ({
+          bedtime: s.bedtime,
+          wakeTime: s.wakeTime,
+          duration: Number(s.duration),
+          id: s.id,
+        })),
+      ),
     };
   }
 
@@ -664,21 +666,25 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const sleepDebt = await this.calculateSleepDebt(null, userId);
 
     // Consistency analysis
-    const consistency = this.calculateSleepConsistency(sessions.map(s => ({
-      bedtime: s.bedtime,
-      wakeTime: s.wakeTime,
-      id: s.id
-    })));
+    const consistency = this.calculateSleepConsistency(
+      sessions.map(s => ({
+        bedtime: s.bedtime,
+        wakeTime: s.wakeTime,
+        id: s.id,
+      })),
+    );
 
     // Quality factors
-    const qualityFactors = await this.analyzeQualityFactors(sessions.map(s => ({
-      duration: Number(s.duration),
-      bedtime: s.bedtime,
-      wakeTime: s.wakeTime,
-      qualityScore: s.qualityScore,
-      moodRating: s.moodRating,
-      energyLevel: s.energyLevel
-    })));
+    const qualityFactors = await this.analyzeQualityFactors(
+      sessions.map(s => ({
+        duration: Number(s.duration),
+        bedtime: s.bedtime,
+        wakeTime: s.wakeTime,
+        qualityScore: s.qualityScore || undefined,
+        moodRating: s.moodRating || undefined,
+        energyLevel: s.energyLevel || undefined,
+      })),
+    );
 
     // Sleep efficiency
     const avgEfficiency =
@@ -699,12 +705,14 @@ export class SleepIntelligenceService extends BusinessLogicService {
         avgEfficiency: Number(avgEfficiency.toFixed(1)),
         sleepDebt: sleepDebt.currentDebt,
       },
-      trends: this.calculateSleepTrends(sessions.map(s => ({
-        duration: Number(s.duration),
-        qualityScore: s.qualityScore,
-        moodRating: s.moodRating,
-        energyLevel: s.energyLevel
-      }))),
+      trends: this.calculateSleepTrends(
+        sessions.map(s => ({
+          duration: Number(s.duration),
+          qualityScore: s.qualityScore || undefined,
+          moodRating: s.moodRating || undefined,
+          energyLevel: s.energyLevel || undefined,
+        })),
+      ),
       consistency,
       qualityFactors,
       sleepDebt,
@@ -716,7 +724,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
       recommendations: await this.generateAdvancedRecommendations(
         null,
         userId,
-        sessions.map(s => ({ id: s.id, duration: Number(s.duration), bedtime: s.bedtime, wakeTime: s.wakeTime, qualityScore: s.qualityScore })),
+        sessions.map(s => ({
+          id: s.id,
+          duration: Number(s.duration),
+          bedtime: s.bedtime,
+          wakeTime: s.wakeTime,
+          qualityScore: s.qualityScore,
+        })),
       ),
     };
   }
@@ -754,13 +768,18 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const recommendations = [];
 
     // Pattern recognition
-    const patterns = await this.identifySleepPatterns(sessions.map(s => ({
-      bedtime: s.bedtime,
-      wakeTime: s.wakeTime,
-      duration: Number(s.duration),
-      id: s.id
-    })));
-    if (patterns.weekdayWeekendDifference && patterns.weekdayWeekendDifference > 1) {
+    const patterns = await this.identifySleepPatterns(
+      sessions.map(s => ({
+        bedtime: s.bedtime,
+        wakeTime: s.wakeTime,
+        duration: Number(s.duration),
+        id: s.id,
+      })),
+    );
+    if (
+      patterns.weekdayWeekendDifference &&
+      patterns.weekdayWeekendDifference > 1
+    ) {
       insights.push({
         type: 'pattern',
         title: 'Social Sleep Lag Detected',
@@ -887,13 +906,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
         userId,
         sessions.map(s => ({
           duration: Number(s.duration),
-          qualityScore: s.qualityScore,
+          qualityScore: s.qualityScore || undefined,
           bedtime: s.bedtime,
           wakeTime: s.wakeTime,
           id: s.id,
-          moodRating: s.moodRating,
-          energyLevel: s.energyLevel,
-          createdAt: s.createdAt
+          moodRating: s.moodRating || undefined,
+          energyLevel: s.energyLevel || undefined,
+          createdAt: s.createdAt,
         })),
         insights,
       )),
@@ -975,11 +994,13 @@ export class SleepIntelligenceService extends BusinessLogicService {
     }
 
     // Consistency recommendations
-    const consistency = this.calculateSleepConsistency(sessions.map(s => ({
-      bedtime: s.bedtime,
-      wakeTime: s.wakeTime,
-      id: s.id
-    })));
+    const consistency = this.calculateSleepConsistency(
+      sessions.map(s => ({
+        bedtime: s.bedtime || new Date(),
+        wakeTime: s.wakeTime,
+        id: s.id,
+      })),
+    );
     if (
       consistency.bedtimeVariation > 60 ||
       consistency.waketimeVariation > 60
@@ -1403,7 +1424,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
     const bedtimes = sessions.map(s => this.timeToMinutes(new Date(s.bedtime)));
     const waketimes = sessions
       .filter(s => s.wakeTime)
-      .map(s => this.timeToMinutes(new Date(s.wakeTime)));
+      .map(s => this.timeToMinutes(new Date(s.wakeTime!)));
 
     const bedtimeVariation = this.calculateVariation(bedtimes);
     const waketimeVariation = this.calculateVariation(waketimes);
@@ -1466,7 +1487,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
   private static parseTimeString(timeStr: string): Date {
     const [hours, minutes] = timeStr.split(':').map(Number);
     const date = new Date();
-    date.setHours(hours, minutes, 0, 0);
+    date.setHours(hours || 0, minutes || 0, 0, 0);
     return date;
   }
 
@@ -1711,7 +1732,7 @@ export class SleepIntelligenceService extends BusinessLogicService {
       bedtime: Date | string;
       id: string;
     }>,
-  ) {
+  ): Promise<Record<string, unknown>> {
     // Handle transaction context - if null, create one
     if (!tx) {
       return prisma.$transaction(async dbTx => {

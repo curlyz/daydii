@@ -315,8 +315,18 @@ export class SleepProfileService extends BusinessLogicService {
     const chronotype = learningData.chronotype;
 
     // Sleep debt recommendations
-    if (sleepDebt && typeof sleepDebt === 'object' && 'currentDebt' in sleepDebt && typeof sleepDebt.currentDebt === 'number' && sleepDebt.currentDebt > 2) {
-      const strategy = 'recoveryStrategy' in sleepDebt && typeof sleepDebt.recoveryStrategy === 'string' ? sleepDebt.recoveryStrategy.replace('_', ' ') : 'gradual adjustment';
+    if (
+      sleepDebt &&
+      typeof sleepDebt === 'object' &&
+      'currentDebt' in sleepDebt &&
+      typeof sleepDebt.currentDebt === 'number' &&
+      sleepDebt.currentDebt > 2
+    ) {
+      const strategy =
+        'recoveryStrategy' in sleepDebt &&
+        typeof sleepDebt.recoveryStrategy === 'string'
+          ? sleepDebt.recoveryStrategy.replace('_', ' ')
+          : 'gradual adjustment';
       recommendations.push(
         `You have ${sleepDebt.currentDebt.toFixed(1)} hours of sleep debt. Consider following a ${strategy} strategy.`,
       );

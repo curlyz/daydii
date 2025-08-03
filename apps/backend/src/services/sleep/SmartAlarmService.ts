@@ -4,7 +4,7 @@
  */
 
 import { prisma } from '../../lib/prisma.js';
-import type { SmartAlarm, SleepProfile, User } from '@prisma/client';
+import type { SmartAlarm, SleepProfile, User, Prisma } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { BusinessLogicService } from '../BusinessLogic.service.js';
@@ -251,7 +251,9 @@ export class SmartAlarmService extends BusinessLogicService {
       // Calculate effectiveness metrics
       const targetWakeTime = new Date(alarm.targetWakeTime);
       const plannedWakeTime = new Date(alarm.plannedWakeTime);
-      const earliestWakeTime = alarm.earliestWakeTime ? new Date(alarm.earliestWakeTime) : new Date(alarm.targetWakeTime);
+      const earliestWakeTime = alarm.earliestWakeTime
+        ? new Date(alarm.earliestWakeTime)
+        : new Date(alarm.targetWakeTime);
 
       const wakeTimeDifference = Math.abs(
         (actualWakeTime.getTime() - targetWakeTime.getTime()) / (1000 * 60),
@@ -316,12 +318,17 @@ export class SmartAlarmService extends BusinessLogicService {
     }
 
     const validAlarms = alarms.filter(
-      a => a.adaptedWakeTime && (a.metadata as Record<string, unknown>)?.effectiveness !== undefined,
+      a =>
+        a.adaptedWakeTime &&
+        (a.metadata as Record<string, unknown>)?.effectiveness !== undefined,
     );
 
     const avgEffectiveness =
       validAlarms.reduce(
-        (sum, a) => sum + ((a.metadata as Record<string, unknown>)?.effectiveness as number || 0),
+        (sum, a) =>
+          sum +
+          (((a.metadata as Record<string, unknown>)?.effectiveness as number) ||
+            0),
         0,
       ) / validAlarms.length;
 
@@ -333,7 +340,10 @@ export class SmartAlarmService extends BusinessLogicService {
 
     const avgWakeTimeDifference =
       validAlarms.reduce(
-        (sum, a) => sum + ((a.metadata as Record<string, unknown>)?.wakeTimeDifference as number || 0),
+        (sum, a) =>
+          sum +
+          (((a.metadata as Record<string, unknown>)
+            ?.wakeTimeDifference as number) || 0),
         0,
       ) / validAlarms.length;
 
