@@ -71,9 +71,12 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   };
 
   const getScrollPosition = useCallback((): 'top' | 'middle' | 'bottom' => {
-    if (currentScrollY <= 10) return 'top';
-    if (currentScrollY >= contentHeight - scrollViewHeight - 10)
+    if (currentScrollY <= 10) {
+      return 'top';
+    }
+    if (currentScrollY >= contentHeight - scrollViewHeight - 10) {
       return 'bottom';
+    }
     return 'middle';
   }, [currentScrollY, contentHeight, scrollViewHeight]);
 
@@ -94,7 +97,9 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
           const closestPointIndex = snapToPoints.reduce(
             (prevIndex, curr, index) => {
               const prevPoint = snapToPoints[prevIndex];
-              if (prevPoint === undefined) return index;
+              if (prevPoint === undefined) {
+                return index;
+              }
               const prevDistance = Math.abs(prevPoint - y);
               const currDistance = Math.abs(curr - y);
               return currDistance < prevDistance ? index : prevIndex;
@@ -147,7 +152,9 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   );
 
   const renderScrollIndicator = () => {
-    if (!showScrollIndicator || contentHeight <= scrollViewHeight) return null;
+    if (!showScrollIndicator || contentHeight <= scrollViewHeight) {
+      return null;
+    }
 
     const indicatorHeight = Math.max(
       20,
@@ -174,7 +181,9 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   };
 
   const renderFadeEdges = () => {
-    if (!fadeEdges) return null;
+    if (!fadeEdges) {
+      return null;
+    }
 
     const [startColor, endColor] = getFadeColors();
     const showTopFade = currentScrollY > 0;
@@ -201,7 +210,9 @@ const GlassScrollView: React.FC<GlassScrollViewProps> = ({
   };
 
   const renderRefreshControl = () => {
-    if (!pullToRefresh || !onRefresh) return undefined;
+    if (!pullToRefresh || !onRefresh) {
+      return undefined;
+    }
 
     if (glassRefreshControl) {
       return (

@@ -99,7 +99,9 @@ const GlassImage: React.FC<GlassImageProps> = ({
 
   // Simple zoom functionality - double tap to zoom
   const handleDoublePress = useCallback(() => {
-    if (!enableZoom) return;
+    if (!enableZoom) {
+      return;
+    }
 
     const isZoomed = lastScale.current > 1;
     const toValue = isZoomed ? 1 : 2;
@@ -154,7 +156,9 @@ const GlassImage: React.FC<GlassImageProps> = ({
   );
 
   const renderOverlayText = () => {
-    if (!overlayText) return null;
+    if (!overlayText) {
+      return null;
+    }
     return (
       <View style={styles.textOverlay}>
         <LinearGradient

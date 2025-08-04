@@ -1,7 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+  ColorValue,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ColorValue } from 'react-native';
 
 export type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'info';
 export type BadgeSize = 'small' | 'medium' | 'large';
@@ -89,7 +95,7 @@ const SIZE_CONFIG = {
   },
 };
 
-const formatCount = (count: number, maxCount: number = 99): string => {
+const formatCount = (count: number, maxCount = 99): string => {
   if (count <= maxCount) {
     return count.toString();
   }

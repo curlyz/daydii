@@ -285,6 +285,227 @@ export const syncStatus = sqliteTable('sync_status', {
   createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
 });
 
+// Enhanced sleep sessions with full AsyncStorage data migration
+export const dailySleepRecords = sqliteTable('daily_sleep_records', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  date: text('date').notNull(), // YYYY-MM-DD format
+
+  // Core Timing (from AsyncStorage DailySleepRecord)
+  plannedBedtime: text('planned_bedtime').notNull(), // ISO timestamp
+  actualBedtime: text('actual_bedtime').notNull(), // ISO timestamp
+  wakeUpGoal: text('wake_up_goal').notNull(), // ISO timestamp
+  actualWakeUp: text('actual_wake_up').notNull(), // ISO timestamp
+  sleepDuration: integer('sleep_duration').notNull(), // minutes
+  sleepLatency: integer('sleep_latency').notNull().default(0), // minutes to fall asleep
+
+  // Performance
+  snoozeCount: integer('snooze_count').notNull().default(0),
+  snoozeTotal: integer('snooze_total').notNull().default(0), // total snooze time in minutes
+  wakeUpMethod: text('wake_up_method').notNull(), // 'music', 'podcast', 'rain_sounds'
+  wakeUpSuccess: integer('wake_up_success', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+
+  // Quality Indicators
+  sleepQuality: integer('sleep_quality').notNull(), // 1-5 scale
+  morningMood: text('morning_mood').notNull(), // 'terrible', 'poor', 'okay', 'good', 'amazing'
+  energyLevel: integer('energy_level').notNull(), // 1-5 scale
+
+  // Lifestyle Context
+  screenTimeBeforeBed: integer('screen_time_before_bed').notNull().default(0), // minutes
+  lastScreenUsage: text('last_screen_usage').notNull(), // ISO timestamp
+  physicalActivity: integer('physical_activity').notNull().default(0), // minutes of exercise
+  caffeineIntake: text('caffeine_intake', { mode: 'json' }).$type<
+    Array<{ time: Date; amount: number }>
+  >(),
+
+  // Environmental
+  roomTemperature: real('room_temperature'),
+  weatherCondition: text('weather_condition'),
+  noiseLevel: text('noise_level'), // 'quiet', 'moderate', 'noisy'
+
+  // Habit Integration
+  bedtimeRoutineCompleted: integer('bedtime_routine_completed', {
+    mode: 'boolean',
+  })
+    .notNull()
+    .default(false),
+  morningRoutineCompleted: integer('morning_routine_completed', {
+    mode: 'boolean',
+  })
+    .notNull()
+    .default(false),
+  meditationTime: integer('meditation_time'), // minutes
+  readingTime: integer('reading_time'), // minutes
+
+  // Analytics
+  sleepDebt: integer('sleep_debt').notNull().default(0), // cumulative sleep debt in minutes
+  weeklyConsistency: integer('weekly_consistency').notNull().default(0), // 0-100%
+  optimalBedtimeRecommendation: text(
+    'optimal_bedtime_recommendation'
+  ).notNull(), // ISO timestamp
+
+  createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now', 'localtime'))`),
+});
+
+// Sleep analytics and summaries (materialized views from AsyncStorage)
+export const sleepAnalytics = sqliteTable('sleep_analytics', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+
+  // Time period
+  type: text('type').notNull(), // 'weekly', 'monthly'
+  startDate: text('start_date').notNull(), // YYYY-MM-DD
+  endDate: text('end_date').notNull(), // YYYY-MM-DD
+
+  // Weekly summary data (from AsyncStorage WeeklySleepSummary)
+  averageSleepDuration: real('average_sleep_duration'),
+  consistencyScore: integer('consistency_score'), // 0-100%
+  successRate: real('success_rate'), // percentage of goals met
+  dominantPattern: text('dominant_pattern'), // 'consistent', 'improving', 'declining', etc.
+  landscapePoints: text('landscape_points', { mode: 'json' }).$type<number[]>(), // mountain/valley heights
+  waveAmplitude: real('wave_amplitude'), // consistency wave strength
+  streakDays: integer('streak_days').notNull().default(0),
+  bestDay: text('best_day'), // day of week
+  challengingDay: text('challenging_day'), // day of week
+
+  // Monthly analytics data (from AsyncStorage MonthlySleepAnalytics)
+  gardenGrowthStage: text('garden_growth_stage'), // 'seeds', 'sprouts', 'saplings', 'trees', 'flowers'
+  architecturalProgress: integer('architectural_progress'), // building blocks height
+  riverFlowSmoothness: integer('river_flow_smoothness'), // 0-100% flow consistency
+  chronotype: text('chronotype'), // 'early_bird', 'night_owl', 'flexible'
+  optimalSleepDuration: integer('optimal_sleep_duration'), // minutes
+  naturalBedtime: text('natural_bedtime'), // ISO timestamp
+  naturalWakeTime: text('natural_wake_time'), // ISO timestamp
+
+  // Correlation data (JSON stored)
+  correlationData: text('correlation_data', { mode: 'json' }).$type<{
+    screenTimeImpact?: {
+      strength: number;
+      description: string;
+      confidence: number;
+    };
+    exerciseImpact?: {
+      strength: number;
+      description: string;
+      confidence: number;
+    };
+    caffeineImpact?: {
+      strength: number;
+      description: string;
+      confidence: number;
+    };
+  }>(),
+
+  // Visual themes (JSON stored)
+  visualData: text('visual_data', { mode: 'json' }).$type<{
+    colorProfile?: {
+      primary: string;
+      secondary: string;
+      accent: string;
+      intensity: number;
+    };
+    visualMotif?: { type: string; complexity: number; symmetry: number };
+  }>(),
+
+  createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now', 'localtime'))`),
+});
+
+// Sleep streaks tracking (from AsyncStorage streak data)
+export const sleepStreaks = sqliteTable('sleep_streaks', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+
+  currentStreak: integer('current_streak').notNull().default(0),
+  bestStreak: integer('best_streak').notNull().default(0),
+  streakType: text('streak_type').notNull(), // 'sleep_goal', 'consistency', 'quality'
+  lastUpdated: text('last_updated').default(
+    sql`(datetime('now', 'localtime'))`
+  ),
+
+  // Streak metadata
+  metadata: text('metadata', { mode: 'json' }).$type<{
+    streakStartDate?: string;
+    lastSuccessDate?: string;
+    goalsMet?: number;
+    totalDays?: number;
+  }>(),
+
+  createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now', 'localtime'))`),
+});
+
+// Music assets and metadata (from AsyncStorage LocalStore)
+export const musicAssets = sqliteTable('music_assets', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+
+  // Basic metadata
+  title: text('title').notNull(),
+  artist: text('artist'),
+  duration: integer('duration'), // seconds
+  category: text('category').notNull(), // 'sleep', 'focus', 'healing', 'ambient'
+  isPremium: integer('is_premium', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+
+  // Download information
+  downloadUrl: text('download_url').notNull(),
+  localPath: text('local_path'), // null if not downloaded
+  fileSize: integer('file_size').notNull(), // bytes
+  checksum: text('checksum'),
+
+  // Usage tracking
+  downloadedAt: text('downloaded_at'),
+  lastAccessedAt: text('last_accessed_at'),
+  playCount: integer('play_count').notNull().default(0),
+
+  // Preferences
+  isFavorite: integer('is_favorite', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  isPreloaded: integer('is_preloaded', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+
+  createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
+  updatedAt: text('updated_at').default(sql`(datetime('now', 'localtime'))`),
+});
+
+// Storage statistics tracking (from AsyncStorage StorageStats)
+export const storageStatistics = sqliteTable('storage_statistics', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+
+  // Storage metrics
+  totalSize: integer('total_size').notNull(), // bytes
+  usedSize: integer('used_size').notNull(), // bytes
+  availableSize: integer('available_size').notNull(), // bytes
+  musicCount: integer('music_count').notNull().default(0),
+
+  // Categorized usage
+  sleepMusicSize: integer('sleep_music_size').notNull().default(0),
+  focusMusicSize: integer('focus_music_size').notNull().default(0),
+  healingMusicSize: integer('healing_music_size').notNull().default(0),
+  ambientMusicSize: integer('ambient_music_size').notNull().default(0),
+
+  // Cleanup tracking
+  lastCleanup: text('last_cleanup'),
+  itemsCleanedUp: integer('items_cleaned_up').notNull().default(0),
+  bytesFreed: integer('bytes_freed').notNull().default(0),
+
+  createdAt: text('created_at').default(sql`(datetime('now', 'localtime'))`),
+});
+
 // Export all tables for easy import
 export const schema = {
   users,
@@ -299,6 +520,12 @@ export const schema = {
   notifications,
   settings,
   syncStatus,
+  // New unified tables
+  dailySleepRecords,
+  sleepAnalytics,
+  sleepStreaks,
+  musicAssets,
+  storageStatistics,
 };
 
 // Type exports for TypeScript
@@ -337,3 +564,19 @@ export type NewSetting = typeof settings.$inferInsert;
 
 export type SyncStatus = typeof syncStatus.$inferSelect;
 export type NewSyncStatus = typeof syncStatus.$inferInsert;
+
+// New unified table types
+export type DailySleepRecord = typeof dailySleepRecords.$inferSelect;
+export type NewDailySleepRecord = typeof dailySleepRecords.$inferInsert;
+
+export type SleepAnalytics = typeof sleepAnalytics.$inferSelect;
+export type NewSleepAnalytics = typeof sleepAnalytics.$inferInsert;
+
+export type SleepStreak = typeof sleepStreaks.$inferSelect;
+export type NewSleepStreak = typeof sleepStreaks.$inferInsert;
+
+export type MusicAsset = typeof musicAssets.$inferSelect;
+export type NewMusicAsset = typeof musicAssets.$inferInsert;
+
+export type StorageStatistics = typeof storageStatistics.$inferSelect;
+export type NewStorageStatistics = typeof storageStatistics.$inferInsert;

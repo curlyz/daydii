@@ -4,6 +4,7 @@ import { eq, and, desc } from 'drizzle-orm';
 import { getDb } from '../database';
 import { alarms, type Alarm, type NewAlarm } from '../schema';
 import { AlarmService } from '../../services/database/Alarm.service';
+import { logger } from '@/services/logger';
 
 /**
  * Hook to manage alarms with live updates
@@ -120,7 +121,9 @@ export function useAlarms(userId: string) {
       const next = await AlarmService.getNextAlarm(userId);
       setNextAlarm(next);
     } catch (err) {
-      if (__DEV__) console.error('Failed to get next alarm:', err);
+      if (__DEV__) {
+        logger.error('Failed to get next alarm', err as Error);
+      }
     }
   }, [userId]);
 

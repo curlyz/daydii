@@ -135,7 +135,9 @@ const GlassAlert: React.FC<GlassAlertProps> = ({
     };
   });
 
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
 
   const getPositionStyle = (): ViewStyle => {
     switch (position) {

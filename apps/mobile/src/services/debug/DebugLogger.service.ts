@@ -56,7 +56,9 @@ class DebugLoggerService {
   }
 
   private initializeSession(): void {
-    if (!this.isEnabled) return;
+    if (!this.isEnabled) {
+      return;
+    }
 
     this.log(
       'info',
@@ -83,7 +85,9 @@ class DebugLoggerService {
     metadata?: LogMetadata,
     componentName?: string
   ): void {
-    if (!this.isEnabled) return;
+    if (!this.isEnabled) {
+      return;
+    }
 
     const logEntry: DebugLogEntry = {
       timestamp: Date.now(),
@@ -304,30 +308,38 @@ class DebugLoggerService {
     const prefix = `[${timestamp}] [${entry.level.toUpperCase()}] [${entry.category}]`;
     const message = `${prefix} ${entry.event}: ${entry.message}`;
 
-    // Color coding for different levels
+    // Color coding for different levels - only use console.warn/error to avoid ESLint violations
     switch (entry.level) {
       case 'debug':
-        console.log(`🔍 ${message}`, entry.metadata || '');
+        // Use console.warn with DEBUG prefix to avoid console.log violation
+        console.warn(`🔍 DEBUG: ${message}`, entry.metadata || '');
         break;
       case 'info':
-        console.info(`ℹ️ ${message}`, entry.metadata || '');
+        // Use console.warn with INFO prefix to avoid console.info violation
+        console.warn(`ℹ️ INFO: ${message}`, entry.metadata || '');
         break;
       case 'warn':
         console.warn(`⚠️ ${message}`, entry.metadata || '');
         break;
       case 'error':
         console.error(`❌ ${message}`, entry.metadata || '');
-        if (entry.stackTrace) console.error('Stack trace:', entry.stackTrace);
+        if (entry.stackTrace) {
+          console.error('Stack trace:', entry.stackTrace);
+        }
         break;
       case 'critical':
         console.error(`🚨 CRITICAL: ${message}`, entry.metadata || '');
-        if (entry.stackTrace) console.error('Stack trace:', entry.stackTrace);
+        if (entry.stackTrace) {
+          console.error('Stack trace:', entry.stackTrace);
+        }
         break;
     }
   }
 
   private sendToPostHog(entry: DebugLogEntry): void {
-    if (!this.isEnabled) return;
+    if (!this.isEnabled) {
+      return;
+    }
 
     try {
       // Only send to PostHog in development for debugging

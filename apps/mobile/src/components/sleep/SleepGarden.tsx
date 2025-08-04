@@ -303,8 +303,12 @@ const SleepGarden: React.FC<SleepGardenProps> = ({
           <View style={styles.growthStages}>
             {gardenData.map((stage, index) => {
               const getStageColor = () => {
-                if (stage.growth < 0.4) return '#8B4513';
-                if (stage.growth < 0.8) return '#22C55E';
+                if (stage.growth < 0.4) {
+                  return '#8B4513';
+                }
+                if (stage.growth < 0.8) {
+                  return '#22C55E';
+                }
                 return '#EC4899';
               };
 

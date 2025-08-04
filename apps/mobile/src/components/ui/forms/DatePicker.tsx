@@ -57,7 +57,7 @@ export interface DateRange {
   end: Date | null;
 }
 
-const getLocalizedWeekdays = (locale?: string, firstDayOfWeek: number = 0) => {
+const getLocalizedWeekdays = (locale?: string, firstDayOfWeek = 0) => {
   const baseWeekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   if (locale) {
     try {
@@ -149,7 +149,9 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
   const currentMonth = currentDate.getMonth();
 
   const openModal = useCallback(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     setIsVisible(true);
     fadeAnim.value = withTiming(1, {
       duration: GLASS_ANIMATIONS.fadeIn.duration,
@@ -184,8 +186,12 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
 
   const selectDate = useCallback(
     (date: Date) => {
-      if (minDate && date < minDate) return;
-      if (maxDate && date > maxDate) return;
+      if (minDate && date < minDate) {
+        return;
+      }
+      if (maxDate && date > maxDate) {
+        return;
+      }
 
       if (mode === 'single') {
         onChange(date);
@@ -241,8 +247,12 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
       if (mode === 'single') {
         return value ? isSameDay(date, value) : false;
       } else {
-        if (!selectedRange.start) return false;
-        if (!selectedRange.end) return isSameDay(date, selectedRange.start);
+        if (!selectedRange.start) {
+          return false;
+        }
+        if (!selectedRange.end) {
+          return isSameDay(date, selectedRange.start);
+        }
         return isDateInRange(date, selectedRange.start, selectedRange.end);
       }
     },
@@ -251,10 +261,15 @@ const GlassDatePicker: React.FC<GlassDatePickerProps> = ({
 
   const isDateDisabled = useCallback(
     (date: Date): boolean => {
-      if (minDate && date < minDate) return true;
-      if (maxDate && date > maxDate) return true;
-      if (disabledDates.some(disabledDate => isSameDay(date, disabledDate)))
+      if (minDate && date < minDate) {
         return true;
+      }
+      if (maxDate && date > maxDate) {
+        return true;
+      }
+      if (disabledDates.some(disabledDate => isSameDay(date, disabledDate))) {
+        return true;
+      }
       return false;
     },
     [minDate, maxDate, disabledDates]

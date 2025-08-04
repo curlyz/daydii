@@ -1,13 +1,25 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import PagerView from 'react-native-pager-view';
-import SleepScreen from '../screens/Sleep.screen';
-import FocusScreen from '../screens/Focus.screen';
-import HabitScreen from '../screens/Habit.screen';
-import SportScreen from '../screens/Sport.screen';
 import ScreenHeader from '../components/ui/navigation/ScreenHeader';
+import { ScreenSkeleton } from '../components/ui/loading';
 // import { useBackground } from '../contexts/Background.context';
 import { useDebugLogger } from '../hooks/useDebugLogger.hook';
+import {
+  LazySleepScreen,
+  LazyFocusScreen,
+  LazyHabitScreen,
+  LazySportScreen,
+  preloadAdjacentScreens,
+  preloadInitialScreens,
+} from '../utils/lazyScreens';
+import { usePerformanceMonitor } from '../utils/performanceMonitor';
+import {
+  learnNavigationPattern,
+  getPredictedScreens,
+} from '../utils/intelligentPreloading';
+import { logNavigationPerformanceReport } from '../utils/navigationPerformanceDashboard';
+import { logger } from '@/services/logger';
 
 // Screen titles for simple header
 const SCREEN_TITLES = ['Sleep', 'Focus', 'Habit', 'Sport'];
@@ -20,43 +32,114 @@ const SCREEN_SUBTITLES = [
 
 const SwipeNavigator: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(2); // Default to Habit
+  const [loadedScreens, setLoadedScreens] = useState<Set<number>>(new Set([2])); // Track loaded screens
   // const { setBackground } = useBackground();
   const pagerRef = useRef<PagerView>(null);
+  const previousIndexRef = useRef(2); // Track previous index for pattern learning
 
-  // Comprehensive debug logging
+  // Minimal debug logging for performance
   const logger = useDebugLogger({
     componentName: 'SwipeNavigator',
-    enableLifecycleLogging: true,
+    enableLifecycleLogging: false, // Disabled for performance
   });
 
-  // Handle page changes - simplified
+  // Lightweight performance monitoring
+  const { trackNavigation, trackNavigationLightweight, logPerformanceReport } =
+    usePerformanceMonitor();
+
+  // Optimized initialization with minimal logging
+  useEffect(() => {
+    // Fast preloading without heavy logging
+    preloadInitialScreens();
+    preloadAdjacentScreens(currentIndex);
+
+    // Performance report only in dev, less frequent
+    if (__DEV__) {
+      const reportInterval = setInterval(() => {
+        logPerformanceReport();
+        // Also log comprehensive dashboard every 10 minutes
+        if (Date.now() % 600000 < 300000) {
+          // Roughly every other interval
+          logNavigationPerformanceReport();
+        }
+      }, 300000); // 5 minutes
+
+      return () => clearInterval(reportInterval);
+    }
+  }, [logPerformanceReport, currentIndex]);
+
+  // Lightweight performance tracking
+  const trackScreenLoadTime = (
+    screenIndex: number,
+    startTime: number,
+    wasPreloaded: boolean
+  ) => {
+    const loadTime = Date.now() - startTime;
+    const screenName = SCREEN_TITLES[screenIndex];
+
+    // Use lightweight tracking to avoid blocking UI
+    trackNavigationLightweight(screenName, loadTime, wasPreloaded);
+  };
+
+  // Optimized page selection handler with intelligent preloading
   const onPageSelected = (event: { nativeEvent: { position: number } }) => {
     const index = event.nativeEvent.position;
-    const oldIndex = currentIndex;
-    const screenName = SCREEN_TITLES[index];
+    const startTime = Date.now();
+    const wasPreloaded = loadedScreens.has(index);
+    const previousIndex = previousIndexRef.current;
 
-    // Log navigation event with full context
-    logger.logNavigation('page_selected', SCREEN_TITLES[oldIndex], screenName, {
-      oldIndex,
-      newIndex: index,
-      timestamp: Date.now(),
-      triggerSource: 'PagerView.onPageSelected',
-    });
+    // Learn navigation pattern for intelligent preloading
+    if (previousIndex !== index) {
+      learnNavigationPattern(previousIndex, index);
+    }
 
+    // Update state immediately for smooth transitions
     setCurrentIndex(index);
+    setLoadedScreens(prev => new Set(prev).add(index));
+    previousIndexRef.current = index;
 
-    // Set background based on screen - DISABLED DUE TO CRASHES
-    // This is where the crashes were happening - now we'd catch them immediately!
-    // const backgrounds = ['sleep', 'focus', 'habit', 'sport'] as const;
-    // logger.info('background', 'background_change_attempt',
-    //   `Would attempt background change to: ${backgrounds[index]}`, {
-    //     targetBackground: backgrounds[index],
-    //     source: 'SwipeNavigator.onPageSelected',
-    //     disabled: true,
-    //     reason: 'Disabled due to native crashes'
-    //   });
-    // setBackground(backgrounds[index]);
+    // Async operations to avoid blocking UI
+    requestAnimationFrame(() => {
+      // Use intelligent preloading based on user patterns
+      preloadAdjacentScreens(index);
+
+      // Track performance only if screen wasn't preloaded
+      if (!wasPreloaded) {
+        trackScreenLoadTime(index, startTime, wasPreloaded);
+      }
+
+      // Debug: Log predictions in development
+      if (__DEV__) {
+        const predictions = getPredictedScreens(index);
+        if (predictions.length > 0) {
+          logger.debug(`🔮 Predictions from screen ${index}`, {
+            predictions: predictions.map(p => ({
+              screen: SCREEN_TITLES[p.index],
+              confidence: Math.round(p.confidence * 100),
+            })),
+          });
+        }
+      }
+    });
   };
+
+  // Render screen with suspense boundary
+  const renderScreen = (
+    ScreenComponent: React.ComponentType,
+    screenIndex: number,
+    screenType: 'sleep' | 'focus' | 'habit' | 'sport'
+  ) => (
+    <View key={screenType} style={styles.screenContainer}>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
+        <Suspense fallback={<ScreenSkeleton screenType={screenType} />}>
+          <ScreenComponent />
+        </Suspense>
+      </ScrollView>
+    </View>
+  );
 
   return (
     <View style={styles.container}>
@@ -72,40 +155,14 @@ const SwipeNavigator: React.FC = () => {
         onPageSelected={onPageSelected}
         scrollEnabled={true}
         overdrag={true}
-        offscreenPageLimit={1}
+        offscreenPageLimit={1} // Optimized for smooth swiping
+        pageMargin={0} // No gaps between pages
+        orientation="horizontal"
       >
-        <View key="sleep" style={styles.screenContainer}>
-          <ScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-          >
-            <SleepScreen />
-          </ScrollView>
-        </View>
-        <View key="focus" style={styles.screenContainer}>
-          <ScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-          >
-            <FocusScreen />
-          </ScrollView>
-        </View>
-        <View key="habit" style={styles.screenContainer}>
-          <ScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-          >
-            <HabitScreen />
-          </ScrollView>
-        </View>
-        <View key="sport" style={styles.screenContainer}>
-          <ScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-          >
-            <SportScreen />
-          </ScrollView>
-        </View>
+        {renderScreen(LazySleepScreen, 0, 'sleep')}
+        {renderScreen(LazyFocusScreen, 1, 'focus')}
+        {renderScreen(LazyHabitScreen, 2, 'habit')}
+        {renderScreen(LazySportScreen, 3, 'sport')}
       </PagerView>
     </View>
   );

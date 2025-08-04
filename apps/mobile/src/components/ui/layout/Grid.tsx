@@ -38,14 +38,23 @@ const GlassGrid: React.FC<GlassGridProps> = ({
   justifyContent = 'flex-start',
 }) => {
   const getResponsiveColumns = (): number => {
-    if (typeof columns === 'number') return columns;
-    if (columns === 'auto') return Math.floor(SCREEN_WIDTH / 200); // Auto-fit with min 200px width
+    if (typeof columns === 'number') {
+      return columns;
+    }
+    if (columns === 'auto') {
+      return Math.floor(SCREEN_WIDTH / 200);
+    } // Auto-fit with min 200px width
 
     if (responsive) {
-      if (SCREEN_WIDTH < 400 && responsive.small) return responsive.small;
-      if (SCREEN_WIDTH >= 400 && SCREEN_WIDTH <= 800 && responsive.medium)
+      if (SCREEN_WIDTH < 400 && responsive.small) {
+        return responsive.small;
+      }
+      if (SCREEN_WIDTH >= 400 && SCREEN_WIDTH <= 800 && responsive.medium) {
         return responsive.medium;
-      if (SCREEN_WIDTH > 800 && responsive.large) return responsive.large;
+      }
+      if (SCREEN_WIDTH > 800 && responsive.large) {
+        return responsive.large;
+      }
     }
 
     return 2; // fallback

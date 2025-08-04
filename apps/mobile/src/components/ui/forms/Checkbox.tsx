@@ -109,7 +109,9 @@ const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
   }, [checked, checkOpacity, checkScale, boxAnimation]);
 
   const handlePress = () => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     // Bounce animation for press feedback
     boxScale.value = withSequence(

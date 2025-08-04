@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import GlassCard, { GlassButton } from '../ui/layout/Card';
 import { SmartAlarmService } from '../../services/database/SmartAlarm.service';
 import { NewSleepProfile } from '../../db/schema';
+import { logger } from '@/services/logger';
 
 interface SleepProfileSetupProps {
   userId: string;
@@ -51,7 +52,9 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
       await SmartAlarmService.createSleepProfile(profileData);
       onProfileCreated();
     } catch (error) {
-      if (__DEV__) console.error('Failed to create sleep profile:', error);
+      if (__DEV__) {
+        logger.error('Failed to create sleep profile', error as Error);
+      }
       // Handle error - could show toast or alert
     } finally {
       setLoading(false);
@@ -59,9 +62,15 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
   };
 
   const formatHour = (hour: number): string => {
-    if (hour === 0) return '12 AM';
-    if (hour < 12) return `${hour} AM`;
-    if (hour === 12) return '12 PM';
+    if (hour === 0) {
+      return '12 AM';
+    }
+    if (hour < 12) {
+      return `${hour} AM`;
+    }
+    if (hour === 12) {
+      return '12 PM';
+    }
     return `${hour - 12} PM`;
   };
 

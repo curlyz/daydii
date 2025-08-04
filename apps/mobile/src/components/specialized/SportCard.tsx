@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { SportClub, SportType } from '../../types/sport';
 import { useUIColors } from '../../hooks/useUIColors.hook';
@@ -42,10 +42,8 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
     onLongPress?.(club);
   };
 
-  const getSportIcon = (
-    sportType: SportType
-  ): keyof typeof Ionicons.glyphMap => {
-    const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
+  const getSportIcon = (sportType: SportType): IconName => {
+    const iconMap: Record<SportType, IconName> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',
@@ -67,15 +65,25 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
     const diffMs = now.getTime() - date.getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 0) return 'Active today';
-    if (diffDays === 1) return 'Active yesterday';
-    if (diffDays < 7) return `Active ${diffDays} days ago`;
-    if (diffDays < 30) return `Active ${Math.floor(diffDays / 7)} weeks ago`;
+    if (diffDays === 0) {
+      return 'Active today';
+    }
+    if (diffDays === 1) {
+      return 'Active yesterday';
+    }
+    if (diffDays < 7) {
+      return `Active ${diffDays} days ago`;
+    }
+    if (diffDays < 30) {
+      return `Active ${Math.floor(diffDays / 7)} weeks ago`;
+    }
     return 'Inactive';
   };
 
   const formatDistance = (distance: number): string => {
-    if (distance < 1) return `${Math.round(distance * 1000)}m`;
+    if (distance < 1) {
+      return `${Math.round(distance * 1000)}m`;
+    }
     return `${distance.toFixed(1)}km`;
   };
 
@@ -92,7 +100,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
         <View style={styles.header}>
           <View style={styles.titleSection}>
             <View style={styles.titleRow}>
-              <Ionicons
+              <Icon
                 name={getSportIcon(club.sportType)}
                 size={24}
                 color={uiColors.primary}
@@ -109,7 +117,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
           <View style={styles.statsSection}>
             {showDistance && club.distance !== undefined && (
               <View style={styles.statItem}>
-                <Ionicons
+                <Icon
                   name="location-outline"
                   size={14}
                   color={uiColors.primary}
@@ -131,11 +139,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
         {/* Location & Details */}
         <View style={styles.detailsSection}>
           <View style={styles.locationRow}>
-            <Ionicons
-              name="location"
-              size={16}
-              color="rgba(255, 255, 255, 0.7)"
-            />
+            <Icon name="location" size={16} color="rgba(255, 255, 255, 0.7)" />
             <Text style={styles.locationText} numberOfLines={1}>
               {club.location.description}
             </Text>
@@ -144,7 +148,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
           {/* Meeting Times or Last Active */}
           {showLastActive ? (
             <View style={styles.activityRow}>
-              <Ionicons
+              <Icon
                 name="time-outline"
                 size={16}
                 color="rgba(255, 255, 255, 0.7)"
@@ -156,7 +160,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
           ) : (
             club.meetingTimes.length > 0 && (
               <View style={styles.activityRow}>
-                <Ionicons
+                <Icon
                   name="calendar-outline"
                   size={16}
                   color="rgba(255, 255, 255, 0.7)"
@@ -189,7 +193,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
           <View style={styles.privacySection}>
             {!club.isPublic && (
               <View style={styles.privacyChip}>
-                <Ionicons
+                <Icon
                   name="lock-closed"
                   size={12}
                   color="rgba(255, 255, 255, 0.8)"
@@ -199,7 +203,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
             )}
             {club.requiresApproval && (
               <View style={styles.privacyChip}>
-                <Ionicons
+                <Icon
                   name="checkmark-circle"
                   size={12}
                   color="rgba(255, 255, 255, 0.8)"
@@ -213,7 +217,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
 
       {/* Chevron Arrow */}
       <View style={styles.chevronContainer}>
-        <Ionicons
+        <Icon
           name="chevron-forward"
           size={20}
           color="rgba(255, 255, 255, 0.6)"

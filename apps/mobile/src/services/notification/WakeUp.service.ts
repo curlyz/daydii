@@ -3,6 +3,7 @@ import {
   alarmAudioService,
   AlarmMethodType,
 } from '../audio/AlarmAudio.service';
+import { logger } from '@/services/logger';
 
 export type WakeUpMethodType = AlarmMethodType;
 export type CommitmentLevel = 'gentle' | 'balanced' | 'strict';
@@ -35,10 +36,11 @@ class WakeUpService {
     const { method, commitmentLevel } = config;
 
     try {
-      if (__DEV__)
-        console.log(
+      if (__DEV__) {
+        logger.debug(
           `Starting wake-up with ${method.type} (${commitmentLevel} mode)`
         );
+      }
 
       // Start audio with AlarmAudioService
       await alarmAudioService.play(method.type, 'wakeup', {
@@ -49,7 +51,9 @@ class WakeUpService {
       // Start volume ramping
       await this.startVolumeRamp(commitmentLevel);
     } catch (error) {
-      if (__DEV__) console.error('Wake-up execution failed:', error);
+      if (__DEV__) {
+        console.error('Wake-up execution failed:', error);
+      }
       throw error;
     }
   }
@@ -69,7 +73,9 @@ class WakeUpService {
 
   private async startVolumeRamp(commitment: CommitmentLevel): Promise<void> {
     const audioState = alarmAudioService.getState();
-    if (!audioState.isPlaying) return;
+    if (!audioState.isPlaying) {
+      return;
+    }
 
     const rampSettings = this.getVolumeRampSettings(commitment);
     const stepSize = rampSettings.maxVolume / rampSettings.steps;
@@ -96,10 +102,14 @@ class WakeUpService {
       try {
         // Note: This would require extending AudioController to support volume changes
         // For now, we'll log the volume progression
-        if (__DEV__) console.log(`Volume ramp: ${targetVolume.toFixed(2)}`);
+        if (__DEV__) {
+          logger.debug(`Volume ramp: ${targetVolume.toFixed(2)}`);
+        }
         currentStep++;
       } catch (error) {
-        if (__DEV__) console.error('Volume adjustment failed:', error);
+        if (__DEV__) {
+          console.error('Volume adjustment failed:', error);
+        }
       }
     }, intervalMs);
   }
@@ -143,7 +153,9 @@ class WakeUpService {
       // Stop audio through alarm audio service
       await alarmAudioService.stop(500);
     } catch (error) {
-      if (__DEV__) console.error('Failed to stop wake-up:', error);
+      if (__DEV__) {
+        console.error('Failed to stop wake-up:', error);
+      }
     }
   }
 
@@ -155,8 +167,9 @@ class WakeUpService {
         volume: 0.3,
       });
     } catch (error) {
-      if (__DEV__)
+      if (__DEV__) {
         console.warn(`Preview for ${methodType} not available:`, error);
+      }
       throw error;
     }
   }
@@ -166,7 +179,9 @@ class WakeUpService {
       // Stop preview through alarm audio service
       await alarmAudioService.stop(500);
     } catch (error) {
-      if (__DEV__) console.error('Failed to stop preview:', error);
+      if (__DEV__) {
+        console.error('Failed to stop preview:', error);
+      }
     }
   }
 

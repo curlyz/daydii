@@ -34,12 +34,16 @@ const GlassSpacing: React.FC<GlassSpacingProps> = ({
   debug = false,
 }) => {
   const getSpacingValue = (): number => {
-    if (typeof size === 'number') return size;
+    if (typeof size === 'number') {
+      return size;
+    }
     return SPACING_SCALE[size];
   };
 
   const getDebugStyles = () => {
-    if (!debug) return {};
+    if (!debug) {
+      return {};
+    }
 
     const debugColors = {
       default: 'rgba(255, 0, 0, 0.1)',
@@ -118,8 +122,12 @@ export const GlassMargin: React.FC<{
   style,
 }) => {
   const getMarginValue = (value?: SpacingSize): number => {
-    if (value === undefined) return 0;
-    if (typeof value === 'number') return value;
+    if (value === undefined) {
+      return 0;
+    }
+    if (typeof value === 'number') {
+      return value;
+    }
     return SPACING_SCALE[value];
   };
 
@@ -129,10 +137,18 @@ export const GlassMargin: React.FC<{
     const value = getMarginValue(size);
     marginStyle.margin = value;
   } else {
-    if (top !== undefined) marginStyle.marginTop = getMarginValue(top);
-    if (bottom !== undefined) marginStyle.marginBottom = getMarginValue(bottom);
-    if (left !== undefined) marginStyle.marginLeft = getMarginValue(left);
-    if (right !== undefined) marginStyle.marginRight = getMarginValue(right);
+    if (top !== undefined) {
+      marginStyle.marginTop = getMarginValue(top);
+    }
+    if (bottom !== undefined) {
+      marginStyle.marginBottom = getMarginValue(bottom);
+    }
+    if (left !== undefined) {
+      marginStyle.marginLeft = getMarginValue(left);
+    }
+    if (right !== undefined) {
+      marginStyle.marginRight = getMarginValue(right);
+    }
     if (horizontal !== undefined) {
       marginStyle.marginHorizontal = getMarginValue(horizontal);
     }
@@ -166,8 +182,12 @@ export const GlassPadding: React.FC<{
   style,
 }) => {
   const getPaddingValue = (value?: SpacingSize): number => {
-    if (value === undefined) return 0;
-    if (typeof value === 'number') return value;
+    if (value === undefined) {
+      return 0;
+    }
+    if (typeof value === 'number') {
+      return value;
+    }
     return SPACING_SCALE[value];
   };
 
@@ -177,11 +197,18 @@ export const GlassPadding: React.FC<{
     const value = getPaddingValue(size);
     paddingStyle.padding = value;
   } else {
-    if (top !== undefined) paddingStyle.paddingTop = getPaddingValue(top);
-    if (bottom !== undefined)
+    if (top !== undefined) {
+      paddingStyle.paddingTop = getPaddingValue(top);
+    }
+    if (bottom !== undefined) {
       paddingStyle.paddingBottom = getPaddingValue(bottom);
-    if (left !== undefined) paddingStyle.paddingLeft = getPaddingValue(left);
-    if (right !== undefined) paddingStyle.paddingRight = getPaddingValue(right);
+    }
+    if (left !== undefined) {
+      paddingStyle.paddingLeft = getPaddingValue(left);
+    }
+    if (right !== undefined) {
+      paddingStyle.paddingRight = getPaddingValue(right);
+    }
     if (horizontal !== undefined) {
       paddingStyle.paddingHorizontal = getPaddingValue(horizontal);
     }
@@ -293,8 +320,12 @@ export const GlassResponsiveSpacing: React.FC<{
   };
 
   const getResponsiveSize = (): SpacingSize => {
-    if (screenWidth < breakpoints.small) return small;
-    if (screenWidth <= breakpoints.medium) return medium;
+    if (screenWidth < breakpoints.small) {
+      return small;
+    }
+    if (screenWidth <= breakpoints.medium) {
+      return medium;
+    }
     return large;
   };
 
@@ -307,7 +338,9 @@ export const GlassResponsiveSpacing: React.FC<{
 
 // Utility functions for getting spacing values
 export const getSpacingValue = (size: SpacingSize): number => {
-  if (typeof size === 'number') return size;
+  if (typeof size === 'number') {
+    return size;
+  }
   return SPACING_SCALE[size];
 };
 

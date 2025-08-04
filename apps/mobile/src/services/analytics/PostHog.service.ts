@@ -1,5 +1,6 @@
 import { PostHog } from 'posthog-react-native';
 import { Platform } from 'react-native';
+// Removed logger import to prevent circular dependency
 
 /**
  * PostHog Analytics Service
@@ -52,10 +53,10 @@ class AnalyticsService {
       this.initialized = true;
 
       if (__DEV__) {
-        console.log('Analytics initialized successfully');
+        console.log('🐛 DEBUG: Analytics initialized successfully');
       }
     } catch (error) {
-      console.error('Analytics initialization failed:', error);
+      console.error('💥 Analytics initialization failed', error);
       throw error; // Fail fast - don't hide this
     }
   }
@@ -69,12 +70,12 @@ class AnalyticsService {
   ): void {
     // Console logging for all events
     if (__DEV__) {
-      console.log(`📊 Analytics: ${event}`, properties);
+      console.log(`🐛 DEBUG: 📊 Analytics: ${event}`, { properties });
     }
 
     if (!this.initialized || !this.posthog) {
       if (__DEV__) {
-        console.warn('⚠️ Analytics not initialized, skipping event:', event);
+        console.warn('⚠️ Analytics not initialized, skipping event', { event });
       }
       return;
     }
@@ -88,7 +89,7 @@ class AnalyticsService {
 
     // Additional console log for successful tracking
     if (__DEV__) {
-      console.log(`✅ Tracked to PostHog: ${event}`, eventData);
+      console.log(`🐛 DEBUG: ✅ Tracked to PostHog: ${event}`, { eventData });
     }
   }
 
@@ -99,7 +100,9 @@ class AnalyticsService {
     userId: string,
     properties?: Record<string, string | number | boolean | undefined | null>
   ): void {
-    if (!this.initialized || !this.posthog) return;
+    if (!this.initialized || !this.posthog) {
+      return;
+    }
 
     this.posthog.identify(userId, {
       ...properties,
@@ -114,7 +117,9 @@ class AnalyticsService {
     screenName: string,
     properties?: Record<string, string | number | boolean | undefined | null>
   ): void {
-    if (!this.initialized || !this.posthog) return;
+    if (!this.initialized || !this.posthog) {
+      return;
+    }
 
     this.posthog.screen(screenName, {
       ...properties,
@@ -129,11 +134,8 @@ class AnalyticsService {
     error: Error,
     context?: Record<string, string | number | boolean | undefined | null>
   ): void {
-    // Always console.error for errors
-    console.error('💥 Error tracked:', error.message, error);
-    if (context) {
-      console.error('📍 Error context:', context);
-    }
+    // Direct console error logging without importing logger
+    console.error('💥 Error tracked', error, context);
 
     this.track('error', {
       error_message: error.message,
@@ -147,7 +149,9 @@ class AnalyticsService {
    * Check feature flags
    */
   isFeatureEnabled(flag: string): boolean {
-    if (!this.initialized || !this.posthog) return false;
+    if (!this.initialized || !this.posthog) {
+      return false;
+    }
     return this.posthog.isFeatureEnabled(flag);
   }
 
@@ -155,7 +159,9 @@ class AnalyticsService {
    * Get feature flag value
    */
   getFeatureFlag(flag: string): string | boolean | undefined {
-    if (!this.initialized || !this.posthog) return undefined;
+    if (!this.initialized || !this.posthog) {
+      return undefined;
+    }
     return this.posthog.getFeatureFlag(flag);
   }
 
@@ -165,7 +171,9 @@ class AnalyticsService {
   setUserProperties(
     properties: Record<string, string | number | boolean | undefined | null>
   ): void {
-    if (!this.initialized || !this.posthog) return;
+    if (!this.initialized || !this.posthog) {
+      return;
+    }
     this.posthog.capture('$set', properties);
   }
 
@@ -173,7 +181,9 @@ class AnalyticsService {
    * Reset user session (logout)
    */
   reset(): void {
-    if (!this.initialized || !this.posthog) return;
+    if (!this.initialized || !this.posthog) {
+      return;
+    }
     this.posthog.reset();
   }
 
@@ -181,7 +191,9 @@ class AnalyticsService {
    * Flush events immediately
    */
   flush(): void {
-    if (!this.initialized || !this.posthog) return;
+    if (!this.initialized || !this.posthog) {
+      return;
+    }
     this.posthog.flush();
   }
 }

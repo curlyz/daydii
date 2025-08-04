@@ -63,7 +63,9 @@ class LocalDataStoreService {
         await FileSystem.makeDirectoryAsync(this.musicDirectory, {
           intermediates: true,
         });
-        logger.debug('Music directory created', { directory: this.musicDirectory });
+        logger.debug('Music directory created', {
+          directory: this.musicDirectory,
+        });
       }
     } catch (error) {
       logger.error('Failed to initialize directories', error);
@@ -106,11 +108,15 @@ class LocalDataStoreService {
           status: 'downloading',
         };
 
-        if (onProgress) onProgress(progress);
+        if (onProgress) {
+          onProgress(progress);
+        }
 
         // Notify any registered listeners
         const listener = this.downloadListeners.get(asset.id);
-        if (listener) listener(progress);
+        if (listener) {
+          listener(progress);
+        }
       };
 
       // Start download
@@ -142,7 +148,9 @@ class LocalDataStoreService {
         status: 'completed',
       };
 
-      if (onProgress) onProgress(completionProgress);
+      if (onProgress) {
+        onProgress(completionProgress);
+      }
 
       return localPath;
     } catch (error) {
@@ -164,7 +172,9 @@ class LocalDataStoreService {
         status: 'failed',
       };
 
-      if (onProgress) onProgress(failureProgress);
+      if (onProgress) {
+        onProgress(failureProgress);
+      }
 
       throw error;
     }
@@ -178,7 +188,9 @@ class LocalDataStoreService {
       const metadata = await this.getMusicMetadata();
       const asset = metadata.find(m => m.id === assetId);
 
-      if (!asset?.localPath) return null;
+      if (!asset?.localPath) {
+        return null;
+      }
 
       // Verify file still exists
       const fileInfo = await FileSystem.getInfoAsync(asset.localPath);
@@ -239,7 +251,9 @@ class LocalDataStoreService {
       const metadata = await this.getMusicMetadata();
       const asset = metadata.find(m => m.id === assetId);
 
-      if (!asset?.localPath) return true;
+      if (!asset?.localPath) {
+        return true;
+      }
 
       // Delete physical file
       await FileSystem.deleteAsync(asset.localPath, { idempotent: true });
@@ -262,8 +276,8 @@ class LocalDataStoreService {
    * Clean up old or unused music files
    */
   public async cleanupStorage(
-    maxAgeInDays: number = 30,
-    maxSizeInMB: number = 500
+    maxAgeInDays = 30,
+    maxSizeInMB = 500
   ): Promise<StorageStats> {
     try {
       logger.info('Starting storage cleanup');
@@ -275,7 +289,9 @@ class LocalDataStoreService {
       // Find candidates for deletion (old or large files)
       const deletionCandidates = metadata
         .filter(asset => {
-          if (!asset.localPath || !asset.lastAccessedAt) return false;
+          if (!asset.localPath || !asset.lastAccessedAt) {
+            return false;
+          }
 
           const lastAccessed = new Date(asset.lastAccessedAt).getTime();
           return lastAccessed < maxAge;
@@ -295,14 +311,16 @@ class LocalDataStoreService {
         const targetReduction = currentStats.usedSize - maxSizeInBytes;
 
         for (const candidate of deletionCandidates) {
-          if (freedBytes >= targetReduction) break;
+          if (freedBytes >= targetReduction) {
+            break;
+          }
 
           const success = await this.deleteMusic(candidate.id);
           if (success) {
             freedBytes += candidate.fileSize;
             logger.info('Cleaned up storage item', {
               title: candidate.title,
-              sizeMB: (candidate.fileSize / 1024 / 1024).toFixed(1)
+              sizeMB: (candidate.fileSize / 1024 / 1024).toFixed(1),
             });
           }
         }
@@ -310,7 +328,7 @@ class LocalDataStoreService {
 
       const updatedStats = await this.updateStorageStats();
       logger.success('Cleanup completed', {
-        freedMB: (freedBytes / 1024 / 1024).toFixed(1)
+        freedMB: (freedBytes / 1024 / 1024).toFixed(1),
       });
 
       return updatedStats;
@@ -376,7 +394,7 @@ class LocalDataStoreService {
    */
   public async preloadPopularMusic(
     assets: MusicAsset[],
-    maxSizeInMB: number = 50
+    maxSizeInMB = 50
   ): Promise<void> {
     try {
       logger.info('Starting music preload');
@@ -406,13 +424,16 @@ class LocalDataStoreService {
             totalDownloaded += asset.fileSize;
             logger.success('Preloaded asset', { title: asset.title });
           } catch (error) {
-            logger.warn('Failed to preload asset', { title: asset.title, error: error.message });
+            logger.warn('Failed to preload asset', {
+              title: asset.title,
+              error: error.message,
+            });
           }
         }
       }
 
       logger.success('Preload completed', {
-        downloadedMB: (totalDownloaded / 1024 / 1024).toFixed(1)
+        downloadedMB: (totalDownloaded / 1024 / 1024).toFixed(1),
       });
     } catch (error) {
       logger.error('Music preload failed', error);

@@ -200,7 +200,9 @@ export const GlassTableHeader: React.FC<GlassTableHeaderProps> = ({
   const sizeStyle = SizeStyles[size];
 
   const renderSortIndicator = () => {
-    if (!sortable) return null;
+    if (!sortable) {
+      return null;
+    }
 
     return (
       <Text style={[styles.sortIndicator, { fontSize: sizeStyle.fontSize }]}>
@@ -283,7 +285,9 @@ export function GlassTable<T extends GlassTableData>({
 
   const handleSort = useCallback(
     (columnKey: string) => {
-      if (!onSort) return;
+      if (!onSort) {
+        return;
+      }
 
       let newDirection: GlassTableSortDirection = 'asc';
       if (sortBy === columnKey) {
@@ -302,7 +306,9 @@ export function GlassTable<T extends GlassTableData>({
   );
 
   const renderHeader = useCallback(() => {
-    if (!showHeader) return null;
+    if (!showHeader) {
+      return null;
+    }
 
     return (
       <View style={[styles.headerRow, bordered && styles.bordered]}>
@@ -506,7 +512,9 @@ export const GlassSimpleTable: React.FC<{
   size = 'md' as GlassTableSize,
   style,
 }) => {
-  if (data.length === 0) return null;
+  if (data.length === 0) {
+    return null;
+  }
 
   const keys = Object.keys(data[0]);
   const columns: GlassTableColumn[] = keys.map(key => ({

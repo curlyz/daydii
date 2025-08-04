@@ -1,5 +1,6 @@
 import { runOnJS, SharedValue } from 'react-native-reanimated';
 import type { NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { logger } from '@/services/logger';
 
 /**
  * Safe worklet wrapper that catches errors and reports them to JS thread
@@ -16,7 +17,9 @@ export const safeWorklet = (
     if (errorHandler) {
       runOnJS(errorHandler)(String(error));
     } else {
-      runOnJS(console.error)('Worklet error:', String(error));
+      runOnJS((msg: string) => logger.error('Worklet error', new Error(msg)))(
+        String(error)
+      );
     }
   }
 };
@@ -34,7 +37,9 @@ export const createSafeScrollHandler = (
         handler(event);
       },
       error => {
-        runOnJS(console.error)('Scroll handler error:', error);
+        runOnJS((msg: string) =>
+          logger.error('Scroll handler error', new Error(msg))
+        )(error);
       }
     );
   };

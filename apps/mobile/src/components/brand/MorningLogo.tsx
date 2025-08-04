@@ -85,7 +85,9 @@ const MorningLogo: React.FC<MorningLogoProps> = ({
   const opacityAnim = useSharedValue(0.8);
 
   useEffect(() => {
-    if (!animated) return;
+    if (!animated) {
+      return;
+    }
 
     // Create organic breathing animation
     scaleAnim.value = withRepeat(

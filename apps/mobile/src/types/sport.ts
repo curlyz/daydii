@@ -7,6 +7,7 @@ export type SportType =
   | 'basketball'
   | 'volleyball'
   | 'swimming'
+  | 'fitness'
   | 'hiking'
   | 'yoga'
   | 'soccer'
@@ -67,11 +68,13 @@ export interface SportClub {
 export interface CreateClubRequest {
   name: string;
   description: string;
+  locationDescription: string;
   sportType: SportType;
   location: Location;
   meetingTimes: MeetingTime[];
   isPublic: boolean;
   requiresApproval: boolean;
+  maxMembers?: number;
   image?: string;
 }
 

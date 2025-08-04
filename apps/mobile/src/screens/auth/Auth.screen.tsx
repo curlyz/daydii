@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { logger } from '@/services/logger';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import { useSSO } from '@clerk/clerk-expo';
-import * as WebBrowser from 'expo-web-browser';
-import * as Linking from 'expo-linking';
+import * as AuthSession from 'expo-auth-session';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   useSharedValue,
@@ -37,18 +36,12 @@ const AuthModal: React.FC = () => {
   const backdropOpacity = useSharedValue(0);
   const spinValue = useSharedValue(0);
 
-  // Warm up browser for better performance
+  // Initialize component animations
   useEffect(() => {
-    WebBrowser.warmUpAsync();
-
     // Entrance animation
     modalScale.value = withSpring(1, { damping: 20, stiffness: 300 });
     modalOpacity.value = withTiming(1, { duration: 300 });
     backdropOpacity.value = withTiming(1, { duration: 400 });
-
-    return () => {
-      WebBrowser.coolDownAsync();
-    };
   }, [modalScale, modalOpacity, backdropOpacity]);
 
   // Animation styles
@@ -80,17 +73,23 @@ const AuthModal: React.FC = () => {
       const { createdSessionId, signIn, signUp, setActive } =
         await startSSOFlow({
           strategy: 'oauth_google',
-          redirectUrl: Linking.createURL('/'),
+          redirectUrl: AuthSession.makeRedirectUri(),
         });
 
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         dismissModal();
       } else if (signIn || signUp) {
-        logger.debug('Additional steps required', { signIn: !!signIn, signUp: !!signUp });
+        logger.debug('Additional steps required', {
+          signIn: !!signIn,
+          signUp: !!signUp,
+        });
       }
     } catch (err: unknown) {
-      logger.error('Google OAuth error', err instanceof Error ? err : new Error(String(err)));
+      logger.error(
+        'Google OAuth error',
+        err instanceof Error ? err : new Error(String(err))
+      );
       // TODO: Show toast notification
     } finally {
       setLoadingState(null);
@@ -113,17 +112,23 @@ const AuthModal: React.FC = () => {
       const { createdSessionId, signIn, signUp, setActive } =
         await startSSOFlow({
           strategy: 'oauth_apple',
-          redirectUrl: Linking.createURL('/'),
+          redirectUrl: AuthSession.makeRedirectUri(),
         });
 
       if (createdSessionId && setActive) {
         await setActive({ session: createdSessionId });
         dismissModal();
       } else if (signIn || signUp) {
-        logger.debug('Additional steps required', { signIn: !!signIn, signUp: !!signUp });
+        logger.debug('Additional steps required', {
+          signIn: !!signIn,
+          signUp: !!signUp,
+        });
       }
     } catch (err: unknown) {
-      logger.error('Apple OAuth error', err instanceof Error ? err : new Error(String(err)));
+      logger.error(
+        'Apple OAuth error',
+        err instanceof Error ? err : new Error(String(err))
+      );
       // TODO: Show toast notification
     } finally {
       setLoadingState(null);
@@ -197,14 +202,14 @@ const AuthModal: React.FC = () => {
                       <Animated.View
                         style={[styles.loadingSpinner, animatedSpinStyle]}
                       >
-                        <Ionicons
+                        <Icon
                           name="refresh"
                           size={20}
                           color="rgba(255, 255, 255, 0.9)"
                         />
                       </Animated.View>
                     ) : (
-                      <Ionicons
+                      <Icon
                         name="logo-google"
                         size={20}
                         color="rgba(255, 255, 255, 0.9)"
@@ -236,14 +241,14 @@ const AuthModal: React.FC = () => {
                       <Animated.View
                         style={[styles.loadingSpinner, animatedSpinStyle]}
                       >
-                        <Ionicons
+                        <Icon
                           name="refresh"
                           size={20}
                           color="rgba(255, 255, 255, 0.9)"
                         />
                       </Animated.View>
                     ) : (
-                      <Ionicons
+                      <Icon
                         name="logo-apple"
                         size={20}
                         color="rgba(255, 255, 255, 0.9)"
@@ -290,7 +295,7 @@ const AuthModal: React.FC = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.guestContent}>
-                  <Ionicons
+                  <Icon
                     name="person-outline"
                     size={18}
                     color="rgba(255, 255, 255, 0.7)"
@@ -302,7 +307,7 @@ const AuthModal: React.FC = () => {
                   >
                     Continue as Guest
                   </GlassText>
-                  <Ionicons
+                  <Icon
                     name="arrow-forward"
                     size={16}
                     color="rgba(255, 255, 255, 0.5)"

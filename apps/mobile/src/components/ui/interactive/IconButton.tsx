@@ -97,7 +97,9 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
   };
 
   const handlePressIn = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(0.95, {
       stiffness: 300,
@@ -113,7 +115,9 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
   };
 
   const handlePressOut = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(1, {
       stiffness: 300,
@@ -125,7 +129,9 @@ export const GlassIconButton: React.FC<GlassIconButtonProps> = ({
   };
 
   const handlePress = () => {
-    if (disabled || loading || !onPress) return;
+    if (disabled || loading || !onPress) {
+      return;
+    }
     onPress();
   };
 

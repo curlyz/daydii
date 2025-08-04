@@ -127,7 +127,7 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 
   const filteredOptions = useMemo(() => {
     if (!searchQuery.trim()) {
-      let sortedOptions = [...options];
+      const sortedOptions = [...options];
 
       // Apply sorting
       if (sortBy) {
@@ -192,12 +192,16 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   }, [options, searchQuery, enableFuzzySearch, sortBy]);
 
   const groupedOptions = useMemo(() => {
-    if (!groupBy) return { '': filteredOptions };
+    if (!groupBy) {
+      return { '': filteredOptions };
+    }
 
     const groups: Record<string, DropdownOption[]> = {};
     filteredOptions.forEach(option => {
       const group = groupBy(option);
-      if (!groups[group]) groups[group] = [];
+      if (!groups[group]) {
+        groups[group] = [];
+      }
       groups[group].push(option);
     });
 
@@ -205,7 +209,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   }, [filteredOptions, groupBy]);
 
   const displayValue = useMemo(() => {
-    if (selectedValues.length === 0) return placeholder;
+    if (selectedValues.length === 0) {
+      return placeholder;
+    }
 
     if (multiSelect) {
       if (selectedValues.length === 1) {
@@ -220,7 +226,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   }, [selectedValues, multiSelect, options, placeholder]);
 
   const openModal = useCallback(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     setIsVisible(true);
     setSearchQuery('');
 
@@ -259,7 +267,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
 
   const selectOption = useCallback(
     (option: DropdownOption) => {
-      if (option.disabled) return;
+      if (option.disabled) {
+        return;
+      }
 
       if (multiSelect) {
         const isSelected = selectedValues.includes(option.value);
@@ -288,7 +298,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   );
 
   const selectAll = useCallback(() => {
-    if (!multiSelect) return;
+    if (!multiSelect) {
+      return;
+    }
 
     const availableOptions = filteredOptions.filter(opt => !opt.disabled);
     const limitedOptions = maxSelections
@@ -308,7 +320,9 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
   }, [multiSelect, filteredOptions, maxSelections, onChange]);
 
   const clearAll = useCallback(() => {
-    if (!multiSelect) return;
+    if (!multiSelect) {
+      return;
+    }
 
     setSelectedValues([]);
     onChange({ label: '', value: '' });

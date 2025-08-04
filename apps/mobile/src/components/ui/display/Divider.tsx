@@ -139,7 +139,9 @@ const GlassDivider: React.FC<GlassDividerProps> = ({
   };
 
   const renderWithLabel = () => {
-    if (!label) return renderDividerContent();
+    if (!label) {
+      return renderDividerContent();
+    }
 
     if (orientation === 'vertical') {
       // For vertical dividers with labels, stack them vertically

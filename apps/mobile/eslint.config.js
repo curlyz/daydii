@@ -6,6 +6,12 @@ import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import reactNativePlugin from 'eslint-plugin-react-native';
 import reanimatedPlugin from 'eslint-plugin-reanimated';
 import importPlugin from 'eslint-plugin-import';
+import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+
+// ES module equivalent of __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export default [
   // Global ignores - must be the first config object
@@ -16,7 +22,7 @@ export default [
       'node_modules/**/*',
       'ios/Pods/**/*',
       'ios/build/**/*',
-      '.expo/**/*'
+      '.expo/**/*',
     ],
   },
   // JavaScript files configuration
@@ -52,7 +58,8 @@ export default [
         ecmaFeatures: {
           jsx: true,
         },
-        project: './tsconfig.json',
+        project: ['./tsconfig.json'],
+        tsconfigRootDir: __dirname,
       },
       globals: {
         console: 'readonly',
@@ -85,6 +92,14 @@ export default [
         { argsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
+      // '@typescript-eslint/prefer-const': 'error', // Disabled due to plugin compatibility
+      '@typescript-eslint/no-var-requires': 'error',
+      '@typescript-eslint/explicit-function-return-type': 'off', // Too restrictive for React components
+      '@typescript-eslint/no-empty-function': 'warn',
+      '@typescript-eslint/no-inferrable-types': 'warn',
+      '@typescript-eslint/prefer-for-of': 'warn',
+      '@typescript-eslint/prefer-includes': 'warn',
+      '@typescript-eslint/prefer-string-starts-ends-with': 'warn',
 
       // React rules
       'react/jsx-uses-react': 'off', // Not needed with new JSX transform
@@ -134,6 +149,34 @@ export default [
         },
       ],
 
+      // Function length and complexity rules for code quality
+      'max-lines-per-function': [
+        'warn',
+        {
+          max: 50,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+      complexity: ['warn', { max: 10 }],
+      'max-depth': ['warn', { max: 4 }],
+      'max-params': ['warn', { max: 4 }],
+
+      // General code quality rules
+      'prefer-const': 'error',
+      'no-var': 'error',
+      'no-duplicate-imports': 'error',
+      'no-unused-expressions': 'error',
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      eqeqeq: ['error', 'always'],
+      curly: ['error', 'all'],
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+
+      // Documentation requirements - JSDoc rules deprecated in ESLint 9.x
+      // Use @typescript-eslint/prefer-function-type or external JSDoc plugin if needed
+
       // Custom rule to catch direct .value access during render (the crash we just fixed!)
       'no-restricted-syntax': [
         'error',
@@ -149,6 +192,16 @@ export default [
           message:
             'Avoid accessing shared value .value property during component render. Move to useAnimatedStyle or use useState for non-animated values.',
         },
+        {
+          selector: 'CallExpression[callee.name="console"][arguments.length>2]',
+          message:
+            'Avoid excessive console.log arguments. Use a single object for multiple values.',
+        },
+        {
+          selector: 'Literal[value=/TODO|FIXME|HACK/i]',
+          message:
+            'TODO/FIXME/HACK comments should include issue numbers or detailed explanations.',
+        },
       ],
     },
     settings: {
@@ -157,7 +210,7 @@ export default [
       },
       'import/resolver': {
         typescript: {
-          project: './tsconfig.json',
+          project: ['./tsconfig.json'],
         },
       },
     },
@@ -169,11 +222,27 @@ export default [
       'no-restricted-imports': 'off', // Allow this file to import from react-native
     },
   },
-  // Exception for test files to allow `any` types for mocking
+  // Exception for test files to allow `any` types for mocking and relaxed rules
   {
     files: ['**/__tests__/**/*', '**/*.test.*', '**/*.spec.*'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off', // Allow any in test files for mocking
+      'max-lines-per-function': 'off', // Test functions can be longer
+      // 'require-jsdoc': 'off', // Rule deprecated in ESLint 9.x
+      complexity: 'off', // Test complexity is acceptable
+    },
+  },
+  // Exception for large existing files to allow gradual improvement
+  {
+    files: [
+      'src/screens/Focus.screen.tsx',
+      'src/screens/Sleep.screen.tsx',
+      'src/services/database/UnifiedMusicStorage.service.ts',
+      'src/constants/sleepColors.ts',
+    ],
+    rules: {
+      'max-lines-per-function': 'off', // Allow existing large functions
+      // 'require-jsdoc': 'warn', // Rule deprecated in ESLint 9.x
     },
   },
 ];

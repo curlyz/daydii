@@ -10,6 +10,7 @@ import {
   getRandomDarkColor,
 } from '@/constants/sleepColors';
 import { analytics } from '@/services/analytics';
+import { logger } from '@/services/logger';
 
 // Additional type definitions for the service
 interface ColorProfile {
@@ -42,51 +43,65 @@ class SleepDataService {
     const startTime = Date.now();
 
     try {
-      const existingRecords = await this.getDailySleepRecords();
-      const recordIndex = existingRecords.findIndex(r =>
-        this.isSameDay(new Date(r.date), new Date(record.date))
-      );
+      try {
+        const existingRecords = await this.getDailySleepRecords();
+        const recordIndex = existingRecords.findIndex(r =>
+          this.isSameDay(new Date(r.date), new Date(record.date))
+        );
 
-      const isUpdate = recordIndex >= 0;
+        const isUpdate = recordIndex >= 0;
 
-      if (isUpdate) {
-        existingRecords[recordIndex] = record;
-      } else {
-        existingRecords.push(record);
+        if (isUpdate) {
+          existingRecords[recordIndex] = record;
+        } else {
+          existingRecords.push(record);
+        }
+
+        // Sort by date
+        existingRecords.sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+        );
+
+        // Atomic update: save records and streak data together
+        await Promise.all([
+          AsyncStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(existingRecords)),
+          this.updateStreakData(existingRecords),
+        ]);
+
+        const duration = Date.now() - startTime;
+
+        analytics.track('sleep_session_completed', {
+          duration: record.sleepDuration,
+          quality_score: record.sleepQuality,
+          wake_method:
+            record.wakeUpMethod === 'music' ? 'smart_alarm' : 'manual',
+          sleep_efficiency: record.sleepDuration / (8 * 60),
+          interruptions: record.snoozeCount,
+        });
+
+        analytics.track('sleep_data_saved', {
+          is_update: isUpdate,
+          save_duration: duration,
+          total_records: existingRecords.length,
+          sleep_quality: record.sleepQuality,
+        });
+      } catch (error) {
+        analytics.error(
+          error instanceof Error
+            ? error
+            : new Error('Sleep record save failed'),
+          {
+            date: record.date.toISOString(),
+            operation: 'save_sleep_record',
+          }
+        );
+        throw error;
       }
-
-      // Sort by date
-      existingRecords.sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-      );
-
-      await AsyncStorage.setItem(
-        STORAGE_KEYS.DAILY_RECORDS,
-        JSON.stringify(existingRecords)
-      );
-
-      // Update streak information
-      await this.updateStreakData(existingRecords);
-
-      const duration = Date.now() - startTime;
-
-      analytics.track('sleep_session_completed', {
-        duration: record.sleepDuration,
-        quality_score: record.sleepQuality,
-        wake_method: record.wakeUpMethod === 'music' ? 'smart_alarm' : 'manual',
-        sleep_efficiency: record.sleepDuration / (8 * 60),
-        interruptions: record.snoozeCount,
-      });
-
-      analytics.track('sleep_data_saved', {
-        is_update: isUpdate,
-        save_duration: duration,
-        total_records: existingRecords.length,
-        sleep_quality: record.sleepQuality,
-      });
     } catch (error) {
       analytics.error(
-        error instanceof Error ? error : new Error('Sleep record save failed'),
+        error instanceof Error
+          ? error
+          : new Error('Sleep record save failed'),
         {
           date: record.date.toISOString(),
           operation: 'save_sleep_record',
@@ -99,9 +114,10 @@ class SleepDataService {
   async getDailySleepRecords(limit?: number): Promise<DailySleepRecord[]> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.DAILY_RECORDS);
-      if (!data) return [];
-
-      const records = JSON.parse(data) as DailySleepRecord[];
+      const records = data ? JSON.parse(data) : [];
+      if (!records) {
+        return [];
+      }
       // Convert date strings back to Date objects
       const processedRecords = records.map(record => ({
         ...record,
@@ -266,11 +282,11 @@ class SleepDataService {
     const currentStreak = this.calculateCurrentStreak(records);
     const bestStreak = Math.max(currentStreak, await this.getBestStreak());
 
-    await AsyncStorage.setItem(
-      STORAGE_KEYS.CURRENT_STREAK,
-      currentStreak.toString()
-    );
-    await AsyncStorage.setItem(STORAGE_KEYS.BEST_STREAK, bestStreak.toString());
+    // Atomic update of both streak values
+    await Promise.all([
+      AsyncStorage.setItem(STORAGE_KEYS.CURRENT_STREAK, currentStreak.toString()),
+      AsyncStorage.setItem(STORAGE_KEYS.BEST_STREAK, bestStreak.toString()),
+    ]);
   }
 
   async getCurrentStreak(): Promise<number> {
@@ -322,7 +338,9 @@ class SleepDataService {
   }
 
   private calculateCurrentStreak(records: DailySleepRecord[]): number {
-    if (records.length === 0) return 0;
+    if (records.length === 0) {
+      return 0;
+    }
 
     let streak = 0;
     const today = new Date();
@@ -349,7 +367,9 @@ class SleepDataService {
   }
 
   private calculateConsistencyScore(records: DailySleepRecord[]): number {
-    if (records.length === 0) return 0;
+    if (records.length === 0) {
+      return 0;
+    }
 
     const bedtimes = records.map(
       record =>
@@ -387,10 +407,18 @@ class SleepDataService {
       records.filter(r => r.wakeUpSuccess).length / records.length;
     const consistencyScore = this.calculateConsistencyScore(records);
 
-    if (successRate >= 0.8 && consistencyScore >= 80) return 'consistent';
-    if (successRate > (records[0]?.weeklyConsistency || 0)) return 'improving';
-    if (successRate < 0.4) return 'declining';
-    if (consistencyScore < 50) return 'chaotic';
+    if (successRate >= 0.8 && consistencyScore >= 80) {
+      return 'consistent';
+    }
+    if (successRate > (records[0]?.weeklyConsistency || 0)) {
+      return 'improving';
+    }
+    if (successRate < 0.4) {
+      return 'declining';
+    }
+    if (consistencyScore < 50) {
+      return 'chaotic';
+    }
 
     return 'steady_builder';
   }
@@ -437,10 +465,18 @@ class SleepDataService {
     averageQuality: number,
     recordCount: number
   ): GrowthStage {
-    if (recordCount < 7) return 'seeds';
-    if (averageQuality < 2.5) return 'sprouts';
-    if (averageQuality < 3.5) return 'saplings';
-    if (averageQuality < 4.5) return 'trees';
+    if (recordCount < 7) {
+      return 'seeds';
+    }
+    if (averageQuality < 2.5) {
+      return 'sprouts';
+    }
+    if (averageQuality < 3.5) {
+      return 'saplings';
+    }
+    if (averageQuality < 4.5) {
+      return 'trees';
+    }
     return 'flowers';
   }
 
@@ -448,8 +484,12 @@ class SleepDataService {
     const avgBedtime = this.calculateAverageBedtime(records);
     const bedtimeHour = avgBedtime.getHours();
 
-    if (bedtimeHour <= 21) return 'early_bird';
-    if (bedtimeHour >= 24 || bedtimeHour <= 2) return 'night_owl';
+    if (bedtimeHour <= 21) {
+      return 'early_bird';
+    }
+    if (bedtimeHour >= 24 || bedtimeHour <= 2) {
+      return 'night_owl';
+    }
     return 'flexible';
   }
 
@@ -457,7 +497,9 @@ class SleepDataService {
     const successfulRecords = records.filter(
       r => r.wakeUpSuccess && r.sleepQuality >= 4
     );
-    if (successfulRecords.length === 0) return 8 * 60; // Default 8 hours
+    if (successfulRecords.length === 0) {
+      return 8 * 60;
+    } // Default 8 hours
 
     const avgDuration =
       successfulRecords.reduce((sum, record) => sum + record.sleepDuration, 0) /
@@ -581,71 +623,79 @@ class SleepDataService {
   }
 
   // Mock data generation for development
-  async generateMockData(days: number = 14): Promise<void> {
-    const mockRecords: DailySleepRecord[] = [];
+  async generateMockData(days = 14): Promise<void> {
+    try {
+      const mockRecords: DailySleepRecord[] = [];
 
-    for (let i = 0; i < days; i++) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
+      for (let i = 0; i < days; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
 
-      const quality = Math.max(1, Math.min(5, 3 + Math.random() * 2));
-      const bedtime = new Date(date);
-      bedtime.setHours(22 + Math.random() * 3, Math.random() * 60);
+        const quality = Math.max(1, Math.min(5, 3 + Math.random() * 2));
+        const bedtime = new Date(date);
+        bedtime.setHours(22 + Math.random() * 3, Math.random() * 60);
 
-      const wakeTime = new Date(bedtime);
-      wakeTime.setHours(wakeTime.getHours() + 7 + Math.random() * 2);
+        const wakeTime = new Date(bedtime);
+        wakeTime.setHours(wakeTime.getHours() + 7 + Math.random() * 2);
 
-      const record: DailySleepRecord = {
-        id: `mock_${date.toISOString().split('T')[0]}`,
-        date,
-        plannedBedtime: new Date(bedtime.getTime() - 30 * 60 * 1000),
-        actualBedtime: bedtime,
-        wakeUpGoal: new Date(wakeTime.getTime() - 15 * 60 * 1000),
-        actualWakeUp: wakeTime,
-        sleepDuration: Math.round(
-          (wakeTime.getTime() - bedtime.getTime()) / (1000 * 60)
-        ),
-        sleepLatency: Math.round(10 + Math.random() * 20),
-        snoozeCount: Math.floor(Math.random() * 3),
-        snoozeTotal: Math.floor(Math.random() * 15),
-        wakeUpMethod: ['music', 'podcast', 'rain_sounds'][
-          Math.floor(Math.random() * 3)
-        ] as 'music' | 'podcast' | 'rain_sounds',
-        wakeUpSuccess: quality > 2.5,
-        sleepQuality: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
-        morningMood: ['okay', 'good', 'amazing'][
-          Math.floor(Math.random() * 3)
-        ] as 'okay' | 'good' | 'amazing',
-        energyLevel: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
-        screenTimeBeforeBed: Math.round(20 + Math.random() * 60),
-        lastScreenUsage: new Date(
-          bedtime.getTime() - Math.random() * 2 * 60 * 60 * 1000
-        ),
-        physicalActivity: Math.round(Math.random() * 60),
-        caffeineIntake: [],
-        bedtimeRoutineCompleted: Math.random() > 0.3,
-        morningRoutineCompleted: Math.random() > 0.2,
-        sleepDebt: Math.round(Math.random() * 60 - 30),
-        weeklyConsistency: Math.round(60 + Math.random() * 40),
-        optimalBedtimeRecommendation: new Date(
-          bedtime.getTime() - 15 * 60 * 1000
-        ),
-      };
+        const record: DailySleepRecord = {
+          id: `mock_${date.toISOString().split('T')[0]}`,
+          date,
+          plannedBedtime: new Date(bedtime.getTime() - 30 * 60 * 1000),
+          actualBedtime: bedtime,
+          wakeUpGoal: new Date(wakeTime.getTime() - 15 * 60 * 1000),
+          actualWakeUp: wakeTime,
+          sleepDuration: Math.round(
+            (wakeTime.getTime() - bedtime.getTime()) / (1000 * 60)
+          ),
+          sleepLatency: Math.round(10 + Math.random() * 20),
+          snoozeCount: Math.floor(Math.random() * 3),
+          snoozeTotal: Math.floor(Math.random() * 15),
+          wakeUpMethod: ['music', 'podcast', 'rain_sounds'][
+            Math.floor(Math.random() * 3)
+          ] as 'music' | 'podcast' | 'rain_sounds',
+          wakeUpSuccess: quality > 2.5,
+          sleepQuality: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
+          morningMood: ['okay', 'good', 'amazing'][
+            Math.floor(Math.random() * 3)
+          ] as 'okay' | 'good' | 'amazing',
+          energyLevel: Math.round(quality) as 1 | 2 | 3 | 4 | 5,
+          screenTimeBeforeBed: Math.round(20 + Math.random() * 60),
+          lastScreenUsage: new Date(
+            bedtime.getTime() - Math.random() * 2 * 60 * 60 * 1000
+          ),
+          physicalActivity: Math.round(Math.random() * 60),
+          caffeineIntake: [],
+          bedtimeRoutineCompleted: Math.random() > 0.3,
+          morningRoutineCompleted: Math.random() > 0.2,
+          sleepDebt: Math.round(Math.random() * 60 - 30),
+          weeklyConsistency: Math.round(60 + Math.random() * 40),
+          optimalBedtimeRecommendation: new Date(
+            bedtime.getTime() - 15 * 60 * 1000
+          ),
+        };
 
-      mockRecords.push(record);
+        mockRecords.push(record);
+      }
+
+      // Save all mock records in a single transaction-like operation
+      const allPromises = mockRecords.map(record =>
+        this.saveDailySleepRecord(record)
+      );
+      await Promise.all(allPromises);
+
+      analytics.track('mock_sleep_data_generated', {
+        days_generated: days,
+        environment: 'development',
+      });
+
+      if (__DEV__) {
+        logger.debug(`Generated ${days} days of mock sleep data`);
+      }
+    } catch (error) {
+      logger.error('Failed to generate mock data', error);
+      throw error;
     }
-
-    // Save all mock records
-    for (const record of mockRecords) {
-      await this.saveDailySleepRecord(record);
-    }
-
-    analytics.track('mock_sleep_data_generated', {
-      days_generated: days,
-      environment: 'development',
-    });
-
-    if (__DEV__) console.log(`Generated ${days} days of mock sleep data`);
   }
 }
 

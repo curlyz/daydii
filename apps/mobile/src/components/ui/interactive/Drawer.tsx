@@ -18,9 +18,10 @@ import Animated, {
 import {
   PanGestureHandler,
   PanGestureHandlerGestureEvent,
+  State,
+  GestureHandlerRootView,
 } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
-import { State, GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export interface DrawerItem {
   id: string;
@@ -104,7 +105,9 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
   ]);
 
   const handleGesture = (event: PanGestureHandlerGestureEvent) => {
-    if (!swipeToClose) return;
+    if (!swipeToClose) {
+      return;
+    }
 
     const { translationX, velocityX, state } = event.nativeEvent;
 
@@ -196,7 +199,9 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
             itemStyle,
           ]}
           onPress={() => {
-            if (item.disabled) return;
+            if (item.disabled) {
+              return;
+            }
 
             if (hasChildren) {
               toggleExpandedItem(item.id);
@@ -277,7 +282,9 @@ const GlassDrawer: React.FC<GlassDrawerProps> = ({
     </View>
   );
 
-  if (!isVisible) return null;
+  if (!isVisible) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView>

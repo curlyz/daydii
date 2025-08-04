@@ -8,7 +8,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import GlassCard, { GlassProgressBar } from '../components/ui/layout/Card';
 import {
   useHabits,
@@ -131,11 +131,7 @@ const HabitScreen: React.FC = () => {
                 onPress={handleCreateHabit}
                 disabled={createHabit.isLoading}
               >
-                <Ionicons
-                  name="add"
-                  size={24}
-                  color="rgba(255, 255, 255, 0.8)"
-                />
+                <Icon name="add" size={24} color="rgba(255, 255, 255, 0.8)" />
               </TouchableOpacity>
             </View>
 
@@ -169,11 +165,7 @@ const HabitScreen: React.FC = () => {
                     </View>
                   </View>
                   {isHabitCompletedToday(habit) && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={24}
-                      color="#30D158"
-                    />
+                    <Icon name="checkmark-circle" size={24} color="#30D158" />
                   )}
                 </TouchableOpacity>
               ))}
@@ -183,7 +175,7 @@ const HabitScreen: React.FC = () => {
           /* Empty State */
           <GlassCard variant="default" depth={2} style={styles.card}>
             <View style={styles.emptyState}>
-              <Ionicons
+              <Icon
                 name="add-circle-outline"
                 size={64}
                 color="rgba(255, 255, 255, 0.5)"
@@ -211,7 +203,7 @@ const HabitScreen: React.FC = () => {
             <Text style={styles.cardTitle}>Weekly Insights</Text>
             <View style={styles.insightsList}>
               <View style={styles.insightItem}>
-                <Ionicons name="trending-up" size={20} color="#30D158" />
+                <Icon name="trending-up" size={20} color="#30D158" />
                 <Text style={styles.insightText}>
                   You're on track with {Math.round(progress * 100)}% completion
                   rate
@@ -219,7 +211,7 @@ const HabitScreen: React.FC = () => {
               </View>
               {completedCount > 0 && (
                 <View style={styles.insightItem}>
-                  <Ionicons name="flame" size={20} color="#FF9500" />
+                  <Icon name="flame" size={20} color="#FF9500" />
                   <Text style={styles.insightText}>
                     Keep going! You've completed {completedCount} habits today
                   </Text>

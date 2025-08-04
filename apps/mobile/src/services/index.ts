@@ -1,4 +1,7 @@
 // Services exports
+export * from './analytics';
+export * from './logger';
+
 export * from './audio/AudioManager.service';
 export * from './audio/AlarmAudio.service';
 export * from './audio/MusicPlayer.service';

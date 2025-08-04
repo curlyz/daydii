@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
+import { logger } from '@/services/logger';
 
 interface CrashDetectorProps {
   children: React.ReactNode;
@@ -28,7 +29,7 @@ export const CrashDetector: React.FC<CrashDetectorProps> = ({
         if (now - lastForegroundTime < 2000 && lastForegroundTime > 0) {
           setCrashCount(prev => prev + 1);
           onCrashDetected?.();
-          console.warn(
+          logger.warn(
             '🚨 Silent crash detected - app backgrounded too quickly'
           );
         }

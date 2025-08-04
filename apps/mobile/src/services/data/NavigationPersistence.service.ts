@@ -1,6 +1,7 @@
 import { db } from '../../db/database';
 import { eq, and } from 'drizzle-orm';
 import { settings } from '../../db/schema';
+import { logger } from '../logger';
 
 // Navigation preferences interface
 export interface NavigationPreferences {
@@ -57,7 +58,11 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      if (__DEV__) console.error('Failed to save last screen:', error);
+      if (__DEV__) {
+        logger.error('Failed to save last screen', error as Error, {
+          screenIndex,
+        });
+      }
     }
   }
 
@@ -90,7 +95,9 @@ class NavigationPersistenceService {
       const preferences = await this.getNavigationPreferences();
       return preferences.startScreen;
     } catch (error) {
-      if (__DEV__) console.error('Failed to get last screen:', error);
+      if (__DEV__) {
+        logger.error('Failed to get last screen', error as Error);
+      }
       return 2; // Default to Habit screen
     }
   }
@@ -173,7 +180,11 @@ class NavigationPersistenceService {
           });
       }
     } catch (error) {
-      if (__DEV__) console.error('Failed to save preferences:', error);
+      if (__DEV__) {
+        logger.error('Failed to save preferences', error as Error, {
+          preferences,
+        });
+      }
       throw error;
     }
   }
@@ -226,7 +237,9 @@ class NavigationPersistenceService {
 
       return preferences;
     } catch (error) {
-      if (__DEV__) console.error('Failed to get preferences:', error);
+      if (__DEV__) {
+        logger.error('Failed to get preferences', error as Error);
+      }
       // Return safe defaults
       return {
         startScreen: 2,
@@ -280,7 +293,11 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      if (__DEV__) console.error('Failed to track screen visit:', error);
+      if (__DEV__) {
+        logger.error('Failed to track screen visit', error as Error, {
+          screenIndex,
+        });
+      }
     }
   }
 
@@ -322,7 +339,9 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      if (__DEV__) console.error('Failed to track swipe:', error);
+      if (__DEV__) {
+        logger.error('Failed to track swipe', error as Error);
+      }
     }
   }
 
@@ -364,7 +383,12 @@ class NavigationPersistenceService {
           },
         });
     } catch (error) {
-      if (__DEV__) console.error('Failed to track time spent:', error);
+      if (__DEV__) {
+        logger.error('Failed to track time spent', error as Error, {
+          screenIndex,
+          seconds,
+        });
+      }
     }
   }
 
@@ -397,9 +421,13 @@ class NavigationPersistenceService {
           )
         );
 
-      if (__DEV__) console.log('All navigation data cleared');
+      if (__DEV__) {
+        logger.info('All navigation data cleared');
+      }
     } catch (error) {
-      if (__DEV__) console.error('Failed to clear navigation data:', error);
+      if (__DEV__) {
+        logger.error('Failed to clear navigation data', error as Error);
+      }
       throw error;
     }
   }
@@ -421,10 +449,13 @@ class NavigationPersistenceService {
           )
         );
 
-      if (__DEV__) console.log('Navigation preferences reset to defaults');
+      if (__DEV__) {
+        logger.info('Navigation preferences reset to defaults');
+      }
     } catch (error) {
-      if (__DEV__)
-        console.error('Failed to reset navigation preferences:', error);
+      if (__DEV__) {
+        logger.error('Failed to reset navigation preferences', error as Error);
+      }
       throw error;
     }
   }
@@ -436,14 +467,15 @@ class NavigationPersistenceService {
     try {
       // Just ensure we have default preferences
       const prefs = await this.getNavigationPreferences();
-      if (__DEV__)
-        console.log(
-          'Navigation persistence service initialized with preferences:',
-          prefs
-        );
+      if (__DEV__) {
+        logger.info('Navigation persistence service initialized', {
+          preferences: prefs,
+        });
+      }
     } catch (error) {
-      if (__DEV__)
-        console.error('Failed to initialize navigation service:', error);
+      if (__DEV__) {
+        logger.error('Failed to initialize navigation service', error as Error);
+      }
     }
   }
 }

@@ -58,14 +58,18 @@ export const NavigationPreferencesProvider: React.FC<
           await navigationPersistence.getNavigationPreferences();
         setPreferences(loadedPreferences);
 
-        logger.debug('Navigation preferences loaded', { preferences: loadedPreferences });
+        logger.debug('Navigation preferences loaded', {
+          preferences: loadedPreferences,
+        });
       } catch (err) {
         const errorMessage =
           err instanceof Error
             ? err.message
             : 'Failed to load navigation preferences';
         setError(errorMessage);
-        logger.warn('Failed to load navigation preferences', { error: err.message });
+        logger.warn('Failed to load navigation preferences', {
+          error: err.message,
+        });
       } finally {
         setIsLoading(false);
       }
@@ -88,14 +92,18 @@ export const NavigationPreferencesProvider: React.FC<
       // Save to persistence
       await navigationPersistence.saveNavigationPreferences(newPreferences);
 
-      logger.debug('Navigation preferences updated', { preferences: newPreferences });
+      logger.debug('Navigation preferences updated', {
+        preferences: newPreferences,
+      });
     } catch (err) {
       const errorMessage =
         err instanceof Error
           ? err.message
           : 'Failed to update navigation preferences';
       setError(errorMessage);
-      logger.warn('Failed to update navigation preferences', { error: err.message });
+      logger.warn('Failed to update navigation preferences', {
+        error: err.message,
+      });
 
       // Revert optimistic update by reloading from storage
       try {
@@ -103,7 +111,9 @@ export const NavigationPreferencesProvider: React.FC<
           await navigationPersistence.getNavigationPreferences();
         setPreferences(currentPreferences);
       } catch (reloadErr) {
-        logger.warn('Failed to reload preferences after update error', { error: reloadErr.message });
+        logger.warn('Failed to reload preferences after update error', {
+          error: reloadErr.message,
+        });
       }
     }
   };
@@ -125,7 +135,9 @@ export const NavigationPreferencesProvider: React.FC<
           ? err.message
           : 'Failed to reset navigation preferences';
       setError(errorMessage);
-      logger.warn('Failed to reset navigation preferences', { error: err.message });
+      logger.warn('Failed to reset navigation preferences', {
+        error: err.message,
+      });
     }
   };
 
@@ -150,7 +162,9 @@ export const useNavigationPreferences = () => {
   const context = useContext(NavigationPreferencesContext);
 
   if (context === defaultContextValue) {
-    logger.warn('useNavigationPreferences must be used within a NavigationPreferencesProvider');
+    logger.warn(
+      'useNavigationPreferences must be used within a NavigationPreferencesProvider'
+    );
   }
 
   return context;

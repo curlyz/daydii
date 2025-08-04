@@ -119,8 +119,15 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         false
       );
     } else if (type === 'spinner') {
-      spinValue.value = 0;
+      spinValue.value = withTiming(0, { duration: 200 });
     }
+
+    // Cleanup function to stop infinite animation
+    return () => {
+      if (type === 'spinner') {
+        spinValue.value = withTiming(0, { duration: 200 });
+      }
+    };
   }, [animating, type, spinValue]);
 
   // Dots animation effect
@@ -141,9 +148,18 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
       });
     } else if (type === 'dots') {
       dotsScaleValues.forEach(scaleValue => {
-        scaleValue.value = 0.3;
+        scaleValue.value = withTiming(0.3, { duration: 200 });
       });
     }
+
+    // Cleanup function to stop infinite animations
+    return () => {
+      if (type === 'dots') {
+        dotsScaleValues.forEach(scaleValue => {
+          scaleValue.value = withTiming(0.3, { duration: 200 });
+        });
+      }
+    };
   }, [animating, type, dotsScaleValues]);
 
   // Pulse animation effect
@@ -158,8 +174,15 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         false
       );
     } else if (type === 'pulse') {
-      pulseValue.value = 0.7;
+      pulseValue.value = withTiming(0.7, { duration: 200 });
     }
+
+    // Cleanup function to stop infinite animation
+    return () => {
+      if (type === 'pulse') {
+        pulseValue.value = withTiming(0.7, { duration: 200 });
+      }
+    };
   }, [animating, type, pulseValue]);
 
   // Bounce animation effect
@@ -174,8 +197,15 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         false
       );
     } else if (type === 'bounce') {
-      bounceValue.value = 0;
+      bounceValue.value = withTiming(0, { duration: 200 });
     }
+
+    // Cleanup function to stop infinite animation
+    return () => {
+      if (type === 'bounce') {
+        bounceValue.value = withTiming(0, { duration: 200 });
+      }
+    };
   }, [animating, type, bounceValue]);
 
   // Fade animation effect
@@ -190,8 +220,15 @@ const GlassActivityIndicator: React.FC<GlassActivityIndicatorProps> = ({
         false
       );
     } else if (type === 'fade') {
-      fadeValue.value = 0.3;
+      fadeValue.value = withTiming(0.3, { duration: 200 });
     }
+
+    // Cleanup function to stop infinite animation
+    return () => {
+      if (type === 'fade') {
+        fadeValue.value = withTiming(0.3, { duration: 200 });
+      }
+    };
   }, [animating, type, fadeValue]);
 
   // All animated styles computed at component level

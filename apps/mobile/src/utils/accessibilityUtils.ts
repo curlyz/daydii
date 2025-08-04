@@ -1,4 +1,5 @@
 import { AccessibilityInfo, Platform } from 'react-native';
+import { logger } from '@/services/logger';
 
 export type AccessibilityAnnouncementType = 'polite' | 'assertive';
 
@@ -60,7 +61,9 @@ export class AccessibilityUtils {
     try {
       return await AccessibilityInfo.isScreenReaderEnabled();
     } catch (error) {
-      if (__DEV__) console.warn('Failed to check screen reader status:', error);
+      if (__DEV__) {
+        logger.warn('Failed to check screen reader status', { error });
+      }
       return false;
     }
   }
@@ -157,7 +160,9 @@ export class AccessibilityUtils {
         try {
           focusFunction();
         } catch (error) {
-          if (__DEV__) console.warn('Failed to focus element:', error);
+          if (__DEV__) {
+            logger.warn('Failed to focus element', { error });
+          }
         }
       }, 100);
     }

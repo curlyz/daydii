@@ -1,12 +1,18 @@
 /**
  * Music Player Service - Handles music playback functionality
- * 
+ *
  * This service provides a specialized interface for music playback
  * including queue management, track navigation, and music-specific features
  * while using the unified AudioManager underneath.
  */
 
-import { audioManager, AudioSessionType, AudioSessionPriority, AudioTrack, AudioSessionConfig } from './AudioManager.service';
+import {
+  audioManager,
+  AudioSessionType,
+  AudioSessionPriority,
+  AudioTrack,
+  AudioSessionConfig,
+} from './AudioManager.service';
 import { MusicAsset } from '../data/LocalStore.service';
 import { logger } from '../logger';
 
@@ -18,13 +24,13 @@ export interface MusicPlayerState {
   position: number; // milliseconds
   duration: number; // milliseconds
   volume: number;
-  
+
   // Queue state
   queue: MusicAsset[];
   currentIndex: number;
   isLooping: boolean;
   isShuffled: boolean;
-  
+
   // Error state
   error: string | null;
 }
@@ -34,7 +40,7 @@ type MusicPlayerEventListener = (state: MusicPlayerState) => void;
 class MusicPlayerService {
   private listeners: MusicPlayerEventListener[] = [];
   private isMusicSessionActive = false;
-  
+
   // Queue management
   private musicQueue: MusicAsset[] = [];
   private currentQueueIndex = -1;
@@ -43,10 +49,16 @@ class MusicPlayerService {
 
   constructor() {
     // Listen to AudioManager state changes
-    audioManager.on('stateChange', this.handleAudioManagerStateChange.bind(this));
+    audioManager.on(
+      'stateChange',
+      this.handleAudioManagerStateChange.bind(this)
+    );
     audioManager.on('sessionStart', this.handleSessionStart.bind(this));
     audioManager.on('sessionEnd', this.handleSessionEnd.bind(this));
-    audioManager.on('sessionInterrupted', this.handleSessionInterrupted.bind(this));
+    audioManager.on(
+      'sessionInterrupted',
+      this.handleSessionInterrupted.bind(this)
+    );
     audioManager.on('error', this.handleError.bind(this));
   }
 
@@ -64,7 +76,7 @@ class MusicPlayerService {
   async loadAndPlay(asset: MusicAsset): Promise<void> {
     try {
       const audioTrack = this.convertMusicAssetToAudioTrack(asset);
-      
+
       const sessionConfig: AudioSessionConfig = {
         type: AudioSessionType.MUSIC,
         priority: AudioSessionPriority.MUSIC,
@@ -82,7 +94,6 @@ class MusicPlayerService {
       await audioManager.startSession(sessionConfig);
 
       logger.info(`Playing music: ${asset.title}`);
-
     } catch (error) {
       this.isMusicSessionActive = false;
       logger.error('Failed to load and play music', error);
@@ -191,7 +202,9 @@ class MusicPlayerService {
       this.currentQueueIndex = startIndex;
 
       // Set queue in AudioManager for navigation
-      const audioTracks = assets.map(asset => this.convertMusicAssetToAudioTrack(asset));
+      const audioTracks = assets.map(asset =>
+        this.convertMusicAssetToAudioTrack(asset)
+      );
       audioManager.setMusicQueue(audioTracks, startIndex);
 
       // Start playing if valid index
@@ -200,7 +213,6 @@ class MusicPlayerService {
       }
 
       this.notifyListeners();
-
     } catch (error) {
       logger.error('Failed to set music queue', error);
       throw error;
@@ -212,11 +224,13 @@ class MusicPlayerService {
    */
   addToQueue(asset: MusicAsset): void {
     this.musicQueue.push(asset);
-    
+
     // Update AudioManager queue as well
-    const audioTracks = this.musicQueue.map(a => this.convertMusicAssetToAudioTrack(a));
+    const audioTracks = this.musicQueue.map(a =>
+      this.convertMusicAssetToAudioTrack(a)
+    );
     audioManager.setMusicQueue(audioTracks, this.currentQueueIndex);
-    
+
     this.notifyListeners();
   }
 
@@ -226,18 +240,20 @@ class MusicPlayerService {
   removeFromQueue(index: number): void {
     if (index >= 0 && index < this.musicQueue.length) {
       this.musicQueue.splice(index, 1);
-      
+
       // Adjust current index if needed
       if (index < this.currentQueueIndex) {
         this.currentQueueIndex--;
       } else if (index === this.currentQueueIndex) {
         this.currentQueueIndex = -1; // Current track removed
       }
-      
+
       // Update AudioManager queue
-      const audioTracks = this.musicQueue.map(a => this.convertMusicAssetToAudioTrack(a));
+      const audioTracks = this.musicQueue.map(a =>
+        this.convertMusicAssetToAudioTrack(a)
+      );
       audioManager.setMusicQueue(audioTracks, this.currentQueueIndex);
-      
+
       this.notifyListeners();
     }
   }
@@ -288,10 +304,14 @@ class MusicPlayerService {
    */
   getState(): MusicPlayerState {
     const managerState = audioManager.getState();
-    
+
     // Find current MusicAsset from queue
     let currentTrack: MusicAsset | null = null;
-    if (this.isMusicSessionActive && this.currentQueueIndex >= 0 && this.currentQueueIndex < this.musicQueue.length) {
+    if (
+      this.isMusicSessionActive &&
+      this.currentQueueIndex >= 0 &&
+      this.currentQueueIndex < this.musicQueue.length
+    ) {
       currentTrack = this.musicQueue[this.currentQueueIndex];
     }
 
@@ -335,7 +355,9 @@ class MusicPlayerService {
    */
   getProgress(): number {
     const state = this.getState();
-    if (state.duration === 0) return 0;
+    if (state.duration === 0) {
+      return 0;
+    }
     return state.position / state.duration;
   }
 
@@ -370,21 +392,29 @@ class MusicPlayerService {
   private handleAudioManagerStateChange(managerState: unknown): void {
     // Only notify if this is a music session
     const state = managerState as { currentSession: AudioSessionType };
-    if (this.isMusicSessionActive && state.currentSession === AudioSessionType.MUSIC) {
+    if (
+      this.isMusicSessionActive &&
+      state.currentSession === AudioSessionType.MUSIC
+    ) {
       this.notifyListeners();
     }
   }
 
-  private handleSessionStart(data: { type: AudioSessionType, track: AudioTrack }): void {
+  private handleSessionStart(data: {
+    type: AudioSessionType;
+    track: AudioTrack;
+  }): void {
     if (data.type === AudioSessionType.MUSIC) {
       this.isMusicSessionActive = true;
-      
+
       // Find the current track index in our queue
-      const trackIndex = this.musicQueue.findIndex(asset => asset.id === data.track.id);
+      const trackIndex = this.musicQueue.findIndex(
+        asset => asset.id === data.track.id
+      );
       if (trackIndex >= 0) {
         this.currentQueueIndex = trackIndex;
       }
-      
+
       this.notifyListeners();
     }
   }
@@ -396,7 +426,10 @@ class MusicPlayerService {
     }
   }
 
-  private handleSessionInterrupted(data: { interrupted: AudioSessionType, newSession: AudioSessionType }): void {
+  private handleSessionInterrupted(data: {
+    interrupted: AudioSessionType;
+    newSession: AudioSessionType;
+  }): void {
     if (data.interrupted === AudioSessionType.MUSIC) {
       // Music session was interrupted (likely by alarm)
       logger.info('Music session interrupted by higher priority session');
@@ -417,6 +450,6 @@ class MusicPlayerService {
   }
 }
 
-// Export singleton instance  
+// Export singleton instance
 export const musicPlayerService = new MusicPlayerService();
 export default MusicPlayerService;

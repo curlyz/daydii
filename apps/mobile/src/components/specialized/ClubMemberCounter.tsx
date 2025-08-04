@@ -7,7 +7,7 @@ import Animated, {
   withSequence,
   SharedValue,
 } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import { useUIColors } from '../../hooks/useUIColors.hook';
 
 interface GlassClubMemberCounterProps {
@@ -51,25 +51,43 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
   }, [count, animated, animatedValue, scaleValue]);
 
   const formatMemberCount = (count: number): string => {
-    if (count === 0) return 'No members';
-    if (count === 1) return '1 member';
-    if (count < 1000) return `${count} members`;
-    if (count < 1000000) return `${(count / 1000).toFixed(1)}k members`;
+    if (count === 0) {
+      return 'No members';
+    }
+    if (count === 1) {
+      return '1 member';
+    }
+    if (count < 1000) {
+      return `${count} members`;
+    }
+    if (count < 1000000) {
+      return `${(count / 1000).toFixed(1)}k members`;
+    }
     return `${(count / 1000000).toFixed(1)}m members`;
   };
 
   const getProgressPercentage = (): number => {
-    if (!maxCount || maxCount === 0) return 0;
+    if (!maxCount || maxCount === 0) {
+      return 0;
+    }
     return Math.min((count / maxCount) * 100, 100);
   };
 
   const getCountColor = (): string => {
-    if (!maxCount) return uiColors.primary;
+    if (!maxCount) {
+      return uiColors.primary;
+    }
 
     const percentage = getProgressPercentage();
-    if (percentage >= 90) return '#FF6B35'; // Nearly full - orange
-    if (percentage >= 70) return '#FFE66D'; // Getting full - yellow
-    if (percentage >= 50) return '#4ECDC4'; // Half full - turquoise
+    if (percentage >= 90) {
+      return '#FF6B35';
+    } // Nearly full - orange
+    if (percentage >= 70) {
+      return '#FFE66D';
+    } // Getting full - yellow
+    if (percentage >= 50) {
+      return '#4ECDC4';
+    } // Half full - turquoise
     return uiColors.primary; // Low count - primary color
   };
 
@@ -110,7 +128,7 @@ const GlassClubMemberCounter: React.FC<GlassClubMemberCounterProps> = ({
     >
       <View style={styles.content}>
         {showIcon && (
-          <Ionicons
+          <Icon
             name="people"
             size={currentSize.icon}
             color={countColor}

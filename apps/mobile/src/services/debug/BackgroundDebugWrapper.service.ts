@@ -23,7 +23,7 @@ export interface BackgroundOperation {
 }
 
 class BackgroundDebugWrapperService {
-  private currentBackground: string = 'unknown';
+  private currentBackground = 'unknown';
   private operationHistory: BackgroundOperation[] = [];
   private maxHistorySize = 100;
 
@@ -221,7 +221,7 @@ class BackgroundDebugWrapperService {
     }
   }
 
-  private getRecentHistory(count: number = 10): BackgroundOperation[] {
+  private getRecentHistory(count = 10): BackgroundOperation[] {
     return this.operationHistory.slice(-count);
   }
 

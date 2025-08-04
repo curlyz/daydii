@@ -133,7 +133,9 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   });
 
   const handlePressIn = () => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     scale.value = withSpring(0.95, {
       mass: 1,
@@ -147,7 +149,9 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   };
 
   const handlePressOut = () => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     scale.value = withSpring(1, {
       mass: 1,
@@ -157,7 +161,9 @@ export const GlassToggleButton: React.FC<GlassToggleButtonProps> = ({
   };
 
   const handlePress = () => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     onToggle(!isToggled);
   };
 

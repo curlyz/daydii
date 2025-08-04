@@ -131,7 +131,9 @@ const GlassTooltip: React.FC<GlassTooltipProps> = ({
   }, [clearAutoHideTimeout, fadeAnim, scaleAnim, setVisible]);
 
   const showTooltip = useCallback(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     clearAutoHideTimeout();
     measureTrigger();

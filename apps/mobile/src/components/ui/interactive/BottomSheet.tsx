@@ -219,7 +219,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
 
   const handlePanResponderMove = useCallback(
     (_: GestureResponderEvent, gestureState: PanResponderGestureState) => {
-      if (!isDragging.current) return;
+      if (!isDragging.current) {
+        return;
+      }
 
       const currentY =
         SCREEN_HEIGHT -
@@ -353,7 +355,9 @@ const GlassBottomSheet: React.FC<GlassBottomSheetProps> = ({
     };
   });
 
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
 
   return (
     <Modal

@@ -8,7 +8,7 @@ import {
   TextInput,
   FlatList,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { UserLocation } from '../../types/sport';
 import { useUIColors } from '../../hooks/useUIColors.hook';
@@ -131,11 +131,7 @@ const GlassLocationModal: React.FC<GlassLocationModalProps> = ({
         )}
         <Text style={styles.locationCountry}>{item.country}</Text>
       </View>
-      <Ionicons
-        name="chevron-forward"
-        size={20}
-        color="rgba(255, 255, 255, 0.6)"
-      />
+      <Icon name="chevron-forward" size={20} color="rgba(255, 255, 255, 0.6)" />
     </TouchableOpacity>
   );
 
@@ -154,7 +150,7 @@ const GlassLocationModal: React.FC<GlassLocationModalProps> = ({
             onPress={handleClose}
             activeOpacity={0.8}
           >
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+            <Icon name="close" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Choose Location</Text>
           <View style={styles.closeButton} />
@@ -163,7 +159,7 @@ const GlassLocationModal: React.FC<GlassLocationModalProps> = ({
         {/* Search Input */}
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
-            <Ionicons
+            <Icon
               name="search"
               size={20}
               color="rgba(255, 255, 255, 0.6)"
@@ -182,7 +178,7 @@ const GlassLocationModal: React.FC<GlassLocationModalProps> = ({
                 onPress={() => setSearchQuery('')}
                 activeOpacity={0.8}
               >
-                <Ionicons
+                <Icon
                   name="close-circle"
                   size={20}
                   color="rgba(255, 255, 255, 0.6)"

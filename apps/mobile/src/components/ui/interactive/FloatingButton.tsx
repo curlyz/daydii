@@ -139,7 +139,9 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
   }, [visible, opacityValue, translateYValue]);
 
   const handlePressIn = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(0.9, {
       stiffness: 300,
@@ -152,7 +154,9 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
   };
 
   const handlePressOut = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(1, {
       stiffness: 300,
@@ -161,7 +165,9 @@ export const GlassFloatingButton: React.FC<GlassFloatingButtonProps> = ({
   };
 
   const handlePress = () => {
-    if (disabled || loading || !onPress) return;
+    if (disabled || loading || !onPress) {
+      return;
+    }
     onPress();
   };
 

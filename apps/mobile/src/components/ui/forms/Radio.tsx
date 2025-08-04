@@ -189,7 +189,9 @@ const GlassRadio: React.FC<GlassRadioProps> = ({
   );
 
   const handlePress = (option: GlassRadioOption) => {
-    if (disabled || option.disabled) return;
+    if (disabled || option.disabled) {
+      return;
+    }
     onValueChange(option.value);
   };
 

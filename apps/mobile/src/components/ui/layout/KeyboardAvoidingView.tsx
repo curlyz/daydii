@@ -90,7 +90,9 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
 
   const animateTransition = useCallback(
     (toValue: number) => {
-      if (!animated) return;
+      if (!animated) {
+        return;
+      }
 
       animatedValue.value = withTiming(toValue, {
         duration: animationDuration,
@@ -159,7 +161,9 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
 
   // Animated styles using reanimated v3
   const slideAnimatedStyle = useAnimatedStyle(() => {
-    if (!animated || repositionStrategy !== 'slide') return {};
+    if (!animated || repositionStrategy !== 'slide') {
+      return {};
+    }
     return {
       transform: [
         {
@@ -174,14 +178,18 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
   }, [animated, repositionStrategy, keyboardHeight]);
 
   const fadeAnimatedStyle = useAnimatedStyle(() => {
-    if (!animated || repositionStrategy !== 'fade') return {};
+    if (!animated || repositionStrategy !== 'fade') {
+      return {};
+    }
     return {
       opacity: interpolate(animatedValue.value, [0, 1], [1, 0.95]),
     };
   }, [animated, repositionStrategy]);
 
   const resizeAnimatedStyle = useAnimatedStyle(() => {
-    if (!animated || repositionStrategy !== 'resize') return {};
+    if (!animated || repositionStrategy !== 'resize') {
+      return {};
+    }
     return {
       height: interpolate(
         animatedValue.value,
@@ -192,7 +200,9 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
   }, [animated, repositionStrategy, screenData.height, keyboardHeight]);
 
   const getAnimationStyle = (): ViewStyle => {
-    if (!animated) return {};
+    if (!animated) {
+      return {};
+    }
     // Return empty object since we're using animated styles directly
     return {};
   };
@@ -203,17 +213,26 @@ const GlassKeyboardAvoidingView: React.FC<GlassKeyboardAvoidingViewProps> = ({
     };
 
     // Add content insets
-    if (contentInset?.top) baseStyles.paddingTop = contentInset.top;
-    if (contentInset?.bottom && !isKeyboardVisible)
+    if (contentInset?.top) {
+      baseStyles.paddingTop = contentInset.top;
+    }
+    if (contentInset?.bottom && !isKeyboardVisible) {
       baseStyles.paddingBottom = contentInset.bottom;
-    if (contentInset?.left) baseStyles.paddingLeft = contentInset.left;
-    if (contentInset?.right) baseStyles.paddingRight = contentInset.right;
+    }
+    if (contentInset?.left) {
+      baseStyles.paddingLeft = contentInset.left;
+    }
+    if (contentInset?.right) {
+      baseStyles.paddingRight = contentInset.right;
+    }
 
     return baseStyles;
   };
 
   const renderKeyboardHeightIndicator = () => {
-    if (!showKeyboardHeight || !isKeyboardVisible) return null;
+    if (!showKeyboardHeight || !isKeyboardVisible) {
+      return null;
+    }
 
     return (
       <View style={[styles.keyboardIndicator, { height: keyboardHeight }]}>
@@ -362,7 +381,9 @@ export const GlassSmartKeyboardView: React.FC<{
   }, [inputRefs]);
 
   const getKeyboardOffset = () => {
-    if (focusedInput === null) return 0;
+    if (focusedInput === null) {
+      return 0;
+    }
     return focusedInputOffset * (focusedInput + 1);
   };
 

@@ -1,5 +1,9 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
-import { useDatabase, useDatabaseStats, useDatabaseHealth } from '../useDatabase';
+import {
+  useDatabase,
+  useDatabaseStats,
+  useDatabaseHealth,
+} from '../useDatabase';
 
 // Mock the database module completely
 const mockDb = {
@@ -66,14 +70,16 @@ describe('Database Hooks', () => {
 
       await waitFor(() => {
         expect(result.current.isReady).toBe(false);
-        expect(result.current.error).toEqual(new Error('Database initialization failed'));
+        expect(result.current.error).toEqual(
+          new Error('Database initialization failed')
+        );
       });
     });
 
     it('provides retry functionality', async () => {
       // First call fails
       mockDb.initialize.mockRejectedValueOnce(new Error('Initial failure'));
-      
+
       const { result } = renderHook(() => useDatabase());
 
       await waitFor(() => {
@@ -95,7 +101,7 @@ describe('Database Hooks', () => {
 
     it('handles retry failure', async () => {
       mockDb.initialize.mockRejectedValueOnce(new Error('Initial failure'));
-      
+
       const { result } = renderHook(() => useDatabase());
 
       await waitFor(() => {
@@ -116,7 +122,7 @@ describe('Database Hooks', () => {
 
     it('cleans up on unmount', () => {
       mockDb.initialize.mockImplementation(() => new Promise(() => {})); // Never resolves
-      
+
       const { unmount } = renderHook(() => useDatabase());
 
       unmount();
@@ -126,10 +132,11 @@ describe('Database Hooks', () => {
 
     it('ignores state updates after unmount', async () => {
       let resolveInitialize: () => void;
-      mockDb.initialize.mockImplementation(() => 
-        new Promise<void>((resolve) => {
-          resolveInitialize = resolve;
-        })
+      mockDb.initialize.mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            resolveInitialize = resolve;
+          })
       );
 
       const { result, unmount } = renderHook(() => useDatabase());
@@ -201,7 +208,9 @@ describe('Database Hooks', () => {
       const { result } = renderHook(() => useDatabaseStats());
 
       await waitFor(() => {
-        expect(result.current.error).toEqual(new Error('Failed to fetch database stats'));
+        expect(result.current.error).toEqual(
+          new Error('Failed to fetch database stats')
+        );
       });
     });
 
@@ -242,8 +251,8 @@ describe('Database Hooks', () => {
       });
 
       // Mock a slow response for refetch
-      mockDb.getStats.mockImplementation(() => 
-        new Promise(resolve => setTimeout(() => resolve(mockStats), 100))
+      mockDb.getStats.mockImplementation(
+        () => new Promise(resolve => setTimeout(() => resolve(mockStats), 100))
       );
 
       act(() => {
@@ -283,7 +292,9 @@ describe('Database Hooks', () => {
     });
 
     it('handles health check failure', async () => {
-      mockDb.healthCheck.mockRejectedValueOnce(new Error('Health check failed'));
+      mockDb.healthCheck.mockRejectedValueOnce(
+        new Error('Health check failed')
+      );
 
       const { result } = renderHook(() => useDatabaseHealth());
 
@@ -357,7 +368,9 @@ describe('Database Hooks', () => {
       });
 
       expect(result.current.lastCheck).not.toEqual(firstCheck);
-      expect(result.current.lastCheck!.getTime()).toBeGreaterThan(firstCheck!.getTime());
+      expect(result.current.lastCheck!.getTime()).toBeGreaterThan(
+        firstCheck!.getTime()
+      );
     });
 
     it('cleans up interval on unmount', () => {
@@ -395,9 +408,9 @@ describe('Database Hooks', () => {
 
     it('continues periodic checks after manual check failure', async () => {
       mockDb.healthCheck
-        .mockResolvedValueOnce(true)  // Initial check
-        .mockRejectedValueOnce(new Error('Manual check error'))  // Manual check fails
-        .mockResolvedValueOnce(true);  // Next periodic check succeeds
+        .mockResolvedValueOnce(true) // Initial check
+        .mockRejectedValueOnce(new Error('Manual check error')) // Manual check fails
+        .mockResolvedValueOnce(true); // Next periodic check succeeds
 
       const { result } = renderHook(() => useDatabaseHealth());
 

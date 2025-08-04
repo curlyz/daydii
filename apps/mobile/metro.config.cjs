@@ -23,6 +23,10 @@ config.transformer.minifierConfig = {
   },
 };
 
+// Enable tree shaking for better bundle optimization
+config.transformer.experimentalImportSupport = true;
+config.transformer.inlineRequires = true;
+
 // Add path alias resolution
 config.resolver.alias = {
   '@': path.resolve(__dirname, 'src'),

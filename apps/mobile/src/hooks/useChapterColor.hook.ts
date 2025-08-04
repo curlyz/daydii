@@ -21,9 +21,7 @@ export interface ChapterColorHook {
   backgroundColorAnim: SharedValue<number>;
 }
 
-export const useChapterColor = (
-  currentChapter: number = 0
-): ChapterColorHook => {
+export const useChapterColor = (currentChapter = 0): ChapterColorHook => {
   const backgroundColorAnim = useSharedValue(currentChapter);
 
   const getChapterColor = (chapterIndex: number) => {

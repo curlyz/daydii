@@ -36,9 +36,11 @@ export const useAudioController = (): AudioControllerHook => {
 
   useEffect(() => {
     // Listen to alarm audio state changes
-    const unsubscribe = alarmAudioService.subscribe((newState: AlarmAudioState) => {
-      setAudioState(newState);
-    });
+    const unsubscribe = alarmAudioService.subscribe(
+      (newState: AlarmAudioState) => {
+        setAudioState(newState);
+      }
+    );
 
     // Cleanup listener on unmount
     return unsubscribe;
@@ -52,7 +54,9 @@ export const useAudioController = (): AudioControllerHook => {
           volume: 0.3,
         });
       } catch (error) {
-        if (__DEV__) logger.error('Failed to start preview', error);
+        if (__DEV__) {
+          logger.error('Failed to start preview', error);
+        }
         throw error;
       }
     },
@@ -63,7 +67,9 @@ export const useAudioController = (): AudioControllerHook => {
     try {
       await alarmAudioService.stop(500);
     } catch (error) {
-      if (__DEV__) logger.error('Failed to stop preview', error);
+      if (__DEV__) {
+        logger.error('Failed to stop preview', error);
+      }
       throw error;
     }
   }, []);
@@ -72,7 +78,9 @@ export const useAudioController = (): AudioControllerHook => {
     try {
       await alarmAudioService.emergencyStop();
     } catch (error) {
-      if (__DEV__) logger.error('Failed to emergency stop audio', error);
+      if (__DEV__) {
+        logger.error('Failed to emergency stop audio', error);
+      }
       throw error;
     }
   }, []);

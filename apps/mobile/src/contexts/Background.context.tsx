@@ -54,7 +54,9 @@ const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
 // Uses the standard luminance formula: 0.299*R + 0.587*G + 0.114*B
 const calculateBrightness = (hex: string): number => {
   const rgb = hexToRgb(hex);
-  if (!rgb) return 0;
+  if (!rgb) {
+    return 0;
+  }
 
   return 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
 };
@@ -62,7 +64,7 @@ const calculateBrightness = (hex: string): number => {
 // Filter colors by brightness threshold (0-255, lower = darker)
 const filterByBrightness = (
   colors: string[],
-  maxBrightness: number = 120
+  maxBrightness = 120
 ): string[] => {
   return colors.filter(color => calculateBrightness(color) <= maxBrightness);
 };
@@ -174,24 +176,35 @@ const RAW_COLOR_PALETTES = {
 // 100 = very dark, 120 = dark, 140 = medium-dark
 const MAX_BRIGHTNESS_THRESHOLD = 100;
 
-// Filter all palettes by brightness and create final COLOR_PALETTES
-const COLOR_PALETTES = Object.fromEntries(
-  Object.entries(RAW_COLOR_PALETTES).map(([key, colors]) => {
+// PERFORMANCE OPTIMIZATION: Pre-calculate COLOR_PALETTES at module load time
+// This prevents expensive filtering calculations on every component render
+const createFilteredPalettes = () => {
+  const result = {} as Record<keyof typeof RAW_COLOR_PALETTES, string[]>;
+
+  for (const [key, colors] of Object.entries(RAW_COLOR_PALETTES)) {
     const filteredColors = filterByBrightness(colors, MAX_BRIGHTNESS_THRESHOLD);
 
     // Ensure we have at least 4 colors per palette for gradient variety
     if (filteredColors.length < 4) {
       logger.warn('Palette has too few colors after brightness filtering', {
         palette: key,
-        colorCount: filteredColors.length
+        colorCount: filteredColors.length,
       });
       // If too few colors after filtering, use a slightly higher threshold for this palette
-      return [key, filterByBrightness(colors, MAX_BRIGHTNESS_THRESHOLD + 20)];
+      result[key as keyof typeof RAW_COLOR_PALETTES] = filterByBrightness(
+        colors,
+        MAX_BRIGHTNESS_THRESHOLD + 20
+      );
+    } else {
+      result[key as keyof typeof RAW_COLOR_PALETTES] = filteredColors;
     }
+  }
 
-    return [key, filteredColors];
-  })
-) as Record<keyof typeof RAW_COLOR_PALETTES, string[]>;
+  return result;
+};
+
+// Pre-calculated palettes - computed once at module load
+const COLOR_PALETTES = createFilteredPalettes();
 
 const GRADIENT_DIRECTIONS = [
   { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } }, // top to bottom
@@ -291,12 +304,16 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     readonly [ColorValue, ColorValue, ...ColorValue[]]
   >(BACKGROUND_PRESETS[initialBackground].colors);
 
+  // PERFORMANCE OPTIMIZATION: Stable reference to gradient generation function
+  // Pre-calculate palette names to avoid repeated Object.keys() calls
+  const paletteNames = useMemo(
+    () => Object.keys(COLOR_PALETTES) as (keyof typeof COLOR_PALETTES)[],
+    []
+  );
+
   // Generate random gradient with smart color selection and brightness validation
   const generateRandomGradient = useCallback((): BackgroundGradient => {
-    // Select random palette
-    const paletteNames = Object.keys(
-      COLOR_PALETTES
-    ) as (keyof typeof COLOR_PALETTES)[];
+    // Select random palette (using pre-calculated names)
     const paletteIndex = Math.floor(Math.random() * paletteNames.length);
     const selectedPaletteName = paletteNames[paletteIndex];
     if (!selectedPaletteName) {
@@ -312,7 +329,9 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
     // Ensure palette has enough colors (fallback to darkest colors if empty)
     if (randomPalette.length === 0) {
-      logger.warn('Selected palette is empty after brightness filtering, using fallback colors');
+      logger.warn(
+        'Selected palette is empty after brightness filtering, using fallback colors'
+      );
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
         colors: createColorTuple(fallbackColors.slice(0, 3)),
@@ -427,7 +446,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
       isLiving: true,
       animationType: randomAnimationType,
     };
-  }, []);
+  }, [paletteNames]);
 
   // Optimize animation with react-native-reanimated
   const animateToGradient = useCallback(
@@ -485,50 +504,44 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     [animationProgress]
   );
 
-  const setBackground = useCallback(
-    (type: BackgroundType) => {
-      setCurrentBackground(type);
-      // Generate random gradient with smooth transition
-      const randomGradient = generateRandomGradient();
-      animateToGradient(randomGradient);
-    },
+  // PERFORMANCE OPTIMIZATION: Stable function references with proper memoization
+  const contextActions = useMemo(
+    () => ({
+      setBackground: (type: BackgroundType) => {
+        setCurrentBackground(type);
+        // Generate random gradient with smooth transition
+        const randomGradient = generateRandomGradient();
+        animateToGradient(randomGradient);
+      },
+      setCustomGradient: (gradient: BackgroundGradient) => {
+        setCustomGradient(gradient);
+        setCurrentBackground('default');
+      },
+      generateRandomGradient: () => {
+        const randomGradient = generateRandomGradient();
+        animateToGradient(randomGradient);
+      },
+    }),
     [generateRandomGradient, animateToGradient]
   );
 
-  const setCustomGradientCallback = useCallback(
-    (gradient: BackgroundGradient) => {
-      setCustomGradient(gradient);
-      setCurrentBackground('default');
-    },
-    []
-  );
-
-  const generateRandomGradientCallback = useCallback(() => {
-    const randomGradient = generateRandomGradient();
-    animateToGradient(randomGradient);
-  }, [generateRandomGradient, animateToGradient]);
-
-  const currentGradient =
-    customGradient || BACKGROUND_PRESETS[currentBackground];
-
-  // Memoize context value to prevent unnecessary re-renders
-  const value: BackgroundContextType = useMemo(
+  // PERFORMANCE OPTIMIZATION: Separate state from actions to minimize re-renders
+  const contextState = useMemo(
     () => ({
       currentBackground,
-      currentGradient,
-      setBackground,
-      setCustomGradient: setCustomGradientCallback,
-      generateRandomGradient: generateRandomGradientCallback,
+      currentGradient: customGradient || BACKGROUND_PRESETS[currentBackground],
       isTransitioning,
     }),
-    [
-      currentBackground,
-      currentGradient,
-      setBackground,
-      setCustomGradientCallback,
-      generateRandomGradientCallback,
-      isTransitioning,
-    ]
+    [currentBackground, customGradient, isTransitioning]
+  );
+
+  // Combine state and actions with stable references
+  const value: BackgroundContextType = useMemo(
+    () => ({
+      ...contextState,
+      ...contextActions,
+    }),
+    [contextState, contextActions]
   );
 
   return (

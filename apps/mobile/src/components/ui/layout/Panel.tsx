@@ -206,7 +206,9 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (evt, gestureState) => {
-        if (!gestureEnabled) return false;
+        if (!gestureEnabled) {
+          return false;
+        }
         const { dx, dy } = gestureState;
         const isHorizontal = position === 'left' || position === 'right';
         const threshold = 10;
@@ -225,10 +227,18 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
 
         // Restrict movement direction based on panel position
         let restrictedDelta = delta;
-        if (position === 'left' && delta > 0) restrictedDelta = 0;
-        if (position === 'right' && delta < 0) restrictedDelta = 0;
-        if (position === 'top' && delta > 0) restrictedDelta = 0;
-        if (position === 'bottom' && delta < 0) restrictedDelta = 0;
+        if (position === 'left' && delta > 0) {
+          restrictedDelta = 0;
+        }
+        if (position === 'right' && delta < 0) {
+          restrictedDelta = 0;
+        }
+        if (position === 'top' && delta > 0) {
+          restrictedDelta = 0;
+        }
+        if (position === 'bottom' && delta < 0) {
+          restrictedDelta = 0;
+        }
 
         gestureState.value = restrictedDelta;
       },

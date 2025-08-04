@@ -16,15 +16,10 @@ import {
 import { RefreshControl as GlassRefreshControl } from '../ui/interactive';
 import GlassCard from '../ui/layout/Card';
 
-const FeedbackDemo: React.FC = () => {
-  const [showAlert, setShowAlert] = useState(false);
-  const [showToast, setShowToast] = useState(false);
+// Custom hook to manage progress animation
+const useProgressAnimation = () => {
   const [progress, setProgress] = useState(0.65);
-  const [notificationCount, setNotificationCount] = useState(3);
-  const [isLoading, setIsLoading] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
-  // Progress animation
   useEffect(() => {
     const interval = setInterval(() => {
       setProgress(prev => {
@@ -36,6 +31,13 @@ const FeedbackDemo: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  return progress;
+};
+
+// Custom hook to manage refresh state
+const useRefreshControl = () => {
+  const [refreshing, setRefreshing] = useState(false);
+
   const handleRefresh = () => {
     setRefreshing(true);
     setTimeout(() => {
@@ -43,15 +45,225 @@ const FeedbackDemo: React.FC = () => {
     }, 2000);
   };
 
-  const DemoSection: React.FC<{ title: string; children: React.ReactNode }> = ({
-    title,
-    children,
-  }) => (
-    <GlassCard style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {children}
-    </GlassCard>
-  );
+  return { refreshing, handleRefresh };
+};
+
+// Demo section wrapper component
+const DemoSection: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
+  <GlassCard style={styles.section}>
+    <Text style={styles.sectionTitle}>{title}</Text>
+    {children}
+  </GlassCard>
+);
+
+// Alert section component
+const AlertSection: React.FC<{
+  showAlert: boolean;
+  setShowAlert: (value: boolean) => void;
+}> = ({ showAlert, setShowAlert }) => (
+  <DemoSection title="Glass Alerts">
+    <View style={styles.row}>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setShowAlert(true)}
+      >
+        <Text style={styles.buttonText}>Show Alert</Text>
+      </TouchableOpacity>
+    </View>
+    <GlassAlert
+      visible={showAlert}
+      title="Success!"
+      message="Your action was completed successfully."
+      severity="success"
+      position="top"
+      onDismiss={() => setShowAlert(false)}
+      duration={3000}
+      showIcon={true}
+    />
+  </DemoSection>
+);
+
+// Toast section component
+const ToastSection: React.FC<{
+  showToast: boolean;
+  setShowToast: (value: boolean) => void;
+}> = ({ showToast, setShowToast }) => (
+  <DemoSection title="Glass Toasts">
+    <View style={styles.row}>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setShowToast(true)}
+      >
+        <Text style={styles.buttonText}>Show Toast</Text>
+      </TouchableOpacity>
+    </View>
+    <GlassToast
+      id="demo-toast"
+      visible={showToast}
+      title="Notification"
+      message="This is a swipe-to-dismiss toast notification with progress bar."
+      severity="info"
+      position="bottom"
+      onDismiss={() => setShowToast(false)}
+      duration={4000}
+      showIcon={true}
+    />
+  </DemoSection>
+);
+
+// Badge section component
+const BadgeSection: React.FC<{
+  notificationCount: number;
+  setNotificationCount: (fn: (prev: number) => number) => void;
+}> = ({ notificationCount, setNotificationCount }) => (
+  <DemoSection title="Glass Badges">
+    <View style={styles.badgeRow}>
+      <View style={styles.badgeContainer}>
+        <View style={styles.mockButton}>
+          <Text style={styles.mockButtonText}>Messages</Text>
+        </View>
+        <GlassNotificationBadge count={notificationCount} />
+      </View>
+      <View style={styles.spacer} />
+      <View style={styles.badgeContainer}>
+        <View style={styles.mockAvatar} />
+        <GlassNotificationBadge count={1} variant="success" size="small" />
+      </View>
+      <View style={styles.spacer} />
+      <GlassNotificationBadge
+        count={0}
+        showZero={false}
+        variant="success"
+        size="small"
+      />
+    </View>
+    <TouchableOpacity
+      style={styles.button}
+      onPress={() => setNotificationCount(prev => prev + 1)}
+    >
+      <Text style={styles.buttonText}>Add Notification</Text>
+    </TouchableOpacity>
+  </DemoSection>
+);
+
+// Activity indicator section component
+const ActivityIndicatorSection: React.FC<{
+  isLoading: boolean;
+  setIsLoading: (value: boolean) => void;
+}> = ({ isLoading, setIsLoading }) => (
+  <DemoSection title="Activity Indicators">
+    <View style={styles.row}>
+      <GlassActivityIndicator
+        type="spinner"
+        size="small"
+        variant="info"
+        animating={true}
+      />
+      <GlassActivityIndicator
+        type="dots"
+        size="medium"
+        variant="success"
+        animating={true}
+      />
+      <GlassActivityIndicator
+        type="pulse"
+        size="large"
+        variant="warning"
+        animating={true}
+        showLabel={true}
+        label="Loading..."
+      />
+    </View>
+    <View style={styles.spacer} />
+    <TouchableOpacity
+      style={styles.button}
+      onPress={() => setIsLoading(!isLoading)}
+    >
+      <Text style={styles.buttonText}>
+        {isLoading ? 'Stop' : 'Start'} Loading
+      </Text>
+    </TouchableOpacity>
+    {isLoading && (
+      <GlassActivityIndicator
+        type="bounce"
+        size="medium"
+        variant="error"
+        animating={isLoading}
+        showLabel={true}
+        label="Processing..."
+      />
+    )}
+  </DemoSection>
+);
+
+// Progress circle section component
+const ProgressCircleSection: React.FC<{ progress: number }> = ({
+  progress,
+}) => (
+  <DemoSection title="Progress Circles">
+    <View style={styles.row}>
+      <GlassProgressCircle
+        progress={progress}
+        size="small"
+        variant="success"
+        showPercentage={true}
+        animated={true}
+      />
+      <GlassProgressCircle
+        progress={progress}
+        size="medium"
+        variant="info"
+        showPercentage={true}
+        showLabel={true}
+        label="Upload"
+        animated={true}
+      />
+      <GlassProgressCircle
+        progress={-1}
+        size="large"
+        variant="warning"
+        showPercentage={false}
+        showLabel={true}
+        label="Processing"
+        animated={true}
+      />
+    </View>
+    <View style={styles.progressInfo}>
+      <Text style={styles.progressText}>
+        Progress: {Math.round(progress * 100)}%
+      </Text>
+    </View>
+  </DemoSection>
+);
+
+// Refresh control info section component
+const RefreshControlSection: React.FC<{ refreshing: boolean }> = ({
+  refreshing,
+}) => (
+  <DemoSection title="Pull to Refresh">
+    <Text style={styles.infoText}>
+      Pull down from the top of the screen to see the glass refresh control in
+      action. The current implementation uses a rotating glass indicator.
+    </Text>
+    <View style={styles.refreshStatus}>
+      <Text style={styles.statusText}>
+        Status: {refreshing ? 'Refreshing...' : 'Ready'}
+      </Text>
+    </View>
+  </DemoSection>
+);
+
+const FeedbackDemo: React.FC = () => {
+  const [showAlert, setShowAlert] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [notificationCount, setNotificationCount] = useState(3);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const progress = useProgressAnimation();
+  const { refreshing, handleRefresh } = useRefreshControl();
 
   return (
     <ScrollView
@@ -66,190 +278,18 @@ const FeedbackDemo: React.FC = () => {
         />
       }
     >
-      {/* Alert Section */}
-      <DemoSection title="Glass Alerts">
-        <View style={styles.row}>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => setShowAlert(true)}
-          >
-            <Text style={styles.buttonText}>Show Alert</Text>
-          </TouchableOpacity>
-        </View>
-
-        <GlassAlert
-          visible={showAlert}
-          title="Success!"
-          message="Your action was completed successfully."
-          severity="success"
-          position="top"
-          onDismiss={() => setShowAlert(false)}
-          duration={3000}
-          showIcon={true}
-        />
-      </DemoSection>
-
-      {/* Toast Section */}
-      <DemoSection title="Glass Toasts">
-        <View style={styles.row}>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => setShowToast(true)}
-          >
-            <Text style={styles.buttonText}>Show Toast</Text>
-          </TouchableOpacity>
-        </View>
-
-        <GlassToast
-          id="demo-toast"
-          visible={showToast}
-          title="Notification"
-          message="This is a swipe-to-dismiss toast notification with progress bar."
-          severity="info"
-          position="bottom"
-          onDismiss={() => setShowToast(false)}
-          duration={4000}
-          showIcon={true}
-        />
-      </DemoSection>
-
-      {/* Badge Section */}
-      <DemoSection title="Glass Badges">
-        <View style={styles.badgeRow}>
-          <View style={styles.badgeContainer}>
-            <View style={styles.mockButton}>
-              <Text style={styles.mockButtonText}>Messages</Text>
-            </View>
-            <GlassNotificationBadge count={notificationCount} />
-          </View>
-
-          <View style={styles.spacer} />
-
-          <View style={styles.badgeContainer}>
-            <View style={styles.mockAvatar} />
-            <GlassNotificationBadge count={1} variant="success" size="small" />
-          </View>
-
-          <View style={styles.spacer} />
-
-          <GlassNotificationBadge
-            count={0}
-            showZero={false}
-            variant="success"
-            size="small"
-          />
-        </View>
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => setNotificationCount(prev => prev + 1)}
-        >
-          <Text style={styles.buttonText}>Add Notification</Text>
-        </TouchableOpacity>
-      </DemoSection>
-
-      {/* Activity Indicator Section */}
-      <DemoSection title="Activity Indicators">
-        <View style={styles.row}>
-          <GlassActivityIndicator
-            type="spinner"
-            size="small"
-            variant="info"
-            animating={true}
-          />
-
-          <GlassActivityIndicator
-            type="dots"
-            size="medium"
-            variant="success"
-            animating={true}
-          />
-
-          <GlassActivityIndicator
-            type="pulse"
-            size="large"
-            variant="warning"
-            animating={true}
-            showLabel={true}
-            label="Loading..."
-          />
-        </View>
-
-        <View style={styles.spacer} />
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => setIsLoading(!isLoading)}
-        >
-          <Text style={styles.buttonText}>
-            {isLoading ? 'Stop' : 'Start'} Loading
-          </Text>
-        </TouchableOpacity>
-
-        {isLoading && (
-          <GlassActivityIndicator
-            type="bounce"
-            size="medium"
-            variant="error"
-            animating={isLoading}
-            showLabel={true}
-            label="Processing..."
-          />
-        )}
-      </DemoSection>
-
-      {/* Progress Circle Section */}
-      <DemoSection title="Progress Circles">
-        <View style={styles.row}>
-          <GlassProgressCircle
-            progress={progress}
-            size="small"
-            variant="success"
-            showPercentage={true}
-            animated={true}
-          />
-
-          <GlassProgressCircle
-            progress={progress}
-            size="medium"
-            variant="info"
-            showPercentage={true}
-            showLabel={true}
-            label="Upload"
-            animated={true}
-          />
-
-          <GlassProgressCircle
-            progress={-1} // Indeterminate
-            size="large"
-            variant="warning"
-            showPercentage={false}
-            showLabel={true}
-            label="Processing"
-            animated={true}
-          />
-        </View>
-
-        <View style={styles.progressInfo}>
-          <Text style={styles.progressText}>
-            Progress: {Math.round(progress * 100)}%
-          </Text>
-        </View>
-      </DemoSection>
-
-      {/* Refresh Control Info */}
-      <DemoSection title="Pull to Refresh">
-        <Text style={styles.infoText}>
-          Pull down from the top of the screen to see the glass refresh control
-          in action. The current implementation uses a rotating glass indicator.
-        </Text>
-
-        <View style={styles.refreshStatus}>
-          <Text style={styles.statusText}>
-            Status: {refreshing ? 'Refreshing...' : 'Ready'}
-          </Text>
-        </View>
-      </DemoSection>
+      <AlertSection showAlert={showAlert} setShowAlert={setShowAlert} />
+      <ToastSection showToast={showToast} setShowToast={setShowToast} />
+      <BadgeSection
+        notificationCount={notificationCount}
+        setNotificationCount={setNotificationCount}
+      />
+      <ActivityIndicatorSection
+        isLoading={isLoading}
+        setIsLoading={setIsLoading}
+      />
+      <ProgressCircleSection progress={progress} />
+      <RefreshControlSection refreshing={refreshing} />
     </ScrollView>
   );
 };

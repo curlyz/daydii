@@ -11,8 +11,8 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ViewStyle,
 } from 'react-native';
-import type { ViewStyle } from 'react-native';
 import Animated, {
   useSharedValue,
   withTiming,
@@ -23,7 +23,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { GlassButton } from '../components/ui/layout/Card';
 import { SleepHistoryViewState } from '../types/sleep';
@@ -119,36 +119,41 @@ const HeroSummary = React.memo<{
 
   // Memoize expensive calculations
   const wellness = useMemo(() => {
-    if (sleepScore >= 8.5)
+    if (sleepScore >= 8.5) {
       return {
         text: 'Flourishing',
         color: '#4ADE80',
         description: 'Your sleep is thriving',
       };
-    if (sleepScore >= 7.5)
+    }
+    if (sleepScore >= 7.5) {
       return {
         text: 'Growing Strong',
         color: '#84CC16',
         description: 'Beautiful progress',
       };
-    if (sleepScore >= 6.5)
+    }
+    if (sleepScore >= 6.5) {
       return {
         text: 'Blooming',
         color: '#10B981',
         description: 'Steady improvement',
       };
-    if (sleepScore >= 5.5)
+    }
+    if (sleepScore >= 5.5) {
       return {
         text: 'Taking Root',
         color: '#4b5563',
         description: 'Building foundations',
       };
-    if (sleepScore >= 4.5)
+    }
+    if (sleepScore >= 4.5) {
       return {
         text: 'Sprouting',
         color: '#64748b',
         description: 'Early growth',
       };
+    }
     return {
       text: 'Planting Seeds',
       color: '#8B5CF6',
@@ -157,20 +162,37 @@ const HeroSummary = React.memo<{
   }, [sleepScore]);
 
   const streakDescription = useMemo(() => {
-    if (streak >= 21) return 'Deeply Rooted';
-    if (streak >= 14) return 'Well Established';
-    if (streak >= 7) return 'Growing Steady';
-    if (streak >= 3) return 'Taking Hold';
-    if (streak >= 1) return 'Fresh Start';
+    if (streak >= 21) {
+      return 'Deeply Rooted';
+    }
+    if (streak >= 14) {
+      return 'Well Established';
+    }
+    if (streak >= 7) {
+      return 'Growing Steady';
+    }
+    if (streak >= 3) {
+      return 'Taking Hold';
+    }
+    if (streak >= 1) {
+      return 'Fresh Start';
+    }
     return 'New Beginning';
   }, [streak]);
 
   const growth = useMemo(() => {
-    if (improvement >= 1.0) return { text: 'Rapid Growth', color: '#4ADE80' };
-    if (improvement >= 0.5)
+    if (improvement >= 1.0) {
+      return { text: 'Rapid Growth', color: '#4ADE80' };
+    }
+    if (improvement >= 0.5) {
       return { text: 'Steady Progress', color: '#84CC16' };
-    if (improvement >= 0.1) return { text: 'Gentle Rise', color: '#10B981' };
-    if (improvement >= -0.1) return { text: 'Stable Ground', color: '#60A5FA' };
+    }
+    if (improvement >= 0.1) {
+      return { text: 'Gentle Rise', color: '#10B981' };
+    }
+    if (improvement >= -0.1) {
+      return { text: 'Stable Ground', color: '#60A5FA' };
+    }
     return { text: 'Resting Phase', color: '#A78BFA' };
   }, [improvement]);
 
@@ -450,7 +472,7 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
           onPress={goBack}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={24} color={uiColors.primary} />
+          <Icon name="arrow-back" size={24} color={uiColors.primary} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>

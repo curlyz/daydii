@@ -7,7 +7,7 @@ import {
   StyleSheet,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { SportType } from '../../types/sport';
 import { useUIColors } from '../../hooks/useUIColors.hook';
@@ -16,7 +16,7 @@ import GlassSportBadge from './SportBadge';
 interface SportCategory {
   id: string;
   name: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   sports: SportType[];
   color: string;
 }
@@ -189,7 +189,7 @@ const GlassSportFilter: React.FC<GlassSportFilterProps> = ({
           activeOpacity={0.8}
         >
           <View style={styles.categoryTitleSection}>
-            <Ionicons
+            <Icon
               name={category.icon}
               size={18}
               color={isSelected ? category.color : 'rgba(255, 255, 255, 0.7)'}
@@ -215,7 +215,7 @@ const GlassSportFilter: React.FC<GlassSportFilterProps> = ({
               </View>
             )}
           </View>
-          <Ionicons
+          <Icon
             name={isExpanded ? 'chevron-up' : 'chevron-down'}
             size={16}
             color="rgba(255, 255, 255, 0.6)"
@@ -262,7 +262,7 @@ const GlassSportFilter: React.FC<GlassSportFilterProps> = ({
       {/* Selection Limit Warning */}
       {maxSelections && selectedSports.length >= maxSelections && (
         <View style={styles.warningContainer}>
-          <Ionicons name="warning" size={16} color="#FFB347" />
+          <Icon name="warning" size={16} color="#FFB347" />
           <Text style={styles.warningText}>
             Maximum {maxSelections} sports can be selected
           </Text>

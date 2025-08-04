@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { useAudioController } from '../hooks/useAudioController.hook';
 import { useBackground } from '../contexts/Background.context';
@@ -127,7 +127,9 @@ const FocusScreen: React.FC = () => {
         // Cleanup timeout if component unmounts
         return () => clearTimeout(timeoutId);
       } catch (error) {
-        if (__DEV__) logger.error('Failed to play vibe preview', error);
+        if (__DEV__) {
+          logger.error('Failed to play vibe preview', error);
+        }
       }
     }
   };
@@ -214,8 +216,9 @@ const FocusScreen: React.FC = () => {
       try {
         await stopPreview();
       } catch (error) {
-        if (__DEV__)
+        if (__DEV__) {
           logger.error('Failed to stop audio on timer complete', error);
+        }
       }
     }
 
@@ -233,8 +236,9 @@ const FocusScreen: React.FC = () => {
         try {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
-          if (__DEV__)
+          if (__DEV__) {
             logger.error('Failed to start focus sound after break', error);
+          }
         }
       }
     } else {
@@ -295,7 +299,9 @@ const FocusScreen: React.FC = () => {
     }
 
     return () => {
-      if (interval) clearInterval(interval);
+      if (interval) {
+        clearInterval(interval);
+      }
     };
   }, [isActive, isPaused, timeLeft]); // Remove handleTimerComplete dependency
 
@@ -332,7 +338,9 @@ const FocusScreen: React.FC = () => {
   }, [isActive, isBreak, isPaused]); // Exclude exitZenMode to prevent infinite loops
 
   const changeFocusDuration = (direction: 'prev' | 'next') => {
-    if (isActive) return;
+    if (isActive) {
+      return;
+    }
 
     subtleHaptic();
 
@@ -359,7 +367,9 @@ const FocusScreen: React.FC = () => {
   };
 
   const changeBreakDuration = (direction: 'prev' | 'next') => {
-    if (isActive) return;
+    if (isActive) {
+      return;
+    }
 
     subtleHaptic();
 
@@ -410,7 +420,9 @@ const FocusScreen: React.FC = () => {
       try {
         await playPreview(mapFocusSoundToAudioType(focusSound));
       } catch (error) {
-        if (__DEV__) logger.error('Failed to start focus sound', error);
+        if (__DEV__) {
+          logger.error('Failed to start focus sound', error);
+        }
       }
     }
   };
@@ -427,7 +439,9 @@ const FocusScreen: React.FC = () => {
         try {
           await stopPreview();
         } catch (error) {
-          if (__DEV__) logger.error('Failed to pause focus sound', error);
+          if (__DEV__) {
+            logger.error('Failed to pause focus sound', error);
+          }
         }
       }
     } else {
@@ -439,7 +453,9 @@ const FocusScreen: React.FC = () => {
         try {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
-          if (__DEV__) logger.error('Failed to resume focus sound', error);
+          if (__DEV__) {
+            logger.error('Failed to resume focus sound', error);
+          }
         }
       }
     }
@@ -458,7 +474,9 @@ const FocusScreen: React.FC = () => {
       try {
         await stopPreview();
       } catch (error) {
-        if (__DEV__) logger.error('Failed to stop audio on reset', error);
+        if (__DEV__) {
+          logger.error('Failed to stop audio on reset', error);
+        }
       }
     }
 
@@ -484,9 +502,13 @@ const FocusScreen: React.FC = () => {
   };
 
   const getTimerSubtitle = (): string => {
-    if (isPaused) return 'paused ~ take a moment';
+    if (isPaused) {
+      return 'paused ~ take a moment';
+    }
     if (isActive) {
-      if (isBreak) return 'rest ~ let your mind wander';
+      if (isBreak) {
+        return 'rest ~ let your mind wander';
+      }
       return 'breathe ~ find your flow';
     }
     return 'ready when you are ~ no rush';

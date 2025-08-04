@@ -118,7 +118,9 @@ const SleepRiverTimelineSkia = React.memo<SleepRiverTimelineSkiaProps>(
             {/* River flow line using simple Views - MUCH faster than SVG */}
             <View style={styles.riverFlow}>
               {riverPoints.map((point, index) => {
-                if (index === 0) return null;
+                if (index === 0) {
+                  return null;
+                }
 
                 const prevPoint = riverPoints[index - 1];
                 const distance = Math.sqrt(

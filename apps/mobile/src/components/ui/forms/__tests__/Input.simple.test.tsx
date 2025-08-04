@@ -4,9 +4,8 @@ import GlassTextInput from '../Input';
 
 // Mock react-native-reanimated
 jest.mock('react-native-reanimated', () => {
-  const View = require('react-native').View;
-  const Text = require('react-native').Text;
-  
+  const { View, Text } = jest.requireActual('react-native');
+
   return {
     ...jest.requireActual('react-native-reanimated/mock'),
     useSharedValue: (value: unknown) => ({ value }),
@@ -14,7 +13,8 @@ jest.mock('react-native-reanimated', () => {
     withSpring: (value: unknown) => value,
     withTiming: (value: unknown) => value,
     withSequence: (...values: unknown[]) => values[values.length - 1],
-    interpolate: (value: number, input: number[], output: number[]) => output[0],
+    interpolate: (value: number, input: number[], output: number[]) =>
+      output[0],
     default: {
       View,
       Text,
@@ -41,26 +41,20 @@ describe('GlassTextInput (Simple Tests)', () => {
   it('handles text input', () => {
     const onChangeText = jest.fn();
     const { getByDisplayValue } = render(
-      <GlassTextInput
-        {...defaultProps}
-        onChangeText={onChangeText}
-      />
+      <GlassTextInput {...defaultProps} onChangeText={onChangeText} />
     );
-    
+
     const input = getByDisplayValue('');
     fireEvent.changeText(input, 'Hello world');
-    
+
     expect(onChangeText).toHaveBeenCalledWith('Hello world');
   });
 
   it('renders with initial value', () => {
     const { getByDisplayValue } = render(
-      <GlassTextInput
-        {...defaultProps}
-        value="Initial text"
-      />
+      <GlassTextInput {...defaultProps} value="Initial text" />
     );
-    
+
     expect(getByDisplayValue('Initial text')).toBeTruthy();
   });
 
@@ -72,7 +66,7 @@ describe('GlassTextInput (Simple Tests)', () => {
         errorMessage="This field is required"
       />
     );
-    
+
     expect(getByTestId('glass-input-error')).toBeTruthy();
     expect(getByText('This field is required')).toBeTruthy();
   });
@@ -86,10 +80,10 @@ describe('GlassTextInput (Simple Tests)', () => {
         disabled={false}
       />
     );
-    
+
     const input = getByDisplayValue('');
     fireEvent.changeText(input, 'test');
-    
+
     expect(onChangeText).toHaveBeenCalledWith('test');
   });
 
@@ -102,36 +96,32 @@ describe('GlassTextInput (Simple Tests)', () => {
         onChangeText={onChangeText}
       />
     );
-    
+
     const input = getByDisplayValue('');
     fireEvent.changeText(input, 'Hello world this is too long');
-    
+
     expect(onChangeText).toHaveBeenCalledWith('Hello');
   });
 
   it('handles focus and blur events', () => {
     const onFocus = jest.fn();
     const onBlur = jest.fn();
-    
+
     const { getByDisplayValue } = render(
-      <GlassTextInput
-        {...defaultProps}
-        onFocus={onFocus}
-        onBlur={onBlur}
-      />
+      <GlassTextInput {...defaultProps} onFocus={onFocus} onBlur={onBlur} />
     );
-    
+
     const input = getByDisplayValue('');
     fireEvent(input, 'focus');
     fireEvent(input, 'blur');
-    
+
     expect(onFocus).toHaveBeenCalled();
     expect(onBlur).toHaveBeenCalled();
   });
 
   it('handles undefined onChangeText gracefully', () => {
     const { getByDisplayValue } = render(<GlassTextInput {...defaultProps} />);
-    
+
     const input = getByDisplayValue('');
     expect(() => {
       fireEvent.changeText(input, 'test');
@@ -140,12 +130,9 @@ describe('GlassTextInput (Simple Tests)', () => {
 
   it('disables input when disabled prop is true', () => {
     const { getByDisplayValue } = render(
-      <GlassTextInput
-        {...defaultProps}
-        disabled={true}
-      />
+      <GlassTextInput {...defaultProps} disabled={true} />
     );
-    
+
     const input = getByDisplayValue('');
     expect(input.props.editable).toBe(false);
   });
@@ -158,7 +145,7 @@ describe('GlassTextInput (Simple Tests)', () => {
         placeholder="Enter text here"
       />
     );
-    
+
     expect(getByText('Custom Label')).toBeTruthy();
   });
 });

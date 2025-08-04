@@ -99,7 +99,9 @@ export const GlassText: React.FC<GlassTextProps> = ({
 
   // Handle font weights - all values are now strings compatible with React Native
   const getValidFontWeight = (weight?: FontWeight) => {
-    if (!weight) return {};
+    if (!weight) {
+      return {};
+    }
     return { fontWeight: weight };
   };
 
@@ -152,7 +154,9 @@ export const GlassHeading: React.FC<GlassHeadingProps> = ({
 
   // Handle font weights - all values are now strings compatible with React Native
   const getValidFontWeight = (weight?: FontWeight) => {
-    if (!weight) return {};
+    if (!weight) {
+      return {};
+    }
     return { fontWeight: weight };
   };
 

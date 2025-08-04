@@ -1,7 +1,21 @@
+/**
+ * Form component type definitions for the Glass Design System.
+ *
+ * This module defines TypeScript interfaces and types for all form-related
+ * components in the Glass design system, ensuring consistent theming,
+ * behavior, and accessibility across the application.
+ *
+ * @fileoverview Glass Design System form component types
+ * @author Daydii Development Team
+ */
+
 import React from 'react';
 import { ViewStyle, TextStyle, ImageStyle } from 'react-native';
 
-// Base glass component variant types
+/**
+ * Visual variant types for glass components.
+ * Controls the intensity and style of the glassmorphism effect.
+ */
 export type GlassVariant =
   | 'default'
   | 'lighter'
@@ -12,6 +26,13 @@ export type GlassVariant =
   | 'light'
   | 'medium'
   | 'dark';
+/**
+ * Depth levels for glass component layering.
+ * Controls shadow depth and visual hierarchy.
+ *
+ * - Numeric values (1-5): Precise depth control
+ * - String values: Semantic depth levels for common use cases
+ */
 export type GlassDepth =
   | 1
   | 2
@@ -23,7 +44,12 @@ export type GlassDepth =
   | 'deep'
   | 'deeper';
 
-// Color types for glass theming
+/**
+ * Color scheme interface for glass component theming.
+ * Provides consistent color definitions across all glass components.
+ *
+ * @interface GlassColorScheme
+ */
 export interface GlassColorScheme {
   primary: string;
   secondary: string;
@@ -36,64 +62,148 @@ export interface GlassColorScheme {
   shadow: string;
 }
 
-// Base props shared by all glass components
+/**
+ * Base properties shared by all glass components.
+ *
+ * @interface BaseGlassProps
+ * @example
+ * ```typescript
+ * const glassProp: BaseGlassProps = {
+ *   variant: 'primary',
+ *   depth: 2,
+ *   blurIntensity: 20,
+ *   borderRadius: 12
+ * };
+ * ```
+ */
 export interface BaseGlassProps {
+  /** Visual variant controlling glassmorphism intensity (default: 'default') */
   variant?: GlassVariant;
+  /** Depth level for shadow and layering effects (default: 2) */
   depth?: GlassDepth;
+  /** Custom styles to apply to the component */
   style?: ViewStyle;
+  /** Blur intensity for backdrop filter effect (0-100, default: 20) */
   blurIntensity?: number;
+  /** Overall opacity of the glass effect (0-1, default: 0.95) */
   opacity?: number;
+  /** Border radius in pixels (default: 12) */
   borderRadius?: number;
+  /** Shadow color (default: varies by theme) */
   shadowColor?: string;
+  /** Shadow opacity (0-1, default: 0.25) */
   shadowOpacity?: number;
+  /** Shadow blur radius in pixels (default: 8) */
   shadowRadius?: number;
+  /** Shadow offset from component */
   shadowOffset?: {
+    /** Horizontal shadow offset */
     width: number;
+    /** Vertical shadow offset */
     height: number;
   };
 }
 
-// Form input base props
+/**
+ * Base properties for all glass form components.
+ * Extends BaseGlassProps with form-specific functionality.
+ *
+ * @interface BaseGlassFormProps
+ * @extends BaseGlassProps
+ */
 export interface BaseGlassFormProps extends BaseGlassProps {
+  /** Whether the form field has a validation error */
   error?: boolean;
+  /** Error message to display when error is true */
   errorMessage?: string;
+  /** Label text for the form field */
   label?: string;
+  /** Whether the field is required for form submission */
   required?: boolean;
+  /** Whether the field is disabled and non-interactive */
   disabled?: boolean;
 }
 
+/**
+ * Properties for the GlassInput component.
+ *
+ * Provides a fully-featured text input with glassmorphism design,
+ * floating labels, validation, and accessibility support.
+ *
+ * @interface GlassInputProps
+ * @extends BaseGlassFormProps
+ * @example
+ * ```typescript
+ * <GlassInput
+ *   label="Email Address"
+ *   value={email}
+ *   onChangeText={setEmail}
+ *   keyboardType="email-address"
+ *   required
+ *   error={!isValidEmail(email)}
+ *   errorMessage="Please enter a valid email address"
+ *   floatingLabel
+ *   showClearButton
+ * />
+ * ```
+ */
 export interface GlassInputProps extends BaseGlassFormProps {
+  /** Current value of the input field */
   value?: string;
+  /** Callback fired when text changes */
   onChangeText?: (text: string) => void;
+  /** Placeholder text when input is empty */
   placeholder?: string;
+  /** Color of the placeholder text */
   placeholderTextColor?: string;
+  /** Whether the input is editable (default: true) */
   editable?: boolean;
+  /** Maximum number of characters allowed */
   maxLength?: number;
+  /** Auto-capitalization behavior */
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** Whether to enable auto-correct (default: true) */
   autoCorrect?: boolean;
+  /** Virtual keyboard type to display */
   keyboardType?:
     | 'default'
     | 'email-address'
     | 'numeric'
     | 'phone-pad'
     | 'decimal-pad';
+  /** Whether to hide text input (for passwords) */
   secureTextEntry?: boolean;
+  /** Return key button type on keyboard */
   returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
+  /** Callback fired when return key is pressed */
   onSubmitEditing?: () => void;
+  /** Callback fired when input gains focus */
   onFocus?: () => void;
+  /** Callback fired when input loses focus */
   onBlur?: () => void;
 
-  // Additional props for the GlassTextInput component
+  // Glass-specific enhancement props
+  /** Whether to use floating label animation (default: true) */
   floatingLabel?: boolean;
+  /** Whether to show clear button when text is present (default: true) */
   showClearButton?: boolean;
+  /** Icon component to display on the left side */
   leftIcon?: React.ReactNode;
+  /** Icon component to display on the right side */
   rightIcon?: React.ReactNode;
+  /** Character limit for input validation */
   characterLimit?: number;
+  /** Whether to display character count (default: false) */
   showCharacterCount?: boolean;
+  /** Styles for the outer container */
   containerStyle?: ViewStyle;
+  /** Styles for the text input element */
   inputStyle?: TextStyle;
+  /** Styles for the label text */
   labelStyle?: TextStyle;
+  /** Styles for error message text */
   errorStyle?: TextStyle;
+  /** Test identifier for automated testing */
   testID?: string;
 }
 
@@ -614,7 +724,9 @@ export interface GlassFormStylesResult {
 
 // Helper function to convert GlassDepth to numeric value
 const getDepthValue = (depth: GlassDepth): number => {
-  if (typeof depth === 'number') return depth;
+  if (typeof depth === 'number') {
+    return depth;
+  }
   switch (depth) {
     case 'shallow':
       return 1;
@@ -631,9 +743,9 @@ const getDepthValue = (depth: GlassDepth): number => {
 
 // Form styling utilities
 export const getGlassFormStyles = (
-  isFocused: boolean = false,
-  error: boolean = false,
-  disabled: boolean = false,
+  isFocused = false,
+  error = false,
+  disabled = false,
   variant: GlassVariant = 'default',
   depth: GlassDepth = 2
 ): GlassFormStylesResult => {

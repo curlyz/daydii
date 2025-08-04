@@ -1,9 +1,14 @@
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import { getDb } from '../../db/database';
+import {
+  withSyncTransaction,
+  withBatchTransaction,
+} from '../../db/utils/TransactionManager';
 import { alarms, type Alarm, type NewAlarm } from '../../db/schema';
 import { generateId } from '../../utils/idGenerator';
+import type { IAlarmService } from './interfaces/AlarmServiceInterface';
 
-export class AlarmService {
+export class AlarmService implements IAlarmService {
   /**
    * Create a new alarm
    */
@@ -15,20 +20,30 @@ export class AlarmService {
       ...alarmData,
     };
 
-    const db = getDb();
-    await db.insert(alarms).values(newAlarm);
+    return withSyncTransaction(
+      async tx => {
+        await tx.insert(alarms).values(newAlarm);
 
-    const createdAlarm = await db
-      .select()
-      .from(alarms)
-      .where(eq(alarms.id, newAlarm.id!))
-      .get();
+        const createdAlarm = await tx
+          .select()
+          .from(alarms)
+          .where(eq(alarms.id, newAlarm.id!))
+          .get();
 
-    if (!createdAlarm) {
-      throw new Error('Failed to create alarm');
-    }
+        if (!createdAlarm) {
+          throw new Error('Failed to create alarm');
+        }
 
-    return createdAlarm;
+        return createdAlarm;
+      },
+      {
+        tableName: 'alarms',
+        recordId: newAlarm.id!,
+        action: 'create',
+        data: alarmData,
+      },
+      'create_alarm'
+    );
   }
 
   /**
@@ -83,20 +98,30 @@ export class AlarmService {
       updatedAt: new Date().toISOString(),
     };
 
-    const db = getDb();
-    await db.update(alarms).set(updatedData).where(eq(alarms.id, alarmId));
+    return withSyncTransaction(
+      async tx => {
+        await tx.update(alarms).set(updatedData).where(eq(alarms.id, alarmId));
 
-    const updatedAlarm = await db
-      .select()
-      .from(alarms)
-      .where(eq(alarms.id, alarmId))
-      .get();
+        const updatedAlarm = await tx
+          .select()
+          .from(alarms)
+          .where(eq(alarms.id, alarmId))
+          .get();
 
-    if (!updatedAlarm) {
-      throw new Error('Failed to update alarm');
-    }
+        if (!updatedAlarm) {
+          throw new Error('Failed to update alarm');
+        }
 
-    return updatedAlarm;
+        return updatedAlarm;
+      },
+      {
+        tableName: 'alarms',
+        recordId: alarmId,
+        action: 'update',
+        data: updates,
+      },
+      'update_alarm'
+    );
   }
 
   /**
@@ -117,8 +142,17 @@ export class AlarmService {
    * Delete an alarm
    */
   static async deleteAlarm(alarmId: string): Promise<void> {
-    const db = getDb();
-    await db.delete(alarms).where(eq(alarms.id, alarmId));
+    await withSyncTransaction(
+      async tx => {
+        await tx.delete(alarms).where(eq(alarms.id, alarmId));
+      },
+      {
+        tableName: 'alarms',
+        recordId: alarmId,
+        action: 'delete',
+      },
+      'delete_alarm'
+    );
   }
 
   /**
@@ -128,19 +162,50 @@ export class AlarmService {
     alarmId: string,
     metadata: Partial<NonNullable<Alarm['metadata']>>
   ): Promise<Alarm> {
-    const currentAlarm = await this.getAlarmById(alarmId);
-    if (!currentAlarm) {
-      throw new Error('Alarm not found');
-    }
+    return withSyncTransaction(
+      async tx => {
+        const currentAlarm = await tx
+          .select()
+          .from(alarms)
+          .where(eq(alarms.id, alarmId))
+          .get();
 
-    const updatedMetadata = {
-      ...currentAlarm.metadata,
-      ...metadata,
-    };
+        if (!currentAlarm) {
+          throw new Error('Alarm not found');
+        }
 
-    return await this.updateAlarm(alarmId, {
-      metadata: updatedMetadata,
-    });
+        const updatedMetadata = {
+          ...currentAlarm.metadata,
+          ...metadata,
+        };
+
+        const updatedData = {
+          metadata: updatedMetadata,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await tx.update(alarms).set(updatedData).where(eq(alarms.id, alarmId));
+
+        const updatedAlarm = await tx
+          .select()
+          .from(alarms)
+          .where(eq(alarms.id, alarmId))
+          .get();
+
+        if (!updatedAlarm) {
+          throw new Error('Failed to update alarm metadata');
+        }
+
+        return updatedAlarm;
+      },
+      {
+        tableName: 'alarms',
+        recordId: alarmId,
+        action: 'update',
+        data: { metadata },
+      },
+      'update_alarm_metadata'
+    );
   }
 
   /**
@@ -208,29 +273,53 @@ export class AlarmService {
   static async createMultipleAlarms(
     alarmsData: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'>[]
   ): Promise<Alarm[]> {
+    if (alarmsData.length === 0) {
+      return [];
+    }
+
     const newAlarms: NewAlarm[] = alarmsData.map(alarmData => ({
       id: generateId('alarm'),
       ...alarmData,
     }));
 
-    const db = getDb();
-    await db.insert(alarms).values(newAlarms);
-
-    // Return the created alarms
     const firstAlarmUserId = newAlarms[0]?.userId;
     if (!firstAlarmUserId) {
       throw new Error('Invalid alarm data - missing userId');
     }
 
-    const createdAlarms = await db
-      .select()
-      .from(alarms)
-      .where(eq(alarms.userId, firstAlarmUserId))
-      .orderBy(desc(alarms.createdAt))
-      .limit(newAlarms.length)
-      .all();
+    return withSyncTransaction(
+      async tx => {
+        // Insert all alarms in one operation
+        await tx.insert(alarms).values(newAlarms);
 
-    return createdAlarms;
+        // Return the created alarms by querying for the specific IDs
+        const alarmIds = newAlarms.map(alarm => alarm.id!);
+        const createdAlarms = await Promise.all(
+          alarmIds.map(async id => {
+            const alarm = await tx
+              .select()
+              .from(alarms)
+              .where(eq(alarms.id, id))
+              .get();
+            if (!alarm) {
+              throw new Error(
+                `Failed to retrieve created alarm with ID: ${id}`
+              );
+            }
+            return alarm;
+          })
+        );
+
+        return createdAlarms;
+      },
+      {
+        tableName: 'alarms',
+        recordId: firstAlarmUserId,
+        action: 'create',
+        data: { count: alarmsData.length, alarms: alarmsData },
+      },
+      'create_multiple_alarms'
+    );
   }
 
   /**
@@ -299,5 +388,84 @@ export class AlarmService {
       averageWakeTime,
       mostUsedSounds,
     };
+  }
+
+  /**
+   * Batch update multiple alarms
+   */
+  static async batchUpdateAlarms(
+    updates: Array<{
+      alarmId: string;
+      updates: Partial<Omit<Alarm, 'id' | 'createdAt' | 'updatedAt'>>;
+    }>
+  ): Promise<Alarm[]> {
+    if (updates.length === 0) {
+      return [];
+    }
+
+    return await withBatchTransaction(
+      updates.map(({ alarmId, updates: alarmUpdates }) => ({
+        operation: async tx => {
+          const updatedData = {
+            ...alarmUpdates,
+            updatedAt: new Date().toISOString(),
+          };
+
+          await tx
+            .update(alarms)
+            .set(updatedData)
+            .where(eq(alarms.id, alarmId));
+
+          const updatedAlarm = await tx
+            .select()
+            .from(alarms)
+            .where(eq(alarms.id, alarmId))
+            .get();
+
+          if (!updatedAlarm) {
+            throw new Error(`Failed to update alarm ${alarmId}`);
+          }
+
+          return updatedAlarm;
+        },
+        syncMetadata: {
+          tableName: 'alarms',
+          recordId: alarmId,
+          action: 'update',
+          data: alarmUpdates,
+        },
+      })),
+      'batch_update_alarms'
+    );
+  }
+
+  /**
+   * Cleanup expired or invalid alarms
+   */
+  static async cleanupExpiredAlarms(beforeDate?: Date): Promise<number> {
+    const cutoffDate =
+      beforeDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // 30 days ago by default
+
+    return await withSyncTransaction(
+      async tx => {
+        const result = await tx
+          .delete(alarms)
+          .where(
+            and(
+              eq(alarms.enabled, false),
+              sql`datetime(updated_at) < datetime(${cutoffDate.toISOString()})`
+            )
+          );
+
+        return result.changes || 0;
+      },
+      {
+        tableName: 'alarms',
+        recordId: 'batch_cleanup',
+        action: 'delete',
+        data: { beforeDate: cutoffDate.toISOString() },
+      },
+      'cleanup_expired_alarms'
+    );
   }
 }

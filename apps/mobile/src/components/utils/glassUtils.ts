@@ -172,7 +172,7 @@ export const calculateBlurIntensity = (
 /**
  * Creates backdrop blur styles for modal/overlay components
  */
-export const createBackdropStyle = (opacity: number = 0.4): ViewStyle => ({
+export const createBackdropStyle = (opacity = 0.4): ViewStyle => ({
   backgroundColor: `rgba(0, 0, 0, ${opacity})`,
   // Note: backdropFilter is web-only and not supported in React Native
   // In React Native, use blur components from react-native-blur or similar
@@ -183,9 +183,9 @@ export const createBackdropStyle = (opacity: number = 0.4): ViewStyle => ({
  */
 export const interpolateGlassOpacity = (
   scrollY: number,
-  minOpacity: number = 0.1,
-  maxOpacity: number = 0.35,
-  scrollThreshold: number = 100
+  minOpacity = 0.1,
+  maxOpacity = 0.35,
+  scrollThreshold = 100
 ): number => {
   const progress = Math.min(scrollY / scrollThreshold, 1);
   return minOpacity + (maxOpacity - minOpacity) * progress;
@@ -196,8 +196,8 @@ export const interpolateGlassOpacity = (
  */
 export const createInteractiveGlassStyle = (
   baseProps: BaseGlassProps,
-  isPressed: boolean = false,
-  isHovered: boolean = false
+  isPressed = false,
+  isHovered = false
 ): ViewStyle => {
   const baseStyle = createGlassStyle(baseProps);
 
@@ -264,7 +264,7 @@ export const createAdaptiveGlassStyle = (
 export const createGlassButtonStyle = (
   size: 'small' | 'medium' | 'large' = 'medium',
   variant: GlassVariant = 'default',
-  isDisabled: boolean = false
+  isDisabled = false
 ): ViewStyle => {
   const sizeConfig = {
     small: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 12 },
@@ -299,8 +299,8 @@ export const createGlassButtonStyle = (
  * Creates glass input field styles with focus states
  */
 export const createGlassInputStyle = (
-  isFocused: boolean = false,
-  hasError: boolean = false,
+  isFocused = false,
+  hasError = false,
   variant: GlassVariant = 'default'
 ): ViewStyle => {
   const baseStyle = createGlassStyle({ variant, borderRadius: 12 });
@@ -365,7 +365,7 @@ export const mergeGlassStyles = (
  */
 export const createThemedGlassStyle = (
   baseProps: BaseGlassProps,
-  isDarkMode: boolean = false
+  isDarkMode = false
 ): ViewStyle => {
   if (isDarkMode) {
     // Adjust for dark mode - use lighter variants
@@ -388,7 +388,7 @@ export const createResponsiveGlassStyle = (
   const isTablet = screenWidth > 768;
   const isMobile = screenWidth <= 480;
 
-  let adjustedProps = { ...baseProps };
+  const adjustedProps = { ...baseProps };
 
   if (isTablet) {
     // Larger blur and border radius for tablets
@@ -412,7 +412,7 @@ export const createResponsiveGlassStyle = (
  */
 export const createAnimatedGlassStyle = (
   baseProps: BaseGlassProps,
-  animationProgress: number = 1
+  animationProgress = 1
 ): ViewStyle => {
   const baseStyle = createGlassStyle(baseProps);
 
@@ -495,6 +495,119 @@ export const GLASS_ANIMATIONS = {
   },
 } as const;
 
+// Helper types for position calculation
+interface PositionCandidate {
+  placement: 'top' | 'bottom' | 'left' | 'right';
+  position: Position;
+  arrowPosition: 'top' | 'bottom' | 'left' | 'right';
+}
+
+// Constants for position calculation
+const DEFAULT_SCREEN_WIDTH = 400;
+const DEFAULT_SCREEN_HEIGHT = 800;
+const POSITION_OFFSET = 8;
+
+/**
+ * Generate all possible position candidates for tooltip placement
+ */
+const generatePositionCandidates = (
+  triggerPosition: Position,
+  triggerSize: Size,
+  contentSize: Size
+): PositionCandidate[] => [
+  {
+    placement: 'bottom',
+    position: {
+      x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
+      y: triggerPosition.y + triggerSize.height + POSITION_OFFSET,
+    },
+    arrowPosition: 'top',
+  },
+  {
+    placement: 'top',
+    position: {
+      x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
+      y: triggerPosition.y - contentSize.height - POSITION_OFFSET,
+    },
+    arrowPosition: 'bottom',
+  },
+  {
+    placement: 'right',
+    position: {
+      x: triggerPosition.x + triggerSize.width + POSITION_OFFSET,
+      y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
+    },
+    arrowPosition: 'left',
+  },
+  {
+    placement: 'left',
+    position: {
+      x: triggerPosition.x - contentSize.width - POSITION_OFFSET,
+      y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
+    },
+    arrowPosition: 'right',
+  },
+];
+
+/**
+ * Check if a position fits within screen bounds
+ */
+const positionFitsOnScreen = (params: {
+  position: Position;
+  contentSize: Size;
+  screenMargin: number;
+  screenWidth?: number;
+  screenHeight?: number;
+}): boolean => {
+  const {
+    position,
+    contentSize,
+    screenMargin,
+    screenWidth = DEFAULT_SCREEN_WIDTH,
+    screenHeight = DEFAULT_SCREEN_HEIGHT,
+  } = params;
+
+  const fitsHorizontally =
+    position.x >= screenMargin &&
+    position.x + contentSize.width <= screenWidth - screenMargin;
+
+  const fitsVertically =
+    position.y >= screenMargin &&
+    position.y + contentSize.height <= screenHeight - screenMargin;
+
+  return fitsHorizontally && fitsVertically;
+};
+
+/**
+ * Clamp position to screen bounds
+ */
+const clampPositionToScreen = (params: {
+  position: Position;
+  contentSize: Size;
+  screenMargin: number;
+  screenWidth?: number;
+  screenHeight?: number;
+}): Position => {
+  const {
+    position,
+    contentSize,
+    screenMargin,
+    screenWidth = DEFAULT_SCREEN_WIDTH,
+    screenHeight = DEFAULT_SCREEN_HEIGHT,
+  } = params;
+
+  return {
+    x: Math.max(
+      screenMargin,
+      Math.min(screenWidth - contentSize.width - screenMargin, position.x)
+    ),
+    y: Math.max(
+      screenMargin,
+      Math.min(screenHeight - contentSize.height - screenMargin, position.y)
+    ),
+  };
+};
+
 /**
  * Calculates optimal position for tooltips and popovers
  */
@@ -502,93 +615,51 @@ export const calculateOptimalPosition = (
   triggerPosition: Position,
   triggerSize: Size,
   contentSize: Size,
-  screenMargin: number = 16
+  screenMargin = 16
 ): {
   position: Position;
   arrowPosition: 'top' | 'bottom' | 'left' | 'right';
 } => {
-  const screenWidth = 400; // Default mobile width
-  const screenHeight = 800; // Default mobile height
-
-  const positions = [
-    {
-      placement: 'bottom' as const,
-      position: {
-        x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
-        y: triggerPosition.y + triggerSize.height + 8,
-      },
-      arrowPosition: 'top' as const,
-    },
-    {
-      placement: 'top' as const,
-      position: {
-        x: triggerPosition.x + triggerSize.width / 2 - contentSize.width / 2,
-        y: triggerPosition.y - contentSize.height - 8,
-      },
-      arrowPosition: 'bottom' as const,
-    },
-    {
-      placement: 'right' as const,
-      position: {
-        x: triggerPosition.x + triggerSize.width + 8,
-        y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
-      },
-      arrowPosition: 'left' as const,
-    },
-    {
-      placement: 'left' as const,
-      position: {
-        x: triggerPosition.x - contentSize.width - 8,
-        y: triggerPosition.y + triggerSize.height / 2 - contentSize.height / 2,
-      },
-      arrowPosition: 'right' as const,
-    },
-  ];
+  const positions = generatePositionCandidates(
+    triggerPosition,
+    triggerSize,
+    contentSize
+  );
 
   // Find the first position that fits within screen bounds
-  for (const { position, arrowPosition } of positions) {
-    const fitsHorizontally =
-      position.x >= screenMargin &&
-      position.x + contentSize.width <= screenWidth - screenMargin;
-    const fitsVertically =
-      position.y >= screenMargin &&
-      position.y + contentSize.height <= screenHeight - screenMargin;
-
-    if (fitsHorizontally && fitsVertically) {
-      return { position, arrowPosition };
+  for (const candidate of positions) {
+    if (
+      positionFitsOnScreen({
+        position: candidate.position,
+        contentSize,
+        screenMargin,
+      })
+    ) {
+      return {
+        position: candidate.position,
+        arrowPosition: candidate.arrowPosition,
+      };
     }
   }
 
   // Fallback to bottom position with clamping
-  const fallbackPositionData = positions[0];
-  if (!fallbackPositionData) {
-    // Return a safe default if no positions available
+  const fallbackCandidate = positions[0];
+  if (!fallbackCandidate) {
     return {
       position: { x: screenMargin, y: screenMargin },
       arrowPosition: 'bottom',
     };
   }
 
-  const clampedPosition = {
-    x: Math.max(
-      screenMargin,
-      Math.min(
-        screenWidth - contentSize.width - screenMargin,
-        fallbackPositionData.position.x
-      )
-    ),
-    y: Math.max(
-      screenMargin,
-      Math.min(
-        screenHeight - contentSize.height - screenMargin,
-        fallbackPositionData.position.y
-      )
-    ),
-  };
+  const clampedPosition = clampPositionToScreen({
+    position: fallbackCandidate.position,
+    contentSize,
+    screenMargin,
+  });
 
   return {
     position: clampedPosition,
-    arrowPosition: fallbackPositionData.arrowPosition,
+    arrowPosition: fallbackCandidate.arrowPosition,
   };
 };
 
@@ -598,10 +669,7 @@ export const calculateOptimalPosition = (
 export const getGlassStyle = createGlassStyle;
 
 // Date utility functions for GlassDatePicker
-export const formatDate = (
-  date: Date,
-  format: string = 'YYYY-MM-DD'
-): string => {
+export const formatDate = (date: Date, format = 'YYYY-MM-DD'): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

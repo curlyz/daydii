@@ -48,7 +48,10 @@ class DatabaseService {
         logger.debug('Database PRAGMA settings applied');
       } catch (pragmaError) {
         logger.warn('PRAGMA settings failed, continuing with defaults', {
-          error: pragmaError instanceof Error ? pragmaError.message : String(pragmaError)
+          error:
+            pragmaError instanceof Error
+              ? pragmaError.message
+              : String(pragmaError),
         });
         // Continue - these are optimizations, not critical
       }
@@ -64,7 +67,10 @@ class DatabaseService {
       try {
         await this.seedDemoData();
       } catch (seedError) {
-        logger.warn('Demo data seeding failed, continuing', { error: seedError instanceof Error ? seedError.message : String(seedError) });
+        logger.warn('Demo data seeding failed, continuing', {
+          error:
+            seedError instanceof Error ? seedError.message : String(seedError),
+        });
         // Continue - demo data is not critical
       }
 
@@ -78,7 +84,12 @@ class DatabaseService {
         try {
           await this.database.closeAsync();
         } catch (closeError) {
-          logger.warn('Failed to close database during cleanup', { error: closeError instanceof Error ? closeError.message : String(closeError) });
+          logger.warn('Failed to close database during cleanup', {
+            error:
+              closeError instanceof Error
+                ? closeError.message
+                : String(closeError),
+          });
         }
         this.database = null;
         this.drizzleDb = null;
@@ -98,7 +109,7 @@ class DatabaseService {
       try {
         logger.info('Running database migrations', {
           attempt: retryCount + 1,
-          maxRetries
+          maxRetries,
         });
 
         // For now, we'll create tables manually since we don't have migration files yet
@@ -108,7 +119,10 @@ class DatabaseService {
         return; // Success - exit retry loop
       } catch (error) {
         retryCount++;
-        logger.error(`Migration failed (attempt ${retryCount}/${maxRetries})`, error instanceof Error ? error : new Error(String(error)));
+        logger.error(
+          `Migration failed (attempt ${retryCount}/${maxRetries})`,
+          error instanceof Error ? error : new Error(String(error))
+        );
 
         if (retryCount >= maxRetries) {
           throw new Error(
@@ -319,10 +333,184 @@ class DatabaseService {
         data BLOB,
         created_at TEXT DEFAULT (datetime('now', 'localtime'))
       );`,
+
+      // Daily sleep records table (unified AsyncStorage data)
+      `CREATE TABLE IF NOT EXISTS daily_sleep_records (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        date TEXT NOT NULL,
+        planned_bedtime TEXT NOT NULL,
+        actual_bedtime TEXT NOT NULL,
+        wake_up_goal TEXT NOT NULL,
+        actual_wake_up TEXT NOT NULL,
+        sleep_duration INTEGER NOT NULL,
+        sleep_latency INTEGER NOT NULL DEFAULT 0,
+        snooze_count INTEGER NOT NULL DEFAULT 0,
+        snooze_total INTEGER NOT NULL DEFAULT 0,
+        wake_up_method TEXT NOT NULL,
+        wake_up_success INTEGER NOT NULL DEFAULT 0,
+        sleep_quality INTEGER NOT NULL,
+        morning_mood TEXT NOT NULL,
+        energy_level INTEGER NOT NULL,
+        screen_time_before_bed INTEGER NOT NULL DEFAULT 0,
+        last_screen_usage TEXT NOT NULL,
+        physical_activity INTEGER NOT NULL DEFAULT 0,
+        caffeine_intake TEXT,
+        room_temperature REAL,
+        weather_condition TEXT,
+        noise_level TEXT,
+        bedtime_routine_completed INTEGER NOT NULL DEFAULT 0,
+        morning_routine_completed INTEGER NOT NULL DEFAULT 0,
+        meditation_time INTEGER,
+        reading_time INTEGER,
+        sleep_debt INTEGER NOT NULL DEFAULT 0,
+        weekly_consistency INTEGER NOT NULL DEFAULT 0,
+        optimal_bedtime_recommendation TEXT NOT NULL,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Sleep analytics table (weekly/monthly summaries)
+      `CREATE TABLE IF NOT EXISTS sleep_analytics (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        average_sleep_duration REAL,
+        consistency_score INTEGER,
+        success_rate REAL,
+        dominant_pattern TEXT,
+        landscape_points TEXT,
+        wave_amplitude REAL,
+        streak_days INTEGER NOT NULL DEFAULT 0,
+        best_day TEXT,
+        challenging_day TEXT,
+        garden_growth_stage TEXT,
+        architectural_progress INTEGER,
+        river_flow_smoothness INTEGER,
+        chronotype TEXT,
+        optimal_sleep_duration INTEGER,
+        natural_bedtime TEXT,
+        natural_wake_time TEXT,
+        correlation_data TEXT,
+        visual_data TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Sleep streaks table
+      `CREATE TABLE IF NOT EXISTS sleep_streaks (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        current_streak INTEGER NOT NULL DEFAULT 0,
+        best_streak INTEGER NOT NULL DEFAULT 0,
+        streak_type TEXT NOT NULL,
+        last_updated TEXT DEFAULT (datetime('now', 'localtime')),
+        metadata TEXT,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Music assets table (unified LocalStore data)
+      `CREATE TABLE IF NOT EXISTS music_assets (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        artist TEXT,
+        duration INTEGER,
+        category TEXT NOT NULL,
+        is_premium INTEGER NOT NULL DEFAULT 0,
+        download_url TEXT NOT NULL,
+        local_path TEXT,
+        file_size INTEGER NOT NULL,
+        checksum TEXT,
+        downloaded_at TEXT,
+        last_accessed_at TEXT,
+        play_count INTEGER NOT NULL DEFAULT 0,
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        is_preloaded INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT DEFAULT (datetime('now', 'localtime')),
+        updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
+
+      // Storage statistics table
+      `CREATE TABLE IF NOT EXISTS storage_statistics (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        total_size INTEGER NOT NULL,
+        used_size INTEGER NOT NULL,
+        available_size INTEGER NOT NULL,
+        music_count INTEGER NOT NULL DEFAULT 0,
+        sleep_music_size INTEGER NOT NULL DEFAULT 0,
+        focus_music_size INTEGER NOT NULL DEFAULT 0,
+        healing_music_size INTEGER NOT NULL DEFAULT 0,
+        ambient_music_size INTEGER NOT NULL DEFAULT 0,
+        last_cleanup TEXT,
+        items_cleaned_up INTEGER NOT NULL DEFAULT 0,
+        bytes_freed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT DEFAULT (datetime('now', 'localtime'))
+      );`,
     ];
 
-    // Create indexes for better performance
+    // Create indexes for better performance - PERFORMANCE OPTIMIZED
     const createIndexQueries = [
+      // ===== CRITICAL COMPOSITE INDEXES FOR COMMON QUERY PATTERNS =====
+
+      // ALARMS - Critical user-centric composite indexes
+      'CREATE INDEX IF NOT EXISTS idx_alarms_user_enabled ON alarms(user_id, enabled);',
+      'CREATE INDEX IF NOT EXISTS idx_alarms_user_time ON alarms(user_id, time);',
+      'CREATE INDEX IF NOT EXISTS idx_alarms_enabled_time ON alarms(enabled, time);',
+      'CREATE INDEX IF NOT EXISTS idx_alarms_user_enabled_time ON alarms(user_id, enabled, time);',
+
+      // SMART ALARMS - Performance critical for daily operations
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_user_status ON smart_alarms(user_id, status);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_user_created ON smart_alarms(user_id, created_at DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_status_wake_time ON smart_alarms(status, planned_wake_time);',
+      'CREATE INDEX IF NOT EXISTS idx_smart_alarms_user_status_created ON smart_alarms(user_id, status, created_at DESC);',
+
+      // SLEEP PROFILES - User lookup with activity status
+      'CREATE INDEX IF NOT EXISTS idx_sleep_profiles_user_active ON sleep_profiles(user_id, is_active);',
+
+      // ACTIVITIES - Community and scheduling queries
+      'CREATE INDEX IF NOT EXISTS idx_activities_status_scheduled ON activities(status, scheduled_time);',
+      'CREATE INDEX IF NOT EXISTS idx_activities_creator_status ON activities(creator_id, status);',
+      'CREATE INDEX IF NOT EXISTS idx_activities_scheduled_private ON activities(scheduled_time, is_private);',
+
+      // HABITS - User habit tracking with activity status
+      'CREATE INDEX IF NOT EXISTS idx_habits_user_active ON habits(user_id, is_active);',
+      'CREATE INDEX IF NOT EXISTS idx_habits_user_category ON habits(user_id, category);',
+
+      // HABIT COMPLETIONS - Critical for streak calculations and analytics
+      'CREATE INDEX IF NOT EXISTS idx_habit_completions_user_date ON habit_completions(user_id, date DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_habit_completions_habit_date ON habit_completions(habit_id, date DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_habit_completions_user_habit_date ON habit_completions(user_id, habit_id, date DESC);',
+
+      // SLEEP SESSIONS - Sleep analytics and tracking
+      'CREATE INDEX IF NOT EXISTS idx_sleep_sessions_user_bedtime ON sleep_sessions(user_id, bedtime DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_sessions_user_wake_time ON sleep_sessions(user_id, wake_time DESC);',
+
+      // PARTICIPATIONS - Community engagement tracking
+      'CREATE INDEX IF NOT EXISTS idx_participations_user_status ON participations(user_id, status);',
+      'CREATE INDEX IF NOT EXISTS idx_participations_activity_status ON participations(activity_id, status);',
+      'CREATE INDEX IF NOT EXISTS idx_participations_user_activity ON participations(user_id, activity_id);',
+
+      // NOTIFICATIONS - Critical for notification management
+      'CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_user_type ON notifications(user_id, type);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_user_priority ON notifications(user_id, priority);',
+      'CREATE INDEX IF NOT EXISTS idx_notifications_scheduled_sent ON notifications(scheduled_for, sent_at);',
+
+      // SETTINGS - Configuration lookup optimization
+      'CREATE INDEX IF NOT EXISTS idx_settings_user_category_key ON settings(user_id, category, key);',
+      'CREATE INDEX IF NOT EXISTS idx_settings_global_category ON settings(is_global, category);',
+
+      // SYNC STATUS - Offline-first sync optimization
+      'CREATE INDEX IF NOT EXISTS idx_sync_status_status_table ON sync_status(status, table_name);',
+      'CREATE INDEX IF NOT EXISTS idx_sync_status_table_record_status ON sync_status(table_name, record_id, status);',
+      'CREATE INDEX IF NOT EXISTS idx_sync_status_attempts_created ON sync_status(attempts, created_at);',
+
+      // ===== LEGACY SINGLE-COLUMN INDEXES (kept for backward compatibility) =====
       'CREATE INDEX IF NOT EXISTS idx_alarms_user_id ON alarms(user_id);',
       'CREATE INDEX IF NOT EXISTS idx_alarms_enabled ON alarms(enabled);',
       'CREATE INDEX IF NOT EXISTS idx_activities_creator_id ON activities(creator_id);',
@@ -349,6 +537,34 @@ class DatabaseService {
       'CREATE INDEX IF NOT EXISTS idx_smart_alarms_planned_wake ON smart_alarms(planned_wake_time);',
       'CREATE INDEX IF NOT EXISTS idx_sync_status_table_record ON sync_status(table_name, record_id);',
       'CREATE INDEX IF NOT EXISTS idx_sync_status_status ON sync_status(status);',
+
+      // NEW UNIFIED TABLES INDEXES - PERFORMANCE CRITICAL
+
+      // DAILY SLEEP RECORDS - Primary access patterns
+      'CREATE INDEX IF NOT EXISTS idx_daily_sleep_records_user_date ON daily_sleep_records(user_id, date DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_daily_sleep_records_user_created ON daily_sleep_records(user_id, created_at DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_daily_sleep_records_date_quality ON daily_sleep_records(date, sleep_quality);',
+      'CREATE INDEX IF NOT EXISTS idx_daily_sleep_records_user_success ON daily_sleep_records(user_id, wake_up_success);',
+
+      // SLEEP ANALYTICS - Query patterns for dashboard and insights
+      'CREATE INDEX IF NOT EXISTS idx_sleep_analytics_user_type_period ON sleep_analytics(user_id, type, start_date DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_analytics_user_created ON sleep_analytics(user_id, created_at DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_analytics_type_period ON sleep_analytics(type, start_date, end_date);',
+
+      // SLEEP STREAKS - User streak tracking
+      'CREATE INDEX IF NOT EXISTS idx_sleep_streaks_user_type ON sleep_streaks(user_id, streak_type);',
+      'CREATE INDEX IF NOT EXISTS idx_sleep_streaks_user_updated ON sleep_streaks(user_id, last_updated DESC);',
+
+      // MUSIC ASSETS - Content discovery and user libraries
+      'CREATE INDEX IF NOT EXISTS idx_music_assets_user_category ON music_assets(user_id, category);',
+      'CREATE INDEX IF NOT EXISTS idx_music_assets_category_premium ON music_assets(category, is_premium);',
+      'CREATE INDEX IF NOT EXISTS idx_music_assets_user_accessed ON music_assets(user_id, last_accessed_at DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_music_assets_user_favorite ON music_assets(user_id, is_favorite);',
+      'CREATE INDEX IF NOT EXISTS idx_music_assets_downloaded ON music_assets(local_path);',
+
+      // STORAGE STATISTICS - Storage management
+      'CREATE INDEX IF NOT EXISTS idx_storage_statistics_user_created ON storage_statistics(user_id, created_at DESC);',
+      'CREATE INDEX IF NOT EXISTS idx_storage_statistics_created ON storage_statistics(created_at DESC);',
     ];
 
     // Execute all queries
@@ -358,7 +574,12 @@ class DatabaseService {
       await this.database.execAsync(query);
     }
 
-    logger.success('Database tables and indexes created successfully');
+    logger.success(
+      'Database tables and PERFORMANCE-OPTIMIZED indexes created successfully'
+    );
+    logger.info(
+      `Created ${createIndexQueries.length} indexes for optimal query performance`
+    );
   }
 
   private async seedDemoData(): Promise<void> {
@@ -424,7 +645,9 @@ class DatabaseService {
   // Health check method
   async healthCheck(): Promise<boolean> {
     try {
-      if (!this.drizzleDb) return false;
+      if (!this.drizzleDb) {
+        return false;
+      }
 
       // Simple query to test connection
       await this.database?.execAsync('SELECT 1;');
@@ -470,7 +693,10 @@ class DatabaseService {
           count: (result[0] as { count: number })?.count || 0,
         });
       } catch (error) {
-        logger.warn('Failed to get count for table', { tableName, error: error.message });
+        logger.warn('Failed to get count for table', {
+          tableName,
+          error: error.message,
+        });
         tables.push({ name: tableName, count: 0 });
       }
     }
@@ -488,11 +714,33 @@ class DatabaseService {
   }
 }
 
-// Export singleton instance
-export const db = DatabaseService.getInstance();
+// Export singleton instance with Drizzle methods exposed
+const dbInstance = DatabaseService.getInstance();
+
+// Type that combines DatabaseService and Drizzle ORM methods
+type CombinedDatabase = DatabaseService & ReturnType<typeof drizzle>;
+
+// Proxy object that exposes Drizzle ORM methods on the db object
+export const db = new Proxy(dbInstance, {
+  get(target, prop, receiver) {
+    // If it's a Drizzle method, delegate to the Drizzle instance
+    if (
+      prop === 'select' ||
+      prop === 'insert' ||
+      prop === 'update' ||
+      prop === 'delete'
+    ) {
+      const drizzleDb = target.getDb();
+      return drizzleDb[prop].bind(drizzleDb);
+    }
+
+    // Otherwise, use the original DatabaseService methods
+    return Reflect.get(target, prop, receiver);
+  },
+}) as CombinedDatabase;
 
 // Export schema for use in components
 export { schema };
 
 // Convenience function for components
-export const getDb = () => db.getDb();
+export const getDb = () => dbInstance.getDb();

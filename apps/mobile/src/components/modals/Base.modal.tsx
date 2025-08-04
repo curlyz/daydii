@@ -194,7 +194,9 @@ const GlassModal: React.FC<GlassModalProps> = ({
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (evt, gestureState) => {
-        if (!swipeToClose) return false;
+        if (!swipeToClose) {
+          return false;
+        }
         return Math.abs(gestureState.dy) > 10;
       },
 

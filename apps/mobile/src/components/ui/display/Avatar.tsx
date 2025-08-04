@@ -9,9 +9,9 @@ import {
   TextStyle,
   ImageStyle,
   ImageSourcePropType,
+  ColorValue,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ColorValue } from 'react-native';
 import GlassCard, { GlassVariant, GlassDepth } from '../layout/Card';
 
 export type GlassAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
@@ -265,8 +265,12 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
   const sizeConfig = SizeConfig[size];
 
   const displayInitials = useMemo(() => {
-    if (initials) return initials;
-    if (name) return generateInitials(name);
+    if (initials) {
+      return initials;
+    }
+    if (name) {
+      return generateInitials(name);
+    }
     return '';
   }, [initials, name]);
 
@@ -275,11 +279,14 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
     ColorValue,
     ...ColorValue[],
   ] => {
-    if (gradientColors && gradientColors.length >= 2) return gradientColors;
+    if (gradientColors && gradientColors.length >= 2) {
+      return gradientColors;
+    }
     if (name || displayInitials) {
       const generated = generateGradientFromString(name || displayInitials);
-      if (generated && generated.length >= 2)
+      if (generated && generated.length >= 2) {
         return generated as readonly [ColorValue, ColorValue, ...ColorValue[]];
+      }
     }
     return DefaultGradients[0] as readonly [
       ColorValue,
@@ -302,8 +309,12 @@ export const GlassAvatar: React.FC<GlassAvatarProps> = ({
   }, [shape, sizeConfig]);
 
   const imageSource = useMemo(() => {
-    if (source) return source;
-    if (uri) return { uri };
+    if (source) {
+      return source;
+    }
+    if (uri) {
+      return { uri };
+    }
     return null;
   }, [source, uri]);
 

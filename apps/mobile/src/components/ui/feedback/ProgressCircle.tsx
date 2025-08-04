@@ -380,7 +380,9 @@ const GlassProgressCircle: React.FC<GlassProgressCircleProps> = ({
   };
 
   const renderText = () => {
-    if (!showPercentage && !showLabel) return null;
+    if (!showPercentage && !showLabel) {
+      return null;
+    }
 
     return (
       <View style={styles.textContainer}>

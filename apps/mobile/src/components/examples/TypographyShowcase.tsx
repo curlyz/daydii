@@ -13,6 +13,144 @@ import GlassCard from '../ui/layout/Card';
 import { useBackground } from '../../contexts/Background.context';
 import AnimatedLinearGradient from '../animations/LinearGradient.animation';
 
+// Component for heading examples section
+const HeadingsSection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Headings
+    </GlassHeading>
+    <GlassHeading variant="hero">Hero Heading</GlassHeading>
+    <GlassHeading variant="title1">Title 1 Heading</GlassHeading>
+    <GlassHeading variant="title2">Title 2 Heading</GlassHeading>
+    <GlassHeading variant="title3">Title 3 Heading</GlassHeading>
+  </GlassCard>
+);
+
+// Component for body text examples section
+const BodyTextSection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Body Text
+    </GlassHeading>
+    <GlassText variant="body">
+      This is body text with proper glassmorphism styling. It includes text
+      shadows for depth and readability against gradient backgrounds.
+    </GlassText>
+    <GlassText variant="callout">
+      This is callout text - slightly smaller but still prominent for important
+      information.
+    </GlassText>
+    <GlassText variant="caption">
+      This is caption text for smaller details and metadata.
+    </GlassText>
+    <GlassText variant="body" weight="600">
+      This is bold body text for emphasis.
+    </GlassText>
+  </GlassCard>
+);
+
+// Component for form label examples section
+const FormLabelsSection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Form Labels
+    </GlassHeading>
+    <View style={styles.formGroup}>
+      <GlassLabel>Normal Label</GlassLabel>
+      <View style={styles.mockInput} />
+    </View>
+    <View style={styles.formGroup}>
+      <GlassLabel required>Required Label</GlassLabel>
+      <View style={styles.mockInput} />
+    </View>
+    <View style={styles.formGroup}>
+      <GlassLabel error>Error Label</GlassLabel>
+      <View style={[styles.mockInput, styles.mockInputError]} />
+    </View>
+    <View style={styles.formGroup}>
+      <GlassLabel disabled>Disabled Label</GlassLabel>
+      <View style={[styles.mockInput, styles.mockInputDisabled]} />
+    </View>
+  </GlassCard>
+);
+
+// Component for dramatic titles section
+const DramaticTitlesSection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Dramatic Titles
+    </GlassHeading>
+    <GlassTitle variant="hero" glow>
+      Hero Title with Glow
+    </GlassTitle>
+    <GlassTitle variant="title1" centered={false}>
+      Left Aligned Title
+    </GlassTitle>
+  </GlassCard>
+);
+
+// Component for custom typography section
+const CustomTypographySection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Custom Typography
+    </GlassHeading>
+    <CustomGlassText fontSize={24} fontWeight="500" shadowIntensity="strong">
+      Custom Text with Strong Shadow
+    </CustomGlassText>
+    <CustomGlassText
+      fontSize={14}
+      fontWeight="300"
+      shadowIntensity="light"
+      color="#E0E0E0"
+    >
+      Light custom text with different color
+    </CustomGlassText>
+  </GlassCard>
+);
+
+// Component for predefined styles section
+const PredefinedStylesSection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Predefined Styles
+    </GlassHeading>
+    <GlassText style={glassTextStyles.bodyEmphasis}>
+      Emphasized Body Text
+    </GlassText>
+    <GlassText style={glassTextStyles.calloutText}>
+      Callout Style Text
+    </GlassText>
+    <GlassText style={glassTextStyles.errorText}>Error Text Style</GlassText>
+    <GlassText style={glassTextStyles.successText}>
+      Success Text Style
+    </GlassText>
+    <GlassText style={glassTextStyles.warningText}>
+      Warning Text Style
+    </GlassText>
+  </GlassCard>
+);
+
+// Component for accessibility examples section
+const AccessibilitySection: React.FC = () => (
+  <GlassCard variant="lighter" depth={2} style={styles.section}>
+    <GlassHeading variant="title2" style={styles.sectionTitle}>
+      Accessibility Features
+    </GlassHeading>
+    <GlassText
+      variant="body"
+      accessibilityLabel="This text supports screen readers"
+      accessibilityHint="Example of accessible typography"
+    >
+      This text includes accessibility labels for screen readers.
+    </GlassText>
+    <GlassText variant="body" adjustsFontSizeToFit numberOfLines={2}>
+      This text adjusts to fit available space and respects Dynamic Type scaling
+      for users with vision impairments.
+    </GlassText>
+  </GlassCard>
+);
+
 // Typography Showcase Component
 const TypographyShowcase: React.FC = () => {
   const { currentGradient } = useBackground();
@@ -30,164 +168,17 @@ const TypographyShowcase: React.FC = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Page Title */}
           <GlassTitle variant="hero" glow centered>
             Typography System
           </GlassTitle>
 
-          {/* GlassHeading Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Headings
-            </GlassHeading>
-
-            <GlassHeading variant="hero">Hero Heading</GlassHeading>
-
-            <GlassHeading variant="title1">Title 1 Heading</GlassHeading>
-
-            <GlassHeading variant="title2">Title 2 Heading</GlassHeading>
-
-            <GlassHeading variant="title3">Title 3 Heading</GlassHeading>
-          </GlassCard>
-
-          {/* GlassText Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Body Text
-            </GlassHeading>
-
-            <GlassText variant="body">
-              This is body text with proper glassmorphism styling. It includes
-              text shadows for depth and readability against gradient
-              backgrounds.
-            </GlassText>
-
-            <GlassText variant="callout">
-              This is callout text - slightly smaller but still prominent for
-              important information.
-            </GlassText>
-
-            <GlassText variant="caption">
-              This is caption text for smaller details and metadata.
-            </GlassText>
-
-            <GlassText variant="body" weight="600">
-              This is bold body text for emphasis.
-            </GlassText>
-          </GlassCard>
-
-          {/* GlassLabel Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Form Labels
-            </GlassHeading>
-
-            <View style={styles.formGroup}>
-              <GlassLabel>Normal Label</GlassLabel>
-              <View style={styles.mockInput} />
-            </View>
-
-            <View style={styles.formGroup}>
-              <GlassLabel required>Required Label</GlassLabel>
-              <View style={styles.mockInput} />
-            </View>
-
-            <View style={styles.formGroup}>
-              <GlassLabel error>Error Label</GlassLabel>
-              <View style={[styles.mockInput, styles.mockInputError]} />
-            </View>
-
-            <View style={styles.formGroup}>
-              <GlassLabel disabled>Disabled Label</GlassLabel>
-              <View style={[styles.mockInput, styles.mockInputDisabled]} />
-            </View>
-          </GlassCard>
-
-          {/* GlassTitle Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Dramatic Titles
-            </GlassHeading>
-
-            <GlassTitle variant="hero" glow>
-              Hero Title with Glow
-            </GlassTitle>
-
-            <GlassTitle variant="title1" centered={false}>
-              Left Aligned Title
-            </GlassTitle>
-          </GlassCard>
-
-          {/* CustomGlassText Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Custom Typography
-            </GlassHeading>
-
-            <CustomGlassText
-              fontSize={24}
-              fontWeight="500"
-              shadowIntensity="strong"
-            >
-              Custom Text with Strong Shadow
-            </CustomGlassText>
-
-            <CustomGlassText
-              fontSize={14}
-              fontWeight="300"
-              shadowIntensity="light"
-              color="#E0E0E0"
-            >
-              Light custom text with different color
-            </CustomGlassText>
-          </GlassCard>
-
-          {/* Predefined Styles Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Predefined Styles
-            </GlassHeading>
-
-            <GlassText style={glassTextStyles.bodyEmphasis}>
-              Emphasized Body Text
-            </GlassText>
-
-            <GlassText style={glassTextStyles.calloutText}>
-              Callout Style Text
-            </GlassText>
-
-            <GlassText style={glassTextStyles.errorText}>
-              Error Text Style
-            </GlassText>
-
-            <GlassText style={glassTextStyles.successText}>
-              Success Text Style
-            </GlassText>
-
-            <GlassText style={glassTextStyles.warningText}>
-              Warning Text Style
-            </GlassText>
-          </GlassCard>
-
-          {/* Accessibility Examples */}
-          <GlassCard variant="lighter" depth={2} style={styles.section}>
-            <GlassHeading variant="title2" style={styles.sectionTitle}>
-              Accessibility Features
-            </GlassHeading>
-
-            <GlassText
-              variant="body"
-              accessibilityLabel="This text supports screen readers"
-              accessibilityHint="Example of accessible typography"
-            >
-              This text includes accessibility labels for screen readers.
-            </GlassText>
-
-            <GlassText variant="body" adjustsFontSizeToFit numberOfLines={2}>
-              This text adjusts to fit available space and respects Dynamic Type
-              scaling for users with vision impairments.
-            </GlassText>
-          </GlassCard>
+          <HeadingsSection />
+          <BodyTextSection />
+          <FormLabelsSection />
+          <DramaticTitlesSection />
+          <CustomTypographySection />
+          <PredefinedStylesSection />
+          <AccessibilitySection />
         </ScrollView>
       </SafeAreaView>
     </View>

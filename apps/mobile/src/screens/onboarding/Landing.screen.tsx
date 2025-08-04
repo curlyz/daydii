@@ -106,7 +106,9 @@ const LandingScreen: React.FC<LandingScreenProps> = ({
   ]);
 
   const skipAnimation = () => {
-    if (!canSkip) return;
+    if (!canSkip) {
+      return;
+    }
 
     // Jump to final state
     setAnimationPhase(4);

@@ -92,8 +92,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#ffffff",
-          "sounds": ["./assets/sounds/gentle-morning.mp3"]
+          "color": "#ffffff"
         }
       ]
     ]

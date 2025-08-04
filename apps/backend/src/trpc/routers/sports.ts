@@ -91,13 +91,16 @@ const clubProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
+              sportType: club.sportType, // SportType is already properly typed
               location: {
                 description: club.locationDescription,
-                coordinates: club.latitude && club.longitude ? {
-                  latitude: Number(club.latitude),
-                  longitude: Number(club.longitude),
-                } : undefined,
+                coordinates:
+                  club.latitude && club.longitude
+                    ? {
+                        latitude: Number(club.latitude),
+                        longitude: Number(club.longitude),
+                      }
+                    : undefined,
               },
               meetingTimes: [], // TODO: Add proper meeting times from database
               members: [], // TODO: Add proper club members
@@ -179,7 +182,7 @@ const clubProcedures = {
               id: result.club.id,
               name: result.club.name,
               description: result.club.description,
-              sportType: result.club.sportType as any, // TODO: Fix sportType enum mapping
+              sportType: result.club.sportType, // SportType is already properly typed
               location: {
                 description: result.club.locationDescription,
                 coordinates:
@@ -191,7 +194,7 @@ const clubProcedures = {
                     : undefined,
               },
               meetingTimes: [], // TODO: Add proper meeting times from database
-              members: [], // TODO: Add proper club members  
+              members: [], // TODO: Add proper club members
               memberCount: result.club.memberCount,
               isPublic: result.club.isPublic,
               requiresApproval: result.club.requiresApproval,
@@ -277,13 +280,16 @@ const clubProcedures = {
             id: club.id,
             name: club.name,
             description: club.description,
-            sportType: club.sportType as any, // TODO: Fix sportType enum mapping
+            sportType: club.sportType, // SportType is already properly typed
             location: {
               description: club.locationDescription,
-              coordinates: club.latitude && club.longitude ? {
-                latitude: Number(club.latitude),
-                longitude: Number(club.longitude),
-              } : undefined,
+              coordinates:
+                club.latitude && club.longitude
+                  ? {
+                      latitude: Number(club.latitude),
+                      longitude: Number(club.longitude),
+                    }
+                  : undefined,
             },
             meetingTimes: [], // TODO: Add proper meeting times from database
             members: [], // TODO: Add proper club members
@@ -984,13 +990,16 @@ const discoveryProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
+              sportType: club.sportType, // SportType is already properly typed
               location: {
                 description: club.locationDescription,
-                coordinates: club.latitude && club.longitude ? {
-                  latitude: Number(club.latitude),
-                  longitude: Number(club.longitude),
-                } : undefined,
+                coordinates:
+                  club.latitude && club.longitude
+                    ? {
+                        latitude: Number(club.latitude),
+                        longitude: Number(club.longitude),
+                      }
+                    : undefined,
               },
               meetingTimes: [], // TODO: Add proper meeting times from database
               members: [], // TODO: Add proper club members
@@ -1062,13 +1071,16 @@ const discoveryProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
+              sportType: club.sportType, // SportType is already properly typed
               location: {
                 description: club.locationDescription,
-                coordinates: club.latitude && club.longitude ? {
-                  latitude: Number(club.latitude),
-                  longitude: Number(club.longitude),
-                } : undefined,
+                coordinates:
+                  club.latitude && club.longitude
+                    ? {
+                        latitude: Number(club.latitude),
+                        longitude: Number(club.longitude),
+                      }
+                    : undefined,
               },
               meetingTimes: [], // TODO: Add proper meeting times from database
               members: [], // TODO: Add proper club members
@@ -1680,7 +1692,7 @@ const subscriptionProcedures = {
       return observable<{
         type: 'member_joined' | 'event_created' | 'achievement' | 'discussion';
         clubId?: string;
-        data: any;
+        data: Record<string, unknown>;
         message: string;
         timestamp: string;
       }>(emit => {
@@ -1713,7 +1725,7 @@ const subscriptionProcedures = {
       return observable<{
         type: 'registration' | 'cancellation' | 'update' | 'reminder';
         eventId?: string;
-        data: any;
+        data: Record<string, unknown>;
         message: string;
         timestamp: string;
       }>(emit => {

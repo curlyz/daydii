@@ -1,5 +1,11 @@
 import React from 'react';
-import { render, renderHook, act, screen, waitFor } from '@testing-library/react-native';
+import {
+  render,
+  renderHook,
+  act,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { Text } from 'react-native';
 import {
   BackgroundProvider,
@@ -24,7 +30,10 @@ jest.mock('react-native-reanimated', () => {
     }
     return value;
   };
-  const mockRunOnJS = (fn: Function) => (...args: unknown[]) => fn(...args);
+  const mockRunOnJS =
+    (fn: Function) =>
+    (...args: unknown[]) =>
+      fn(...args);
 
   return {
     useSharedValue: mockSharedValue,
@@ -36,9 +45,13 @@ jest.mock('react-native-reanimated', () => {
 
 describe('BackgroundContext', () => {
   // Test component that uses the background context
-  const TestComponent = ({ onRender }: { onRender?: (context: BackgroundContextType) => void }) => {
+  const TestComponent = ({
+    onRender,
+  }: {
+    onRender?: (context: BackgroundContextType) => void;
+  }) => {
     const context = useBackground();
-    
+
     React.useEffect(() => {
       if (onRender) {
         onRender(context);
@@ -46,9 +59,7 @@ describe('BackgroundContext', () => {
     }, [context, onRender]);
 
     return (
-      <Text testID="test-component">
-        Current: {context.currentBackground}
-      </Text>
+      <Text testID="test-component">Current: {context.currentBackground}</Text>
     );
   };
 
@@ -70,10 +81,7 @@ describe('BackgroundContext', () => {
 
   describe('BackgroundProvider', () => {
     it('provides initial background correctly', () => {
-      renderWithProvider(
-        <TestComponent />,
-        'sleep'
-      );
+      renderWithProvider(<TestComponent />, 'sleep');
 
       expect(screen.getByText('Current: sleep')).toBeTruthy();
     });
@@ -90,9 +98,13 @@ describe('BackgroundContext', () => {
 
     it('provides gradient for the current background', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />,
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />,
         'sport'
       );
 
@@ -103,9 +115,13 @@ describe('BackgroundContext', () => {
 
     it('provides all required context methods', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       expect(contextValue.setBackground).toBeInstanceOf(Function);
@@ -118,12 +134,14 @@ describe('BackgroundContext', () => {
   describe('useBackground hook', () => {
     it('throws error when used outside of BackgroundProvider', () => {
       // Suppress console.error for this test
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-      
+      const consoleSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       expect(() => {
         renderHook(() => useBackground());
       }).toThrow('useBackground must be used within a BackgroundProvider');
-      
+
       consoleSpy.mockRestore();
     });
 
@@ -143,9 +161,13 @@ describe('BackgroundContext', () => {
   describe('Background transitions', () => {
     it('changes background when setBackground is called', async () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -159,9 +181,13 @@ describe('BackgroundContext', () => {
 
     it('generates random gradient when setBackground is called', async () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -178,9 +204,13 @@ describe('BackgroundContext', () => {
 
     it('sets custom gradient correctly', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       const customGradient: BackgroundGradient = {
@@ -193,16 +223,23 @@ describe('BackgroundContext', () => {
         contextValue.setCustomGradient(customGradient);
       });
 
-      expect(contextValue.currentGradient.colors).toEqual(['#FF0000', '#00FF00']);
+      expect(contextValue.currentGradient.colors).toEqual([
+        '#FF0000',
+        '#00FF00',
+      ]);
       expect(contextValue.currentGradient.start).toEqual({ x: 0, y: 0 });
       expect(contextValue.currentGradient.end).toEqual({ x: 1, y: 1 });
     });
 
     it('generates random gradient on demand', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -229,19 +266,25 @@ describe('BackgroundContext', () => {
       'default',
     ];
 
-    backgroundTypes.forEach((backgroundType) => {
+    backgroundTypes.forEach(backgroundType => {
       it(`provides correct gradient for ${backgroundType} background`, () => {
         let contextValue: BackgroundContextType;
-        
+
         renderWithProvider(
-          <TestComponent onRender={(context) => { contextValue = context; }} />,
+          <TestComponent
+            onRender={context => {
+              contextValue = context;
+            }}
+          />,
           backgroundType
         );
 
         expect(contextValue.currentBackground).toBe(backgroundType);
         expect(contextValue.currentGradient).toBeDefined();
         expect(contextValue.currentGradient.colors).toBeDefined();
-        expect(contextValue.currentGradient.colors.length).toBeGreaterThanOrEqual(2);
+        expect(
+          contextValue.currentGradient.colors.length
+        ).toBeGreaterThanOrEqual(2);
       });
     });
   });
@@ -249,9 +292,13 @@ describe('BackgroundContext', () => {
   describe('Transition states', () => {
     it('tracks transition state correctly', async () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       expect(contextValue.isTransitioning).toBe(false);
@@ -270,52 +317,58 @@ describe('BackgroundContext', () => {
 
   describe('BackgroundController', () => {
     it('provides convenience methods for all background types', () => {
-      expect(BackgroundController.setMorningBackground).toBeInstanceOf(Function);
+      expect(BackgroundController.setMorningBackground).toBeInstanceOf(
+        Function
+      );
       expect(BackgroundController.setSleepBackground).toBeInstanceOf(Function);
       expect(BackgroundController.setFocusBackground).toBeInstanceOf(Function);
       expect(BackgroundController.setHabitBackground).toBeInstanceOf(Function);
       expect(BackgroundController.setSportBackground).toBeInstanceOf(Function);
-      expect(BackgroundController.setProgressBackground).toBeInstanceOf(Function);
-      expect(BackgroundController.setCelebrationBackground).toBeInstanceOf(Function);
+      expect(BackgroundController.setProgressBackground).toBeInstanceOf(
+        Function
+      );
+      expect(BackgroundController.setCelebrationBackground).toBeInstanceOf(
+        Function
+      );
     });
 
     it('calls setBackground with correct type for morning', () => {
       const mockSetBackground = jest.fn();
-      
+
       BackgroundController.setMorningBackground(mockSetBackground);
-      
+
       expect(mockSetBackground).toHaveBeenCalledWith('morning');
     });
 
     it('calls setBackground with correct type for sleep', () => {
       const mockSetBackground = jest.fn();
-      
+
       BackgroundController.setSleepBackground(mockSetBackground);
-      
+
       expect(mockSetBackground).toHaveBeenCalledWith('sleep');
     });
 
     it('calls setBackground with correct type for focus', () => {
       const mockSetBackground = jest.fn();
-      
+
       BackgroundController.setFocusBackground(mockSetBackground);
-      
+
       expect(mockSetBackground).toHaveBeenCalledWith('focus');
     });
 
     it('calls setBackground with correct type for habit', () => {
       const mockSetBackground = jest.fn();
-      
+
       BackgroundController.setHabitBackground(mockSetBackground);
-      
+
       expect(mockSetBackground).toHaveBeenCalledWith('habit');
     });
 
     it('calls setBackground with correct type for sport', () => {
       const mockSetBackground = jest.fn();
-      
+
       BackgroundController.setSportBackground(mockSetBackground);
-      
+
       expect(mockSetBackground).toHaveBeenCalledWith('sport');
     });
   });
@@ -323,9 +376,13 @@ describe('BackgroundContext', () => {
   describe('Color palette functionality', () => {
     it('generates gradients with proper color structure', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -334,14 +391,20 @@ describe('BackgroundContext', () => {
 
       expect(contextValue.currentGradient.colors).toBeDefined();
       expect(Array.isArray(contextValue.currentGradient.colors)).toBe(true);
-      expect(contextValue.currentGradient.colors.length).toBeGreaterThanOrEqual(2);
+      expect(contextValue.currentGradient.colors.length).toBeGreaterThanOrEqual(
+        2
+      );
     });
 
     it('ensures all generated colors are valid hex colors', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       // Generate multiple random gradients to test color validity
@@ -351,7 +414,7 @@ describe('BackgroundContext', () => {
         });
 
         const colors = contextValue.currentGradient.colors;
-        colors.forEach((color) => {
+        colors.forEach(color => {
           // Check if it's a valid hex color (basic validation)
           expect(typeof color).toBe('string');
           expect(String(color).length).toBeGreaterThan(0);
@@ -363,9 +426,13 @@ describe('BackgroundContext', () => {
   describe('Gradient directions', () => {
     it('provides valid gradient directions', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -385,9 +452,13 @@ describe('BackgroundContext', () => {
   describe('Animation types', () => {
     it('assigns valid animation types to living gradients', () => {
       let contextValue: BackgroundContextType;
-      
+
       renderWithProvider(
-        <TestComponent onRender={(context) => { contextValue = context; }} />
+        <TestComponent
+          onRender={context => {
+            contextValue = context;
+          }}
+        />
       );
 
       act(() => {
@@ -397,7 +468,9 @@ describe('BackgroundContext', () => {
       const gradient = contextValue.currentGradient;
       if (gradient.isLiving) {
         expect(gradient.animationType).toBeDefined();
-        expect(['heartbeat', 'wave', 'wind', 'breathing']).toContain(gradient.animationType);
+        expect(['heartbeat', 'wave', 'wind', 'breathing']).toContain(
+          gradient.animationType
+        );
       }
     });
   });
@@ -405,7 +478,7 @@ describe('BackgroundContext', () => {
   describe('Context value memoization', () => {
     it('memoizes context value to prevent unnecessary re-renders', () => {
       let renderCount = 0;
-      
+
       const TestMemoComponent = () => {
         useBackground();
         renderCount++;

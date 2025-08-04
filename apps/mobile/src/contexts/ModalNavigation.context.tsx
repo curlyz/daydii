@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+  useMemo,
+  useCallback,
+} from 'react';
 
 interface ModalNavigationContextType {
   isModalVisible: boolean;
@@ -33,25 +40,44 @@ export const ModalNavigationProvider: React.FC<
   const [modalContent, setModalContent] = useState<ReactNode | null>(null);
   const [modalType, setModalType] = useState<string | null>(null);
 
-  const presentModal = (content: ReactNode, type: string = 'default') => {
+  // PERFORMANCE OPTIMIZATION: Stable function references with useCallback
+  const presentModal = useCallback((content: ReactNode, type = 'default') => {
     setModalContent(content);
     setModalType(type);
     setIsModalVisible(true);
-  };
+  }, []);
 
-  const dismissModal = () => {
+  const dismissModal = useCallback(() => {
     setIsModalVisible(false);
     setModalContent(null);
     setModalType(null);
-  };
+  }, []);
 
-  const value = {
-    isModalVisible,
-    modalContent,
-    modalType,
-    presentModal,
-    dismissModal,
-  };
+  // PERFORMANCE OPTIMIZATION: Separate state from actions to minimize re-renders
+  const modalState = useMemo(
+    () => ({
+      isModalVisible,
+      modalContent,
+      modalType,
+    }),
+    [isModalVisible, modalContent, modalType]
+  );
+
+  const modalActions = useMemo(
+    () => ({
+      presentModal,
+      dismissModal,
+    }),
+    [presentModal, dismissModal]
+  );
+
+  const value = useMemo(
+    () => ({
+      ...modalState,
+      ...modalActions,
+    }),
+    [modalState, modalActions]
+  );
 
   return (
     <ModalNavigationContext.Provider value={value}>

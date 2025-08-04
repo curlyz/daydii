@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import { useMusicPlayer } from '../contexts/MusicPlayer.context';
 import { MusicDownloadManager } from '../components/integrations/MusicDownloadManager';
 import { MusicAsset } from '../services/data/LocalStore.service';
@@ -66,7 +66,7 @@ const HealingScreen: React.FC = () => {
                 onPress={() => (state.isPlaying ? pause() : play())}
                 style={styles.playButton}
               >
-                <Ionicons
+                <Icon
                   name={state.isPlaying ? 'pause' : 'play'}
                   size={24}
                   color="#FFFFFF"
@@ -111,7 +111,7 @@ const HealingScreen: React.FC = () => {
               onPress={() => setShowMusicManager(!showMusicManager)}
               style={styles.musicToggleButton}
             >
-              <Ionicons
+              <Icon
                 name={showMusicManager ? 'chevron-up' : 'musical-notes'}
                 size={20}
                 color="#FFFFFF"
@@ -131,7 +131,7 @@ const HealingScreen: React.FC = () => {
                   style={styles.musicPreviewItem}
                   onPress={() => handlePlayMusic(music)}
                 >
-                  <Ionicons
+                  <Icon
                     name="play-circle"
                     size={24}
                     color="rgba(255, 255, 255, 0.8)"
@@ -143,7 +143,7 @@ const HealingScreen: React.FC = () => {
                     </Text>
                   </View>
                   {music.isPremium && (
-                    <Ionicons name="star" size={14} color="#FFD700" />
+                    <Icon name="star" size={14} color="#FFD700" />
                   )}
                 </TouchableOpacity>
               ))}
@@ -152,7 +152,7 @@ const HealingScreen: React.FC = () => {
                 onPress={() => setShowMusicManager(true)}
               >
                 <Text style={styles.viewAllText}>View All Sounds</Text>
-                <Ionicons
+                <Icon
                   name="chevron-forward"
                   size={16}
                   color="rgba(255, 255, 255, 0.7)"

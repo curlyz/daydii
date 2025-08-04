@@ -3,6 +3,8 @@
  * Provides safe wrappers for animation and development checks
  */
 
+import { logger } from '@/services/logger';
+
 /**
  * Safe wrapper for requestAnimationFrame that handles React Native environment
  * @param callback - The animation callback function
@@ -60,7 +62,7 @@ export const performanceUtils = {
     const result = fn();
     const end = Date.now();
 
-    console.log(`⏱️ ${name}: ${end - start}ms`);
+    logger.debug(`⏱️ ${name}: ${end - start}ms`);
     return result;
   },
 

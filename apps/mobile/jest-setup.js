@@ -1,14 +1,18 @@
 // React Native Testing Library setup
 // Note: @testing-library/jest-native is deprecated, built-in matchers in RTL v12.4+
 
+// Set up global process.env variables for Expo
+process.env.EXPO_OS = 'ios';
+global.process.env.EXPO_OS = 'ios';
+
 // Mock react-native-reanimated
 jest.mock('react-native-reanimated', () => {
   const Reanimated = require('react-native-reanimated/mock');
-  
+
   // The mock for `call` immediately calls the callback which is incorrect
   // So we override it with a no-op
   Reanimated.default.call = () => {};
-  
+
   return Reanimated;
 });
 
@@ -24,6 +28,32 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   selectionAsync: jest.fn(),
   notificationAsync: jest.fn(),
+}));
+
+jest.mock('expo-linking', () => ({
+  createURL: jest.fn(),
+  openURL: jest.fn(),
+  canOpenURL: jest.fn(() => Promise.resolve(true)),
+  addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+  getInitialURL: jest.fn(() => Promise.resolve(null)),
+  parse: jest.fn(url => {
+    try {
+      const parsedUrl = new URL(url);
+      return {
+        scheme: parsedUrl.protocol.replace(':', ''),
+        hostname: parsedUrl.hostname,
+        path: parsedUrl.pathname,
+        queryParams: Object.fromEntries(parsedUrl.searchParams),
+      };
+    } catch (error) {
+      return {
+        scheme: null,
+        hostname: null,
+        path: null,
+        queryParams: {},
+      };
+    }
+  }),
 }));
 
 jest.mock('expo-sqlite', () => ({
@@ -48,7 +78,11 @@ jest.mock('expo-linear-gradient', () => {
   const React = require('react');
   return {
     LinearGradient: ({ children, ...props }) =>
-      React.createElement('div', { ...props, testID: 'linear-gradient' }, children),
+      React.createElement(
+        'div',
+        { ...props, testID: 'linear-gradient' },
+        children
+      ),
   };
 });
 
@@ -71,7 +105,11 @@ jest.mock('expo-status-bar', () => {
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: ({ children, ...props }) => {
     const React = require('react');
-    return React.createElement('div', { ...props, testID: 'ionicons' }, children);
+    return React.createElement(
+      'div',
+      { ...props, testID: 'ionicons' },
+      children
+    );
   },
 }));
 
@@ -113,7 +151,11 @@ jest.mock('react-native-pager-view', () => {
   return {
     __esModule: true,
     default: React.forwardRef(({ children, ...props }, ref) =>
-      React.createElement('div', { ...props, ref, testID: 'pager-view' }, children)
+      React.createElement(
+        'div',
+        { ...props, ref, testID: 'pager-view' },
+        children
+      )
     ),
   };
 });
@@ -132,26 +174,39 @@ jest.mock('react-native-gesture-handler', () => {
   const React = require('react');
   return {
     TouchableOpacity: ({ children, onPress, ...props }) =>
-      React.createElement('div', { 
-        ...props, 
-        onClick: onPress,
-        testID: props.testID || 'touchable-opacity' 
-      }, children),
+      React.createElement(
+        'div',
+        {
+          ...props,
+          onClick: onPress,
+          testID: props.testID || 'touchable-opacity',
+        },
+        children
+      ),
     PanGestureHandler: ({ children, ...props }) =>
-      React.createElement('div', { ...props, testID: 'pan-gesture-handler' }, children),
+      React.createElement(
+        'div',
+        { ...props, testID: 'pan-gesture-handler' },
+        children
+      ),
     TapGestureHandler: ({ children, ...props }) =>
-      React.createElement('div', { ...props, testID: 'tap-gesture-handler' }, children),
+      React.createElement(
+        'div',
+        { ...props, testID: 'tap-gesture-handler' },
+        children
+      ),
     State: {},
     Directions: {},
   };
 });
 
 // Mock Drizzle ORM - Enhanced for realistic query patterns
-jest.mock('./src/db/database', () => ({
-  db: {
+jest.mock('./src/db/database', () => {
+  const mockDb = {
     initialize: jest.fn(() => Promise.resolve()),
     getStats: jest.fn(() => Promise.resolve({ tables: [], databaseSize: 0 })),
     healthCheck: jest.fn(() => Promise.resolve(true)),
+    transaction: jest.fn(callback => callback(mockDb)),
     // Enhanced query builder mocking
     select: jest.fn(() => ({
       from: jest.fn(() => ({
@@ -163,10 +218,8 @@ jest.mock('./src/db/database', () => ({
         limit: jest.fn(() => Promise.resolve([])),
       })),
     })),
-    insert: jest.fn(() => ({
-      into: jest.fn(() => ({
-        values: jest.fn(() => Promise.resolve({ insertId: 1, changes: 1 })),
-      })),
+    insert: jest.fn(table => ({
+      values: jest.fn(() => Promise.resolve({ insertId: 1, changes: 1 })),
     })),
     update: jest.fn(() => ({
       set: jest.fn(() => ({
@@ -178,8 +231,14 @@ jest.mock('./src/db/database', () => ({
         where: jest.fn(() => Promise.resolve({ changes: 1 })),
       })),
     })),
-  },
-}));
+  };
+
+  return {
+    db: mockDb,
+    getDb: jest.fn(() => mockDb),
+    schema: {},
+  };
+});
 
 // Mock Clerk Authentication
 jest.mock('@clerk/clerk-expo', () => ({
@@ -208,16 +267,18 @@ jest.mock('expo-audio', () => ({
   Audio: {
     setAudioModeAsync: jest.fn(() => Promise.resolve()),
     Sound: {
-      createAsync: jest.fn(() => Promise.resolve({
-        sound: {
-          playAsync: jest.fn(() => Promise.resolve()),
-          pauseAsync: jest.fn(() => Promise.resolve()),
-          stopAsync: jest.fn(() => Promise.resolve()),
-          unloadAsync: jest.fn(() => Promise.resolve()),
-          setVolumeAsync: jest.fn(() => Promise.resolve()),
-          getStatusAsync: jest.fn(() => Promise.resolve({ isLoaded: true })),
-        },
-      })),
+      createAsync: jest.fn(() =>
+        Promise.resolve({
+          sound: {
+            playAsync: jest.fn(() => Promise.resolve()),
+            pauseAsync: jest.fn(() => Promise.resolve()),
+            stopAsync: jest.fn(() => Promise.resolve()),
+            unloadAsync: jest.fn(() => Promise.resolve()),
+            setVolumeAsync: jest.fn(() => Promise.resolve()),
+            getStatusAsync: jest.fn(() => Promise.resolve({ isLoaded: true })),
+          },
+        })
+      ),
     },
     RecordingStatus: {},
     RECORDING_OPTION_IOS_AUDIO_QUALITY_HIGH: 0,
@@ -232,9 +293,13 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve()),
   getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([])),
   getPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
-  requestPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
+  requestPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ status: 'granted' })
+  ),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
-  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: jest.fn(() => ({
+    remove: jest.fn(),
+  })),
 }));
 
 // Mock React Native DateTimePicker
@@ -254,7 +319,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 // Global test helpers
-global.mockTestID = (testID) => ({ testID });
+global.mockTestID = testID => ({ testID });
 
 // Helper to create mock navigation props
 global.createMockNavigation = () => ({
@@ -279,7 +344,7 @@ console.warn = (...args) => {
     args[0] &&
     typeof args[0] === 'string' &&
     (args[0].includes('Warning: ReactDOM.render is deprecated') ||
-     args[0].includes('Warning: Each child in a list should have a unique'))
+      args[0].includes('Warning: Each child in a list should have a unique'))
   ) {
     return;
   }

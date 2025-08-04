@@ -33,7 +33,9 @@ class NotificationService {
    * Initialize notification service
    */
   async initialize(): Promise<void> {
-    if (this.isInitialized) return;
+    if (this.isInitialized) {
+      return;
+    }
 
     try {
       logger.info('Initializing NotificationService');
@@ -42,7 +44,9 @@ class NotificationService {
       try {
         const hasPermissions = await this.requestPermissions();
         if (!hasPermissions) {
-          logger.warn('Notification permissions not granted - notifications will be disabled');
+          logger.warn(
+            'Notification permissions not granted - notifications will be disabled'
+          );
           // Continue initialization - app can work without notifications
         }
       } catch (permError) {
@@ -80,7 +84,10 @@ class NotificationService {
       this.isInitialized = true;
       logger.success('NotificationService initialized successfully');
     } catch (error) {
-      logger.error('NotificationService initialization had errors, but continuing', error);
+      logger.error(
+        'NotificationService initialization had errors, but continuing',
+        error
+      );
 
       // Mark as initialized even with errors - partial functionality is better than crashing
       this.isInitialized = true;
@@ -213,7 +220,9 @@ class NotificationService {
    * Set up Android notification channels
    */
   private async setupAndroidChannels(): Promise<void> {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android') {
+      return;
+    }
 
     await Notifications.setNotificationChannelAsync('alarms', {
       name: 'Alarms',
@@ -306,7 +315,7 @@ class NotificationService {
       this.scheduledAlarms.set(alarm.id, notificationId);
       logger.info('Alarm scheduled', {
         title: alarm.title,
-        scheduledFor: alarm.scheduledFor.toString()
+        scheduledFor: alarm.scheduledFor.toString(),
       });
 
       return notificationId;
@@ -523,6 +532,33 @@ class NotificationService {
   }
 
   /**
+   * COMPATIBILITY METHODS - Legacy interface support
+   * These methods maintain compatibility with existing test code and consumers
+   */
+
+  /**
+   * Schedule an alarm notification (legacy interface)
+   * @deprecated Use scheduleAlarm instead
+   */
+  async scheduleAlarmNotification(alarm: AlarmNotification): Promise<string> {
+    return await this.scheduleAlarm(alarm);
+  }
+
+  /**
+   * Cancel an alarm notification (legacy interface)
+   * @deprecated Use cancelAlarm instead
+   */
+  async cancelAlarmNotification(alarmId: string): Promise<boolean> {
+    try {
+      await this.cancelAlarm(alarmId);
+      return true;
+    } catch (error) {
+      logger.error('Failed to cancel alarm notification', error);
+      return false;
+    }
+  }
+
+  /**
    * Cleanup service
    */
   cleanup(): void {
@@ -533,3 +569,14 @@ class NotificationService {
 
 // Export singleton instance
 export const notificationService = new NotificationService();
+
+// Export class for testing
+export { NotificationService };
+
+// Export static methods for jest.spyOn compatibility
+export const scheduleAlarmNotification = (
+  alarm: AlarmNotification
+): Promise<string> => notificationService.scheduleAlarmNotification(alarm);
+
+export const cancelAlarmNotification = (alarmId: string): Promise<boolean> =>
+  notificationService.cancelAlarmNotification(alarmId);

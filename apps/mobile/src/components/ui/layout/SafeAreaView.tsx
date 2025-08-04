@@ -97,7 +97,9 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
   }, [isTransitioning, fadeAnim, animated]);
 
   const renderBackground = () => {
-    if (!extendBackground) return null;
+    if (!extendBackground) {
+      return null;
+    }
 
     const animatedGradient = currentGradient as AnimatedBackgroundGradient;
 
@@ -146,7 +148,9 @@ const GlassSafeAreaView: React.FC<GlassSafeAreaViewProps> = ({
 
   // Glass overlay for safe area insets
   const renderSafeAreaOverlays = () => {
-    if (!extendBackground) return null;
+    if (!extendBackground) {
+      return null;
+    }
 
     const overlays = [];
 

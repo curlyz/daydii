@@ -13,7 +13,7 @@ import {
   GestureHandlerRootView,
   PanGestureHandlerGestureEvent,
 } from 'react-native-gesture-handler';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { useModalNavigation } from '../../contexts/ModalNavigation.context';
 import { useBackground } from '../../contexts/Background.context';
@@ -106,7 +106,7 @@ const ModalNavigator: React.FC = () => {
                   onPress={handleClose}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="close" size={24} color="#FFFFFF" />
+                  <Icon name="close" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
 

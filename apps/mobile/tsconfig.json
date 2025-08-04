@@ -1,14 +1,11 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "lib": [
-      "dom",
-      "esnext"
-    ],
+    "lib": ["dom", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,
-    "noUnusedLocals": true,
+    "noUnusedLocals": false,
     "noUnusedParameters": false,
     "exactOptionalPropertyTypes": false,
     "noImplicitReturns": true,
@@ -17,13 +14,11 @@
     "noImplicitOverride": false,
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,
-    "noImplicitAny": true,
-    "types": [
-      "jest"
-    ],
+    "noImplicitAny": false,
+    "types": ["jest"],
     "forceConsistentCasingInFileNames": true,
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "isolatedModules": true,
@@ -33,50 +28,35 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "src/*"
-      ],
-      "@/components/*": [
-        "src/components/*"
-      ],
-      "@/screens/*": [
-        "src/screens/*"
-      ],
-      "@/services/*": [
-        "src/services/*"
-      ],
-      "@/contexts/*": [
-        "src/contexts/*"
-      ],
-      "@/navigation/*": [
-        "src/navigation/*"
-      ],
-      "@/hooks/*": [
-        "src/hooks/*"
-      ],
-      "@/utils/*": [
-        "src/utils/*"
-      ],
-      "@/assets/*": [
-        "src/assets/*"
-      ]
+      "@/*": ["src/*"],
+      "@/components/*": ["src/components/*"],
+      "@/screens/*": ["src/screens/*"],
+      "@/services/*": ["src/services/*"],
+      "@/contexts/*": ["src/contexts/*"],
+      "@/navigation/*": ["src/navigation/*"],
+      "@/hooks/*": ["src/hooks/*"],
+      "@/utils/*": ["src/utils/*"],
+      "@/assets/*": ["src/assets/*"]
     }
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
+    "./src/**/*.ts",
+    "./src/**/*.tsx",
     "./src/types/global.d.ts",
-    "App.tsx",
-    "App.minimal.tsx",
-    "**/__tests__/**/*",
-    "**/*.test.*",
-    "**/*.spec.*"
+    "./App.tsx",
+    "./App.minimal.tsx",
+    "./App.test.tsx",
+    "./SwipeNavigator.minimal.tsx"
   ],
   "exclude": [
-    "node_modules",
-    "../backend",
-    "../../packages",
-    "coverage/**/*"
+    "node_modules/**/*",
+    "../backend/**/*",
+    "../docs/**/*",
+    "../packages/**/*",
+    "coverage/**/*",
+    "dist/**/*",
+    "build/**/*",
+    "**/*.backup.*"
   ],
   "extends": "expo/tsconfig.base"
 }

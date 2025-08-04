@@ -100,7 +100,9 @@ const GlassPopover: React.FC<GlassPopoverProps> = ({
   }, []);
 
   const openPopover = useCallback(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     measureTrigger();
     setVisible(true);

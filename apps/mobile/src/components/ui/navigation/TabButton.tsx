@@ -98,8 +98,12 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
   };
 
   const getGlassStyle = (): ViewStyle => {
-    if (disabled) return styles.glassDisabled;
-    if (isActive) return styles.glassActive;
+    if (disabled) {
+      return styles.glassDisabled;
+    }
+    if (isActive) {
+      return styles.glassActive;
+    }
     return styles.glassInactive;
   };
 
@@ -119,7 +123,9 @@ const GlassTabButton: React.FC<GlassTabButtonProps> = ({
   };
 
   const renderBadge = () => {
-    if (!badge) return null;
+    if (!badge) {
+      return null;
+    }
 
     if (badge.showDot) {
       return (

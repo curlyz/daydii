@@ -1,11 +1,17 @@
 /**
  * Alarm Audio Service - Handles wake-up and alarm audio functionality
- * 
+ *
  * This service provides a specialized interface for alarm-related audio
  * while using the unified AudioManager underneath for resource management.
  */
 
-import { audioManager, AudioSessionType, AudioSessionPriority, AudioTrack, AudioSessionConfig } from './AudioManager.service';
+import {
+  audioManager,
+  AudioSessionType,
+  AudioSessionPriority,
+  AudioTrack,
+  AudioSessionConfig,
+} from './AudioManager.service';
 import { logger } from '../logger';
 
 // Import wake-up audio assets
@@ -37,7 +43,7 @@ const ALARM_AUDIO_ASSETS: Record<AlarmMethodType, AlarmAudioAsset> = {
     isLooping: true,
   },
   podcast: {
-    method: 'podcast', 
+    method: 'podcast',
     track: {
       id: 'alarm-podcast',
       title: 'Morning Podcast',
@@ -78,7 +84,10 @@ class AlarmAudioService {
 
   constructor() {
     // Listen to AudioManager state changes
-    audioManager.on('stateChange', this.handleAudioManagerStateChange.bind(this));
+    audioManager.on(
+      'stateChange',
+      this.handleAudioManagerStateChange.bind(this)
+    );
     audioManager.on('sessionStart', this.handleSessionStart.bind(this));
     audioManager.on('sessionEnd', this.handleSessionEnd.bind(this));
     audioManager.on('error', this.handleError.bind(this));
@@ -112,7 +121,10 @@ class AlarmAudioService {
       const priority = this.getSessionPriority(sessionType);
 
       const sessionConfig: AudioSessionConfig = {
-        type: priority === AudioSessionPriority.ALARM ? AudioSessionType.ALARM : AudioSessionType.PREVIEW,
+        type:
+          priority === AudioSessionPriority.ALARM
+            ? AudioSessionType.ALARM
+            : AudioSessionType.PREVIEW,
         priority,
         track: asset.track,
         volume,
@@ -128,8 +140,9 @@ class AlarmAudioService {
       // Start the session
       await audioManager.startSession(sessionConfig);
 
-      logger.info(`Started alarm ${sessionType} session with ${method}`, { volume });
-
+      logger.info(`Started alarm ${sessionType} session with ${method}`, {
+        volume,
+      });
     } catch (error) {
       logger.error(`Failed to start alarm ${sessionType} session`, error);
       throw error;
@@ -139,7 +152,7 @@ class AlarmAudioService {
   /**
    * Stop current alarm audio session
    */
-  async stop(_fadeOutDuration: number = 500): Promise<void> {
+  async stop(_fadeOutDuration = 500): Promise<void> {
     if (!this.isAlarmSessionActive()) {
       logger.debug('No active alarm session to stop');
       return;
@@ -152,7 +165,6 @@ class AlarmAudioService {
       }
 
       logger.debug('Stopped alarm session successfully');
-
     } catch (error) {
       logger.error('Failed to stop alarm session', error);
       throw error;
@@ -164,14 +176,13 @@ class AlarmAudioService {
    */
   async emergencyStop(): Promise<void> {
     logger.warn('Emergency stop for alarm audio');
-    
+
     try {
       await audioManager.emergencyCleanup();
-      
+
       // Reset alarm session state
       this.currentAlarmSession = null;
       this.currentMethod = null;
-      
     } catch (error) {
       logger.error('Emergency stop failed', error);
     }
@@ -182,17 +193,20 @@ class AlarmAudioService {
    */
   isMethodPlaying(method: AlarmMethodType): boolean {
     const state = audioManager.getState();
-    return state.isPlaying && 
-           this.currentMethod === method &&
-           this.isAlarmSessionActive();
+    return (
+      state.isPlaying &&
+      this.currentMethod === method &&
+      this.isAlarmSessionActive()
+    );
   }
 
   /**
    * Check if a specific alarm session type is active
    */
   isSessionActive(sessionType: AlarmSessionType): boolean {
-    return this.currentAlarmSession === sessionType && 
-           this.isAlarmSessionActive();
+    return (
+      this.currentAlarmSession === sessionType && this.isAlarmSessionActive()
+    );
   }
 
   /**
@@ -216,11 +230,13 @@ class AlarmAudioService {
    */
   getState(): AlarmAudioState {
     const managerState = audioManager.getState();
-    
+
     return {
       isPlaying: managerState.isPlaying && this.isAlarmSessionActive(),
       currentMethod: this.isAlarmSessionActive() ? this.currentMethod : null,
-      currentSession: this.isAlarmSessionActive() ? this.currentAlarmSession : null,
+      currentSession: this.isAlarmSessionActive()
+        ? this.currentAlarmSession
+        : null,
       volume: managerState.volume,
       isLoading: managerState.isLoading,
       error: managerState.error,
@@ -250,7 +266,9 @@ class AlarmAudioService {
   // PRIVATE METHODS
   // ===============================
 
-  private getSessionPriority(sessionType: AlarmSessionType): AudioSessionPriority {
+  private getSessionPriority(
+    sessionType: AlarmSessionType
+  ): AudioSessionPriority {
     switch (sessionType) {
       case 'wakeup':
         return AudioSessionPriority.ALARM; // Highest priority
@@ -265,9 +283,11 @@ class AlarmAudioService {
 
   private isAlarmSessionActive(): boolean {
     const managerState = audioManager.getState();
-    return (managerState.currentSession === AudioSessionType.ALARM || 
-            managerState.currentSession === AudioSessionType.PREVIEW) &&
-           this.currentAlarmSession !== null;
+    return (
+      (managerState.currentSession === AudioSessionType.ALARM ||
+        managerState.currentSession === AudioSessionType.PREVIEW) &&
+      this.currentAlarmSession !== null
+    );
   }
 
   private handleAudioManagerStateChange(_managerState: unknown): void {
@@ -288,10 +308,13 @@ class AlarmAudioService {
 
   private handleSessionEnd(data: { type: AudioSessionType }): void {
     // If an alarm session ended, reset our state
-    if (data.type === AudioSessionType.ALARM || data.type === AudioSessionType.PREVIEW) {
+    if (
+      data.type === AudioSessionType.ALARM ||
+      data.type === AudioSessionType.PREVIEW
+    ) {
       this.currentAlarmSession = null;
       this.currentMethod = null;
-      
+
       const alarmState = this.getState();
       this.notifyListeners(alarmState);
     }

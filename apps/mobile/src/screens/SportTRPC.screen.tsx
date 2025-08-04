@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { ClubFilter, UserLocation } from '../types/sport';
 import {
@@ -126,7 +126,7 @@ const SportTRPCScreen: React.FC = () => {
         <StatusBar style="light" />
         <View style={styles.errorContainer}>
           <GlassCard variant="lighter" depth={3} style={styles.errorCard}>
-            <Ionicons
+            <Icon
               name="warning-outline"
               size={48}
               color="rgba(255, 255, 255, 0.6)"
@@ -163,7 +163,7 @@ const SportTRPCScreen: React.FC = () => {
             ]}
             onPress={handleFilterToggle}
           >
-            <Ionicons
+            <Icon
               name={showMyClubs ? 'people' : 'location'}
               size={20}
               color={showMyClubs ? '#6366F1' : 'rgba(255, 255, 255, 0.8)'}
@@ -185,7 +185,7 @@ const SportTRPCScreen: React.FC = () => {
             onPress={handleCreateClub}
             disabled={createClub.isLoading}
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Icon name="add" size={20} color="#FFFFFF" />
             <Text style={styles.createButtonText}>
               {createClub.isLoading ? 'Creating...' : 'Create'}
             </Text>
@@ -224,7 +224,7 @@ const SportTRPCScreen: React.FC = () => {
                       {club.memberCount || 0} members
                     </Text>
                     <View style={styles.clubDistance}>
-                      <Ionicons
+                      <Icon
                         name="location-outline"
                         size={12}
                         color="rgba(255, 255, 255, 0.6)"
@@ -268,11 +268,7 @@ const SportTRPCScreen: React.FC = () => {
 
                   {isUserMember(club) && (
                     <View style={styles.memberBadge}>
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={16}
-                        color="#30D158"
-                      />
+                      <Icon name="checkmark-circle" size={16} color="#30D158" />
                       <Text style={styles.memberBadgeText}>Member</Text>
                     </View>
                   )}
@@ -284,7 +280,7 @@ const SportTRPCScreen: React.FC = () => {
           /* Empty State */
           <GlassCard variant="lighter" depth={3} style={styles.emptyCard}>
             <View style={styles.emptyState}>
-              <Ionicons
+              <Icon
                 name={showMyClubs ? 'people-outline' : 'location-outline'}
                 size={64}
                 color="rgba(255, 255, 255, 0.5)"

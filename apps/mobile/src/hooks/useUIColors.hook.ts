@@ -1,10 +1,101 @@
 import { useMemo } from 'react';
 
+// TypeScript interface for useUIColors return type
+export interface UIColors {
+  // Core colors
+  primary: string;
+  secondary: string;
+  active: string;
+  focus: string;
+  disabled: string;
+  success: string;
+  warning: string;
+  error: string;
+  backgroundPrimary: string;
+  backgroundColors: string[];
+  accent: string;
+  subtle: string;
+
+  // Missing properties needed by components
+  background: string;
+  surface: {
+    elevated: string;
+    primary: string;
+    secondary: string;
+  };
+  foreground: string;
+  mutedForeground: string;
+  destructive: string;
+  muted: string;
+  borderFlat: string;
+
+  // Flat properties
+  textFlat: string;
+  textSecondary: string;
+  textMuted: string;
+
+  // Nested structures
+  text: {
+    primary: string;
+    secondary: string;
+    tertiary: string;
+    inverse: string;
+  };
+
+  border: {
+    primary: string;
+    active: string;
+    focus: string;
+    error: string;
+  };
+
+  // Colors object that components expect to access nested properties from
+  colors: {
+    primary: {
+      primary: string;
+      secondary: string;
+    };
+    secondary: {
+      primary: string;
+      secondary: string;
+    };
+    accent: {
+      primary: string;
+      secondary: string;
+    };
+    surface: string;
+    background: string;
+  };
+
+  button: {
+    primary: {
+      backgroundColor: string;
+      borderColor: string;
+    };
+    secondary: {
+      backgroundColor: string;
+      borderColor: string;
+    };
+    disabled: {
+      backgroundColor: string;
+      borderColor: string;
+    };
+  };
+
+  icon: {
+    primary: string;
+    active: string;
+    disabled: string;
+  };
+}
+
 /**
  * Hook that provides STABLE UI colors to prevent render loops
  * Fixed: Generates colors once and caches them to prevent crash
+ *
+ * @returns UIColors object with all necessary color properties for components
  */
-export const useUIColors = () => {
+export const useUIColors = (): UIColors => {
   return useMemo(() => {
     // Generate static colors instead of dynamic ones to prevent infinite loops
     const staticColors = {
@@ -26,7 +117,58 @@ export const useUIColors = () => {
       // Individual color getters - now stable
       ...staticColors,
 
-      // Style objects for common UI patterns
+      // Missing properties needed by components
+      background: '#1e293b', // Dark background
+      surface: {
+        elevated: 'rgba(0, 0, 0, 0.8)', // Elevated surface for overlays
+        primary: '#1e293b', // Primary surface
+        secondary: '#334155', // Secondary surface
+      },
+      foreground: '#ffffff', // Primary foreground text
+      mutedForeground: '#9ca3af', // Muted foreground text
+      destructive: '#dc2626', // Destructive/danger color
+      muted: '#6b7280', // Muted elements
+      borderFlat: '#374151', // Border color for dark theme
+
+      // Flat properties for simple component usage (CreateClub, etc.)
+      textFlat: '#ffffff', // Primary text color for dark theme
+      textSecondary: '#9ca3af', // Secondary text color
+      textMuted: '#6b7280', // Muted text color
+
+      // Nested structure for complex components (Focus, Performance, etc.)
+      text: {
+        primary: '#ffffff',
+        secondary: '#9ca3af',
+        tertiary: '#6b7280',
+        inverse: '#000000',
+      },
+
+      border: {
+        primary: staticColors.primary,
+        active: staticColors.active,
+        focus: staticColors.focus,
+        error: staticColors.error,
+      },
+
+      // Colors object for components expecting nested access patterns
+      colors: {
+        primary: {
+          primary: staticColors.primary,
+          secondary: '#ef4444', // Lighter red variant
+        },
+        secondary: {
+          primary: staticColors.secondary,
+          secondary: '#3b82f6', // Lighter blue variant
+        },
+        accent: {
+          primary: staticColors.accent,
+          secondary: '#6366f1',
+        },
+        surface: '#1e293b',
+        background: '#1e293b',
+      },
+
+      // Style objects for common UI patterns (backward compatibility)
       button: {
         primary: {
           backgroundColor: staticColors.primary,
@@ -40,22 +182,6 @@ export const useUIColors = () => {
           backgroundColor: staticColors.disabled,
           borderColor: staticColors.disabled,
         },
-      },
-
-      text: {
-        primary: staticColors.primary,
-        active: staticColors.active,
-        disabled: staticColors.disabled,
-        success: staticColors.success,
-        warning: staticColors.warning,
-        error: staticColors.error,
-      },
-
-      border: {
-        primary: staticColors.primary,
-        active: staticColors.active,
-        focus: staticColors.focus,
-        error: staticColors.error,
       },
 
       icon: {

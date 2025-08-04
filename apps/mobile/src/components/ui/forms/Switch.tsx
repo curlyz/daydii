@@ -80,7 +80,9 @@ const GlassSwitch: React.FC<GlassSwitchProps> = ({
   }, [value, animated, backgroundAnimation, thumbAnimation]);
 
   const handlePress = () => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
 
     // Haptic feedback
     if (Platform.OS === 'ios') {

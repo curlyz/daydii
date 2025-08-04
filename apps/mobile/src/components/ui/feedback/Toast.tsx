@@ -230,7 +230,9 @@ const GlassToast: React.FC<GlassToastProps> = ({
     };
   });
 
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
 
   const getPositionStyle = (): ViewStyle => {
     switch (position) {

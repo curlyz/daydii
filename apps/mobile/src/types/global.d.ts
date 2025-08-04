@@ -47,6 +47,23 @@ declare global {
     | undefined;
   var HermesInternal:
     | {
+        getInstrumentedStats(): {
+          js_VMExperiments: number;
+          js_numGCs: number;
+          js_gcCPUTime: number;
+          js_gcTime: number;
+          js_totalAllocatedBytes: number;
+          js_allocatedBytes: number;
+          js_heapSize: number;
+          js_mallocSizeEstimate: number;
+          js_vaSize: number;
+          js_markStackOverflows: number;
+        };
+        getRuntimeProperties(): {
+          'OSS Release Version': string;
+          Build: string;
+          'Bytecode Version': number;
+        };
         [key: string]: unknown;
       }
     | undefined;
@@ -114,7 +131,7 @@ declare namespace Keyboard {
 }
 
 // Make Keyboard available globally
-declare var Keyboard: Keyboard.KeyboardStatic;
+declare const Keyboard: Keyboard.KeyboardStatic;
 
 // React Native Metro module resolution helpers
 declare module '*.png' {
@@ -153,6 +170,31 @@ declare module 'react-native' {
     const FlatList: typeof import('react-native').Animated.FlatList;
     const SectionList: typeof import('react-native').Animated.SectionList;
   }
+}
+
+// React Native Device Info module declaration
+declare module 'react-native-device-info' {
+  interface DeviceInfo {
+    getUniqueId(): string;
+    getSystemName(): string;
+    getSystemVersion(): string;
+    getModel(): string;
+    getDeviceId(): string;
+    getBundleId(): string;
+    getVersion(): string;
+    getBuildNumber(): string;
+    isEmulator(): Promise<boolean>;
+    isTablet(): boolean;
+    hasNotch(): boolean;
+    hasDynamicIsland(): boolean;
+    getFreeDiskStorage(): Promise<number>;
+    getTotalDiskCapacity(): Promise<number>;
+    getTotalMemory(): Promise<number>;
+    getUsedMemory(): Promise<number>;
+  }
+
+  const DeviceInfo: DeviceInfo;
+  export default DeviceInfo;
 }
 
 // Ensure this file is treated as a module to make global declarations work

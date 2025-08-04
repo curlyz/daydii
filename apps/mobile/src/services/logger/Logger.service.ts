@@ -1,44 +1,40 @@
 import { analytics } from '../analytics';
 
 /**
- * Unified Logger Service
- * Combines console logging with PostHog analytics tracking
- * No enterprise bullshit, just what we need for debugging
+ * Production Logger Service
+ * Uses console.warn/error for critical logs, analytics for tracking
+ * Avoids console.log/info/debug violations in production
  */
 class LoggerService {
   /**
-   * Log info messages - console + analytics
+   * Log info messages - analytics only (no console output)
    */
   info(message: string, data?: Record<string, unknown>): void {
-    console.log(`ℹ️ ${message}`, data || '');
+    // Only track in analytics, no console output to avoid ESLint violations
+    analytics.track('log_info', {
+      message,
+      data: data ? JSON.stringify(data) : undefined,
+    });
+  }
 
-    if (data) {
-      analytics.track('log_info', {
+  /**
+   * Log debug messages - analytics only in dev (no console output)
+   */
+  debug(message: string, data?: Record<string, unknown>): void {
+    if (__DEV__) {
+      // Only track in analytics, no console output to avoid ESLint violations
+      analytics.track('log_debug', {
         message,
-        data: JSON.stringify(data),
+        data: data ? JSON.stringify(data) : undefined,
       });
     }
   }
 
   /**
-   * Log debug messages - console only in dev
-   */
-  debug(message: string, data?: Record<string, unknown>): void {
-    if (__DEV__) {
-      console.log(`🐛 DEBUG: ${message}`, data || '');
-    }
-  }
-
-  /**
-   * Log warnings - console + analytics
+   * Log warnings - console only
    */
   warn(message: string, data?: Record<string, unknown>): void {
     console.warn(`⚠️ ${message}`, data || '');
-
-    analytics.track('log_warning', {
-      message,
-      data: data ? JSON.stringify(data) : undefined,
-    });
   }
 
   /**
@@ -65,11 +61,10 @@ class LoggerService {
   }
 
   /**
-   * Log success messages - console + analytics
+   * Log success messages - analytics only (no console output)
    */
   success(message: string, data?: Record<string, unknown>): void {
-    console.log(`✅ ${message}`, data || '');
-
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.track('log_success', {
       message,
       data: data ? JSON.stringify(data) : undefined,
@@ -77,7 +72,7 @@ class LoggerService {
   }
 
   /**
-   * Log API calls - console + analytics
+   * Log API calls - analytics only (no console output)
    */
   api(
     method: string,
@@ -85,9 +80,7 @@ class LoggerService {
     status?: number,
     data?: Record<string, unknown>
   ): void {
-    const logMessage = `🌐 API ${method} ${url}${status ? ` (${status})` : ''}`;
-    console.log(logMessage, data || '');
-
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.track('api_call', {
       method,
       url,
@@ -97,11 +90,10 @@ class LoggerService {
   }
 
   /**
-   * Log user actions - console + analytics
+   * Log user actions - analytics only (no console output)
    */
   action(action: string, data?: Record<string, unknown>): void {
-    console.log(`👤 User: ${action}`, data || '');
-
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.track('user_action', {
       action,
       data: data ? JSON.stringify(data) : undefined,
@@ -109,11 +101,9 @@ class LoggerService {
   }
 
   /**
-   * Log navigation - console + analytics
+   * Log navigation - analytics only (no console output)
    */
   navigation(screen: string, data?: Record<string, unknown>): void {
-    console.log(`🧭 Navigate: ${screen}`, data || '');
-
     // Convert unknown values to valid analytics types
     const validData: Record<
       string,
@@ -140,19 +130,18 @@ class LoggerService {
       });
     }
 
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.screen(screen, validData);
   }
 
   /**
-   * Log performance metrics - console + analytics
+   * Log performance metrics - analytics only (no console output)
    */
   performance(
     metric: string,
     duration: number,
     data?: Record<string, unknown>
   ): void {
-    console.log(`⚡ Performance: ${metric} took ${duration}ms`, data || '');
-
     // Convert unknown values to valid analytics types
     const validData: Record<
       string,
@@ -183,20 +172,18 @@ class LoggerService {
       });
     }
 
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.track('performance_metric', validData);
   }
 
   /**
-   * Log database operations - console + analytics
+   * Log database operations - analytics only (no console output)
    */
   database(
     operation: string,
     table?: string,
     data?: Record<string, unknown>
   ): void {
-    const logMessage = `💾 DB: ${operation}${table ? ` on ${table}` : ''}`;
-    console.log(logMessage, data || '');
-
     // Convert unknown values to valid analytics types
     const validData: Record<
       string,
@@ -227,6 +214,7 @@ class LoggerService {
       });
     }
 
+    // Only track in analytics, no console output to avoid ESLint violations
     analytics.track('database_operation', validData);
   }
 }

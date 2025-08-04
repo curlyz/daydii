@@ -1,6 +1,6 @@
 /**
  * Unified Audio Manager - Single source of truth for all audio in the app
- * 
+ *
  * Architecture:
  * - Single expo-audio AudioPlayer instance
  * - Session-based arbitration with priorities
@@ -19,14 +19,14 @@ const BACKGROUND_AUDIO_TASK = 'daydii-background-audio';
 
 export enum AudioSessionType {
   ALARM = 'alarm',
-  MUSIC = 'music', 
-  PREVIEW = 'preview'
+  MUSIC = 'music',
+  PREVIEW = 'preview',
 }
 
 export enum AudioSessionPriority {
   ALARM = 100,
   MUSIC = 50,
-  PREVIEW = 10
+  PREVIEW = 10,
 }
 
 export interface AudioTrack {
@@ -55,25 +55,25 @@ export interface AudioManagerState {
   position: number; // milliseconds
   duration: number; // milliseconds
   volume: number;
-  
+
   // Session state
   currentSession: AudioSessionType | null;
   currentTrack: AudioTrack | null;
-  
+
   // Queue state (for MUSIC sessions)
   queue: AudioTrack[];
   currentIndex: number;
   isLooping: boolean;
   isShuffled: boolean;
-  
+
   // Error state
   error: string | null;
 }
 
-type AudioEventType = 
+type AudioEventType =
   | 'stateChange'
   | 'sessionStart'
-  | 'sessionEnd' 
+  | 'sessionEnd'
   | 'sessionInterrupted'
   | 'trackEnd'
   | 'error';
@@ -82,11 +82,11 @@ type AudioEventListener = (data: unknown) => void;
 
 class AudioManager {
   private static instance: AudioManager | null = null;
-  
+
   // Core audio player
   private player: AudioPlayer | null = null;
   private currentSession: AudioSessionConfig | null = null;
-  
+
   // State management
   private state: AudioManagerState = {
     isPlaying: false,
@@ -102,36 +102,38 @@ class AudioManager {
     isShuffled: false,
     error: null,
   };
-  
+
   // Event system
   private eventListeners: Map<AudioEventType, AudioEventListener[]> = new Map();
-  
+
   // Resource management
   private positionUpdateInterval: NodeJS.Timeout | null = null;
   private fadeIntervals: Set<NodeJS.Timeout> = new Set();
   private isInitialized = false;
-  
+
   private constructor() {
     this.initializeBackgroundTask();
   }
-  
+
   static getInstance(): AudioManager {
     if (!AudioManager.instance) {
       AudioManager.instance = new AudioManager();
     }
     return AudioManager.instance;
   }
-  
+
   /**
    * Initialize the audio manager
    */
   async initialize(): Promise<void> {
-    if (this.isInitialized) return;
-    
+    if (this.isInitialized) {
+      return;
+    }
+
     try {
       // Set up notification handlers
       await this.setupNotificationHandlers();
-      
+
       this.isInitialized = true;
       logger.info('AudioManager initialized successfully');
     } catch (error) {
@@ -140,43 +142,47 @@ class AudioManager {
       throw error;
     }
   }
-  
+
   /**
    * Start an audio session with priority-based arbitration
    */
   async startSession(config: AudioSessionConfig): Promise<void> {
     await this.initialize();
-    
+
     // Check if we need to interrupt current session
     if (this.currentSession) {
       const currentPriority = this.currentSession.priority;
       const newPriority = config.priority;
-      
+
       if (newPriority <= currentPriority) {
-        throw new Error(`Cannot start ${config.type} session - ${this.currentSession.type} session has higher priority`);
+        throw new Error(
+          `Cannot start ${config.type} session - ${this.currentSession.type} session has higher priority`
+        );
       }
-      
+
       // Interrupt current session
-      logger.info(`Interrupting ${this.currentSession.type} session for ${config.type} session`);
-      this.emit('sessionInterrupted', { 
-        interrupted: this.currentSession.type, 
-        newSession: config.type 
+      logger.info(
+        `Interrupting ${this.currentSession.type} session for ${config.type} session`
+      );
+      this.emit('sessionInterrupted', {
+        interrupted: this.currentSession.type,
+        newSession: config.type,
       });
-      
+
       await this.stopSession(false); // Don't emit sessionEnd for interruption
     }
-    
+
     try {
       this.updateState({ isLoading: true, error: null });
-      
+
       // Create new audio player
       this.player = new AudioPlayer(config.track.source, 0);
       this.player.loop = config.loop || false;
       this.player.volume = 0; // Start silent for fade-in
-      
+
       // Store session config
       this.currentSession = config;
-      
+
       // Update state
       this.updateState({
         currentSession: config.type,
@@ -184,11 +190,11 @@ class AudioManager {
         isLoading: false,
         volume: 0,
       });
-      
+
       // Start playback
       await this.player.play();
       this.updateState({ isPlaying: true });
-      
+
       // Fade in if configured
       if (config.fadeInDuration && config.fadeInDuration > 0) {
         await this.fadeIn(config.volume || 0.7, config.fadeInDuration);
@@ -196,32 +202,31 @@ class AudioManager {
         this.player.volume = config.volume || 0.7;
         this.updateState({ volume: config.volume || 0.7 });
       }
-      
+
       // Start position updates
       this.startPositionUpdates();
-      
+
       // Show notification for background sessions
       if (config.type === AudioSessionType.MUSIC) {
         await this.showMediaNotification();
       }
-      
-      this.emit('sessionStart', { 
-        type: config.type, 
-        track: config.track 
+
+      this.emit('sessionStart', {
+        type: config.type,
+        track: config.track,
       });
-      
+
       logger.info(`Started ${config.type} session: ${config.track.title}`);
-      
     } catch (error) {
       logger.error(`Failed to start ${config.type} session`, error);
-      this.updateState({ 
-        isLoading: false, 
-        error: `Failed to start ${config.type} session` 
+      this.updateState({
+        isLoading: false,
+        error: `Failed to start ${config.type} session`,
       });
       throw error;
     }
   }
-  
+
   /**
    * Stop current audio session
    */
@@ -230,52 +235,51 @@ class AudioManager {
       logger.debug('No active session to stop');
       return;
     }
-    
+
     const sessionType = this.currentSession.type;
-    
+
     try {
       // Fade out if configured
       const fadeOutDuration = this.currentSession.fadeOutDuration || 500;
       if (fadeOutDuration > 0) {
         await this.fadeOut(fadeOutDuration);
       }
-      
+
       // Stop playback and cleanup
       await this.cleanupCurrentSession();
-      
+
       if (emitSessionEnd) {
         this.emit('sessionEnd', { type: sessionType });
       }
-      
+
       logger.info(`Stopped ${sessionType} session`);
-      
     } catch (error) {
       logger.error(`Failed to stop ${sessionType} session`, error);
-      // Force cleanup even if stop failed  
+      // Force cleanup even if stop failed
       await this.emergencyCleanup();
     }
   }
-  
+
   /**
    * Emergency cleanup - force stop everything immediately
    */
   async emergencyCleanup(): Promise<void> {
     logger.warn('Emergency audio cleanup');
-    
+
     try {
       // Clear all timers
       this.clearAllTimers();
-      
+
       // Force stop player
       if (this.player) {
         await this.player.pause();
         this.player.remove();
         this.player = null;
       }
-      
+
       // Hide notifications
       await this.hideMediaNotification();
-      
+
       // Reset state
       this.currentSession = null;
       this.updateState({
@@ -285,12 +289,11 @@ class AudioManager {
         position: 0,
         volume: 0,
       });
-      
     } catch (error) {
       logger.debug('Emergency cleanup error (expected)', error);
     }
   }
-  
+
   /**
    * Resume playback (only if paused)
    */
@@ -298,13 +301,13 @@ class AudioManager {
     if (this.player && this.currentSession && !this.state.isPlaying) {
       await this.player.play();
       this.updateState({ isPlaying: true });
-      
+
       if (this.currentSession.type === AudioSessionType.MUSIC) {
         await this.showMediaNotification();
       }
     }
   }
-  
+
   /**
    * Pause playback
    */
@@ -312,13 +315,13 @@ class AudioManager {
     if (this.player && this.state.isPlaying) {
       await this.player.pause();
       this.updateState({ isPlaying: false });
-      
+
       if (this.currentSession?.type === AudioSessionType.MUSIC) {
         await this.showMediaNotification();
       }
     }
   }
-  
+
   /**
    * Seek to position
    */
@@ -328,7 +331,7 @@ class AudioManager {
       this.updateState({ position: positionMs });
     }
   }
-  
+
   /**
    * Set volume
    */
@@ -338,7 +341,7 @@ class AudioManager {
     }
     this.updateState({ volume });
   }
-  
+
   /**
    * Set loop mode (only for current session)
    */
@@ -351,11 +354,11 @@ class AudioManager {
     }
     this.updateState({ isLooping: loop });
   }
-  
+
   // ===============================
   // MUSIC-SPECIFIC METHODS
   // ===============================
-  
+
   /**
    * Set music queue (only works for MUSIC sessions)
    */
@@ -363,13 +366,13 @@ class AudioManager {
     if (this.currentSession?.type !== AudioSessionType.MUSIC) {
       throw new Error('Queue operations only available for MUSIC sessions');
     }
-    
+
     this.updateState({
       queue: tracks,
       currentIndex: startIndex,
     });
   }
-  
+
   /**
    * Play next track in queue
    */
@@ -377,14 +380,14 @@ class AudioManager {
     if (this.currentSession?.type !== AudioSessionType.MUSIC) {
       throw new Error('Queue navigation only available for MUSIC sessions');
     }
-    
+
     const { queue, currentIndex } = this.state;
     if (currentIndex < queue.length - 1) {
       const nextTrack = queue[currentIndex + 1];
       await this.switchTrack(nextTrack, currentIndex + 1);
     }
   }
-  
+
   /**
    * Play previous track in queue
    */
@@ -392,47 +395,49 @@ class AudioManager {
     if (this.currentSession?.type !== AudioSessionType.MUSIC) {
       throw new Error('Queue navigation only available for MUSIC sessions');
     }
-    
+
     const { queue, currentIndex } = this.state;
     if (currentIndex > 0) {
       const prevTrack = queue[currentIndex - 1];
       await this.switchTrack(prevTrack, currentIndex - 1);
     }
   }
-  
+
   /**
    * Switch to a specific track in queue
    */
   private async switchTrack(track: AudioTrack, index: number): Promise<void> {
-    if (!this.currentSession) return;
-    
+    if (!this.currentSession) {
+      return;
+    }
+
     // Update session config with new track
     const newSession: AudioSessionConfig = {
       ...this.currentSession,
       track,
     };
-    
+
     // Stop current playback
     await this.cleanupCurrentSession();
-    
+
     // Update queue index
     this.updateState({ currentIndex: index });
-    
+
     // Start new track
     await this.startSession(newSession);
   }
-  
+
   // ===============================
   // EVENT SYSTEM
   // ===============================
-  
+
   on(event: AudioEventType, listener: AudioEventListener): void {
     if (!this.eventListeners.has(event)) {
       this.eventListeners.set(event, []);
     }
     this.eventListeners.get(event)!.push(listener);
   }
-  
+
   off(event: AudioEventType, listener: AudioEventListener): void {
     const listeners = this.eventListeners.get(event);
     if (listeners) {
@@ -442,48 +447,50 @@ class AudioManager {
       }
     }
   }
-  
+
   private emit(event: AudioEventType, data?: unknown): void {
     const listeners = this.eventListeners.get(event);
     if (listeners) {
       listeners.forEach(listener => listener(data));
     }
   }
-  
+
   // ===============================
   // STATE MANAGEMENT
   // ===============================
-  
+
   getState(): AudioManagerState {
     return { ...this.state };
   }
-  
+
   private updateState(updates: Partial<AudioManagerState>): void {
     this.state = { ...this.state, ...updates };
     this.emit('stateChange', this.state);
   }
-  
+
   // ===============================
   // PRIVATE METHODS
   // ===============================
-  
+
   private async cleanupCurrentSession(): Promise<void> {
-    if (!this.player) return;
-    
+    if (!this.player) {
+      return;
+    }
+
     // Stop position updates
     this.stopPositionUpdates();
-    
+
     // Clear fade intervals
     this.clearAllTimers();
-    
+
     // Stop and remove player
     await this.player.pause();
     this.player.remove();
     this.player = null;
-    
+
     // Hide notifications
     await this.hideMediaNotification();
-    
+
     // Reset session
     this.currentSession = null;
     this.updateState({
@@ -493,17 +500,22 @@ class AudioManager {
       position: 0,
     });
   }
-  
-  private async fadeIn(targetVolume: number, durationMs: number): Promise<void> {
-    if (!this.player) return;
-    
+
+  private async fadeIn(
+    targetVolume: number,
+    durationMs: number
+  ): Promise<void> {
+    if (!this.player) {
+      return;
+    }
+
     const steps = 20;
     const stepDuration = durationMs / steps;
     const volumeStep = targetVolume / steps;
-    
+
     return new Promise(resolve => {
       let currentStep = 0;
-      
+
       const interval = setInterval(() => {
         if (currentStep >= steps || !this.player) {
           clearInterval(interval);
@@ -511,28 +523,30 @@ class AudioManager {
           resolve();
           return;
         }
-        
+
         const volume = currentStep * volumeStep;
         this.player.volume = volume;
         this.updateState({ volume });
         currentStep++;
       }, stepDuration);
-      
+
       this.fadeIntervals.add(interval);
     });
   }
-  
+
   private async fadeOut(durationMs: number): Promise<void> {
-    if (!this.player) return;
-    
+    if (!this.player) {
+      return;
+    }
+
     const steps = 15;
     const stepDuration = durationMs / steps;
     const currentVolume = this.player.volume || 0.7;
     const volumeStep = currentVolume / steps;
-    
+
     return new Promise(resolve => {
       let currentStep = steps;
-      
+
       const interval = setInterval(() => {
         if (currentStep <= 0 || !this.player) {
           clearInterval(interval);
@@ -540,20 +554,20 @@ class AudioManager {
           resolve();
           return;
         }
-        
+
         const volume = currentStep * volumeStep;
         this.player.volume = volume;
         this.updateState({ volume });
         currentStep--;
       }, stepDuration);
-      
+
       this.fadeIntervals.add(interval);
     });
   }
-  
+
   private startPositionUpdates(): void {
     this.stopPositionUpdates();
-    
+
     this.positionUpdateInterval = setInterval(() => {
       if (this.player && this.state.isPlaying) {
         const position = (this.player.currentTime || 0) * 1000;
@@ -562,23 +576,23 @@ class AudioManager {
       }
     }, 1000);
   }
-  
+
   private stopPositionUpdates(): void {
     if (this.positionUpdateInterval) {
       clearInterval(this.positionUpdateInterval);
       this.positionUpdateInterval = null;
     }
   }
-  
+
   private clearAllTimers(): void {
     // Clear position updates
     this.stopPositionUpdates();
-    
+
     // Clear fade intervals
     this.fadeIntervals.forEach(interval => clearInterval(interval));
     this.fadeIntervals.clear();
   }
-  
+
   private async setupNotificationHandlers(): Promise<void> {
     // Configure notification behavior
     Notifications.setNotificationHandler({
@@ -590,32 +604,35 @@ class AudioManager {
         shouldShowList: false,
       }),
     });
-    
+
     // Handle media control responses
     Notifications.addNotificationResponseReceivedListener(response => {
-      const action = response.notification.request.content.data?.action as string;
+      const action = response.notification.request.content.data
+        ?.action as string;
       if (action) {
         this.handleMediaControlAction(action);
       }
     });
-    
+
     // Request permissions
     const { status } = await Notifications.requestPermissionsAsync();
     if (status !== 'granted') {
       logger.warn('Notification permissions not granted');
     }
   }
-  
+
   private async showMediaNotification(): Promise<void> {
     const { currentTrack } = this.state;
-    if (!currentTrack) return;
-    
+    if (!currentTrack) {
+      return;
+    }
+
     try {
       await Notifications.scheduleNotificationAsync({
         content: {
           title: currentTrack.title,
           body: currentTrack.artist || 'Daydii - Wellness Music',
-          data: { 
+          data: {
             action: 'media-control',
             trackId: currentTrack.id,
           },
@@ -628,11 +645,11 @@ class AudioManager {
       logger.error('Failed to show media notification', error);
     }
   }
-  
+
   private async hideMediaNotification(): Promise<void> {
     await Notifications.dismissAllNotificationsAsync();
   }
-  
+
   private async handleMediaControlAction(action: string): Promise<void> {
     switch (action) {
       case 'play':
@@ -652,7 +669,7 @@ class AudioManager {
         break;
     }
   }
-  
+
   private initializeBackgroundTask(): void {
     if (!TaskManager.isTaskDefined(BACKGROUND_AUDIO_TASK)) {
       TaskManager.defineTask(BACKGROUND_AUDIO_TASK, async ({ error }) => {
@@ -664,7 +681,7 @@ class AudioManager {
       });
     }
   }
-  
+
   /**
    * Cleanup on app termination
    */

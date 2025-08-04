@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { logger } from '@/services/logger';
 
 export type HapticFeedbackType =
   | 'light'
@@ -46,7 +47,9 @@ export class HapticFeedback {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
     } catch (error) {
-      if (__DEV__) console.warn('Haptic feedback failed:', error);
+      if (__DEV__) {
+        logger.warn('Haptic feedback failed', { error });
+      }
     }
   }
 
@@ -59,7 +62,9 @@ export class HapticFeedback {
       // This is the most subtle haptic feedback - like iOS picker selection
       Haptics.selectionAsync();
     } catch (error) {
-      if (__DEV__) console.warn('Selection haptic failed:', error);
+      if (__DEV__) {
+        logger.warn('Selection haptic failed', { error });
+      }
     }
   }
 }

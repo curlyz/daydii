@@ -9,6 +9,7 @@ import {
 import GlassCard, { GlassButton, GlassProgressBar } from '../ui/layout/Card';
 import { SmartAlarmService } from '../../services/database/SmartAlarm.service';
 import { SleepProfile, SmartAlarm } from '../../db/schema';
+import { logger } from '@/services/logger';
 
 interface SmartAlarmDashboardProps {
   userId: string;
@@ -42,7 +43,9 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
         setBedtimeRecommendation(sleepCalc.plannedBedtime);
       }
     } catch (error) {
-      if (__DEV__) console.error('Failed to load smart alarm data:', error);
+      if (__DEV__) {
+        logger.error('Failed to load smart alarm data', error as Error);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -54,14 +57,18 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
   }, [loadData]);
 
   const handleGoingToBed = async () => {
-    if (!sleepProfile) return;
+    if (!sleepProfile) {
+      return;
+    }
 
     try {
       setLoading(true);
       const updatedAlarm = await SmartAlarmService.goingToBed(userId);
       setNextAlarm(updatedAlarm);
     } catch (error) {
-      if (__DEV__) console.error('Failed to set going to bed:', error);
+      if (__DEV__) {
+        logger.error('Failed to set going to bed', error as Error);
+      }
       // Could show toast notification here
     } finally {
       setLoading(false);
@@ -96,7 +103,9 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
   };
 
   const getWakeTimeDisplay = () => {
-    if (!nextAlarm) return null;
+    if (!nextAlarm) {
+      return null;
+    }
 
     const wakeTime = nextAlarm.adaptedWakeTime
       ? new Date(nextAlarm.adaptedWakeTime)
@@ -112,17 +121,23 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
   };
 
   const getSleepDebtProgress = () => {
-    if (!sleepProfile || sleepProfile.sleepDebt <= 0) return 0;
+    if (!sleepProfile || sleepProfile.sleepDebt <= 0) {
+      return 0;
+    }
     return Math.min(sleepProfile.sleepDebt / 10, 1); // Max progress at 10h debt
   };
 
   const getTimeUntilBedtime = () => {
-    if (!bedtimeRecommendation) return null;
+    if (!bedtimeRecommendation) {
+      return null;
+    }
 
     const now = new Date();
     const timeDiff = bedtimeRecommendation.getTime() - now.getTime();
 
-    if (timeDiff <= 0) return 'Bedtime passed';
+    if (timeDiff <= 0) {
+      return 'Bedtime passed';
+    }
 
     const hours = Math.floor(timeDiff / (1000 * 60 * 60));
     const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));

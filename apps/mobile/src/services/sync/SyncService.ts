@@ -3,6 +3,8 @@
  * Placeholder implementation for now
  */
 
+import { logger } from '@/services/logger';
+
 export interface SyncQueueItem {
   id: string;
   action: 'create' | 'update' | 'delete';
@@ -14,7 +16,7 @@ export interface SyncQueueItem {
 
 export class SyncService {
   private syncQueue: SyncQueueItem[] = [];
-  private isOnline: boolean = true;
+  private isOnline = true;
 
   /**
    * Add an operation to the sync queue
@@ -59,7 +61,7 @@ export class SyncService {
    */
   private async processSyncQueue(): Promise<void> {
     // Placeholder implementation
-    console.log('Processing sync queue:', this.syncQueue.length, 'items');
+    logger.debug('Processing sync queue', { items: this.syncQueue.length });
   }
 
   /**

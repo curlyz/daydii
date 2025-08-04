@@ -37,7 +37,9 @@ const AppLogo: React.FC<AppLogoProps> = ({
   const rotateAnim = useSharedValue(0);
 
   useEffect(() => {
-    if (!animated) return undefined;
+    if (!animated) {
+      return undefined;
+    }
 
     // Breathing animation: scale from 1 to 1.05 and back
     scaleAnim.value = withRepeat(

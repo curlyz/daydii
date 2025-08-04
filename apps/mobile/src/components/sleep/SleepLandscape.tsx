@@ -68,6 +68,11 @@ const SleepLandscape: React.FC<SleepLandscapeProps> = ({
       -1,
       false
     );
+
+    // Cleanup function to stop infinite animation
+    return () => {
+      cloudDrift.value = withTiming(0, { duration: 300 });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -7,6 +7,7 @@ import {
   Text,
   TextStyle,
   Pressable,
+  ColorValue,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -15,7 +16,6 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ColorValue } from 'react-native';
 import { GlassVariant, GlassDepth } from '../forms/FormTypes';
 import HapticFeedback from '../../../utils/hapticUtils';
 
@@ -38,112 +38,113 @@ export interface GlassCardProps {
   className?: string;
 }
 
+// Helper functions for GlassCard styles
+const getGlassCardBaseStyles = () => ({
+  borderRadius: 16,
+  borderWidth: 1,
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 4 },
+  shadowRadius: 8,
+  elevation: 4,
+  // CRITICAL: Always enable hardware acceleration for smooth scrolling
+  shouldRasterizeIOS: true,
+  renderToHardwareTextureAndroid: true,
+});
+
+const getGlassCardDepthStyles = () =>
+  ({
+    1: {
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderColor: 'rgba(255, 255, 255, 0.1)',
+      shadowOpacity: 0.08,
+    },
+    2: {
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderColor: 'rgba(255, 255, 255, 0.2)',
+      shadowOpacity: 0.1,
+    },
+    3: {
+      backgroundColor: 'rgba(255, 255, 255, 0.15)',
+      borderColor: 'rgba(255, 255, 255, 0.25)',
+      shadowOpacity: 0.12,
+    },
+    4: {
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      borderColor: 'rgba(255, 255, 255, 0.3)',
+      shadowOpacity: 0.15,
+    },
+    5: {
+      backgroundColor: 'rgba(255, 255, 255, 0.25)',
+      borderColor: 'rgba(255, 255, 255, 0.35)',
+      shadowOpacity: 0.18,
+    },
+    shallow: {
+      backgroundColor: 'rgba(255, 255, 255, 0.03)',
+      borderColor: 'rgba(255, 255, 255, 0.08)',
+      shadowOpacity: 0.06,
+    },
+    medium: {
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderColor: 'rgba(255, 255, 255, 0.2)',
+      shadowOpacity: 0.1,
+    },
+    deep: {
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      borderColor: 'rgba(255, 255, 255, 0.3)',
+      shadowOpacity: 0.15,
+    },
+    deeper: {
+      backgroundColor: 'rgba(255, 255, 255, 0.25)',
+      borderColor: 'rgba(255, 255, 255, 0.35)',
+      shadowOpacity: 0.18,
+    },
+  }) as const;
+
+const getGlassCardVariantStyles = (depth: GlassDepth) => {
+  const depthStyles = getGlassCardDepthStyles();
+
+  return {
+    default: depthStyles[depth],
+    darker: {
+      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+      borderColor: 'rgba(255, 255, 255, 0.1)',
+      shadowOpacity: 0.2,
+    },
+    lighter: {
+      backgroundColor: 'rgba(255, 255, 255, 0.25)',
+      borderColor: 'rgba(255, 255, 255, 0.4)',
+      shadowOpacity: 0.08,
+    },
+    subtle: {
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderColor: 'rgba(255, 255, 255, 0.15)',
+      shadowOpacity: 0.05,
+    },
+    primary: {
+      backgroundColor: 'rgba(59, 130, 246, 0.3)',
+      borderColor: 'rgba(96, 165, 250, 0.5)',
+      shadowOpacity: 0.15,
+    },
+    prominent: {
+      backgroundColor: 'rgba(255, 255, 255, 0.15)',
+      borderColor: 'rgba(255, 255, 255, 0.3)',
+      shadowOpacity: 0.2,
+    },
+  };
+};
+
 const GlassCard: React.FC<GlassCardProps> = ({
   children,
   variant = 'default',
   depth = 2,
   style,
 }) => {
-  const getGlassStyles = () => {
-    // PERFORMANCE: Optimized shadows for mobile - hardware accelerated
-    const baseStyles = {
-      borderRadius: 16,
-      borderWidth: 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowRadius: 8,
-      elevation: 4,
-      // CRITICAL: Always enable hardware acceleration for smooth scrolling
-      shouldRasterizeIOS: true,
-      renderToHardwareTextureAndroid: true,
-    };
-
-    // Depth-based styling
-    const depthStyles = {
-      1: {
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-        shadowOpacity: 0.08,
-      },
-      2: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-        shadowOpacity: 0.1,
-      },
-      3: {
-        backgroundColor: 'rgba(255, 255, 255, 0.15)',
-        borderColor: 'rgba(255, 255, 255, 0.25)',
-        shadowOpacity: 0.12,
-      },
-      4: {
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowOpacity: 0.15,
-      },
-      5: {
-        backgroundColor: 'rgba(255, 255, 255, 0.25)',
-        borderColor: 'rgba(255, 255, 255, 0.35)',
-        shadowOpacity: 0.18,
-      },
-      shallow: {
-        backgroundColor: 'rgba(255, 255, 255, 0.03)',
-        borderColor: 'rgba(255, 255, 255, 0.08)',
-        shadowOpacity: 0.06,
-      },
-      medium: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-        shadowOpacity: 0.1,
-      },
-      deep: {
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowOpacity: 0.15,
-      },
-      deeper: {
-        backgroundColor: 'rgba(255, 255, 255, 0.25)',
-        borderColor: 'rgba(255, 255, 255, 0.35)',
-        shadowOpacity: 0.18,
-      },
-    } as const;
-
-    // Variant-based styling
-    const variantStyles = {
-      default: depthStyles[depth],
-      darker: {
-        backgroundColor: 'rgba(0, 0, 0, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-        shadowOpacity: 0.2,
-      },
-      lighter: {
-        backgroundColor: 'rgba(255, 255, 255, 0.25)',
-        borderColor: 'rgba(255, 255, 255, 0.4)',
-        shadowOpacity: 0.08,
-      },
-      subtle: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        shadowOpacity: 0.05,
-      },
-      primary: {
-        backgroundColor: 'rgba(59, 130, 246, 0.3)',
-        borderColor: 'rgba(96, 165, 250, 0.5)',
-        shadowOpacity: 0.15,
-      },
-      prominent: {
-        backgroundColor: 'rgba(255, 255, 255, 0.15)',
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowOpacity: 0.2,
-      },
-    };
-
-    return {
-      ...baseStyles,
-      ...variantStyles[variant],
-    };
+  const glassStyles = {
+    ...getGlassCardBaseStyles(),
+    ...getGlassCardVariantStyles(depth)[variant],
   };
 
-  return <View style={[getGlassStyles(), style]}>{children}</View>;
+  return <View style={[glassStyles, style]}>{children}</View>;
 };
 
 // Specialized glass components for common use cases
@@ -162,108 +163,83 @@ export interface GlassButtonProps {
   testID?: string;
 }
 
-export const GlassButton: React.FC<GlassButtonProps> = ({
-  children,
-  title,
-  onPress,
-  disabled = false,
-  loading = false,
-  variant = 'primary',
-  size = 'medium',
-  style,
-  textStyle,
-  hapticEnabled = true,
-  testID,
-}) => {
+// Helper functions for GlassButton styles
+const getButtonSizeStyles = () => ({
+  small: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minHeight: 36,
+    borderRadius: 12,
+  },
+  medium: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    minHeight: 50,
+    borderRadius: 16,
+  },
+  large: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    minHeight: 56,
+    borderRadius: 20,
+  },
+});
+
+const getButtonVariantStyles = () => ({
+  primary: {
+    backgroundColor: 'rgba(59, 130, 246, 0.3)',
+    borderColor: 'rgba(96, 165, 250, 0.5)',
+    borderWidth: 1,
+  },
+  secondary: {
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderWidth: 1.5,
+  },
+  danger: {
+    backgroundColor: 'rgba(239, 68, 68, 0.3)',
+    borderColor: 'rgba(248, 113, 113, 0.5)',
+    borderWidth: 1,
+  },
+  ghost: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: 'transparent',
+    borderWidth: 0,
+  },
+  prominent: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderWidth: 1,
+  },
+});
+
+const getButtonTextSizeStyles = () => ({
+  small: { fontSize: 14, fontWeight: '600' as const },
+  medium: { fontSize: 16, fontWeight: '600' as const },
+  large: { fontSize: 18, fontWeight: '700' as const },
+});
+
+const getButtonTextVariantStyles = () => ({
+  primary: { color: 'rgba(255, 255, 255, 0.95)' },
+  secondary: { color: 'rgba(255, 255, 255, 0.9)' },
+  danger: { color: 'rgba(255, 255, 255, 0.95)' },
+  ghost: { color: 'rgba(255, 255, 255, 0.8)' },
+  prominent: { color: 'rgba(255, 255, 255, 0.95)' },
+});
+
+// Hook for button animation logic
+const useButtonAnimation = (
+  disabled: boolean,
+  loading: boolean,
+  hapticEnabled: boolean
+) => {
   const scaleValue = useSharedValue(1);
   const opacityValue = useSharedValue(1);
 
-  const getButtonStyles = () => {
-    const sizeStyles = {
-      small: {
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        minHeight: 36,
-        borderRadius: 12,
-      },
-      medium: {
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        minHeight: 50,
-        borderRadius: 16,
-      },
-      large: {
-        paddingHorizontal: 32,
-        paddingVertical: 16,
-        minHeight: 56,
-        borderRadius: 20,
-      },
-    };
-
-    const variantStyles = {
-      primary: {
-        backgroundColor: 'rgba(59, 130, 246, 0.3)',
-        borderColor: 'rgba(96, 165, 250, 0.5)',
-        borderWidth: 1,
-      },
-      secondary: {
-        backgroundColor: 'transparent',
-        borderColor: 'rgba(255, 255, 255, 0.5)',
-        borderWidth: 1.5,
-      },
-      danger: {
-        backgroundColor: 'rgba(239, 68, 68, 0.3)',
-        borderColor: 'rgba(248, 113, 113, 0.5)',
-        borderWidth: 1,
-      },
-      ghost: {
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        borderColor: 'transparent',
-        borderWidth: 0,
-      },
-      prominent: {
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.4)',
-        borderWidth: 1,
-      },
-    };
-
-    return {
-      ...sizeStyles[size],
-      ...variantStyles[variant],
-      alignItems: 'center' as const,
-      justifyContent: 'center' as const,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
-      elevation: 4,
-    };
-  };
-
-  const getTextStyles = () => {
-    const sizeTextStyles = {
-      small: { fontSize: 14, fontWeight: '600' as const },
-      medium: { fontSize: 16, fontWeight: '600' as const },
-      large: { fontSize: 18, fontWeight: '700' as const },
-    };
-
-    const variantTextStyles = {
-      primary: { color: 'rgba(255, 255, 255, 0.95)' },
-      secondary: { color: 'rgba(255, 255, 255, 0.9)' },
-      danger: { color: 'rgba(255, 255, 255, 0.95)' },
-      ghost: { color: 'rgba(255, 255, 255, 0.8)' },
-      prominent: { color: 'rgba(255, 255, 255, 0.95)' },
-    };
-
-    return {
-      ...sizeTextStyles[size],
-      ...variantTextStyles[variant],
-    };
-  };
-
   const handlePressIn = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(0.95, {
       damping: 10,
@@ -277,18 +253,15 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   };
 
   const handlePressOut = () => {
-    if (disabled || loading) return;
+    if (disabled || loading) {
+      return;
+    }
 
     scaleValue.value = withSpring(1, {
       damping: 10,
       stiffness: 300,
     });
     opacityValue.value = withTiming(1, { duration: 150 });
-  };
-
-  const handlePress = () => {
-    if (disabled || loading || !onPress) return;
-    onPress();
   };
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -298,38 +271,175 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
     };
   });
 
+  return { handlePressIn, handlePressOut, animatedStyle };
+};
+
+// Helper to create combined button styles
+const createGlassButtonStyles = (size: ButtonSize, variant: ButtonVariant) => {
+  const buttonStyles = {
+    ...getButtonSizeStyles()[size],
+    ...getButtonVariantStyles()[variant],
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  };
+
+  const textStyles = {
+    ...getButtonTextSizeStyles()[size],
+    ...getButtonTextVariantStyles()[variant],
+  };
+
+  return { buttonStyles, textStyles };
+};
+
+export const GlassButton: React.FC<GlassButtonProps> = ({
+  children,
+  title,
+  onPress,
+  disabled = false,
+  loading = false,
+  variant = 'primary',
+  size = 'medium',
+  style,
+  textStyle,
+  hapticEnabled = true,
+  testID,
+}) => {
+  const { handlePressIn, handlePressOut, animatedStyle } = useButtonAnimation(
+    disabled,
+    loading,
+    hapticEnabled
+  );
+
+  const { buttonStyles, textStyles } = createGlassButtonStyles(size, variant);
+
+  const handlePress = () => {
+    if (disabled || loading || !onPress) {
+      return;
+    }
+    onPress();
+  };
+
   const isInteractionDisabled = disabled || loading;
 
   return (
-    <Pressable
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      onPress={handlePress}
-      disabled={isInteractionDisabled}
+    <GlassButtonRender
+      handlePressIn={handlePressIn}
+      handlePressOut={handlePressOut}
+      handlePress={handlePress}
+      isInteractionDisabled={isInteractionDisabled}
       testID={testID}
-      style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+      buttonStyles={buttonStyles}
+      animatedStyle={animatedStyle}
+      style={style}
+      loading={loading}
+      size={size}
+      title={title}
+      textStyles={textStyles}
+      textStyle={textStyle}
+      children={children}
+    />
+  );
+};
+
+// Extracted render component
+interface GlassButtonRenderProps {
+  handlePressIn: () => void;
+  handlePressOut: () => void;
+  handlePress: () => void;
+  isInteractionDisabled: boolean;
+  testID?: string;
+  buttonStyles: ViewStyle;
+  animatedStyle: ViewStyle;
+  style?: ViewStyle;
+  loading: boolean;
+  size: ButtonSize;
+  title?: string;
+  textStyles: TextStyle;
+  textStyle?: TextStyle;
+  children?: React.ReactNode;
+}
+
+const GlassButtonRender: React.FC<GlassButtonRenderProps> = ({
+  handlePressIn,
+  handlePressOut,
+  handlePress,
+  isInteractionDisabled,
+  testID,
+  buttonStyles,
+  animatedStyle,
+  style,
+  loading,
+  size,
+  title,
+  textStyles,
+  textStyle,
+  children,
+}) => (
+  <Pressable
+    onPressIn={handlePressIn}
+    onPressOut={handlePressOut}
+    onPress={handlePress}
+    disabled={isInteractionDisabled}
+    testID={testID}
+    style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+  >
+    <Animated.View
+      style={[
+        buttonStyles,
+        animatedStyle,
+        isInteractionDisabled && styles.buttonDisabled,
+        style,
+      ]}
     >
-      <Animated.View
-        style={[
-          getButtonStyles(),
-          animatedStyle,
-          isInteractionDisabled && styles.buttonDisabled,
-          style,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator
-            size={size === 'small' ? 'small' : 'large'}
-            color="rgba(255, 255, 255, 0.9)"
-          />
-        ) : (
-          <>
-            {title && <Text style={[getTextStyles(), textStyle]}>{title}</Text>}
-            {children}
-          </>
-        )}
-      </Animated.View>
-    </Pressable>
+      <GlassButtonContent
+        loading={loading}
+        size={size}
+        title={title}
+        textStyles={textStyles}
+        textStyle={textStyle}
+        children={children}
+      />
+    </Animated.View>
+  </Pressable>
+);
+
+// Extracted button content component
+interface GlassButtonContentProps {
+  loading: boolean;
+  size: ButtonSize;
+  title?: string;
+  textStyles: TextStyle;
+  textStyle?: TextStyle;
+  children?: React.ReactNode;
+}
+
+const GlassButtonContent: React.FC<GlassButtonContentProps> = ({
+  loading,
+  size,
+  title,
+  textStyles,
+  textStyle,
+  children,
+}) => {
+  if (loading) {
+    return (
+      <ActivityIndicator
+        size={size === 'small' ? 'small' : 'large'}
+        color="rgba(255, 255, 255, 0.9)"
+      />
+    );
+  }
+
+  return (
+    <>
+      {title && <Text style={[textStyles, textStyle]}>{title}</Text>}
+      {children}
+    </>
   );
 };
 

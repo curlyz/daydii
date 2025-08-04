@@ -3,6 +3,9 @@
 // UI Components (Core Design System)
 export * from './ui';
 
+// Loading Components
+export * from './ui/loading';
+
 // Modals
 export { default as LocationModal } from './modals/Location.modal';
 export { default as SportModal } from './modals/Sport.modal';
@@ -44,3 +47,10 @@ export { default as LayoutDemo } from './demo/LayoutDemo';
 
 // Utilities
 export * from './utils/glassUtils';
+
+// Icons (Optimized bundle size)
+export {
+  default as Icon,
+  getSportIcon,
+  type IconName,
+} from './icons/IconManager';

@@ -9,6 +9,22 @@ import SportScreen from './src/screens/Sport.screen';
 
 const { height } = Dimensions.get('window');
 
+// Screen wrapper component for consistent structure
+const ScreenWrapper: React.FC<{
+  children: React.ReactNode;
+  screenKey: string;
+}> = ({ children, screenKey }) => (
+  <View key={screenKey} style={styles.screenContainer}>
+    <AnimatedScrollView
+      style={styles.scrollView}
+      showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+    >
+      <View style={styles.scrollContent}>{children}</View>
+    </AnimatedScrollView>
+  </View>
+);
+
 const SwipeNavigatorMinimal: React.FC = () => {
   return (
     <View style={styles.container}>
@@ -22,50 +38,18 @@ const SwipeNavigatorMinimal: React.FC = () => {
         overdrag={true}
         offscreenPageLimit={1}
       >
-        <View key="sleep" style={styles.screenContainer}>
-          <AnimatedScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-          >
-            <View style={styles.scrollContent}>
-              <SleepScreen />
-            </View>
-          </AnimatedScrollView>
-        </View>
-        <View key="focus" style={styles.screenContainer}>
-          <AnimatedScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-          >
-            <View style={styles.scrollContent}>
-              <FocusScreen />
-            </View>
-          </AnimatedScrollView>
-        </View>
-        <View key="habit" style={styles.screenContainer}>
-          <AnimatedScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-          >
-            <View style={styles.scrollContent}>
-              <HabitScreen />
-            </View>
-          </AnimatedScrollView>
-        </View>
-        <View key="sport" style={styles.screenContainer}>
-          <AnimatedScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16}
-          >
-            <View style={styles.scrollContent}>
-              <SportScreen />
-            </View>
-          </AnimatedScrollView>
-        </View>
+        <ScreenWrapper screenKey="sleep">
+          <SleepScreen />
+        </ScreenWrapper>
+        <ScreenWrapper screenKey="focus">
+          <FocusScreen />
+        </ScreenWrapper>
+        <ScreenWrapper screenKey="habit">
+          <HabitScreen />
+        </ScreenWrapper>
+        <ScreenWrapper screenKey="sport">
+          <SportScreen />
+        </ScreenWrapper>
       </PagerView>
     </View>
   );

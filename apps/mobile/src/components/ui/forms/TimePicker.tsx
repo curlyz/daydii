@@ -76,7 +76,9 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [selectedHour] = useState(() => {
-    if (!value) return format === '12h' ? 12 : 0;
+    if (!value) {
+      return format === '12h' ? 12 : 0;
+    }
     const hour = value.getHours();
     return format === '12h'
       ? hour === 0
@@ -87,15 +89,21 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
       : hour;
   });
   const [selectedMinute] = useState(() => {
-    if (!value) return 0;
+    if (!value) {
+      return 0;
+    }
     return Math.floor(value.getMinutes() / minuteInterval) * minuteInterval;
   });
   const [selectedSecond] = useState(() => {
-    if (!value) return 0;
+    if (!value) {
+      return 0;
+    }
     return value.getSeconds();
   });
   const [selectedPeriod] = useState<'AM' | 'PM'>(() => {
-    if (!value || format === '24h') return 'AM';
+    if (!value || format === '24h') {
+      return 'AM';
+    }
     return value.getHours() >= 12 ? 'PM' : 'AM';
   });
 
@@ -137,7 +145,9 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
   );
 
   const openModal = useCallback(() => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     setIsVisible(true);
     fadeAnim.value = withTiming(1, {
       duration: GLASS_ANIMATIONS.fadeIn.duration,
@@ -160,24 +170,33 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
 
   const isTimeDisabled = useCallback(
     (hour: number, minute: number, period: 'AM' | 'PM') => {
-      if (!minTime && !maxTime) return false;
+      if (!minTime && !maxTime) {
+        return false;
+      }
 
       let actualHour = hour;
       if (format === '12h') {
-        if (period === 'AM' && hour === 12) actualHour = 0;
-        else if (period === 'PM' && hour !== 12) actualHour = hour + 12;
+        if (period === 'AM' && hour === 12) {
+          actualHour = 0;
+        } else if (period === 'PM' && hour !== 12) {
+          actualHour = hour + 12;
+        }
       }
 
       if (minTime) {
         const minTotalMinutes = minTime.hour * 60 + minTime.minute;
         const currentTotalMinutes = actualHour * 60 + minute;
-        if (currentTotalMinutes < minTotalMinutes) return true;
+        if (currentTotalMinutes < minTotalMinutes) {
+          return true;
+        }
       }
 
       if (maxTime) {
         const maxTotalMinutes = maxTime.hour * 60 + maxTime.minute;
         const currentTotalMinutes = actualHour * 60 + minute;
-        if (currentTotalMinutes > maxTotalMinutes) return true;
+        if (currentTotalMinutes > maxTotalMinutes) {
+          return true;
+        }
       }
 
       return false;
@@ -247,9 +266,15 @@ const GlassTimePicker: React.FC<GlassTimePickerProps> = ({
         const minuteIndex = minutes.findIndex(m => m === selectedMinute);
         const periodIndex = periods.findIndex(p => p === selectedPeriod);
 
-        if (hourIndex !== -1) scrollToValue(hourScrollRef, hourIndex);
-        if (minuteIndex !== -1) scrollToValue(minuteScrollRef, minuteIndex);
-        if (periodIndex !== -1) scrollToValue(periodScrollRef, periodIndex);
+        if (hourIndex !== -1) {
+          scrollToValue(hourScrollRef, hourIndex);
+        }
+        if (minuteIndex !== -1) {
+          scrollToValue(minuteScrollRef, minuteIndex);
+        }
+        if (periodIndex !== -1) {
+          scrollToValue(periodScrollRef, periodIndex);
+        }
       }, 100);
     }
   }, [

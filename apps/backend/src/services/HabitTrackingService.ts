@@ -132,7 +132,7 @@ export class HabitTrackingService {
   private static readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes
   private static readonly cache = new Map<
     string,
-    { data: any; timestamp: number }
+    { data: unknown; timestamp: number }
   >();
 
   // ============================================================================
@@ -420,7 +420,7 @@ export class HabitTrackingService {
       targetFrequency: string;
       targetCount: number;
       difficulty: string;
-      reminders: any;
+      reminders?: any;
       isActive: boolean;
       tags: string[];
       notes: string;
@@ -887,7 +887,14 @@ export class HabitTrackingService {
     };
   }
 
-  private static calculateOptimalHabitSettings(habitData: any): any {
+  private static calculateOptimalHabitSettings(habitData: {
+    difficulty?: string;
+    [key: string]: unknown;
+  }): {
+    recommendedStartTime: string;
+    suggestedStreakGoal: number;
+    estimatedFormationTime: number;
+  } {
     // Implement behavioral psychology optimizations
     return {
       recommendedStartTime: 'morning', // Most successful habits start in morning
@@ -896,7 +903,36 @@ export class HabitTrackingService {
     };
   }
 
-  private static optimizeHabitUpdates(existingHabit: Habit, updates: any): any {
+  private static optimizeHabitUpdates(
+    existingHabit: Habit,
+    updates: Partial<{
+      name: string;
+      description: string;
+      category: string;
+      icon: string;
+      color: string;
+      targetFrequency: string;
+      targetCount: number;
+      difficulty: string;
+      reminders?: any;
+      isActive: boolean;
+      tags: string[];
+      notes: string;
+    }>,
+  ): Partial<{
+    name: string;
+    description: string;
+    category: string;
+    icon: string;
+    color: string;
+    targetFrequency: string;
+    targetCount: number;
+    difficulty: string;
+    reminders?: any;
+    isActive: boolean;
+    tags: string[];
+    notes: string;
+  }> {
     // Apply behavioral psychology principles to updates
     const optimized = { ...updates };
 
@@ -911,7 +947,9 @@ export class HabitTrackingService {
     return optimized;
   }
 
-  private static isSignificantChange(updates: any): boolean {
+  private static isSignificantChange(
+    updates: Record<string, unknown>,
+  ): boolean {
     const significantFields = ['targetCount', 'targetFrequency', 'category'];
     return significantFields.some(field => updates[field] !== undefined);
   }
@@ -920,7 +958,11 @@ export class HabitTrackingService {
     tx: any,
     habitId: string,
     completedAt: Date,
-  ) {
+  ): Promise<{
+    currentStreak: number;
+    isNewRecord: boolean;
+    streakMilestone?: number;
+  }> {
     // Simplified streak calculation - would implement more sophisticated logic
     const yesterday = new Date(completedAt);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -998,7 +1040,7 @@ export class HabitTrackingService {
 
   private static calculateMotivationScore(
     habit: Habit,
-    recentCompletions: any[],
+    recentCompletions: HabitCompletion[],
   ): number {
     let score = 50; // Base score
 
@@ -1016,8 +1058,8 @@ export class HabitTrackingService {
   }
 
   private static assessHabitRisk(
-    habit: Habit,
-    recentCompletions: any[],
+    _habit: Habit,
+    recentCompletions: HabitCompletion[],
   ): 'low' | 'medium' | 'high' {
     if (recentCompletions.length === 0) return 'high';
     if (recentCompletions.length < 3) return 'medium';
@@ -1056,10 +1098,14 @@ export class HabitTrackingService {
   }
 
   private static async generateCompletionInsights(
-    userId: string,
-    habitId: string,
-    completion: HabitCompletion,
-    streakInfo: any,
+    _userId: string,
+    _habitId: string,
+    _completion: HabitCompletion,
+    streakInfo: {
+      currentStreak: number;
+      isNewRecord: boolean;
+      streakMilestone?: number;
+    },
   ): Promise<string[]> {
     const insights: string[] = [];
 
@@ -1084,7 +1130,13 @@ export class HabitTrackingService {
     return insights;
   }
 
-  private static async recalculateHabitStats(tx: any, habitId: string) {
+  private static async recalculateHabitStats(
+    tx: any,
+    habitId: string,
+  ): Promise<{
+    currentStreak: number;
+    totalCompletions: number;
+  }> {
     // Recalculate all habit statistics from scratch
     const completions = await tx.habitCompletion.findMany({
       where: { habitId },
@@ -1118,11 +1170,11 @@ export class HabitTrackingService {
   }
 
   private static async logHabitEvent(
-    tx: any,
+    _tx: any,
     userId: string,
     habitId: string,
     eventType: string,
-    metadata: any,
+    metadata: Record<string, unknown>,
   ): Promise<void> {
     // Log events for analytics (would implement proper event tracking)
     defaultLogger.info('Habit event logged', {

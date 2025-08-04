@@ -7,6 +7,9 @@
  * - No vendor lock-in, standard protocols only
  */
 
+// Load environment variables first
+import 'dotenv/config';
+
 import { Hono } from 'hono';
 import type { AppVariables } from './types/index.js';
 import { logger } from 'hono/logger';

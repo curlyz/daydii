@@ -8,7 +8,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import { useLocalDataStore } from '../../hooks/useLocalDataStore.hook';
 import { MusicAsset } from '../../services/data/LocalStore.service';
 import GlassCard from '../ui/layout/Card';
@@ -41,7 +41,9 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
   const [showDownloaded, setShowDownloaded] = useState(false);
 
   const handleDownload = async (asset: MusicAsset) => {
-    if (isDownloading(asset.id)) return;
+    if (isDownloading(asset.id)) {
+      return;
+    }
 
     const success = await downloadMusic(asset);
     if (success) {
@@ -96,7 +98,9 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
   };
 
   const formatDuration = (seconds?: number): string => {
-    if (!seconds) return '--:--';
+    if (!seconds) {
+      return '--:--';
+    }
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -127,15 +131,13 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
         <View style={styles.musicHeader}>
           <View style={styles.musicInfo}>
             <View style={styles.musicTitleRow}>
-              <Ionicons
+              <Icon
                 name={getCategoryIcon(item.category)}
                 size={16}
                 color="rgba(255, 255, 255, 0.7)"
               />
               <Text style={styles.musicTitle}>{item.title}</Text>
-              {item.isPremium && (
-                <Ionicons name="star" size={14} color="#FFD700" />
-              )}
+              {item.isPremium && <Icon name="star" size={14} color="#FFD700" />}
             </View>
             {item.artist && (
               <Text style={styles.musicArtist}>{item.artist}</Text>
@@ -155,13 +157,13 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
                   style={styles.actionButton}
                   onPress={() => onPlayMusic?.(item)}
                 >
-                  <Ionicons name="play" size={20} color="#4ADE80" />
+                  <Icon name="play" size={20} color="#4ADE80" />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionButton}
                   onPress={() => handleDelete(item)}
                 >
-                  <Ionicons name="trash" size={18} color="#EF4444" />
+                  <Icon name="trash" size={18} color="#EF4444" />
                 </TouchableOpacity>
               </View>
             ) : downloading ? (
@@ -178,7 +180,7 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
                 style={styles.downloadButton}
                 onPress={() => handleDownload(item)}
               >
-                <Ionicons name="download" size={18} color="#FFFFFF" />
+                <Icon name="download" size={18} color="#FFFFFF" />
               </TouchableOpacity>
             )}
           </View>
@@ -216,7 +218,7 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
             ]}
             onPress={() => setShowDownloaded(!showDownloaded)}
           >
-            <Ionicons
+            <Icon
               name={showDownloaded ? 'cloud-done' : 'cloud-download'}
               size={16}
               color={showDownloaded ? '#4ADE80' : 'rgba(255, 255, 255, 0.7)'}
@@ -242,7 +244,7 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
               style={styles.cleanupButton}
               onPress={handleCleanup}
             >
-              <Ionicons name="refresh" size={14} color="#FFFFFF" />
+              <Icon name="refresh" size={14} color="#FFFFFF" />
               <Text style={styles.cleanupText}>Clean Up</Text>
             </TouchableOpacity>
           </View>
@@ -281,7 +283,7 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
       {error && (
         <GlassCard style={styles.errorCard}>
           <View style={styles.errorContent}>
-            <Ionicons name="warning" size={20} color="#EF4444" />
+            <Icon name="warning" size={20} color="#EF4444" />
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity style={styles.retryButton} onPress={refreshData}>
               <Text style={styles.retryText}>Retry</Text>
@@ -301,7 +303,7 @@ export const MusicDownloadManager: React.FC<MusicDownloadManagerProps> = ({
         onRefresh={refreshData}
         ListEmptyComponent={() => (
           <View style={styles.emptyContainer}>
-            <Ionicons
+            <Icon
               name={showDownloaded ? 'cloud-done' : 'musical-notes'}
               size={48}
               color="rgba(255, 255, 255, 0.3)"

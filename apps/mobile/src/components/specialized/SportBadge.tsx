@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components';
 import { SportType } from '../../types/sport';
 interface GlassSportBadgeProps {
   sportType: SportType;
@@ -17,10 +17,8 @@ const GlassSportBadge: React.FC<GlassSportBadgeProps> = ({
   showIcon = true,
   style,
 }) => {
-  const getSportIcon = (
-    sportType: SportType
-  ): keyof typeof Ionicons.glyphMap => {
-    const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
+  const getSportIcon = (sportType: SportType): IconName => {
+    const iconMap: Record<SportType, IconName> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',
@@ -135,7 +133,7 @@ const GlassSportBadge: React.FC<GlassSportBadgeProps> = ({
       ]}
     >
       {showIcon && (
-        <Ionicons
+        <Icon
           name={getSportIcon(sportType)}
           size={currentSize.icon}
           color={variantStyles.iconColor}

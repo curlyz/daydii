@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+} from 'react';
 import { logger } from '@/services/logger';
 import {
   localDataStore,
@@ -46,7 +53,9 @@ const MusicPlayerContext = createContext<MusicPlayerContextType | null>(null);
 export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [state, setState] = useState<MusicPlayerState>(() => musicPlayerService.getState());
+  const [state, setState] = useState<MusicPlayerState>(() =>
+    musicPlayerService.getState()
+  );
 
   // Initialize services
   useEffect(() => {
@@ -64,9 +73,11 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Subscribe to music player state changes
   useEffect(() => {
-    const unsubscribe = musicPlayerService.subscribe((newState: MusicPlayerState) => {
-      setState(newState);
-    });
+    const unsubscribe = musicPlayerService.subscribe(
+      (newState: MusicPlayerState) => {
+        setState(newState);
+      }
+    );
 
     return unsubscribe;
   }, []);
@@ -78,10 +89,11 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
+  // PERFORMANCE OPTIMIZATION: Stable function references with useCallback
   /**
    * Load and play a music asset with automatic download
    */
-  const loadAndPlay = async (asset: MusicAsset): Promise<void> => {
+  const loadAndPlay = useCallback(async (asset: MusicAsset): Promise<void> => {
     try {
       // Get local path or download if not available
       let localPath = await localDataStore.getLocalMusicPath(asset.id);
@@ -106,188 +118,216 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       logger.error('Failed to load and play music', error);
       throw error;
     }
-  };
+  }, []);
 
-  /**
-   * Play music (specific track or resume current)
-   */
-  const play = async (asset?: MusicAsset): Promise<void> => {
-    try {
-      if (asset) {
-        // Play specific track
-        await loadAndPlay(asset);
-      } else {
-        // Resume current track
-        await musicPlayerService.play();
-      }
-    } catch (error) {
-      logger.error('Failed to play music', error);
-    }
-  };
-
-  /**
-   * Pause playback
-   */
-  const pause = async (): Promise<void> => {
-    try {
-      await musicPlayerService.pause();
-    } catch (error) {
-      logger.error('Failed to pause music', error);
-    }
-  };
-
-  /**
-   * Stop playback
-   */
-  const stop = async (): Promise<void> => {
-    try {
-      await musicPlayerService.stop();
-    } catch (error) {
-      logger.error('Failed to stop music', error);
-    }
-  };
-
-  /**
-   * Seek to position
-   */
-  const seekTo = async (position: number): Promise<void> => {
-    try {
-      await musicPlayerService.seekTo(position);
-    } catch (error) {
-      logger.error('Failed to seek', error);
-    }
-  };
-
-  /**
-   * Set playback queue
-   */
-  const setQueue = async (
-    assets: MusicAsset[],
-    startIndex = 0
-  ): Promise<void> => {
-    try {
-      // Ensure all assets have local paths
-      const assetsWithPaths = await Promise.all(
-        assets.map(async asset => {
-          let localPath = await localDataStore.getLocalMusicPath(asset.id);
-          if (!localPath) {
-            logger.info('Downloading music', { title: asset.title });
-            localPath = await localDataStore.downloadMusic(asset);
+  // PERFORMANCE OPTIMIZATION: Memoize all playback control functions
+  const playbackControls = useMemo(
+    () => ({
+      /**
+       * Play music (specific track or resume current)
+       */
+      play: async (asset?: MusicAsset): Promise<void> => {
+        try {
+          if (asset) {
+            // Play specific track
+            await loadAndPlay(asset);
+          } else {
+            // Resume current track
+            await musicPlayerService.play();
           }
-          return { ...asset, localPath: localPath || asset.downloadUrl };
-        })
-      );
+        } catch (error) {
+          logger.error('Failed to play music', error);
+        }
+      },
 
-      await musicPlayerService.setQueue(assetsWithPaths, startIndex);
-    } catch (error) {
-      logger.error('Failed to set queue', error);
-    }
-  };
+      /**
+       * Pause playback
+       */
+      pause: async (): Promise<void> => {
+        try {
+          await musicPlayerService.pause();
+        } catch (error) {
+          logger.error('Failed to pause music', error);
+        }
+      },
 
-  /**
-   * Add to queue
-   */
-  const addToQueue = (asset: MusicAsset): void => {
-    musicPlayerService.addToQueue(asset);
-  };
+      /**
+       * Stop playback
+       */
+      stop: async (): Promise<void> => {
+        try {
+          await musicPlayerService.stop();
+        } catch (error) {
+          logger.error('Failed to stop music', error);
+        }
+      },
 
-  /**
-   * Remove from queue
-   */
-  const removeFromQueue = (index: number): void => {
-    musicPlayerService.removeFromQueue(index);
-  };
+      /**
+       * Seek to position
+       */
+      seekTo: async (position: number): Promise<void> => {
+        try {
+          await musicPlayerService.seekTo(position);
+        } catch (error) {
+          logger.error('Failed to seek', error);
+        }
+      },
+    }),
+    [loadAndPlay]
+  );
 
-  /**
-   * Clear queue
-   */
-  const clearQueue = (): void => {
-    musicPlayerService.clearQueue();
-  };
+  // PERFORMANCE OPTIMIZATION: Memoize queue management functions
+  const queueControls = useMemo(
+    () => ({
+      /**
+       * Set playback queue
+       */
+      setQueue: async (assets: MusicAsset[], startIndex = 0): Promise<void> => {
+        try {
+          // Ensure all assets have local paths
+          const assetsWithPaths = await Promise.all(
+            assets.map(async asset => {
+              let localPath = await localDataStore.getLocalMusicPath(asset.id);
+              if (!localPath) {
+                logger.info('Downloading music', { title: asset.title });
+                localPath = await localDataStore.downloadMusic(asset);
+              }
+              return { ...asset, localPath: localPath || asset.downloadUrl };
+            })
+          );
 
-  /**
-   * Play next track
-   */
-  const next = async (): Promise<void> => {
-    try {
-      await musicPlayerService.next();
-    } catch (error) {
-      logger.error('Failed to play next track', error);
-    }
-  };
+          await musicPlayerService.setQueue(assetsWithPaths, startIndex);
+        } catch (error) {
+          logger.error('Failed to set queue', error);
+        }
+      },
 
-  /**
-   * Play previous track
-   */
-  const previous = async (): Promise<void> => {
-    try {
-      await musicPlayerService.previous();
-    } catch (error) {
-      logger.error('Failed to play previous track', error);
-    }
-  };
+      /**
+       * Add to queue
+       */
+      addToQueue: (asset: MusicAsset): void => {
+        musicPlayerService.addToQueue(asset);
+      },
 
-  /**
-   * Set volume
-   */
-  const setVolume = async (volume: number): Promise<void> => {
-    try {
-      await musicPlayerService.setVolume(volume);
-    } catch (error) {
-      logger.error('Failed to set volume', error);
-    }
-  };
+      /**
+       * Remove from queue
+       */
+      removeFromQueue: (index: number): void => {
+        musicPlayerService.removeFromQueue(index);
+      },
 
-  /**
-   * Set loop mode
-   */
-  const setLoop = async (isLooping: boolean): Promise<void> => {
-    try {
-      await musicPlayerService.setLoop(isLooping);
-    } catch (error) {
-      logger.error('Failed to set loop mode', error);
-    }
-  };
+      /**
+       * Clear queue
+       */
+      clearQueue: (): void => {
+        musicPlayerService.clearQueue();
+      },
+    }),
+    []
+  );
 
-  /**
-   * Set shuffle mode
-   */
-  const setShuffle = (isShuffled: boolean): void => {
-    musicPlayerService.setShuffle(isShuffled);
-  };
+  // PERFORMANCE OPTIMIZATION: Memoize navigation functions
+  const navigationControls = useMemo(
+    () => ({
+      /**
+       * Play next track
+       */
+      next: async (): Promise<void> => {
+        try {
+          await musicPlayerService.next();
+        } catch (error) {
+          logger.error('Failed to play next track', error);
+        }
+      },
 
-  /**
-   * Format time in MM:SS format
-   */
-  const formatTime = (milliseconds: number): string => {
-    return musicPlayerService.formatTime(milliseconds);
-  };
+      /**
+       * Play previous track
+       */
+      previous: async (): Promise<void> => {
+        try {
+          await musicPlayerService.previous();
+        } catch (error) {
+          logger.error('Failed to play previous track', error);
+        }
+      },
+    }),
+    []
+  );
 
-  /**
-   * Get playback progress (0-1)
-   */
-  const getProgress = (): number => {
-    return musicPlayerService.getProgress();
-  };
+  // PERFORMANCE OPTIMIZATION: Memoize settings functions
+  const settingsControls = useMemo(
+    () => ({
+      /**
+       * Set volume
+       */
+      setVolume: async (volume: number): Promise<void> => {
+        try {
+          await musicPlayerService.setVolume(volume);
+        } catch (error) {
+          logger.error('Failed to set volume', error);
+        }
+      },
 
-  const value: MusicPlayerContextType = {
-    state,
-    play,
-    pause,
-    stop,
-    seekTo,
-    setQueue,
-    addToQueue,
-    removeFromQueue,
-    clearQueue,
-    next,
-    previous,
-    setVolume,
-    setLoop,
-    setShuffle,
-    formatTime,
-    getProgress,
-  };
+      /**
+       * Set loop mode
+       */
+      setLoop: async (isLooping: boolean): Promise<void> => {
+        try {
+          await musicPlayerService.setLoop(isLooping);
+        } catch (error) {
+          logger.error('Failed to set loop mode', error);
+        }
+      },
+
+      /**
+       * Set shuffle mode
+       */
+      setShuffle: (isShuffled: boolean): void => {
+        musicPlayerService.setShuffle(isShuffled);
+      },
+    }),
+    []
+  );
+
+  // PERFORMANCE OPTIMIZATION: Memoize utility functions and final context value
+  const utilityFunctions = useMemo(
+    () => ({
+      /**
+       * Format time in MM:SS format
+       */
+      formatTime: (milliseconds: number): string => {
+        return musicPlayerService.formatTime(milliseconds);
+      },
+
+      /**
+       * Get playback progress (0-1)
+       */
+      getProgress: (): number => {
+        return musicPlayerService.getProgress();
+      },
+    }),
+    []
+  );
+
+  // PERFORMANCE OPTIMIZATION: Combine all controls with stable references
+  const value: MusicPlayerContextType = useMemo(
+    () => ({
+      state,
+      ...playbackControls,
+      ...queueControls,
+      ...navigationControls,
+      ...settingsControls,
+      ...utilityFunctions,
+    }),
+    [
+      state,
+      playbackControls,
+      queueControls,
+      navigationControls,
+      settingsControls,
+      utilityFunctions,
+    ]
+  );
 
   return (
     <MusicPlayerContext.Provider value={value}>

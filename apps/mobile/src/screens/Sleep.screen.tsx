@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { useModalNavigation } from '../contexts/ModalNavigation.context';
 import { useAudioController } from '../hooks/useAudioController.hook';
@@ -127,10 +127,14 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
 
   const handleTestWakeUp = async () => {
     try {
-      if (__DEV__) logger.debug('Testing wake-up method', { wakeUpMethod });
+      if (__DEV__) {
+        logger.debug('Testing wake-up method', { wakeUpMethod });
+      }
       await wakeUpService.testWakeUpMethod(wakeUpMethod as WakeUpMethodType);
     } catch (error) {
-      if (__DEV__) logger.error('Failed to test wake-up method', error);
+      if (__DEV__) {
+        logger.error('Failed to test wake-up method', error);
+      }
     }
   };
 
@@ -299,7 +303,7 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               onPress={togglePreview}
               activeOpacity={0.7}
             >
-              <Ionicons
+              <Icon
                 name={
                   audioState.isPlaying && isSessionActive('preview')
                     ? 'stop'
@@ -520,20 +524,25 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
             size="large"
             onPress={() => {
               subtleHaptic();
-              if (__DEV__) logger.debug('Opening Sleep History modal');
+              if (__DEV__) {
+                logger.debug('Opening Sleep History modal');
+              }
               presentModal(
                 <SleepHistoryScreen
                   navigation={{
                     goBack: () => {
-                      if (__DEV__)
+                      if (__DEV__) {
                         logger.debug('Modal navigation: goBack called');
+                      }
                       // The modal will be closed by the ModalNavigator close button
                     },
                   }}
                 />,
                 'sleep-history'
               );
-              if (__DEV__) logger.debug('Modal presented');
+              if (__DEV__) {
+                logger.debug('Modal presented');
+              }
             }}
             style={StyleSheet.flatten([
               styles.achievementsButton,
@@ -550,7 +559,7 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
                 View Achievements
               </Text>
               <View style={styles.buttonIcon}>
-                <Ionicons
+                <Icon
                   name="chevron-forward"
                   size={20}
                   color="rgba(255, 255, 255, 0.8)"

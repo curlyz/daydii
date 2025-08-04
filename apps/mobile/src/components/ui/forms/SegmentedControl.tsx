@@ -63,10 +63,14 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
 
   const animateToIndex = React.useCallback(
     (index: number) => {
-      if (segmentLayouts.length === 0) return;
+      if (segmentLayouts.length === 0) {
+        return;
+      }
 
       const targetLayout = segmentLayouts[index];
-      if (!targetLayout) return;
+      if (!targetLayout) {
+        return;
+      }
 
       translateX.value = withTiming(targetLayout.x, {
         duration: animationDuration,
@@ -92,7 +96,9 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
   }, [slideAnim]);
 
   const handleSegmentPress = (item: SegmentItem, index: number) => {
-    if (disabled || item.disabled || index === selectedIndex) return;
+    if (disabled || item.disabled || index === selectedIndex) {
+      return;
+    }
 
     setSelectedIndex(index);
     animateToIndex(index);
@@ -186,11 +192,14 @@ const GlassSegmentedControl: React.FC<GlassSegmentedControlProps> = ({
   });
 
   const renderActiveIndicator = () => {
-    if (segmentLayouts.length === 0 || selectedIndex >= segmentLayouts.length)
+    if (segmentLayouts.length === 0 || selectedIndex >= segmentLayouts.length) {
       return null;
+    }
 
     const selectedLayout = segmentLayouts[selectedIndex];
-    if (!selectedLayout) return null;
+    if (!selectedLayout) {
+      return null;
+    }
 
     return (
       <Animated.View

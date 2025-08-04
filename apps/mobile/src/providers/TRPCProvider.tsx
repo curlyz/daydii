@@ -61,7 +61,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
       if (isSignedIn) {
         logger.info('User signed in - initializing tRPC client', {
           userId: user?.id,
-          isOnline: connectionState.isOnline
+          isOnline: connectionState.isOnline,
         });
         analytics.track('trpc_client_initialized', {
           userId: user?.id,
@@ -106,7 +106,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
         if (errorCode === 'UNAUTHORIZED') {
           logger.warn('Unauthorized error - user may need to re-authenticate', {
             errorCode,
-            userId: user?.id
+            userId: user?.id,
           });
           // Could trigger re-authentication flow here
         }
@@ -114,7 +114,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
         if (errorCode === 'INTERNAL_SERVER_ERROR') {
           logger.warn('Server error - may need to retry later', {
             errorCode,
-            httpStatus: errorData?.httpStatus
+            httpStatus: errorData?.httpStatus,
           });
           // Could show user-friendly error message
         }

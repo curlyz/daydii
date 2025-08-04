@@ -72,7 +72,9 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   }, [fadeAnim, slideAnim]);
 
   const processedItems = React.useMemo(() => {
-    if (items.length <= maxItems) return items;
+    if (items.length <= maxItems) {
+      return items;
+    }
 
     return [
       items[0],
@@ -82,7 +84,9 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   }, [items, maxItems]);
 
   const handleItemPress = (item: BreadcrumbItem, index: number) => {
-    if (item.disabled || item.id === 'ellipsis') return;
+    if (item.disabled || item.id === 'ellipsis') {
+      return;
+    }
     onItemPress?.(item, index);
   };
 
@@ -117,7 +121,9 @@ const GlassBreadcrumb: React.FC<GlassBreadcrumbProps> = ({
   };
 
   const renderHomeItem = () => {
-    if (!showHomeIcon) return null;
+    if (!showHomeIcon) {
+      return null;
+    }
 
     return (
       <TouchableOpacity

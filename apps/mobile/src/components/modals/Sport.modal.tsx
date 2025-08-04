@@ -7,7 +7,7 @@ import {
   Modal,
   FlatList,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { SportType, SportTypeInfo } from '../../types/sport';
 import { useUIColors } from '../../hooks/useUIColors.hook';
@@ -160,8 +160,8 @@ const GlassSportModal: React.FC<GlassSportModalProps> = ({
         activeOpacity={0.8}
       >
         <View style={styles.sportIconContainer}>
-          <Ionicons
-            name={item.icon as keyof typeof Ionicons.glyphMap}
+          <Icon
+            name={item.icon as IconName}
             size={24}
             color={isSelected ? uiColors.primary : 'rgba(255, 255, 255, 0.8)'}
           />
@@ -192,7 +192,7 @@ const GlassSportModal: React.FC<GlassSportModalProps> = ({
                 { backgroundColor: uiColors.primary },
               ]}
             >
-              <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+              <Icon name="checkmark" size={16} color="#FFFFFF" />
             </View>
           ) : (
             <View style={styles.checkbox} />
@@ -217,7 +217,7 @@ const GlassSportModal: React.FC<GlassSportModalProps> = ({
             onPress={handleClose}
             activeOpacity={0.8}
           >
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+            <Icon name="close" size={24} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Filter by Sports</Text>
           <TouchableOpacity

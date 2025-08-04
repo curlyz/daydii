@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import { Icon, type IconName } from '@/components';
 import * as Haptics from 'expo-haptics';
 import { SportClub, SportType, ClubFilter, UserLocation } from '../types/sport';
 import {
@@ -168,10 +168,8 @@ const SportScreen: React.FC = () => {
   );
 
   // Get sport icon
-  const getSportIcon = (
-    sportType: SportType
-  ): keyof typeof Ionicons.glyphMap => {
-    const iconMap: Record<SportType, keyof typeof Ionicons.glyphMap> = {
+  const getSportIcon = (sportType: SportType): IconName => {
+    const iconMap: Record<SportType, IconName> = {
       running: 'walk',
       cycling: 'bicycle',
       tennis: 'tennisball',
@@ -190,7 +188,9 @@ const SportScreen: React.FC = () => {
 
   // Format meeting times
   const formatMeetingTimes = (club: SportClub): string => {
-    if (club.meetingTimes.length === 0) return 'Times TBD';
+    if (club.meetingTimes.length === 0) {
+      return 'Times TBD';
+    }
 
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const timeStr = club.meetingTimes
@@ -223,7 +223,7 @@ const SportScreen: React.FC = () => {
         <View style={styles.clubHeader}>
           <View style={styles.clubInfo}>
             <View style={styles.clubTitleRow}>
-              <Ionicons
+              <Icon
                 name={getSportIcon(club.sportType)}
                 size={20}
                 color={uiColors.primary}
@@ -231,7 +231,7 @@ const SportScreen: React.FC = () => {
               <Text style={styles.clubName}>{club.name}</Text>
               {isUserMember(club) && (
                 <View style={styles.memberBadge}>
-                  <Ionicons name="checkmark-circle" size={16} color="#30D158" />
+                  <Icon name="checkmark-circle" size={16} color="#30D158" />
                 </View>
               )}
             </View>
@@ -254,7 +254,7 @@ const SportScreen: React.FC = () => {
         {/* Club Details */}
         <View style={styles.clubDetails}>
           <View style={styles.detailRow}>
-            <Ionicons
+            <Icon
               name="location-outline"
               size={14}
               color="rgba(255, 255, 255, 0.7)"
@@ -264,7 +264,7 @@ const SportScreen: React.FC = () => {
             </Text>
           </View>
           <View style={styles.detailRow}>
-            <Ionicons
+            <Icon
               name="time-outline"
               size={14}
               color="rgba(255, 255, 255, 0.7)"
@@ -273,7 +273,7 @@ const SportScreen: React.FC = () => {
           </View>
           {!club.isPublic && (
             <View style={styles.detailRow}>
-              <Ionicons
+              <Icon
                 name="lock-closed-outline"
                 size={14}
                 color="rgba(255, 255, 255, 0.7)"
@@ -287,7 +287,7 @@ const SportScreen: React.FC = () => {
 
         {/* Action Indicator */}
         <View style={styles.clubArrow}>
-          <Ionicons
+          <Icon
             name={isUserMember(club) ? 'person-circle' : 'add-circle'}
             size={20}
             color={isUserMember(club) ? '#30D158' : 'rgba(255, 255, 255, 0.6)'}
@@ -358,7 +358,7 @@ const SportScreen: React.FC = () => {
             }}
             activeOpacity={0.8}
           >
-            <Ionicons
+            <Icon
               name="location"
               size={20}
               color={
@@ -374,7 +374,7 @@ const SportScreen: React.FC = () => {
             >
               {userLocation?.displayName || 'Search for your city or area...'}
             </Text>
-            <Ionicons
+            <Icon
               name="chevron-forward"
               size={20}
               color="rgba(255, 255, 255, 0.6)"
@@ -394,7 +394,7 @@ const SportScreen: React.FC = () => {
               }}
               activeOpacity={0.8}
             >
-              <Ionicons
+              <Icon
                 name="options"
                 size={20}
                 color={
@@ -415,7 +415,7 @@ const SportScreen: React.FC = () => {
                   ? `${activeFilter.sportTypes.length} sport${activeFilter.sportTypes.length !== 1 ? 's' : ''} selected`
                   : 'All sports - tap to filter'}
               </Text>
-              <Ionicons
+              <Icon
                 name="chevron-forward"
                 size={20}
                 color="rgba(255, 255, 255, 0.6)"
@@ -440,7 +440,7 @@ const SportScreen: React.FC = () => {
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons
+                <Icon
                   name="people"
                   size={16}
                   color={showMyClubs ? uiColors.backgroundPrimary : '#FFFFFF'}
@@ -463,7 +463,7 @@ const SportScreen: React.FC = () => {
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="calendar" size={16} color="#FFFFFF" />
+                <Icon name="calendar" size={16} color="#FFFFFF" />
                 <Text style={styles.quickFilterText}>This Week</Text>
               </TouchableOpacity>
             </View>
@@ -477,7 +477,7 @@ const SportScreen: React.FC = () => {
             onPress={handleCreateClub}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={20} color={uiColors.backgroundPrimary} />
+            <Icon name="add" size={20} color={uiColors.backgroundPrimary} />
             <Text
               style={[
                 styles.createClubText,
@@ -514,11 +514,7 @@ const SportScreen: React.FC = () => {
       <View style={styles.clubsSection}>
         {!userLocation ? (
           <View style={styles.welcomeContainer}>
-            <Ionicons
-              name="location"
-              size={64}
-              color="rgba(255, 255, 255, 0.3)"
-            />
+            <Icon name="location" size={64} color="rgba(255, 255, 255, 0.3)" />
             <Text style={styles.welcomeTitle}>Find Sports Clubs Near You</Text>
             <Text style={styles.welcomeSubtitle}>
               Start by selecting your location above to discover local sports
@@ -533,11 +529,7 @@ const SportScreen: React.FC = () => {
           </View>
         ) : clubsToShow.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Ionicons
-              name="search"
-              size={48}
-              color="rgba(255, 255, 255, 0.3)"
-            />
+            <Icon name="search" size={48} color="rgba(255, 255, 255, 0.3)" />
             <Text style={styles.emptyTitle}>
               {showMyClubs ? 'No clubs joined yet' : 'No clubs found'}
             </Text>
@@ -574,7 +566,9 @@ const SportScreen: React.FC = () => {
         visible={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onClubCreated={clubId => {
-          if (__DEV__) logger.debug('New club created', { clubId });
+          if (__DEV__) {
+            logger.debug('New club created', { clubId });
+          }
           // Refresh clubs list to show new club
           refetch();
           // Close modal after successful creation

@@ -375,7 +375,9 @@ export const GlassChipGroup: React.FC<GlassChipGroupProps> = ({
     useState<string[]>(selectedChips);
 
   const handleChipPress = (chipId: string) => {
-    if (!selectable) return;
+    if (!selectable) {
+      return;
+    }
 
     let newSelected: string[];
 

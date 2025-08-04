@@ -38,7 +38,9 @@ const GlassStack: React.FC<GlassStackProps> = ({
 }) => {
   // Convert spacing to numeric value
   const getSpacingValue = (): number => {
-    if (typeof spacing === 'number') return spacing;
+    if (typeof spacing === 'number') {
+      return spacing;
+    }
 
     const spacingMap = {
       xs: 4,
