@@ -143,6 +143,16 @@ const GlassModal: React.FC<GlassModalProps> = ({
         borderColor: 'rgba(255, 255, 255, 0.35)',
         shadowOpacity: 0.3,
       },
+      medium: {
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+        borderColor: 'rgba(255, 255, 255, 0.25)',
+        shadowOpacity: 0.2,
+      },
+      shallow: {
+        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        borderColor: 'rgba(255, 255, 255, 0.05)',
+        shadowOpacity: 0.05,
+      },
     };
 
     const variantStyles = {
@@ -166,6 +176,11 @@ const GlassModal: React.FC<GlassModalProps> = ({
         backgroundColor: 'rgba(59, 130, 246, 0.4)',
         borderColor: 'rgba(96, 165, 250, 0.6)',
         shadowOpacity: 0.3,
+      },
+      prominent: {
+        backgroundColor: 'rgba(255, 255, 255, 0.45)',
+        borderColor: 'rgba(255, 255, 255, 0.6)',
+        shadowOpacity: 0.35,
       },
     };
 

@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
 import { GlassButton } from '../ui/layout/Card';
 import { useUIColors } from '@/hooks/useUIColors.hook';
+import { logger } from '@/services/logger';
 
 // Audio service available for future use
 // import { audioController } from '@/services/audio/AudioController.service';
@@ -51,7 +52,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
 
       showAlert('✅ Success', 'Immediate notification sent!');
     } catch (error) {
-      console.error('Notification test failed:', error);
+      logger.error('Notification test failed', error);
       showAlert('❌ Error', `Failed to send notification: ${error}`);
     } finally {
       setLoadingState(null);
@@ -83,7 +84,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         `Alarm will trigger in 5 seconds\\nID: ${notificationId}`
       );
     } catch (error) {
-      console.error('Alarm test failed:', error);
+      logger.error('Alarm test failed', error);
       showAlert('❌ Error', `Failed to set alarm: ${error}`);
     } finally {
       setLoadingState(null);
@@ -115,7 +116,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         `Alarm will trigger in 30 seconds\\nID: ${notificationId}`
       );
     } catch (error) {
-      console.error('Long alarm test failed:', error);
+      logger.error('Long alarm test failed', error);
       showAlert('❌ Error', `Failed to set long alarm: ${error}`);
     } finally {
       setLoadingState(null);
@@ -135,7 +136,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
       // const audioController = AudioController.getInstance();
       // await audioController.playSound('test-wake-up', { loop: false });
     } catch (error) {
-      console.error('Music test failed:', error);
+      logger.error('Music test failed', error);
       showAlert('❌ Error', `Failed to play music: ${error}`);
     } finally {
       setLoadingState(null);
@@ -165,7 +166,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
 
       showAlert('📳 Haptics Test', 'Played haptic feedback sequence!');
     } catch (error) {
-      console.error('Haptics test failed:', error);
+      logger.error('Haptics test failed', error);
       showAlert('❌ Error', `Failed to test haptics: ${error}`);
     } finally {
       setLoadingState(null);
@@ -182,7 +183,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
 
       showAlert('🗑️ Cleared', 'All notifications cleared!');
     } catch (error) {
-      console.error('Clear notifications failed:', error);
+      logger.error('Clear notifications failed', error);
       showAlert('❌ Error', `Failed to clear notifications: ${error}`);
     } finally {
       setLoadingState(null);
@@ -202,7 +203,7 @@ const DevTestButtons: React.FC<DevTestButtonsProps> = ({
         `Status: ${status}\\nPush token: ${settings ? 'Available' : 'Not available'}`
       );
     } catch (error) {
-      console.error('Permission check failed:', error);
+      logger.error('Permission check failed', error);
       showAlert('❌ Error', `Failed to check permissions: ${error}`);
     } finally {
       setLoadingState(null);

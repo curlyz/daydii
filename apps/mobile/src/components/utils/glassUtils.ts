@@ -43,6 +43,11 @@ export const GLASS_VARIANTS = {
     borderColor: 'rgba(59, 130, 246, 0.4)',
     shadowOpacity: 0.3,
   },
+  prominent: {
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    shadowOpacity: 0.35,
+  },
 } as const;
 
 export const GLASS_DEPTHS = {
@@ -70,6 +75,16 @@ export const GLASS_DEPTHS = {
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     borderWidth: 1.5,
+  },
+  medium: {
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    borderWidth: 1,
+  },
+  shallow: {
+    shadowRadius: 1,
+    shadowOffset: { width: 0, height: 0.5 },
+    borderWidth: 0.25,
   },
 } as const;
 
@@ -148,6 +163,7 @@ export const calculateBlurIntensity = (
     lighter: 25,
     darker: 18,
     primary: 22,
+    prominent: 30,
   };
 
   return intensityMap[variant];

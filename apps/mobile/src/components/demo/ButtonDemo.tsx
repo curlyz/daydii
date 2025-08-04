@@ -4,6 +4,7 @@ import { GlassButton } from '../ui/layout/Card';
 import GlassIconButton from '../ui/interactive/IconButton';
 import GlassToggleButton from '../ui/interactive/ToggleButton';
 import GlassFloatingButton from '../ui/interactive/FloatingButton';
+import { logger } from '@/services/logger';
 
 // Mock icon components - replace with your actual icons
 const PlayIcon = () => <View style={iconStyles.playIcon} />;
@@ -43,14 +44,14 @@ const ButtonDemo: React.FC = () => {
                 title="Primary"
                 variant="primary"
                 onPress={() => {
-                  if (__DEV__) console.log('Primary pressed');
+                  if (__DEV__) logger.debug('Primary button pressed');
                 }}
               />
               <GlassButton
                 title="Secondary"
                 variant="secondary"
                 onPress={() => {
-                  if (__DEV__) console.log('Secondary pressed');
+                  if (__DEV__) logger.debug('Secondary button pressed');
                 }}
               />
             </View>
@@ -60,14 +61,14 @@ const ButtonDemo: React.FC = () => {
                 title="Danger"
                 variant="danger"
                 onPress={() => {
-                  if (__DEV__) console.log('Danger pressed');
+                  if (__DEV__) logger.debug('Danger button pressed');
                 }}
               />
               <GlassButton
                 title="Ghost"
                 variant="ghost"
                 onPress={() => {
-                  if (__DEV__) console.log('Ghost pressed');
+                  if (__DEV__) logger.debug('Ghost button pressed');
                 }}
               />
             </View>
@@ -83,7 +84,7 @@ const ButtonDemo: React.FC = () => {
                 size="small"
                 variant="primary"
                 onPress={() => {
-                  if (__DEV__) console.log('Small pressed');
+                  if (__DEV__) logger.debug('Small button pressed');
                 }}
               />
               <GlassButton
@@ -91,7 +92,7 @@ const ButtonDemo: React.FC = () => {
                 size="medium"
                 variant="primary"
                 onPress={() => {
-                  if (__DEV__) console.log('Medium pressed');
+                  if (__DEV__) logger.debug('Medium button pressed');
                 }}
               />
               <GlassButton
@@ -99,7 +100,7 @@ const ButtonDemo: React.FC = () => {
                 size="large"
                 variant="primary"
                 onPress={() => {
-                  if (__DEV__) console.log('Large pressed');
+                  if (__DEV__) logger.debug('Large button pressed');
                 }}
               />
             </View>
@@ -121,7 +122,7 @@ const ButtonDemo: React.FC = () => {
                 disabled
                 variant="secondary"
                 onPress={() => {
-                  if (__DEV__) console.log('This should not fire');
+                  if (__DEV__) logger.debug('This should not fire');
                 }}
               />
             </View>
@@ -136,7 +137,7 @@ const ButtonDemo: React.FC = () => {
                 size="small"
                 variant="primary"
                 onPress={() => {
-                  if (__DEV__) console.log('Small icon pressed');
+                  if (__DEV__) logger.debug('Small icon pressed');
                 }}
               >
                 <PlayIcon />
@@ -146,7 +147,7 @@ const ButtonDemo: React.FC = () => {
                 size="medium"
                 variant="secondary"
                 onPress={() => {
-                  if (__DEV__) console.log('Medium icon pressed');
+                  if (__DEV__) logger.debug('Medium icon pressed');
                 }}
               >
                 <PauseIcon />
@@ -156,7 +157,7 @@ const ButtonDemo: React.FC = () => {
                 size="large"
                 variant="danger"
                 onPress={() => {
-                  if (__DEV__) console.log('Large icon pressed');
+                  if (__DEV__) logger.debug('Large icon pressed');
                 }}
               >
                 <HeartIcon />
@@ -210,7 +211,7 @@ const ButtonDemo: React.FC = () => {
         position="bottom-right"
         visible={fabVisible}
         onPress={() => {
-          if (__DEV__) console.log('FAB pressed');
+          if (__DEV__) logger.debug('FAB pressed');
         }}
       >
         <PlusIcon />
@@ -222,7 +223,7 @@ const ButtonDemo: React.FC = () => {
         visible={fabVisible}
         loading={isLoading}
         onPress={() => {
-          if (__DEV__) console.log('Small FAB pressed');
+          if (__DEV__) logger.debug('Small FAB pressed');
         }}
       >
         <HeartIcon />

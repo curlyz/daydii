@@ -128,6 +128,16 @@ const GlassPanel: React.FC<GlassPanelProps> = ({
         borderColor: 'rgba(255, 255, 255, 0.35)',
         shadowOpacity: 0.3,
       },
+      medium: {
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+        borderColor: 'rgba(255, 255, 255, 0.25)',
+        shadowOpacity: 0.2,
+      },
+      shallow: {
+        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+        borderColor: 'rgba(255, 255, 255, 0.05)',
+        shadowOpacity: 0.05,
+      },
     };
 
     const variantStyles = {
