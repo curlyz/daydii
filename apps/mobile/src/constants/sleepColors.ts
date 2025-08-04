@@ -1028,7 +1028,7 @@ export const testComplementaryColors = () => {
       const palette = generateComplementaryPalette();
 
       // Log palette details to structured logging
-      palette.slice(0, 8).forEach((color, _i) => {
+      palette.slice(0, 8).forEach((_color, _i) => {
         // Show first 8
         // Color details captured in palette object
         // Used to calculate: hexToHSL(color) and calculateBrightness(color)

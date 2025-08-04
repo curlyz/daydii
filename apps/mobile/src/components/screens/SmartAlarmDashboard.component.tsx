@@ -172,7 +172,12 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
             title="Discover My Chronotype"
             variant="primary"
             size="large"
-            onPress={onSetupProfile || (() => {})}
+            onPress={
+              onSetupProfile ||
+              (() => {
+                // Setup profile action not provided
+              })
+            }
             style={styles.setupButton}
           />
         </GlassCard>
@@ -326,7 +331,12 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
           title="Calibrate Chronotype"
           variant="ghost"
           size="medium"
-          onPress={onSetupProfile || (() => {})}
+          onPress={
+            onSetupProfile ||
+            (() => {
+              // Calibrate chronotype action not provided
+            })
+          }
         />
       </View>
 

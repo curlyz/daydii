@@ -33,7 +33,9 @@ const useBreathingAnimation = (
     if (!gradient.isLiving || !gradient.animationType) {
       cancelAnimation(breathingAnim);
       breathingAnim.value = withTiming(0, { duration: 300 });
-      return () => {};
+      return () => {
+        // No cleanup needed when gradient is not living
+      };
     }
 
     // Only animate when app is active
@@ -96,6 +98,8 @@ const SingleLivingGradient = memo<{
   </Animated.View>
 ));
 
+SingleLivingGradient.displayName = 'SingleLivingGradient';
+
 // Animated gradient transition component - memoized
 const AnimatedLivingGradient = memo<{
   gradient: AnimatedBackgroundGradient;
@@ -143,6 +147,8 @@ const AnimatedLivingGradient = memo<{
     </Animated.View>
   )
 );
+
+AnimatedLivingGradient.displayName = 'AnimatedLivingGradient';
 
 const LivingGradient: React.FC<LivingGradientProps> = ({
   gradient,

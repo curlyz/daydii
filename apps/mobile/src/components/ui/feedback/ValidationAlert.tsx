@@ -41,7 +41,7 @@ const ValidationAlert: React.FC<ValidationAlertProps> = ({
   autoHide = false,
   autoHideDelay = 5000,
 }) => {
-  const colors = useUIColors();
+  const _colors = useUIColors();
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.8);
 

@@ -374,7 +374,7 @@ const getErrorTitle = (error: AppError): string => {
   }
 };
 
-const { width } = Dimensions.get('window');
+const { width: _width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   overlay: {

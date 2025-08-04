@@ -293,7 +293,9 @@ const setupGlobalErrorHandlers = (
   handleGlobalError: (error: unknown) => void
 ) => {
   if (typeof global === 'undefined') {
-    return () => {}; // No cleanup needed
+    return () => {
+      // No cleanup needed when global is undefined
+    };
   }
 
   // @ts-ignore - React Native global error handling

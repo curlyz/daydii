@@ -330,7 +330,6 @@ export const CustomGlassText: React.FC<CustomGlassTextProps> = ({
 
 // Predefined text style presets for common use cases
 export const glassTextStyles = StyleSheet.create({
-  // eslint-disable-next-line react-native/no-unused-styles
   bodyEmphasis: {
     fontSize: 17,
     fontWeight: '600',
@@ -338,7 +337,7 @@ export const glassTextStyles = StyleSheet.create({
     color: '#FFFFFF',
     ...GLASS_TEXT_SHADOW,
   },
-  // eslint-disable-next-line react-native/no-unused-styles
+
   calloutText: {
     fontSize: 16,
     fontWeight: '500',
@@ -346,7 +345,7 @@ export const glassTextStyles = StyleSheet.create({
     color: '#FFFFFF',
     ...GLASS_TEXT_SHADOW,
   },
-  // eslint-disable-next-line react-native/no-unused-styles
+
   errorText: {
     fontSize: 17,
     fontWeight: '400',
@@ -354,7 +353,7 @@ export const glassTextStyles = StyleSheet.create({
     color: '#FF453A',
     ...GLASS_TEXT_SHADOW,
   },
-  // eslint-disable-next-line react-native/no-unused-styles
+
   successText: {
     fontSize: 17,
     fontWeight: '400',
@@ -362,7 +361,7 @@ export const glassTextStyles = StyleSheet.create({
     color: '#32D74B',
     ...GLASS_TEXT_SHADOW,
   },
-  // eslint-disable-next-line react-native/no-unused-styles
+
   warningText: {
     fontSize: 17,
     fontWeight: '400',

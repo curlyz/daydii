@@ -580,9 +580,15 @@ const GlassDropdown: React.FC<GlassDropdownProps> = ({
                                 item: option,
                                 index,
                                 separators: {
-                                  highlight: () => {},
-                                  unhighlight: () => {},
-                                  updateProps: () => {},
+                                  highlight: () => {
+                                    // Dropdown option highlight not implemented
+                                  },
+                                  unhighlight: () => {
+                                    // Dropdown option unhighlight not implemented
+                                  },
+                                  updateProps: () => {
+                                    // Dropdown option props update not implemented
+                                  },
                                 },
                               })
                             )}

@@ -71,11 +71,17 @@ export function withLazyLoading<P extends object>(
   const LazyComponent = lazy(importFn);
   const FallbackComponent = fallbackComponent || DefaultLoadingFallback;
 
-  return React.forwardRef<React.ComponentType<P>, P>((props, ref) => (
-    <Suspense fallback={<FallbackComponent />}>
-      <LazyComponent {...props} ref={ref} />
-    </Suspense>
-  ));
+  const LazyScreenComponent = React.forwardRef<React.ComponentType<P>, P>(
+    (props, ref) => (
+      <Suspense fallback={<FallbackComponent />}>
+        <LazyComponent {...props} ref={ref} />
+      </Suspense>
+    )
+  );
+
+  LazyScreenComponent.displayName = 'LazyScreen';
+
+  return LazyScreenComponent;
 }
 
 /**

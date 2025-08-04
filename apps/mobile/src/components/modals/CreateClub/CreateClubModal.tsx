@@ -1,5 +1,10 @@
 import React from 'react';
-import { Modal, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { CreateClubForm } from './CreateClubForm';
 import { useCreateClubState } from './hooks/useCreateClubState';
 import { useCreateClubSubmission } from './hooks/useCreateClubSubmission';
@@ -55,7 +60,7 @@ export default function CreateClubModal({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
+        style={styles.keyboardAvoidingView}
       >
         <CreateClubForm
           validation={validation}
@@ -75,3 +80,9 @@ export default function CreateClubModal({
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+});

@@ -292,9 +292,15 @@ export function GlassGridList<T>({
           item,
           index,
           separators: {
-            highlight: () => {},
-            unhighlight: () => {},
-            updateProps: () => {},
+            highlight: () => {
+              // Separator highlight not implemented
+            },
+            unhighlight: () => {
+              // Separator unhighlight not implemented
+            },
+            updateProps: () => {
+              // Separator props update not implemented
+            },
           },
         })}
       </View>

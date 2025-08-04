@@ -495,13 +495,29 @@ const GlassButtonContent: React.FC<GlassButtonContentProps> = ({
   return (
     <View style={styles.buttonContentContainer}>
       {iconLeft && (
-        <Text style={[textStyles, textStyle, { marginRight: title ? 8 : 0 }]}>
+        <Text
+          style={[
+            textStyles,
+            textStyle,
+            title
+              ? styles.iconWithTitleMarginRight
+              : styles.iconWithoutTitleMargin,
+          ]}
+        >
           {iconLeft}
         </Text>
       )}
       {title && <Text style={[textStyles, textStyle]}>{title}</Text>}
       {iconRight && (
-        <Text style={[textStyles, textStyle, { marginLeft: title ? 8 : 0 }]}>
+        <Text
+          style={[
+            textStyles,
+            textStyle,
+            title
+              ? styles.iconWithTitleMarginLeft
+              : styles.iconWithoutTitleMargin,
+          ]}
+        >
           {iconRight}
         </Text>
       )}
@@ -626,6 +642,16 @@ const styles = StyleSheet.create({
   buttonContentContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  iconWithTitleMarginRight: {
+    marginRight: 8,
+  },
+  iconWithTitleMarginLeft: {
+    marginLeft: 8,
+  },
+  iconWithoutTitleMargin: {
+    marginRight: 0,
+    marginLeft: 0,
   },
 });
 
