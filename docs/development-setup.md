@@ -1,12 +1,12 @@
-# Wake Up - Development Setup Guide
+# Daydii - Development Setup Guide
 
-Complete setup instructions for developing the Wake Up mobile application.
+Complete setup instructions for developing the Daydii wellness mobile application.
 
 ## Prerequisites
 
 ### System Requirements
-- **Node.js**: 18.0.0 or higher
-- **npm**: 10.0.0 or higher (specified in package.json)
+- **Node.js**: 20.0.0 or higher (required by backend)
+- **Yarn**: 1.22.22 (enforced package manager - NO npm allowed)
 - **Git**: Latest version for version control
 - **Code Editor**: VS Code recommended with React Native extensions
 
@@ -37,10 +37,10 @@ cd daydii
 ### 2. Install Dependencies
 ```bash
 # Install root dependencies (Turborepo)
-npm install
+yarn install
 
 # Verify turbo is working
-npm run dev --help
+yarn dev --help
 ```
 
 ### 3. Mobile App Setup
@@ -49,7 +49,7 @@ npm run dev --help
 cd apps/mobile
 
 # Install mobile dependencies
-npm install
+yarn install
 
 # Verify Expo setup
 npx expo --version
@@ -87,23 +87,26 @@ Create `.vscode/settings.json`:
 ### Development Server
 ```bash
 # From project root - starts all apps
-npm run dev
+yarn dev
 
 # Or specifically mobile app
 cd apps/mobile
-npm run start
+yarn start
+
+# Mobile app with development client (if dev build installed)
+yarn dev
 ```
 
 ### Platform-Specific Commands
 ```bash
 # iOS (macOS only)
-npm run ios
+yarn ios
 
 # Android
-npm run android
+yarn android
 
 # Web (for testing UI only)
-npm run web
+yarn web
 ```
 
 ## Build Process
@@ -111,31 +114,36 @@ npm run web
 ### Development Scripts
 ```bash
 # Lint code
-npm run lint           # Check for issues
-npm run lint:fix       # Fix auto-fixable issues
+yarn lint              # Fix auto-fixable issues
+yarn lint:check        # Check for issues only
 
 # Format code
-npm run format         # Format all files
-npm run format:check   # Check formatting
+yarn format            # Format all files
+yarn format:check      # Check formatting
 
 # Type checking
-npm run type-check     # Verify TypeScript types
+yarn type-check        # Verify TypeScript types
+yarn type-check:watch  # Watch mode for development
 
 # Build for production
-npm run build          # Export static files
+yarn build             # Format + lint + type-check + expo export
 ```
 
 ### Quality Checks (Run Before Commits)
 ```bash
-# Complete quality check pipeline
-npm run lint:check && npm run format:check && npm run type-check
+# Complete quality check pipeline (mobile app)
+cd apps/mobile
+yarn quality-check     # Runs lint:check + format:check + type-check + test:ci
+
+# Root level quality checks
+yarn quality-check     # Runs quality checks across all workspaces
 ```
 
 ## Device Testing
 
 ### Expo Go App
 1. Install Expo Go on your device (iOS App Store / Google Play)
-2. Run `npm run start` in `apps/mobile/`
+2. Run `yarn start` in `apps/mobile/`
 3. Scan QR code with Expo Go app
 
 ### iOS Simulator
@@ -147,7 +155,7 @@ xcrun simctl list devices
 xcrun simctl boot "iPhone 15 Pro"
 
 # Run app on simulator
-npm run ios
+yarn ios
 ```
 
 ### Android Emulator
@@ -159,33 +167,47 @@ emulator -list-avds
 emulator -avd <avd-name>
 
 # Run app on emulator
-npm run android
+yarn android
 ```
 
 ## Environment Variables
 
-### Mobile App Environment
+**Mobile App Environment**
 Create `apps/mobile/.env`:
 ```bash
-# API Configuration
-API_BASE_URL=https://api.wakeup.dev
-API_TIMEOUT=30000
+# tRPC Backend URL
+EXPO_PUBLIC_TRPC_URL=http://localhost:8080/trpc
 
-# Maps Integration
-GOOGLE_MAPS_API_KEY=your_google_maps_key
-MAPBOX_ACCESS_TOKEN=your_mapbox_token
+# Clerk Authentication
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_key
 
-# Radio Services
-RADIO_API_KEY=your_radio_api_key
-RADIO_BASE_URL=https://radio-api.example.com
+# PostHog Analytics
+EXPO_PUBLIC_POSTHOG_API_KEY=your_posthog_key
+EXPO_PUBLIC_POSTHOG_HOST=https://app.posthog.com
 
-# Analytics (optional)
-ANALYTICS_KEY=your_analytics_key
+# RevenueCat Subscriptions
+EXPO_PUBLIC_REVENUECAT_API_KEY=your_revenuecat_key
 
 # Development flags
-DEV_MODE=true
-ENABLE_FLIPPER=true
-MOCK_API=false
+EXPO_PUBLIC_DEV_MODE=true
+```
+
+**Backend Environment**
+Create `apps/backend/.env`:
+```bash
+# Database
+DATABASE_URL="postgresql://user:password@localhost:5432/daydii"
+
+# Authentication
+CLERK_SECRET_KEY=your_clerk_secret
+JWT_SECRET=your_jwt_secret
+
+# External APIs
+POSTHOG_API_KEY=your_posthog_key
+
+# Server Configuration
+PORT=8080
+NODE_ENV=development
 ```
 
 ### Security Notes
@@ -199,49 +221,50 @@ MOCK_API=false
 ```
 daydii/
 ├── apps/
-│   ├── mobile/                    # React Native Expo app
+│   ├── mobile/                    # React Native Expo app (rise-app)
 │   │   ├── src/
 │   │   │   ├── components/            # Glass morphism UI components
 │   │   │   ├── screens/               # Screen components (Sleep, Habit, Sport, Focus)
 │   │   │   ├── navigation/            # Custom swipe navigation
-│   │   │   ├── services/
-│   │   │   │   ├── database/          # Offline SQLite services
-│   │   │   │   └── api/               # Online tRPC services
+│   │   │   ├── services/              # Local services (audio, analytics, data)
 │   │   │   ├── db/                    # SQLite schema + Drizzle ORM
 │   │   │   ├── contexts/              # React contexts (Background, Navigation)
 │   │   │   ├── hooks/                 # Custom React hooks
 │   │   │   ├── lib/                   # tRPC client configuration
 │   │   │   └── types/                 # TypeScript definitions
 │   │   ├── App.tsx                    # Main app component
+│   │   ├── jest.config.js             # Jest testing configuration
 │   │   └── tsconfig.json              # TypeScript config (relaxed)
-│   └── backend/                   # tRPC Hono serverless backend
+│   └── backend/                   # tRPC Hono serverless backend (@daydii/backend)
 │       ├── src/
 │       │   ├── trpc/                  # tRPC router configuration
 │       │   │   ├── routers/           # Feature-specific routers
 │       │   │   └── schemas/           # Zod validation schemas
 │       │   ├── services/              # Business logic services
 │       │   ├── middleware/            # Authentication + validation
-│       │   └── lib/                   # Prisma client + utilities
+│       │   └── lib/                   # Prisma client utilities
 │       ├── prisma/                    # Database schema + migrations
 │       └── tsconfig.json              # TypeScript config (strict)
-├── packages/                      # Shared packages (future)
+├── packages/                      # Shared packages (currently empty)
 ├── docs/                          # Documentation
 └── turbo.json                     # Turborepo configuration
 ```
 
 ### TypeScript Configuration
 
-**Mobile App (Relaxed)**
+**Mobile App (Relaxed) - `rise-app`**
 - `strict: false` for faster development iteration
 - Path mapping with `@/*` aliases
 - React Native + Expo type definitions
 - Custom types for database and contexts
+- SQLite with Drizzle ORM for local-first architecture
 
-**Backend (Strict)**
+**Backend (Strict) - `@daydii/backend`**
 - `strict: true` for production reliability
-- Prisma-generated database types
+- Prisma-generated PostgreSQL database types
 - tRPC end-to-end type safety
 - Zod schema validation types
+- Hono serverless framework
 
 ### Type Safety Principles
 - **End-to-End**: PostgreSQL → Prisma → tRPC → React Native
@@ -256,8 +279,8 @@ daydii/
 ```bash
 cd apps/backend
 
-# Install testing dependencies (already included)
-yarn test           # Run Vitest unit tests
+# Run Vitest unit tests
+yarn test           # Run all tests
 yarn test:watch     # Watch mode for development
 yarn test:coverage  # Generate coverage report
 ```
@@ -269,23 +292,29 @@ yarn test:coverage  # Generate coverage report
 - Business logic services
 - API validation schemas
 
-### Mobile Testing (Planned)
+### Mobile Testing (Active - Jest + React Native Testing Library)
 ```bash
 cd apps/mobile
 
-# Current status: Manual testing with debug interfaces
-echo 'No tests configured'
+# Run Jest unit tests
+yarn test           # Run all tests
+yarn test:watch     # Watch mode for development  
+yarn test:coverage  # Generate coverage report
+yarn test:ci        # CI mode (no watch, coverage)
 
-# Future: React Native Testing Library + Jest
-# yarn test           # Unit tests
-# yarn test:e2e       # Detox E2E tests
+# Quality check includes tests
+yarn quality-check  # Runs lint + format + type-check + test:ci
 ```
 
 **Testing Approach:**
-- **Backend**: Comprehensive unit and integration tests
-- **Mobile**: Manual testing with real-time debug tools
+- **Backend**: Comprehensive unit and integration tests with Vitest
+- **Mobile**: Jest + React Native Testing Library (active test suite)
 - **Integration**: tRPC contract testing between mobile and backend
 - **E2E**: Future Detox implementation for critical user flows
+
+**Current Test Status:**
+- Backend: ✅ Full test coverage with Vitest
+- Mobile: ✅ Jest setup with React Testing Library (some failing tests need fixing)
 
 ## Debugging
 
@@ -304,9 +333,9 @@ ENABLE_FLIPPER=true
 ### Common Debug Commands
 ```bash
 # Clear Metro cache
-npx expo start --clear
+yarn start --clear
 
-# Reset Expo cache
+# Reset Expo dependencies
 npx expo install --fix
 
 # Check bundle size
@@ -319,7 +348,7 @@ npx expo export --dump-sourcemap
 ```bash
 # Analyze bundle size
 npx expo export --dump-sourcemap
-npx react-native-bundle-visualizer
+# Note: react-native-bundle-visualizer not currently installed
 ```
 
 ### Image Optimization
@@ -382,6 +411,15 @@ cd apps/backend
 yarn deploy:docker
 ```
 
+**Database Operations**
+```bash
+cd apps/backend
+yarn db:generate    # Generate Prisma client
+yarn db:push        # Push schema to database
+yarn db:studio      # Open Prisma Studio
+yarn db:migrate     # Run migrations
+```
+
 ### Build Profiles
 
 **Mobile EAS Configuration** (`apps/mobile/eas.json`):
@@ -424,8 +462,8 @@ yarn deploy:docker
 #### Metro bundler issues
 ```bash
 # Clear all caches
-npx expo start --clear
-rm -rf node_modules && npm install
+yarn start --clear
+rm -rf node_modules && yarn install
 ```
 
 #### iOS simulator issues
@@ -483,20 +521,18 @@ Production-grade rules for server development:
 - Trailing commas where valid
 - Consistent formatting across workspaces
 
-### Pre-commit Hooks (Recommended)
-Install Husky for pre-commit checks:
+### Pre-commit Hooks (Already Configured)
+Husky is already configured in the project:
 ```bash
-npm install --save-dev husky lint-staged
-
-# Add to package.json
+# Husky hooks run automatically on git commit
+# Configuration in root package.json:
 {
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  },
   "lint-staged": {
-    "*.{ts,tsx}": ["eslint --fix", "prettier --write"]
+    "apps/mobile/**/*.{ts,tsx}": [
+      "turbo run lint --filter=rise-app",
+      "turbo run format --filter=rise-app",
+      "turbo run type-check --filter=rise-app"
+    ]
   }
 }
 ```
@@ -515,11 +551,12 @@ jobs:
       - uses: actions/checkout@v2
       - uses: actions/setup-node@v2
         with:
-          node-version: '18'
-      - run: npm install
-      - run: npm run lint:check
-      - run: npm run type-check
-      - run: npm run format:check
+          node-version: '20'
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint:check
+      - run: yarn type-check
+      - run: yarn format:check
+      - run: yarn test
 ```
 
 ## Security Considerations
@@ -566,8 +603,8 @@ yarn outdated
 cd apps/mobile && yarn upgrade
 cd apps/backend && yarn upgrade
 
-# Or use tools for major updates
-yarn dlx npm-check-updates -u
+# Check for major updates
+npx npm-check-updates -u
 ```
 
 **Critical Dependencies to Monitor**
@@ -580,12 +617,13 @@ yarn dlx npm-check-updates -u
 ```bash
 # Mobile app health
 cd apps/mobile
-yarn quality-check  # Code quality
-yarn build          # Build success
+yarn quality-check  # lint:check + format:check + type-check + test:ci
+yarn build          # format + lint + type-check + expo export
 
 # Backend health
 cd apps/backend
-yarn quality-check  # Code quality + tests
-yarn db:generate    # Database schema sync
+yarn quality-check  # lint:check + format:check + type-check
+yarn test           # Run all tests
+yarn db:generate    # Generate Prisma client
 yarn build          # TypeScript compilation
 ```

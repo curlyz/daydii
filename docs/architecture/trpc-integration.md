@@ -78,26 +78,76 @@ export const appRouter = router({
 export type AppRouter = typeof appRouter;
 ```
 
-### 2. Shared Types Package
+### 2. Actual Shared Types Package
 ```typescript
-// packages/shared-types/src/trpc.ts
-export type { AppRouter } from '../../apps/backend/src/trpc/router';
+// packages/shared-types/src/trpc.ts - Current implementation
+/**
+ * Shared tRPC Types for Backend and Mobile App
+ * 
+ * This file provides TypeScript type definitions for tRPC router.
+ * The AppRouter type is defined as a flexible interface that can accommodate
+ * the actual backend router structure.
+ */
 
-// Optional: Re-export tRPC utilities
+// Flexible AppRouter type definition
+export interface AppRouter {
+  // Extensible interface for tRPC router
+  [key: string]: any;
+}
+
+// Re-export tRPC utilities for type inference
 export type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
+
+// Common types used across both backend and mobile
+export interface SyncStatus {
+  lastSync: Date;
+  pending: boolean;
+  conflicts: number;
+}
+
+export interface OfflineQueueItem {
+  id: string;
+  procedure: string;
+  input: unknown;
+  timestamp: Date;
+  retryCount: number;
+}
+
+export interface ConnectionState {
+  isOnline: boolean;
+  lastConnected: Date;
+  syncInProgress: boolean;
+}
 ```
 
-```json
-// packages/shared-types/package.json
-{
-  "name": "@daydii/shared-types",
-  "version": "1.0.0",
-  "main": "src/trpc.ts",
-  "types": "src/trpc.ts",
-  "dependencies": {
-    "@trpc/server": "^10.45.0"
-  }
-}
+### Actual Backend Router Structure
+```typescript
+// apps/backend/src/trpc/index.ts - Current implementation
+import { router, publicProcedure, TRPCError } from './setup.js';
+import { habitsRouter } from './routers/habits.js';
+import { userRouter } from './routers/user.js';
+import { sportsRouter } from './routers/sports.js';
+import { sleepRouter } from './routers/sleep.js';
+
+// Main application router
+export const appRouter = router({
+  user: userRouter,
+  habits: habitsRouter,
+  sports: sportsRouter,
+  sleep: sleepRouter,
+
+  // Health check procedure
+  health: publicProcedure.query(async ({ ctx }) => {
+    return {
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      database: { status: 'connected' },
+      requestId: ctx.requestId,
+    };
+  }),
+});
+
+export type AppRouter = typeof appRouter;
 ```
 
 ### 3. Index Export

@@ -156,30 +156,51 @@ FocusSession      -- Focus/pomodoro session tracking
 - **Sleep & Habits**: Offline-first, mobile SQLite handles everything locally
 - **No Complex Sync**: Sleep and habit models exist in backend for optional future sync only
 
-## Current tRPC Implementation
+## Current Backend Implementation
 
-### Type-Safe API Procedures
+### Dual API Architecture
 
-The backend implements **tRPC procedures** instead of traditional REST endpoints, providing end-to-end type safety and better developer experience:
+The backend provides both tRPC procedures (primary) and REST endpoints (legacy compatibility):
 
-**Sports Community (Primary Feature):**
-- `sports.searchClubs` - Find clubs by location, sport type, and filters
-- `sports.createClub` - Create new sports club with validation
-- `sports.joinClub` - Join club with automatic membership management
-- `sports.leaveClub` - Leave club and update member counts
-- `sports.getClub` - Get detailed club information
-- `sports.myClubs` - Get user's club memberships
+**Primary API: tRPC Procedures**
+```typescript
+// User Management Router
+trpc.user.register.mutate({ email, name, password, timezone, profile })
+trpc.user.login.mutate({ email, password })
+trpc.user.refresh.mutate({ refreshToken })
+trpc.user.profile.query() // Get current user profile
+trpc.user.updateProfile.mutate({ name, avatar, timezone, preferences })
+trpc.user.changePassword.mutate({ currentPassword, newPassword })
+trpc.user.forgotPassword.mutate({ email })
+trpc.user.deleteAccount.mutate() // Soft delete
 
-**User Management (Supporting Feature):**
-- `user.register` - Create user account with Clerk integration
-- `user.profile` - Get/update user profile and preferences
-- `user.me` - Get current authenticated user data
+// Sports Community Router
+trpc.sports.clubs.search.query({ sportType, location, radiusKm, limit })
+trpc.sports.clubs.create.mutate({ name, description, sportType, location })
+trpc.sports.clubs.getById.query({ clubId })
+trpc.sports.clubs.join.mutate({ clubId, membershipData })
+trpc.sports.events.getByClub.query({ clubId, filters })
+trpc.sports.events.create.mutate({ clubId, eventData })
+trpc.sports.events.register.mutate({ clubId, eventId, registration })
+trpc.sports.discovery.nearby.query({ latitude, longitude, radiusKm })
+trpc.sports.social.createDiscussion.mutate({ clubId, postData })
+trpc.sports.achievements.log.mutate({ type, category, value, clubId })
+trpc.sports.challenges.create.mutate({ title, challengeType, targetValue })
 
-**Sleep & Habits (Optional Backend Sync):**
-- `sleep.createProfile` - Create sleep profile (mirrors mobile)
-- `sleep.createAlarm` - Create smart alarm (mirrors mobile)
-- `habits.create` - Create habit (mirrors mobile)
-- `habits.complete` - Mark habit completed (mirrors mobile)
+// Sleep Router (structure defined, basic implementation)
+trpc.sleep.profiles.create.mutate({ sleepDurationGoal, preferences })
+trpc.sleep.alarms.create.mutate({ profileId, plannedBedtime, plannedWakeTime })
+
+// Habits Router (structure defined, basic implementation)  
+trpc.habits.create.mutate({ name, category, targetFrequency })
+trpc.habits.complete.mutate({ habitId, completedAt, value })
+```
+
+**Legacy API: REST Endpoints** (for backward compatibility)
+- User Management: `/rise/api/users/*`
+- Sleep Intelligence: `/rise/api/sleep/*`
+- Habit Tracking: `/rise/api/habits/*`
+- Sports Community: `/rise/api/sports/*`
 
 ### BusinessLogic Service (Tight Coupling)
 

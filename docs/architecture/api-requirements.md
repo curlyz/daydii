@@ -815,24 +815,34 @@ trpc.sleep.sessionUpdates.useSubscription({ userId })
 
 ## Development Roadmap
 
-### Phase 1 (COMPLETED) - Simple Feature Classification
-1. ✅ Custom JWT authentication with user management
-2. ✅ Sports community tRPC procedures (primary online feature)
-3. ✅ Sleep intelligence tRPC procedures (secondary sync)
-4. ✅ Habit tracking tRPC procedures (secondary sync)
+### Phase 1 (COMPLETED) - Core Implementation
+1. ✅ Custom JWT authentication with user management (register, login, profile, changePassword, deleteAccount)
+2. ✅ Sports community tRPC procedures (club search, create, join, event management, discussions, achievements)
+3. ✅ User router with full authentication flow
+4. ✅ Prisma database schema with comprehensive sports community models
 5. ✅ Mobile SQLite schema with Drizzle ORM (offline-first architecture)
 
-### Phase 2 (Current) - Enhanced Features
-1. 🔄 Real-time subscriptions for sports club updates
-2. 🔄 Advanced sports club filtering and search
-3. 🔄 Analytics aggregation from mobile SQLite data
-4. 🔄 Performance optimization and caching
+### Phase 2 (IMPLEMENTED) - Sports Community Features
+1. ✅ Sports club discovery with geospatial search
+2. ✅ Club membership management (join, leave, role updates)
+3. ✅ Event creation and registration system
+4. ✅ Social discussions and community features
+5. ✅ Achievement logging and leaderboards
+6. ✅ Challenge system with gamification
+7. ✅ Real-time subscription scaffolding (mock implementation)
 
-### Phase 3 (Future) - Advanced Features
-1. 📋 WebSocket subscriptions for real-time updates
+### Phase 3 (PARTIALLY IMPLEMENTED) - Secondary Features  
+1. ✅ Sleep and Habits router schemas defined
+2. 🔄 Sleep intelligence procedures (basic structure)
+3. 🔄 Habit tracking procedures (basic structure)
+4. 📋 Full analytics aggregation from mobile SQLite
+5. 📋 Advanced ML recommendations and insights
+
+### Phase 4 (FUTURE) - Advanced Features
+1. 📋 Production WebSocket subscriptions for real-time updates
 2. 📋 Advanced sleep analytics and AI recommendations
-3. 📋 Social features and club activity coordination
-4. 📋 Integration with external health and calendar APIs
+3. 📋 Integration with external health and calendar APIs
+4. 📋 Performance optimization and caching layer
 
 ## Error Handling
 

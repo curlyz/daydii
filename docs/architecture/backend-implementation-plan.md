@@ -75,28 +75,36 @@
 └── 🚀 Performance: Tight coupling with BusinessLogic service
 ```
 
-### 🌍 Multi-Cloud Serverless Architecture
+### 🌍 Actual Simple Deployment Architecture
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                  GLOBAL EDGE LAYER                      │
+│                   MOBILE APP LAYER                      │
 ├─────────────────────────────────────────────────────────┤
-│  Cloudflare Workers (Primary) + Vercel Edge (Fallback) │
-│  • Sub-200ms response times globally                   │
-│  • Auto-scaling 0→millions                             │
-│  • Built-in DDoS protection                            │
+│  React Native + Expo                                   │
+│  • SQLite + Drizzle ORM (offline-first)               │
+│  • tRPC Client (sports community only)                │
+│  • Clerk Auth (JWT token management)                  │
+│  • PostHog Analytics (user behavior tracking)         │
 └─────────────────────────┬───────────────────────────────┘
-                          │ 
+                          │ HTTPS + JWT
 ┌─────────────────────────▼───────────────────────────────┐
-│                  DATA & SERVICES LAYER                  │
+│                   BACKEND LAYER                         │
 ├─────────────────────────────────────────────────────────┤
-│  🗄️ PlanetScale     ⚡ Upstash      🔍 Typesense       │
-│  (User Data)       (Cache/Session)  (Club Search)      │
-│                                                         │
-│  📊 ClickHouse      🔄 Pusher       📱 Expo Push       │
-│  (Analytics)       (Real-time)     (Notifications)     │
-│                                                         │
-│  📁 Cloudflare R2   🖼️ CF Images    🤖 OpenAI API      │
-│  (File Storage)    (Processing)    (AI Features)       │
+│  Hono + tRPC Server (Platform-neutral)                 │
+│  • Sports Community API (clubs, memberships, events)   │
+│  • User Management (basic profiles)                    │
+│  • Authentication (JWT validation with Clerk)          │
+│  • Deploy anywhere: Railway, Fly.io, Vercel, Docker   │
+└─────────────────────────┬───────────────────────────────┘
+                          │ SQL queries via Prisma
+┌─────────────────────────▼───────────────────────────────┐
+│                   DATABASE LAYER                        │
+├─────────────────────────────────────────────────────────┤
+│  PostgreSQL (8 models only)                            │
+│  • SportClub, ClubMembership, User (core)             │
+│  • SleepProfile, SmartAlarm, SleepSession (mirrors)   │
+│  • Habit, HabitCompletion, FocusSession (mirrors)     │
+│  • Prisma ORM for type safety                         │
 └─────────────────────────────────────────────────────────┘
 ```
 

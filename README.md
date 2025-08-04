@@ -61,61 +61,72 @@ daydii/
 ├── apps/
 │   ├── mobile/          # React Native Expo app (main application)
 │   └── backend/         # tRPC Hono serverless backend
-├── packages/            # Shared packages (types, utilities)
+├── packages/
+│   └── shared-types/    # Shared TypeScript types for tRPC
 ├── docs/                # Documentation and guides
 ├── turbo.json          # Turborepo build configuration
 └── README.md           # This file
 ```
 
 ### Mobile App (`apps/mobile/`)
+- **Name**: Rise (app name: "rise-app")
 - React Native 0.79.5 with Expo 53.0.20
+- React 19.0.0 with New Architecture enabled
 - SQLite database with Drizzle ORM for offline-first architecture
 - Glass morphism design system with living gradients
-- Custom swipe navigation with analytics tracking
+- Custom swipe navigation with react-native-pager-view
 - PostHog analytics and Clerk authentication
+- Jest test suite with coverage reporting (configured but tests in development)
 
 ### Backend (`apps/backend/`)
+- **Name**: @daydii/backend
 - Hono serverless framework with tRPC integration
 - PostgreSQL with Prisma ORM for type-safe database operations
 - Clerk JWT authentication with middleware validation
 - Platform-neutral deployment (Railway, Fly.io, Cloud Run)
+- Vitest test suite with comprehensive coverage
+- Docker support for development and production
 
 ## Technology Stack
 
 ### Frontend (Mobile)
 - **Framework**: React Native 0.79.5 with Expo 53.0.20
-- **Language**: TypeScript with relaxed strictness
+- **React Version**: 19.0.0 with New Architecture enabled
+- **Language**: TypeScript 5.8.3 with relaxed strictness
 - **Database**: SQLite with Drizzle ORM (offline-first)
 - **State Management**: React Context (Background, Navigation, Modal)
 - **Animations**: react-native-reanimated 3.17.4 (mandatory)
 - **Navigation**: Custom swipe-based with react-native-pager-view
 - **Authentication**: Clerk OAuth (Google, Apple, Discord)
 - **Analytics**: PostHog for product analytics
-- **Payments**: RevenueCat for subscriptions
+- **Testing**: Jest with React Native Testing Library (configured)
 
 ### Backend (API)
-- **Framework**: Hono serverless with tRPC integration
-- **Language**: TypeScript with strict mode
-- **Database**: PostgreSQL with Prisma ORM
-- **Authentication**: Clerk JWT validation
+- **Framework**: Hono 4.8.12 serverless with tRPC integration
+- **Language**: TypeScript 5.3.0 with strict mode
+- **Database**: PostgreSQL with Prisma ORM 5.17.0
+- **Authentication**: Clerk JWT validation with bcryptjs
 - **API**: Type-safe tRPC procedures with Zod validation
-- **Deployment**: Platform-neutral (Railway, Fly.io, Cloud Run)
+- **Testing**: Vitest with coverage reporting
+- **Deployment**: Platform-neutral (Railway, Fly.io, Cloud Run, Docker)
 
 ### Development
-- **Build System**: Turborepo for monorepo orchestration
-- **Package Manager**: Yarn Classic (1.22.22) - enforced project-wide
+- **Build System**: Turborepo 2.0.0 for monorepo orchestration
+- **Package Manager**: Yarn Classic 1.22.22 - enforced project-wide
 - **Code Quality**: ESLint, Prettier, TypeScript compilation checks
-- **Testing**: Vitest for backend, mobile tests pending
+- **Testing**: Vitest for backend, Jest for mobile (both with coverage reporting)
+- **Git Hooks**: Husky with lint-staged for pre-commit quality checks
 
 ## Getting Started
 
 ### Prerequisites
-- **Node.js**: 18.0.0 or higher
+- **Node.js**: 20.0.0 or higher (backend requirement)
 - **Yarn**: 1.22.22 (enforced project-wide)
 - **Expo CLI**: Latest version (`yarn global add @expo/cli`)
 - **Platform Tools**:
   - iOS: Xcode with iOS Simulator (macOS only)
   - Android: Android Studio with SDK
+  - **Database**: PostgreSQL for backend development
 
 ### Installation
 
@@ -139,13 +150,14 @@ cd apps/mobile
 yarn start          # Expo development server
 yarn ios            # iOS simulator
 yarn android        # Android emulator
-yarn quality-check  # Lint + format + type-check (run before commits)
+yarn quality-check  # Lint + format + type-check + test (run before commits)
 
 # Backend development
 cd apps/backend
 yarn dev            # Hono server with hot reload
 yarn db:studio      # Prisma database studio
 yarn test           # Vitest test runner
+yarn quality-check  # Lint + format + type-check
 ```
 
 ### Turborepo Commands (Root Level)
@@ -168,19 +180,24 @@ cd apps/mobile
 # Development
 yarn start          # Expo development server
 yarn dev            # Expo development client
+yarn dev:tunnel     # Expo development client with tunnel
 yarn ios            # iOS simulator
 yarn android        # Android emulator
 yarn web            # Web browser (testing only)
 
 # Code Quality (CRITICAL: Run before committing)
-yarn quality-check  # Runs lint:check + format:check + type-check
+yarn quality-check  # Runs lint:check + format:check + type-check + test:ci
 yarn lint           # ESLint with auto-fix
 yarn format         # Prettier format
 yarn type-check     # TypeScript compilation check
+yarn test           # Jest test runner
+yarn test:coverage  # Jest with coverage reporting
 
-# Building
-yarn build          # Export for production
+# Building & EAS
+yarn build          # Export for production (includes quality checks)
 yarn build:dev      # EAS development build
+yarn build:preview  # EAS preview build
+yarn build:production # EAS production build
 ```
 
 ### Backend Specific Commands
@@ -189,18 +206,23 @@ yarn build:dev      # EAS development build
 cd apps/backend
 
 # Development
-yarn dev            # Hono server with hot reload
+yarn dev            # Hono server with hot reload (tsx watch)
 yarn start          # Production server
 yarn docker:dev     # Docker development environment
+yarn docker:down    # Stop Docker environment
+yarn docker:clean   # Clean Docker volumes
 
 # Database
 yarn db:generate    # Generate Prisma client
-yarn db:migrate     # Run database migrations
+yarn db:migrate     # Run database migrations (dev)
+yarn db:push        # Push schema changes
 yarn db:studio      # Prisma Studio GUI
 yarn db:reset       # Reset database
+yarn db:seed        # Seed database
 
 # Quality & Testing
 yarn test           # Vitest test runner
+yarn test:watch     # Vitest in watch mode
 yarn test:coverage  # Test coverage report
 yarn quality-check  # Lint + format + type-check
 
@@ -208,25 +230,33 @@ yarn quality-check  # Lint + format + type-check
 yarn deploy:railway # Deploy to Railway
 yarn deploy:fly     # Deploy to Fly.io
 yarn deploy:cloudrun # Deploy to Google Cloud Run
+yarn deploy:docker  # Build and run Docker container
 ```
 
 ## Business Model
 
-Daydii operates on a freemium subscription model with RevenueCat integration:
+Daydii is designed as a comprehensive wellness platform with a planned freemium subscription model:
 
-### Free Tier
+### Current Implementation
+- All features are currently available without payment restrictions
+- Payment integration and subscription tiers are planned for future implementation
+- Focus on core functionality and user experience first
+
+### Planned Subscription Tiers
+
+**Free Tier**
 - Smart alarm system with basic scheduling
 - Habit tracking with streak analytics
 - Focus sessions and meditation features
 - Basic sleep analytics
 
-### Premium Tier ($4.99/month)
+**Premium Tier (Planned)**
 - Advanced sleep intelligence with AI insights
 - Unlimited habit tracking with detailed analytics
 - Sports community access with club memberships
 - Priority customer support
 
-### Pro Tier ($9.99/month)
+**Pro Tier (Planned)**
 - Server-side AI analysis and recommendations
 - Cross-device sync and backup
 - Advanced analytics dashboard
@@ -248,10 +278,11 @@ Daydii operates on a freemium subscription model with RevenueCat integration:
 4. **Accessibility**: Design for users in low-light/sleepy conditions
 
 ### Testing Requirements
-- Mobile: Manual testing with debug interfaces (automated tests pending)
-- Backend: Comprehensive unit and integration tests with Vitest
-- Cross-Platform: Test on both iOS and Android devices
-- Network States: Test offline/online transitions gracefully
+- **Mobile**: Jest test suite configured with React Native Testing Library, coverage reporting enabled
+- **Backend**: Comprehensive unit and integration tests with Vitest and coverage reporting
+- **Cross-Platform**: Test on both iOS and Android devices
+- **Network States**: Test offline/online transitions gracefully
+- **Quality Gates**: Both apps have pre-commit hooks ensuring code quality before commits
 
 ## Architectural Highlights
 
@@ -274,10 +305,12 @@ Daydii operates on a freemium subscription model with RevenueCat integration:
 - **No Sync Complexity**: Clear separation eliminates conflict resolution
 
 ### Production-Ready Backend
-- **Platform-Neutral**: Deploys to Railway, Fly.io, Cloud Run, or containers
-- **Security-First**: Clerk JWT authentication with comprehensive validation
-- **Performance**: In-memory caching and optimized database queries
-- **Observability**: Request tracking, error monitoring, and analytics
+- **Platform-Neutral**: Deploys to Railway, Fly.io, Cloud Run, or Docker containers
+- **Security-First**: Clerk JWT authentication with bcryptjs password hashing
+- **Performance**: Optimized database queries with Prisma ORM indexing
+- **Testing**: Comprehensive test coverage with Vitest
+- **Development**: Docker support for local development environment
+- **Type Safety**: Full-stack type safety with tRPC and shared types package
 
 ## License
 

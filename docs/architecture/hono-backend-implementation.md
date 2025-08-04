@@ -80,28 +80,98 @@ Built-in rate limiting and request validation
 CORS and security headers for production
 ```
 
-### Serverless Architecture Design
+### Actual Implemented Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    CLIENT LAYER                         │
+│                   MOBILE APP LAYER                      │
 ├─────────────────────────────────────────────────────────┤
-│  React Native App (SQLite + Offline-first)             │
-│  • Local Drizzle ORM                                   │
-│  • Background sync service                             │
-│  • Conflict resolution logic                           │
+│  React Native + Expo                                   │
+│  • SQLite + Drizzle ORM (offline-first)               │
+│  • tRPC Client (sports community only)                │
+│  • No background sync (offline-first philosophy)      │
+│  • Clerk OAuth (Google, Apple, Discord)               │
 └─────────────────────────┬───────────────────────────────┘
                           │ HTTPS + JWT
 ┌─────────────────────────▼───────────────────────────────┐
-│                 API GATEWAY LAYER                       │
+│                   BACKEND LAYER                         │
 ├─────────────────────────────────────────────────────────┤
-│  Cloudflare Workers (Hono)                             │
-│  • Rate limiting (per-user)                            │
-│  • JWT validation (Clerk)                              │
-│  • Request routing                                     │
-│  • CORS handling                                       │
-│  • Request/response logging                            │
+│  Hono Server (Platform-neutral)                        │
+│  • tRPC procedures with type safety                    │
+│  • JWT validation middleware                           │
+│  • Rate limiting via Hono middleware                   │
+│  • CORS and security headers                           │
 └─────────────────────────┬───────────────────────────────┘
+                          │ Prisma queries  
+┌─────────────────────────▼───────────────────────────────┐
+│                  DATABASE LAYER                         │
+├─────────────────────────────────────────────────────────┤
+│  PostgreSQL + Prisma ORM                               │
+│  • 8 models only (simplified schema)                  │
+│  • SportClub, ClubMembership (primary)                │
+│  • User profiles (community features)                 │
+│  • Sleep/Habit models (mirrors mobile SQLite)         │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Actual Hono Server Implementation
+
+Based on the current codebase, here's the actual server structure:
+
+```typescript
+// /apps/backend/src/index.ts - Main server file
+import { Hono } from 'hono';
+import { logger } from 'hono/logger';
+import { cors } from 'hono/cors';
+import { compress } from 'hono/compress';
+import { prettyJSON } from 'hono/pretty-json';
+
+// Platform-neutral imports
+import { getCorsOrigins, getEnvironmentSummary, isDevelopment } from './env.js';
+import { prisma } from './lib/prisma.js';
+import { defaultLogger } from './utils/logger.js';
+
+// Middleware
+import { authMiddleware, optionalAuthMiddleware } from './middleware/auth.js';
+
+// tRPC integration
+import { setupTRPCRoute, setupTRPCWebSocket } from './trpc/server.js';
+
+// REST routes (legacy compatibility)
+import userManagementRoutes from './routes/UserManagement.routes.js';
+import habitTrackingRoutes from './routes/HabitTracking.routes.js';
+import sleepIntelligenceRoutes from './routes/SleepIntelligence.routes.js';
+import sportsCommunityRoutes from './routes/SportsCommunitty.routes.js';
+
+const app = new Hono<{ Variables: AppVariables }>();
+
+// Global middleware
+app.use('*', logger());
+app.use('*', compress());
+app.use('*', cors({ ... }));
+
+// Security headers
+app.use('*', async (c, next) => {
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('X-XSS-Protection', '1; mode=block');
+  await next();
+});
+
+// Health check
+app.get('/health', async c => { ... });
+
+// tRPC endpoints (primary API)
+setupTRPCRoute(app, '/trpc');
+setupTRPCWebSocket(app, '/trpc/ws');
+
+// Legacy REST routes (backward compatibility)
+app.route('/rise/api/v1', userManagementRoutes);
+app.route('/rise/api/v1', habitTrackingRoutes);
+app.route('/rise/api/v1', sleepIntelligenceRoutes);
+app.route('/rise/api/v1', sportsCommunityRoutes);
+
+export default app;
                           │
 ┌─────────────────────────▼───────────────────────────────┐
 │                 SERVICE LAYER                           │
