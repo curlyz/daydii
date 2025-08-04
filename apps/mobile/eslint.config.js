@@ -8,6 +8,17 @@ import reanimatedPlugin from 'eslint-plugin-reanimated';
 import importPlugin from 'eslint-plugin-import';
 
 export default [
+  // Global ignores - must be the first config object
+  {
+    ignores: [
+      'coverage/**/*',
+      'dist/**/*',
+      'node_modules/**/*',
+      'ios/Pods/**/*',
+      'ios/build/**/*',
+      '.expo/**/*'
+    ],
+  },
   // JavaScript files configuration
   {
     files: ['scripts/**/*.js'],
@@ -156,6 +167,13 @@ export default [
     files: ['src/components/utils/animatedComponents.ts'],
     rules: {
       'no-restricted-imports': 'off', // Allow this file to import from react-native
+    },
+  },
+  // Exception for test files to allow `any` types for mocking
+  {
+    files: ['**/__tests__/**/*', '**/*.test.*', '**/*.spec.*'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off', // Allow any in test files for mocking
     },
   },
 ];
