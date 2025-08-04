@@ -1,45 +1,53 @@
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@/services/logger';
 import {
-  audioController,
-  AudioState,
-  AudioMethodType,
-} from '../services/audio/AudioController.service';
+  alarmAudioService,
+  AlarmAudioState,
+  AlarmMethodType,
+  AlarmSessionType,
+} from '../services/audio/AlarmAudio.service';
 
 interface AudioControllerHook {
-  audioState: AudioState;
-  playPreview: (method: AudioMethodType) => Promise<void>;
+  audioState: AlarmAudioState;
+  playPreview: (method: AlarmMethodType) => Promise<void>;
   stopPreview: () => Promise<void>;
   emergencyStop: () => Promise<void>;
-  isMethodPlaying: (method: AudioMethodType) => boolean;
-  isSessionActive: (
-    sessionType: 'preview' | 'wakeup' | 'background'
-  ) => boolean;
+  isMethodPlaying: (method: AlarmMethodType) => boolean;
+  isSessionActive: (sessionType: AlarmSessionType) => boolean;
 }
 
 export const useAudioController = (): AudioControllerHook => {
-  const [audioState, setAudioState] = useState<AudioState>(
-    audioController.getState()
+  const [audioState, setAudioState] = useState<AlarmAudioState>(() =>
+    alarmAudioService.getState()
   );
 
   useEffect(() => {
-    // Listen to audio state changes
-    const handleStateChange = (newState: AudioState) => {
-      setAudioState(newState);
+    // Initialize alarm audio service
+    const initialize = async () => {
+      try {
+        await alarmAudioService.initialize();
+      } catch (error) {
+        logger.error('Failed to initialize alarm audio service', error);
+      }
     };
 
-    audioController.on('stateChange', handleStateChange);
+    initialize();
+  }, []);
+
+  useEffect(() => {
+    // Listen to alarm audio state changes
+    const unsubscribe = alarmAudioService.subscribe((newState: AlarmAudioState) => {
+      setAudioState(newState);
+    });
 
     // Cleanup listener on unmount
-    return () => {
-      audioController.off('stateChange', handleStateChange);
-    };
+    return unsubscribe;
   }, []);
 
   const playPreview = useCallback(
-    async (method: AudioMethodType): Promise<void> => {
+    async (method: AlarmMethodType): Promise<void> => {
       try {
-        await audioController.play(method, 'preview', {
+        await alarmAudioService.play(method, 'preview', {
           fadeInDuration: 1000,
           volume: 0.3,
         });
@@ -53,7 +61,7 @@ export const useAudioController = (): AudioControllerHook => {
 
   const stopPreview = useCallback(async (): Promise<void> => {
     try {
-      await audioController.stop(500);
+      await alarmAudioService.stop(500);
     } catch (error) {
       if (__DEV__) logger.error('Failed to stop preview', error);
       throw error;
@@ -62,20 +70,20 @@ export const useAudioController = (): AudioControllerHook => {
 
   const emergencyStop = useCallback(async (): Promise<void> => {
     try {
-      await audioController.emergencyStop();
+      await alarmAudioService.emergencyStop();
     } catch (error) {
       if (__DEV__) logger.error('Failed to emergency stop audio', error);
       throw error;
     }
   }, []);
 
-  const isMethodPlaying = useCallback((method: AudioMethodType): boolean => {
-    return audioController.isMethodPlaying(method);
+  const isMethodPlaying = useCallback((method: AlarmMethodType): boolean => {
+    return alarmAudioService.isMethodPlaying(method);
   }, []);
 
   const isSessionActive = useCallback(
-    (sessionType: 'preview' | 'wakeup' | 'background'): boolean => {
-      return audioController.isSessionActive(sessionType);
+    (sessionType: AlarmSessionType): boolean => {
+      return alarmAudioService.isSessionActive(sessionType);
     },
     []
   );

@@ -1,6 +1,7 @@
 // Services exports
-export * from './audio/AudioController.service';
-export * from './audio/AudioPlayer.service';
+export * from './audio/AudioManager.service';
+export * from './audio/AlarmAudio.service';
+export * from './audio/MusicPlayer.service';
 export * from './audio/MusicLibrary.service';
 
 export * from './database/Alarm.service';

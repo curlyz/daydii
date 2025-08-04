@@ -5,23 +5,9 @@ import {
   MusicAsset,
 } from '../services/data/LocalStore.service';
 import {
-  audioPlayerService,
-  AudioPlayerState,
-} from '../services/audio/AudioPlayer.service';
-// import { notificationService } from '../services/notification/Notification.service'; // DISABLED: Causing Expo Go crash
-
-export interface MusicPlayerState {
-  currentTrack: MusicAsset | null;
-  isPlaying: boolean;
-  isLoading: boolean;
-  position: number;
-  duration: number;
-  volume: number;
-  isLooping: boolean;
-  isShuffled: boolean;
-  queue: MusicAsset[];
-  currentIndex: number;
-}
+  musicPlayerService,
+  MusicPlayerState,
+} from '../services/audio/MusicPlayer.service';
 
 export interface MusicPlayerContextType {
   // State
@@ -53,32 +39,20 @@ export interface MusicPlayerContextType {
   getProgress: () => number;
 }
 
-const initialState: MusicPlayerState = {
-  currentTrack: null,
-  isPlaying: false,
-  isLoading: false,
-  position: 0,
-  duration: 0,
-  volume: 1.0,
-  isLooping: false,
-  isShuffled: false,
-  queue: [],
-  currentIndex: -1,
-};
+// Initial state will come from service
 
 const MusicPlayerContext = createContext<MusicPlayerContextType | null>(null);
 
 export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [state, setState] = useState<MusicPlayerState>(initialState);
+  const [state, setState] = useState<MusicPlayerState>(() => musicPlayerService.getState());
 
   // Initialize services
   useEffect(() => {
     const initializeServices = async () => {
       try {
-        await audioPlayerService.initialize();
-        // await notificationService.initialize(); // DISABLED: Causing Expo Go crash
+        await musicPlayerService.initialize();
         logger.debug('Music services initialized successfully');
       } catch (error) {
         logger.error('Failed to initialize music services', error);
@@ -88,24 +62,11 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     initializeServices();
   }, []);
 
-  // Subscribe to audio player state changes
+  // Subscribe to music player state changes
   useEffect(() => {
-    const unsubscribe = audioPlayerService.subscribe(
-      (audioState: AudioPlayerState) => {
-        setState(prevState => ({
-          ...prevState,
-          currentTrack: audioState.currentTrack,
-          isPlaying: audioState.isPlaying,
-          isLoading: audioState.isLoading,
-          position: audioState.position,
-          duration: audioState.duration,
-          volume: audioState.volume,
-          isLooping: audioState.isLooping,
-          queue: audioState.queue,
-          currentIndex: audioState.currentIndex,
-        }));
-      }
-    );
+    const unsubscribe = musicPlayerService.subscribe((newState: MusicPlayerState) => {
+      setState(newState);
+    });
 
     return unsubscribe;
   }, []);
@@ -113,8 +74,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      audioPlayerService.cleanup();
-      // notificationService.cleanup(); // DISABLED: Notification service not initialized
+      musicPlayerService.cleanup();
     };
   }, []);
 
@@ -138,8 +98,8 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       // Update asset with local path
       const assetWithPath = { ...asset, localPath };
 
-      // Use AudioPlayerService for playback
-      await audioPlayerService.loadAndPlay(assetWithPath);
+      // Use new MusicPlayerService for playback
+      await musicPlayerService.loadAndPlay(assetWithPath);
 
       logger.info('Playing music', { title: asset.title });
     } catch (error) {
@@ -158,7 +118,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
         await loadAndPlay(asset);
       } else {
         // Resume current track
-        await audioPlayerService.play();
+        await musicPlayerService.play();
       }
     } catch (error) {
       logger.error('Failed to play music', error);
@@ -170,7 +130,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const pause = async (): Promise<void> => {
     try {
-      await audioPlayerService.pause();
+      await musicPlayerService.pause();
     } catch (error) {
       logger.error('Failed to pause music', error);
     }
@@ -181,7 +141,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const stop = async (): Promise<void> => {
     try {
-      await audioPlayerService.stop();
+      await musicPlayerService.stop();
     } catch (error) {
       logger.error('Failed to stop music', error);
     }
@@ -192,7 +152,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const seekTo = async (position: number): Promise<void> => {
     try {
-      await audioPlayerService.seekTo(position);
+      await musicPlayerService.seekTo(position);
     } catch (error) {
       logger.error('Failed to seek', error);
     }
@@ -218,7 +178,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
         })
       );
 
-      await audioPlayerService.setQueue(assetsWithPaths, startIndex);
+      await musicPlayerService.setQueue(assetsWithPaths, startIndex);
     } catch (error) {
       logger.error('Failed to set queue', error);
     }
@@ -228,44 +188,21 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    * Add to queue
    */
   const addToQueue = (asset: MusicAsset): void => {
-    setState(prevState => ({
-      ...prevState,
-      queue: [...prevState.queue, asset],
-    }));
+    musicPlayerService.addToQueue(asset);
   };
 
   /**
    * Remove from queue
    */
   const removeFromQueue = (index: number): void => {
-    setState(prevState => {
-      const newQueue = [...prevState.queue];
-      newQueue.splice(index, 1);
-
-      let newCurrentIndex = prevState.currentIndex;
-      if (index < prevState.currentIndex) {
-        newCurrentIndex--;
-      } else if (index === prevState.currentIndex) {
-        newCurrentIndex = -1; // Current track removed
-      }
-
-      return {
-        ...prevState,
-        queue: newQueue,
-        currentIndex: newCurrentIndex,
-      };
-    });
+    musicPlayerService.removeFromQueue(index);
   };
 
   /**
    * Clear queue
    */
   const clearQueue = (): void => {
-    setState(prevState => ({
-      ...prevState,
-      queue: [],
-      currentIndex: -1,
-    }));
+    musicPlayerService.clearQueue();
   };
 
   /**
@@ -273,7 +210,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const next = async (): Promise<void> => {
     try {
-      await audioPlayerService.next();
+      await musicPlayerService.next();
     } catch (error) {
       logger.error('Failed to play next track', error);
     }
@@ -284,7 +221,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const previous = async (): Promise<void> => {
     try {
-      await audioPlayerService.previous();
+      await musicPlayerService.previous();
     } catch (error) {
       logger.error('Failed to play previous track', error);
     }
@@ -295,7 +232,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const setVolume = async (volume: number): Promise<void> => {
     try {
-      await audioPlayerService.setVolume(volume);
+      await musicPlayerService.setVolume(volume);
     } catch (error) {
       logger.error('Failed to set volume', error);
     }
@@ -306,8 +243,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    */
   const setLoop = async (isLooping: boolean): Promise<void> => {
     try {
-      await audioPlayerService.setLoop(isLooping);
-      setState(prevState => ({ ...prevState, isLooping }));
+      await musicPlayerService.setLoop(isLooping);
     } catch (error) {
       logger.error('Failed to set loop mode', error);
     }
@@ -317,22 +253,21 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
    * Set shuffle mode
    */
   const setShuffle = (isShuffled: boolean): void => {
-    setState(prevState => ({ ...prevState, isShuffled }));
-    // Shuffle implementation would randomize queue order
+    musicPlayerService.setShuffle(isShuffled);
   };
 
   /**
    * Format time in MM:SS format
    */
   const formatTime = (milliseconds: number): string => {
-    return audioPlayerService.formatTime(milliseconds);
+    return musicPlayerService.formatTime(milliseconds);
   };
 
   /**
    * Get playback progress (0-1)
    */
   const getProgress = (): number => {
-    return audioPlayerService.getProgress();
+    return musicPlayerService.getProgress();
   };
 
   const value: MusicPlayerContextType = {
