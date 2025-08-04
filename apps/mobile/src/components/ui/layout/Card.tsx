@@ -161,6 +161,13 @@ export interface GlassButtonProps {
   textStyle?: TextStyle;
   hapticEnabled?: boolean;
   testID?: string;
+  iconLeft?: string;
+  iconRight?: string;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  animateOnPress?: boolean;
+  backgroundColor?: string;
+  textColor?: string;
 }
 
 // Helper functions for GlassButton styles
@@ -231,7 +238,8 @@ const getButtonTextVariantStyles = () => ({
 const useButtonAnimation = (
   disabled: boolean,
   loading: boolean,
-  hapticEnabled: boolean
+  hapticEnabled: boolean,
+  animateOnPress: boolean
 ) => {
   const scaleValue = useSharedValue(1);
   const opacityValue = useSharedValue(1);
@@ -241,11 +249,13 @@ const useButtonAnimation = (
       return;
     }
 
-    scaleValue.value = withSpring(0.95, {
-      damping: 10,
-      stiffness: 300,
-    });
-    opacityValue.value = withTiming(0.8, { duration: 100 });
+    if (animateOnPress) {
+      scaleValue.value = withSpring(0.95, {
+        damping: 10,
+        stiffness: 300,
+      });
+      opacityValue.value = withTiming(0.8, { duration: 100 });
+    }
 
     if (hapticEnabled) {
       HapticFeedback.selection();
@@ -257,11 +267,13 @@ const useButtonAnimation = (
       return;
     }
 
-    scaleValue.value = withSpring(1, {
-      damping: 10,
-      stiffness: 300,
-    });
-    opacityValue.value = withTiming(1, { duration: 150 });
+    if (animateOnPress) {
+      scaleValue.value = withSpring(1, {
+        damping: 10,
+        stiffness: 300,
+      });
+      opacityValue.value = withTiming(1, { duration: 150 });
+    }
   };
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -275,7 +287,12 @@ const useButtonAnimation = (
 };
 
 // Helper to create combined button styles
-const createGlassButtonStyles = (size: ButtonSize, variant: ButtonVariant) => {
+const createGlassButtonStyles = (
+  size: ButtonSize,
+  variant: ButtonVariant,
+  backgroundColor?: string,
+  textColor?: string
+) => {
   const buttonStyles = {
     ...getButtonSizeStyles()[size],
     ...getButtonVariantStyles()[variant],
@@ -286,11 +303,13 @@ const createGlassButtonStyles = (size: ButtonSize, variant: ButtonVariant) => {
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 4,
+    ...(backgroundColor && { backgroundColor }),
   };
 
   const textStyles = {
     ...getButtonTextSizeStyles()[size],
     ...getButtonTextVariantStyles()[variant],
+    ...(textColor && { color: textColor }),
   };
 
   return { buttonStyles, textStyles };
@@ -308,14 +327,27 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
   textStyle,
   hapticEnabled = true,
   testID,
+  iconLeft,
+  iconRight,
+  accessibilityLabel,
+  accessibilityHint,
+  animateOnPress = true,
+  backgroundColor,
+  textColor,
 }) => {
   const { handlePressIn, handlePressOut, animatedStyle } = useButtonAnimation(
     disabled,
     loading,
-    hapticEnabled
+    hapticEnabled,
+    animateOnPress
   );
 
-  const { buttonStyles, textStyles } = createGlassButtonStyles(size, variant);
+  const { buttonStyles, textStyles } = createGlassButtonStyles(
+    size,
+    variant,
+    backgroundColor,
+    textColor
+  );
 
   const handlePress = () => {
     if (disabled || loading || !onPress) {
@@ -342,6 +374,11 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
       textStyles={textStyles}
       textStyle={textStyle}
       children={children}
+      disabled={disabled}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      iconLeft={iconLeft}
+      iconRight={iconRight}
     />
   );
 };
@@ -362,6 +399,11 @@ interface GlassButtonRenderProps {
   textStyles: TextStyle;
   textStyle?: TextStyle;
   children?: React.ReactNode;
+  disabled: boolean;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  iconLeft?: string;
+  iconRight?: string;
 }
 
 const GlassButtonRender: React.FC<GlassButtonRenderProps> = ({
@@ -379,6 +421,11 @@ const GlassButtonRender: React.FC<GlassButtonRenderProps> = ({
   textStyles,
   textStyle,
   children,
+  disabled,
+  accessibilityLabel,
+  accessibilityHint,
+  iconLeft,
+  iconRight,
 }) => (
   <Pressable
     onPressIn={handlePressIn}
@@ -387,6 +434,10 @@ const GlassButtonRender: React.FC<GlassButtonRenderProps> = ({
     disabled={isInteractionDisabled}
     testID={testID}
     style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+    accessibilityRole="button"
+    accessibilityLabel={accessibilityLabel}
+    accessibilityHint={accessibilityHint}
+    accessibilityState={{ disabled }}
   >
     <Animated.View
       style={[
@@ -403,6 +454,8 @@ const GlassButtonRender: React.FC<GlassButtonRenderProps> = ({
         textStyles={textStyles}
         textStyle={textStyle}
         children={children}
+        iconLeft={iconLeft}
+        iconRight={iconRight}
       />
     </Animated.View>
   </Pressable>
@@ -416,6 +469,8 @@ interface GlassButtonContentProps {
   textStyles: TextStyle;
   textStyle?: TextStyle;
   children?: React.ReactNode;
+  iconLeft?: string;
+  iconRight?: string;
 }
 
 const GlassButtonContent: React.FC<GlassButtonContentProps> = ({
@@ -425,6 +480,8 @@ const GlassButtonContent: React.FC<GlassButtonContentProps> = ({
   textStyles,
   textStyle,
   children,
+  iconLeft,
+  iconRight,
 }) => {
   if (loading) {
     return (
@@ -436,10 +493,20 @@ const GlassButtonContent: React.FC<GlassButtonContentProps> = ({
   }
 
   return (
-    <>
+    <View style={styles.buttonContentContainer}>
+      {iconLeft && (
+        <Text style={[textStyles, textStyle, { marginRight: title ? 8 : 0 }]}>
+          {iconLeft}
+        </Text>
+      )}
       {title && <Text style={[textStyles, textStyle]}>{title}</Text>}
+      {iconRight && (
+        <Text style={[textStyles, textStyle, { marginLeft: title ? 8 : 0 }]}>
+          {iconRight}
+        </Text>
+      )}
       {children}
-    </>
+    </View>
   );
 };
 
@@ -555,6 +622,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3,
     elevation: 3,
+  },
+  buttonContentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });
 

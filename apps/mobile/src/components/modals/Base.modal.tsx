@@ -171,6 +171,44 @@ const getGlassStyles = (
   };
 };
 
+// Extract pan responder creation to reduce complexity
+const createPanResponder = (
+  swipeToClose: boolean,
+  swipeValue: Animated.SharedValue<number>,
+  closeModal: () => void
+) =>
+  PanResponder.create({
+    onMoveShouldSetPanResponder: (evt, gestureState) => {
+      if (!swipeToClose) {
+        return false;
+      }
+      return Math.abs(gestureState.dy) > 10;
+    },
+
+    onPanResponderGrant: () => {
+      // No setOffset equivalent needed in reanimated v3
+    },
+
+    onPanResponderMove: (evt, gestureState) => {
+      // Only allow downward swipes
+      const deltaY = Math.max(0, gestureState.dy);
+      swipeValue.value = deltaY;
+    },
+
+    onPanResponderRelease: (evt, gestureState) => {
+      const threshold = 100;
+      const velocity = gestureState.vy;
+
+      if (gestureState.dy > threshold || velocity > 500) {
+        // Close modal
+        runOnJS(closeModal)();
+      } else {
+        // Snap back
+        swipeValue.value = withSpring(0);
+      }
+    },
+  });
+
 const GlassModal: React.FC<GlassModalProps> = ({
   children,
   visible,
@@ -194,39 +232,8 @@ const GlassModal: React.FC<GlassModalProps> = ({
   const backdropOpacityValue = useSharedValue(0);
   const swipeValue = useSharedValue(0);
 
-  // Pan responder for swipe to close
   const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (evt, gestureState) => {
-        if (!swipeToClose) {
-          return false;
-        }
-        return Math.abs(gestureState.dy) > 10;
-      },
-
-      onPanResponderGrant: () => {
-        // No setOffset equivalent needed in reanimated v3
-      },
-
-      onPanResponderMove: (evt, gestureState) => {
-        // Only allow downward swipes
-        const deltaY = Math.max(0, gestureState.dy);
-        swipeValue.value = deltaY;
-      },
-
-      onPanResponderRelease: (evt, gestureState) => {
-        const threshold = 100;
-        const velocity = gestureState.vy;
-
-        if (gestureState.dy > threshold || velocity > 500) {
-          // Close modal
-          runOnJS(closeModal)();
-        } else {
-          // Snap back
-          swipeValue.value = withSpring(0);
-        }
-      },
-    })
+    createPanResponder(swipeToClose, swipeValue, () => closeModal())
   ).current;
 
   // Animation functions

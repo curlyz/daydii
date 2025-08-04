@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useCreateSportsClub } from '../../../../hooks/useTRPC.hook';
-import type { ClubValidation, ClubFormData } from '../../../../hooks/useValidation.hook';
+import type {
+  ClubValidation,
+  ClubFormData,
+} from '../../../../hooks/useValidation.hook';
 import type { SportType } from '../../../../types/sport';
 
 interface CreateClubResponse {
@@ -32,8 +35,8 @@ export const useCreateClubSubmission = ({
   selectedSport,
   isPublic,
   requiresApproval,
-  selectedImages,
-  currentUserId,
+  selectedImages: _selectedImages,
+  currentUserId: _currentUserId,
   onClose,
   onClubCreated,
   resetForm,
@@ -48,10 +51,13 @@ export const useCreateClubSubmission = ({
           name: validatedData.name,
           description: validatedData.description,
           sportType: selectedSport,
-          locationDescription: `${validatedData.locationDescription}, ${validatedData.ward}, ${validatedData.city}`.trim(),
+          locationDescription:
+            `${validatedData.locationDescription}, ${validatedData.ward}, ${validatedData.city}`.trim(),
           isPublic,
           requiresApproval,
-          maxMembers: validatedData.maxMembers ? parseInt(validatedData.maxMembers, 10) : undefined,
+          maxMembers: validatedData.maxMembers
+            ? parseInt(validatedData.maxMembers, 10)
+            : undefined,
         };
 
         const result = await createClubMutation.mutateAsync(clubData);
@@ -69,7 +75,8 @@ export const useCreateClubSubmission = ({
             },
           ]);
         } else {
-          const errorMessage = typedResult?.error || 'Có lỗi xảy ra khi tạo câu lạc bộ';
+          const errorMessage =
+            typedResult?.error || 'Có lỗi xảy ra khi tạo câu lạc bộ';
           throw new Error(errorMessage);
         }
       });

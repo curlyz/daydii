@@ -86,6 +86,16 @@ export const GLASS_DEPTHS = {
     shadowOffset: { width: 0, height: 0.5 },
     borderWidth: 0.25,
   },
+  deep: {
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    borderWidth: 1.5,
+  },
+  deeper: {
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 7 },
+    borderWidth: 2,
+  },
 } as const;
 
 // Default values
@@ -445,9 +455,17 @@ export const adjustOpacity = (color: string, newOpacity: number): string => {
 export const isValidGlassVariant = (
   variant: string
 ): variant is GlassVariant => {
-  return ['default', 'lighter', 'darker', 'subtle', 'primary'].includes(
-    variant
-  );
+  return [
+    'default',
+    'lighter',
+    'darker',
+    'subtle',
+    'primary',
+    'prominent',
+    'light',
+    'medium',
+    'dark',
+  ].includes(variant);
 };
 
 export const isValidGlassDepth = (

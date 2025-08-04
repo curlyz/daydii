@@ -6,9 +6,15 @@ import {
 } from '../../db/utils/TransactionManager';
 import { alarms, type Alarm, type NewAlarm } from '../../db/schema';
 import { generateId } from '../../utils/idGenerator';
-import type { IAlarmService } from './interfaces/AlarmServiceInterface';
+import type { IAlarmServiceStatic } from './interfaces/AlarmServiceInterface';
 
-export class AlarmService implements IAlarmService {
+/**
+ * AlarmService - Static implementation of alarm database operations
+ * 
+ * This class implements the IAlarmServiceStatic interface through structural typing.
+ * All methods are static to match the usage patterns throughout the codebase.
+ */
+export class AlarmService {
   /**
    * Create a new alarm
    */
@@ -469,3 +475,6 @@ export class AlarmService implements IAlarmService {
     );
   }
 }
+
+// Type assertion to ensure AlarmService properly implements the static interface
+const _alarmServiceTypeCheck: IAlarmServiceStatic = AlarmService;

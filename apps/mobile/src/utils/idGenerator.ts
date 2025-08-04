@@ -16,6 +16,12 @@ const ID_PREFIXES = {
   notification: 'ntf',
   setting: 'set',
   syncStatus: 'syn',
+  // New unified table types
+  dailySleepRecord: 'dsr',
+  sleepAnalytics: 'san',
+  sleepStreak: 'sst',
+  musicAsset: 'mas',
+  storage_stats: 'sts', // For compatibility with service usage
 } as const;
 
 type IdType = keyof typeof ID_PREFIXES;

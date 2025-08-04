@@ -40,7 +40,9 @@ const hexToRgb = (hex: string): { r: number; g: number; b: number } | null => {
 
 const calculateBrightness = (hex: string): number => {
   const rgb = hexToRgb(hex);
-  if (!rgb) {return 0;}
+  if (!rgb) {
+    return 0;
+  }
   return 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
 };
 

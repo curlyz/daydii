@@ -797,6 +797,34 @@ export const getGlassFormStyles = (
       baseBackground: `rgba(59, 130, 246, ${baseOpacity + depthMultiplier})`,
       baseBorder: `rgba(59, 130, 246, ${0.4 + depthMultiplier})`,
     },
+    prominent: {
+      ...baseStyles,
+      backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.1})`,
+      borderColor: `rgba(255, 255, 255, ${0.3 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.1})`,
+      baseBorder: `rgba(255, 255, 255, ${0.3 + depthMultiplier})`,
+    },
+    light: {
+      ...baseStyles,
+      backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.08})`,
+      borderColor: `rgba(255, 255, 255, ${0.28 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.08})`,
+      baseBorder: `rgba(255, 255, 255, ${0.28 + depthMultiplier})`,
+    },
+    medium: {
+      ...baseStyles,
+      backgroundColor: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.04})`,
+      borderColor: `rgba(255, 255, 255, ${0.22 + depthMultiplier})`,
+      baseBackground: `rgba(255, 255, 255, ${baseOpacity + depthMultiplier + 0.04})`,
+      baseBorder: `rgba(255, 255, 255, ${0.22 + depthMultiplier})`,
+    },
+    dark: {
+      ...baseStyles,
+      backgroundColor: `rgba(0, 0, 0, ${baseOpacity + depthMultiplier + 0.08})`,
+      borderColor: `rgba(255, 255, 255, ${0.12 + depthMultiplier})`,
+      baseBackground: `rgba(0, 0, 0, ${baseOpacity + depthMultiplier + 0.08})`,
+      baseBorder: `rgba(255, 255, 255, ${0.12 + depthMultiplier})`,
+    },
   };
 
   let styles = variantStyles[variant];

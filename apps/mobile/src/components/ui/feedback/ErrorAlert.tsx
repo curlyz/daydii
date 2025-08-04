@@ -3,7 +3,7 @@
  * Displays structured errors with recovery actions in a Glass design system style
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,8 +11,15 @@ import {
   Pressable,
   Dimensions,
   Platform,
+  ViewStyle,
 } from 'react-native';
-import { Animated } from '@/components/utils/animatedComponents';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { AppError, ErrorSeverity, ErrorRecoveryAction } from '@/types/errors';
@@ -27,7 +34,7 @@ interface ErrorAlertProps {
   autoHide?: boolean;
   autoHideDelay?: number;
   position?: 'top' | 'bottom' | 'center';
-  style?: import('react-native').ViewStyle;
+  style?: ViewStyle;
 }
 
 export const ErrorAlert: React.FC<ErrorAlertProps> = ({
@@ -42,8 +49,13 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
   style,
 }) => {
   const colors = useUIColors();
-  const [fadeAnim] = useState(new Animated.Value(0));
-  const [slideAnim] = useState(new Animated.Value(-100));
+  const fadeAnim = useSharedValue(0);
+  const slideAnim = useSharedValue(-100);
+
+  const handleDismiss = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onDismiss();
+  }, [onDismiss]);
 
   useEffect(() => {
     if (visible) {
@@ -58,42 +70,25 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
       }
 
       // Animate in
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(slideAnim, {
-          toValue: 0,
-          tension: 100,
-          friction: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      fadeAnim.value = withTiming(1, { duration: 300 });
+      slideAnim.value = withSpring(0, { damping: 15, stiffness: 100 });
 
       // Auto-hide for non-critical errors
       if (autoHide && error.severity !== ErrorSeverity.CRITICAL) {
         const timer = setTimeout(() => {
-          handleDismiss();
+          runOnJS(handleDismiss)();
         }, autoHideDelay);
 
         return () => clearTimeout(timer);
       }
+      return undefined;
     } else {
       // Animate out
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: position === 'bottom' ? 100 : -100,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      fadeAnim.value = withTiming(0, { duration: 200 });
+      slideAnim.value = withTiming(position === 'bottom' ? 100 : -100, {
+        duration: 200,
+      });
+      return undefined;
     }
   }, [
     visible,
@@ -105,11 +100,6 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
     slideAnim,
     handleDismiss,
   ]);
-
-  const handleDismiss = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onDismiss();
-  }, [onDismiss]);
 
   const handleRetry = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -136,7 +126,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
     }
   };
 
-  const getPositionStyles = () => {
+  const getPositionStyles = (): ViewStyle => {
     switch (position) {
       case 'top':
         return {
@@ -152,12 +142,23 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
         };
       case 'center':
         return {
-          top: '40%',
+          top: Dimensions.get('window').height * 0.4,
+          left: 16,
+          right: 16,
+        };
+      default:
+        return {
+          top: Platform.OS === 'ios' ? 60 : 40,
           left: 16,
           right: 16,
         };
     }
   };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: fadeAnim.value,
+    transform: [{ translateY: slideAnim.value }],
+  }));
 
   if (!visible) {
     return null;
@@ -165,15 +166,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
 
   return (
     <Animated.View
-      style={[
-        styles.overlay,
-        getPositionStyles(),
-        {
-          opacity: fadeAnim,
-          transform: [{ translateY: slideAnim }],
-        },
-        style,
-      ]}
+      style={[styles.overlay, getPositionStyles(), animatedStyle, style]}
     >
       <BlurView intensity={20} tint="dark" style={styles.container}>
         <View style={[styles.content, { borderLeftColor: getSeverityColor() }]}>
@@ -256,7 +249,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
  */
 interface InlineErrorProps {
   error: AppError | null;
-  style?: import('react-native').ViewStyle;
+  style?: ViewStyle;
 }
 
 export const InlineError: React.FC<InlineErrorProps> = ({ error, style }) => {
@@ -294,26 +287,25 @@ export const ErrorToast: React.FC<ErrorToastProps> = ({
   onDismiss,
 }) => {
   const colors = useUIColors();
-  const [fadeAnim] = useState(new Animated.Value(0));
+  const fadeAnim = useSharedValue(0);
 
   useEffect(() => {
     if (visible) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
+      fadeAnim.value = withTiming(1, { duration: 200 });
 
-      const timer = setTimeout(onDismiss, 3000);
+      const timer = setTimeout(() => {
+        runOnJS(onDismiss)();
+      }, 3000);
       return () => clearTimeout(timer);
     } else {
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }).start();
+      fadeAnim.value = withTiming(0, { duration: 200 });
+      return undefined;
     }
   }, [visible, fadeAnim, onDismiss]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: fadeAnim.value,
+  }));
 
   if (!visible) {
     return null;
@@ -323,10 +315,10 @@ export const ErrorToast: React.FC<ErrorToastProps> = ({
     <Animated.View
       style={[
         styles.toast,
+        animatedStyle,
         {
-          opacity: fadeAnim,
           backgroundColor: colors.background,
-          borderColor: colors.border,
+          borderColor: colors.border.primary,
         },
       ]}
     >

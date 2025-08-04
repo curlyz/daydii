@@ -54,13 +54,13 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
               <View
                 style={[
                   styles.largeCard,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
               <View
                 style={[
                   styles.largeCard,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             </View>
@@ -68,7 +68,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
               <View
                 style={[
                   styles.largeCard,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             </View>
@@ -78,13 +78,13 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
               <View
                 style={[
                   styles.button,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
               <View
                 style={[
                   styles.button,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             </View>
@@ -98,7 +98,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
             <View
               style={[
                 styles.timerCircle,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
 
@@ -109,7 +109,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
                   key={i}
                   style={[
                     styles.smallCard,
-                    { backgroundColor: uiColors.glassBackground },
+                    { backgroundColor: uiColors.background },
                   ]}
                 />
               ))}
@@ -119,7 +119,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
             <View
               style={[
                 styles.primaryButton,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
           </View>
@@ -132,7 +132,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
             <View
               style={[
                 styles.progressCard,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
 
@@ -142,7 +142,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
                 key={i}
                 style={[
                   styles.habitCard,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             ))}
@@ -151,7 +151,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
             <View
               style={[
                 styles.addButton,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
           </View>
@@ -165,13 +165,13 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
               <View
                 style={[
                   styles.filterButton,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
               <View
                 style={[
                   styles.filterButton,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             </View>
@@ -182,7 +182,7 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
                 key={i}
                 style={[
                   styles.clubCard,
-                  { backgroundColor: uiColors.glassBackground },
+                  { backgroundColor: uiColors.background },
                 ]}
               />
             ))}
@@ -196,19 +196,19 @@ const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
             <View
               style={[
                 styles.genericCard,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
             <View
               style={[
                 styles.genericCard,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
             <View
               style={[
                 styles.genericCard,
-                { backgroundColor: uiColors.glassBackground },
+                { backgroundColor: uiColors.background },
               ]}
             />
           </View>

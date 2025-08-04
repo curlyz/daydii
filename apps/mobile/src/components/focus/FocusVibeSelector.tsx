@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ViewStyle,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   SharedValue,
@@ -101,20 +95,20 @@ const VibeCard = React.memo<VibeCardProps>(
         >
           <GlassCard
             variant={isSelected ? 'primary' : 'default'}
-            style={
-              [
-                styles.vibeCard,
-                {
-                  borderColor: isSelected
-                    ? uiColors.colors.accent.primary
-                    : 'transparent',
-                  borderWidth: isSelected ? 2 : 0,
-                },
-              ] as ViewStyle[]
-            }
+            style={StyleSheet.flatten([
+              styles.vibeCard,
+              {
+                borderColor: isSelected
+                  ? uiColors.colors.accent.primary
+                  : 'transparent',
+                borderWidth: isSelected ? 2 : 0,
+              },
+            ])}
           >
             <Icon
-              name={vibe.icon as import('@/components/icons/IconManager').IconName}
+              name={
+                vibe.icon as import('@/components/icons/IconManager').IconName
+              }
               size={24}
               color={
                 isSelected

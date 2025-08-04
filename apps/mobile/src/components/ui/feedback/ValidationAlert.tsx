@@ -54,6 +54,7 @@ const ValidationAlert: React.FC<ValidationAlertProps> = ({
 
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [visible, autoHide, autoHideDelay, onDismiss]);
 
   // Animation effects
@@ -199,7 +200,7 @@ const ValidationAlert: React.FC<ValidationAlertProps> = ({
                 style={[
                   styles.messageText,
                   styles.warningText,
-                  { color: '#FF9F0A' },
+                  styles.warningColor,
                 ]}
               >
                 {warning}
@@ -276,6 +277,9 @@ const styles = StyleSheet.create({
   },
   warningText: {
     fontStyle: 'italic',
+  },
+  warningColor: {
+    color: '#FF9F0A',
   },
   progressContainer: {
     marginTop: 8,

@@ -99,17 +99,15 @@ const FocusTimerControls = React.memo<FocusTimerControlsProps>(
           <TouchableOpacity onPress={getMainButtonAction()}>
             <GlassCard
               variant="primary"
-              style={
-                [
-                  styles.mainControlButton,
-                  {
-                    backgroundColor:
-                      isActive && !isPaused
-                        ? uiColors.colors.accent.secondary
-                        : uiColors.colors.accent.primary,
-                  },
-                ] as ViewStyle[]
-              }
+              style={StyleSheet.flatten([
+                styles.mainControlButton,
+                {
+                  backgroundColor:
+                    isActive && !isPaused
+                      ? uiColors.colors.accent.secondary
+                      : uiColors.colors.accent.primary,
+                },
+              ])}
             >
               <Icon
                 name={getMainButtonIcon()}

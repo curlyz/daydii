@@ -47,11 +47,11 @@ const DefaultErrorFallback: React.FC<{ error?: Error }> = ({ error }) => {
       <View style={styles.errorContent}>
         <View style={[styles.errorIcon, { backgroundColor: uiColors.error }]} />
         <View style={styles.errorText}>
-          <Text style={[styles.errorTitle, { color: uiColors.text }]}>
+          <Text style={[styles.errorTitle, { color: uiColors.text.primary }]}>
             Something went wrong
           </Text>
           <Text
-            style={[styles.errorMessage, { color: uiColors.textSecondary }]}
+            style={[styles.errorMessage, { color: uiColors.text.secondary }]}
           >
             {error?.message || 'Failed to load screen'}
           </Text>
@@ -71,7 +71,7 @@ export function withLazyLoading<P extends object>(
   const LazyComponent = lazy(importFn);
   const FallbackComponent = fallbackComponent || DefaultLoadingFallback;
 
-  return React.forwardRef<any, P>((props, ref) => (
+  return React.forwardRef<React.ComponentType<P>, P>((props, ref) => (
     <Suspense fallback={<FallbackComponent />}>
       <LazyComponent {...props} ref={ref} />
     </Suspense>
@@ -92,7 +92,11 @@ export class LazyScreenWrapper extends React.Component<
     error?: Error;
   }
 > {
-  constructor(props: any) {
+  constructor(props: {
+    children: React.ReactNode;
+    fallback?: ComponentType<LazyScreenProps>;
+    onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
+  }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -120,7 +124,7 @@ export class LazyScreenWrapper extends React.Component<
  * Hook for tracking lazy loading performance
  */
 export function useLazyScreenMetrics(screenName: string) {
-  const startTime = React.useRef<number>();
+  const startTime = React.useRef<number>(performance.now());
   const [loadTime, setLoadTime] = React.useState<number | null>(null);
 
   React.useEffect(() => {
@@ -184,7 +188,9 @@ export const LazyScreenFactory = {
    * Preload multiple screens for better navigation performance
    */
   preloadScreens(
-    screens: Array<() => Promise<{ default: ComponentType<any> }>>
+    screens: Array<
+      () => Promise<{ default: ComponentType<Record<string, unknown>> }>
+    >
   ): Promise<void[]> {
     return Promise.allSettled(
       screens.map(importFn =>

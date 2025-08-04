@@ -414,17 +414,50 @@ export async function withRetryableTransaction<T>(
 }
 
 /**
+ * Batch operation interface for structured operations with metadata
+ */
+export interface BatchOperation<T> {
+  operation: (tx: ReturnType<typeof getDb>) => Promise<T>;
+  syncMetadata?: {
+    tableName: string;
+    recordId: string;
+    action: 'create' | 'update' | 'delete';
+    data?: Record<string, unknown>;
+  };
+}
+
+/**
  * Execute a batch operation in a transaction
+ * Supports both function arrays (legacy) and BatchOperation objects
  */
 export async function withBatchTransaction<T>(
-  operations: Array<(tx: ReturnType<typeof getDb>) => Promise<T>>,
+  operations: Array<
+    ((tx: ReturnType<typeof getDb>) => Promise<T>) | BatchOperation<T>
+  >,
   name = 'batch_operation'
 ): Promise<T[]> {
   return withTransaction(async tx => {
     const results: T[] = [];
 
     for (const operation of operations) {
-      const result = await operation(tx);
+      let result: T;
+
+      // Handle both legacy function format and new BatchOperation format
+      if (typeof operation === 'function') {
+        // Legacy format: direct function
+        result = await operation(tx);
+      } else {
+        // New format: BatchOperation object
+        result = await operation.operation(tx);
+
+        // TODO: Handle syncMetadata if needed
+        // This could be used for sync queue integration in the future
+        if (operation.syncMetadata) {
+          // Log or handle sync metadata
+          // For now, we'll just execute the operation
+        }
+      }
+
       results.push(result);
     }
 

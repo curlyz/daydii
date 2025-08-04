@@ -149,18 +149,11 @@ export default [
         },
       ],
 
-      // Function length and complexity rules for code quality
-      'max-lines-per-function': [
-        'warn',
-        {
-          max: 50,
-          skipBlankLines: true,
-          skipComments: true,
-        },
-      ],
-      complexity: ['warn', { max: 10 }],
-      'max-depth': ['warn', { max: 4 }],
-      'max-params': ['warn', { max: 4 }],
+      // Function length and complexity rules disabled per user request
+      // 'max-lines-per-function': 'off',
+      // complexity: 'off',
+      // 'max-depth': 'off',
+      // 'max-params': 'off',
 
       // General code quality rules
       'prefer-const': 'error',
@@ -228,9 +221,9 @@ export default [
     files: ['**/__tests__/**/*', '**/*.test.*', '**/*.spec.*'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off', // Allow any in test files for mocking
-      'max-lines-per-function': 'off', // Test functions can be longer
+      // 'max-lines-per-function': 'off', // Already disabled globally
       // 'require-jsdoc': 'off', // Rule deprecated in ESLint 9.x
-      complexity: 'off', // Test complexity is acceptable
+      // complexity: 'off', // Already disabled globally
     },
   },
   // Exception for large existing files to allow gradual improvement
@@ -242,7 +235,7 @@ export default [
       'src/constants/sleepColors.ts',
     ],
     rules: {
-      'max-lines-per-function': 'off', // Allow existing large functions
+      // 'max-lines-per-function': 'off', // Already disabled globally
       // 'require-jsdoc': 'warn', // Rule deprecated in ESLint 9.x
     },
   },

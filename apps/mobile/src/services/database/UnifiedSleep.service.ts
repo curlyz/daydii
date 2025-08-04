@@ -127,7 +127,7 @@ class UnifiedSleepService {
 
     try {
       const newRecord: NewDailySleepRecord = {
-        id: generateId('sleep_record'),
+        id: generateId('sleepSession'),
         userId: this.userId,
         date: record.date.toISOString().split('T')[0], // YYYY-MM-DD format
 
@@ -154,7 +154,12 @@ class UnifiedSleepService {
         screenTimeBeforeBed: record.screenTimeBeforeBed,
         lastScreenUsage: record.lastScreenUsage.toISOString(),
         physicalActivity: record.physicalActivity,
-        caffeineIntake: JSON.stringify(record.caffeineIntake),
+        caffeineIntake: JSON.stringify(
+          record.caffeineIntake.map(intake => ({
+            time: intake.time.toISOString(),
+            amount: intake.amount,
+          }))
+        ),
 
         // Environmental
         roomTemperature: record.roomTemperature,
@@ -240,56 +245,63 @@ class UnifiedSleepService {
   }): Promise<DailySleepRecord[]> {
     try {
       const db = getDb();
-      let query = db
-        .select()
-        .from(dailySleepRecords)
-        .where(eq(dailySleepRecords.userId, this.userId))
-        .orderBy(desc(dailySleepRecords.date));
+
+      // Build conditions array
+      const conditions = [eq(dailySleepRecords.userId, this.userId)];
 
       // Apply filters
-      if (options?.startDate || options?.endDate) {
-        const conditions = [];
-        if (options.startDate) {
-          conditions.push(
-            gte(
-              dailySleepRecords.date,
-              options.startDate.toISOString().split('T')[0]
-            )
-          );
-        }
-        if (options.endDate) {
-          conditions.push(
-            lte(
-              dailySleepRecords.date,
-              options.endDate.toISOString().split('T')[0]
-            )
-          );
-        }
-        query = query.where(and(...conditions));
+      if (options?.startDate) {
+        conditions.push(
+          gte(
+            dailySleepRecords.date,
+            options.startDate.toISOString().split('T')[0]
+          )
+        );
       }
-
+      if (options?.endDate) {
+        conditions.push(
+          lte(
+            dailySleepRecords.date,
+            options.endDate.toISOString().split('T')[0]
+          )
+        );
+      }
       if (options?.minQuality) {
-        query = query.where(
+        conditions.push(
           gte(dailySleepRecords.sleepQuality, options.minQuality)
         );
       }
 
-      // Apply pagination
-      if (options?.limit) {
-        query = query.limit(options.limit);
-      }
-      if (options?.offset) {
-        query = query.offset(options.offset);
-      }
+      // Build the query with all conditions
+      const baseQuery = db
+        .select()
+        .from(dailySleepRecords)
+        .where(and(...conditions))
+        .orderBy(desc(dailySleepRecords.date));
 
-      const records = await query;
+      // Apply pagination if provided
+      const records = await (options?.limit && options?.offset
+        ? baseQuery.limit(options.limit).offset(options.offset)
+        : options?.limit
+          ? baseQuery.limit(options.limit)
+          : options?.offset
+            ? baseQuery.offset(options.offset)
+            : baseQuery);
 
       // Parse JSON fields for client consumption
       return records.map(record => ({
         ...record,
         caffeineIntake: record.caffeineIntake
-          ? JSON.parse(record.caffeineIntake)
-          : [],
+          ? (
+              JSON.parse(record.caffeineIntake as string) as Array<{
+                time: string;
+                amount: number;
+              }>
+            ).map((intake: { time: string; amount: number }) => ({
+              time: new Date(intake.time),
+              amount: intake.amount,
+            }))
+          : ([] as Array<{ time: Date; amount: number }>),
       }));
     } catch (error) {
       analytics.error(
@@ -329,8 +341,16 @@ class UnifiedSleepService {
       return {
         ...record[0],
         caffeineIntake: record[0].caffeineIntake
-          ? JSON.parse(record[0].caffeineIntake)
-          : [],
+          ? (
+              JSON.parse(record[0].caffeineIntake as string) as Array<{
+                time: string;
+                amount: number;
+              }>
+            ).map((intake: { time: string; amount: number }) => ({
+              time: new Date(intake.time),
+              amount: intake.amount,
+            }))
+          : ([] as Array<{ time: Date; amount: number }>),
       };
     } catch (error) {
       logger.error('Failed to get sleep record by date', error);
@@ -416,7 +436,7 @@ class UnifiedSleepService {
         consistencyScore,
         successRate,
         dominantPattern,
-        landscapePoints: JSON.stringify(landscapePoints),
+        landscapePoints: landscapePoints,
         waveAmplitude: summary.waveAmplitude,
         streakDays: summary.streakDays,
         bestDay: summary.bestDay,
@@ -533,7 +553,7 @@ class UnifiedSleepService {
         optimalSleepDuration: summary.optimalSleepDuration,
         naturalBedtime: summary.naturalBedtime.toISOString(),
         naturalWakeTime: summary.naturalWakeTime.toISOString(),
-        correlationData: JSON.stringify(summary.correlationData),
+        correlationData: summary.correlationData,
       };
 
       await db
@@ -604,15 +624,17 @@ class UnifiedSleepService {
         id:
           existingStreak.length > 0
             ? existingStreak[0].id
-            : generateId('sleep_streak'),
+            : generateId('habit'),
         userId: this.userId,
         currentStreak,
         bestStreak,
         streakType: 'sleep_goal',
-        metadata: JSON.stringify({
-          lastUpdated: new Date().toISOString(),
-          totalRecords: recentRecords.length,
-        }),
+        metadata: {
+          streakStartDate: new Date().toISOString(),
+          lastSuccessDate: new Date().toISOString(),
+          goalsMet: recentRecords.filter(r => r.wakeUpSuccess).length,
+          totalDays: recentRecords.length,
+        },
       };
 
       if (existingStreak.length > 0) {
@@ -977,13 +999,40 @@ class UnifiedSleepService {
 
       const records = await db
         .select({
-          // Sleep record fields
+          // Sleep record fields (only existing fields from schema)
           id: dailySleepRecords.id,
           userId: dailySleepRecords.userId,
           date: dailySleepRecords.date,
+          plannedBedtime: dailySleepRecords.plannedBedtime,
+          actualBedtime: dailySleepRecords.actualBedtime,
+          wakeUpGoal: dailySleepRecords.wakeUpGoal,
+          actualWakeUp: dailySleepRecords.actualWakeUp,
           sleepDuration: dailySleepRecords.sleepDuration,
-          sleepQuality: dailySleepRecords.sleepQuality,
+          sleepLatency: dailySleepRecords.sleepLatency,
+          snoozeCount: dailySleepRecords.snoozeCount,
+          snoozeTotal: dailySleepRecords.snoozeTotal,
+          wakeUpMethod: dailySleepRecords.wakeUpMethod,
           wakeUpSuccess: dailySleepRecords.wakeUpSuccess,
+          sleepQuality: dailySleepRecords.sleepQuality,
+          morningMood: dailySleepRecords.morningMood,
+          energyLevel: dailySleepRecords.energyLevel,
+          screenTimeBeforeBed: dailySleepRecords.screenTimeBeforeBed,
+          lastScreenUsage: dailySleepRecords.lastScreenUsage,
+          physicalActivity: dailySleepRecords.physicalActivity,
+          caffeineIntake: dailySleepRecords.caffeineIntake,
+          roomTemperature: dailySleepRecords.roomTemperature,
+          weatherCondition: dailySleepRecords.weatherCondition,
+          noiseLevel: dailySleepRecords.noiseLevel,
+          bedtimeRoutineCompleted: dailySleepRecords.bedtimeRoutineCompleted,
+          morningRoutineCompleted: dailySleepRecords.morningRoutineCompleted,
+          meditationTime: dailySleepRecords.meditationTime,
+          readingTime: dailySleepRecords.readingTime,
+          sleepDebt: dailySleepRecords.sleepDebt,
+          weeklyConsistency: dailySleepRecords.weeklyConsistency,
+          optimalBedtimeRecommendation:
+            dailySleepRecords.optimalBedtimeRecommendation,
+          createdAt: dailySleepRecords.createdAt,
+          updatedAt: dailySleepRecords.updatedAt,
           // User fields
           userName: users.name,
           userTimezone: users.timezone,
@@ -994,13 +1043,30 @@ class UnifiedSleepService {
         .orderBy(desc(dailySleepRecords.date))
         .limit(limit);
 
-      return records.map(record => ({
-        ...record,
-        user: {
-          name: record.userName,
-          timezone: record.userTimezone,
-        },
-      })) as any;
+      return records.map(record => {
+        const { userName, userTimezone, ...sleepRecord } = record;
+        return {
+          ...sleepRecord,
+          // Parse JSON fields for client consumption
+          caffeineIntake: record.caffeineIntake
+            ? (
+                JSON.parse(record.caffeineIntake as string) as Array<{
+                  time: string;
+                  amount: number;
+                }>
+              ).map((intake: { time: string; amount: number }) => ({
+                time: new Date(intake.time),
+                amount: intake.amount,
+              }))
+            : ([] as Array<{ time: Date; amount: number }>),
+          user: {
+            name: userName || '',
+            timezone: userTimezone || 'UTC',
+          },
+        };
+      }) as Array<
+        DailySleepRecord & { user: { name: string; timezone: string } }
+      >;
     } catch (error) {
       logger.error('Failed to get sleep records with user data', error);
       return [];

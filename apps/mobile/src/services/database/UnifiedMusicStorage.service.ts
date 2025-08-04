@@ -325,60 +325,51 @@ class UnifiedMusicStorageService {
   }): Promise<MusicAsset[]> {
     try {
       const db = getDb();
-      let query = db
-        .select()
-        .from(musicAssets)
-        .where(
-          and(
-            eq(musicAssets.userId, this.userId),
-            sql`${musicAssets.localPath} IS NOT NULL`
-          )
-        );
+
+      // Build conditions array
+      const conditions = [
+        eq(musicAssets.userId, this.userId),
+        sql`${musicAssets.localPath} IS NOT NULL`,
+      ];
 
       // Apply filters
       if (options?.category) {
-        query = query.where(
-          and(
-            eq(musicAssets.userId, this.userId),
-            eq(musicAssets.category, options.category),
-            sql`${musicAssets.localPath} IS NOT NULL`
-          )
-        );
+        conditions.push(eq(musicAssets.category, options.category));
       }
 
       if (options?.favoritesOnly) {
-        query = query.where(
-          and(
-            eq(musicAssets.userId, this.userId),
-            eq(musicAssets.isFavorite, true),
-            sql`${musicAssets.localPath} IS NOT NULL`
-          )
-        );
+        conditions.push(eq(musicAssets.isFavorite, true));
       }
 
-      // Apply sorting
+      // Determine sorting
+      let orderByClause;
       switch (options?.sortBy) {
         case 'playCount':
-          query = query.orderBy(desc(musicAssets.playCount));
+          orderByClause = desc(musicAssets.playCount);
           break;
         case 'title':
-          query = query.orderBy(asc(musicAssets.title));
+          orderByClause = asc(musicAssets.title);
           break;
         case 'downloadedAt':
-          query = query.orderBy(desc(musicAssets.downloadedAt));
+          orderByClause = desc(musicAssets.downloadedAt);
           break;
         case 'lastAccessed':
         default:
-          query = query.orderBy(desc(musicAssets.lastAccessedAt));
+          orderByClause = desc(musicAssets.lastAccessedAt);
           break;
       }
 
-      // Apply limit
-      if (options?.limit) {
-        query = query.limit(options.limit);
-      }
+      // Build complete query
+      const baseQuery = db
+        .select()
+        .from(musicAssets)
+        .where(and(...conditions))
+        .orderBy(orderByClause);
 
-      const assets = await query;
+      // Apply limit if provided
+      const assets = await (options?.limit
+        ? baseQuery.limit(options.limit)
+        : baseQuery);
 
       logger.debug('Retrieved downloaded music', {
         count: assets.length,
@@ -648,33 +639,24 @@ class UnifiedMusicStorageService {
       const maxAge = Date.now() - maxAgeInDays * 24 * 60 * 60 * 1000;
       const maxSizeInBytes = maxSizeInMB * 1024 * 1024;
 
-      // Find candidates for deletion
-      let deletionQuery = db
-        .select()
-        .from(musicAssets)
-        .where(
-          and(
-            eq(musicAssets.userId, this.userId),
-            sql`${musicAssets.localPath} IS NOT NULL`,
-            sql`${musicAssets.lastAccessedAt} < ${new Date(maxAge).toISOString()}`
-          )
-        );
+      // Build deletion conditions
+      const deletionConditions = [
+        eq(musicAssets.userId, this.userId),
+        sql`${musicAssets.localPath} IS NOT NULL`,
+        sql`${musicAssets.lastAccessedAt} < ${new Date(maxAge).toISOString()}`,
+      ];
 
       // Exclude favorites if specified
       if (keepFavorites) {
-        deletionQuery = deletionQuery.where(
-          and(
-            eq(musicAssets.userId, this.userId),
-            eq(musicAssets.isFavorite, false),
-            sql`${musicAssets.localPath} IS NOT NULL`,
-            sql`${musicAssets.lastAccessedAt} < ${new Date(maxAge).toISOString()}`
-          )
-        );
+        deletionConditions.push(eq(musicAssets.isFavorite, false));
       }
 
-      let candidates = await deletionQuery.orderBy(
-        asc(musicAssets.lastAccessedAt)
-      );
+      // Find candidates for deletion
+      let candidates = await db
+        .select()
+        .from(musicAssets)
+        .where(and(...deletionConditions))
+        .orderBy(asc(musicAssets.lastAccessedAt));
 
       // Exclude top played tracks if specified
       if (keepTopPlayed > 0) {

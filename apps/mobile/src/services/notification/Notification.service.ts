@@ -261,7 +261,7 @@ class NotificationService {
     if (!TaskManager.isTaskDefined(ALARM_BACKGROUND_TASK)) {
       TaskManager.defineTask(ALARM_BACKGROUND_TASK, async ({ data, error }) => {
         if (error) {
-          logger.error('Alarm background task error', error);
+          logger.error('Alarm background task error', new Error(error.message));
           return;
         }
         logger.debug('Alarm background task executing', { data });
@@ -274,7 +274,10 @@ class NotificationService {
         NOTIFICATION_BACKGROUND_TASK,
         async ({ data, error }) => {
           if (error) {
-            logger.error('Notification background task error', error);
+            logger.error(
+              'Notification background task error',
+              new Error(error.message)
+            );
             return;
           }
           logger.debug('Notification background task executing', { data });

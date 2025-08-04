@@ -318,9 +318,7 @@ export const dailySleepRecords = sqliteTable('daily_sleep_records', {
   screenTimeBeforeBed: integer('screen_time_before_bed').notNull().default(0), // minutes
   lastScreenUsage: text('last_screen_usage').notNull(), // ISO timestamp
   physicalActivity: integer('physical_activity').notNull().default(0), // minutes of exercise
-  caffeineIntake: text('caffeine_intake', { mode: 'json' }).$type<
-    Array<{ time: Date; amount: number }>
-  >(),
+  caffeineIntake: text('caffeine_intake', { mode: 'json' }),
 
   // Environmental
   roomTemperature: real('room_temperature'),

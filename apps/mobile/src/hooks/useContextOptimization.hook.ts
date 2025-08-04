@@ -175,7 +175,7 @@ export const useBatchedUpdates = () => {
 /**
  * Stable reference hook to prevent unnecessary re-renders from function props
  */
-export const useStableCallback = <T extends (...args: any[]) => any>(
+export const useStableCallback = <T extends (...args: unknown[]) => unknown>(
   callback: T,
   deps: React.DependencyList
 ): T => {
@@ -186,7 +186,7 @@ export const useStableCallback = <T extends (...args: any[]) => any>(
 /**
  * Memoized props to prevent child re-renders
  */
-export const useMemoizedProps = <T extends Record<string, any>>(
+export const useMemoizedProps = <T extends Record<string, unknown>>(
   props: T,
   keys?: (keyof T)[]
 ): T => {

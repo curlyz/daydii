@@ -280,7 +280,7 @@ describe('GlassCheckbox', () => {
     });
 
     it('applies custom title styles', () => {
-      const customTitleStyle = { fontWeight: 'bold' };
+      const customTitleStyle = { fontWeight: 'bold' as const };
 
       render(
         <GlassCheckbox

@@ -29,6 +29,11 @@ export interface UIColors {
   muted: string;
   borderFlat: string;
 
+  // Glass-specific properties for glass components
+  glassBackground: string;
+  glassBorder: string;
+  textPrimary: string;
+
   // Flat properties
   textFlat: string;
   textSecondary: string;
@@ -129,6 +134,11 @@ export const useUIColors = (): UIColors => {
       destructive: '#dc2626', // Destructive/danger color
       muted: '#6b7280', // Muted elements
       borderFlat: '#374151', // Border color for dark theme
+
+      // Glass-specific properties for glass components
+      glassBackground: 'rgba(255, 255, 255, 0.08)', // Standard glass background
+      glassBorder: 'rgba(255, 255, 255, 0.15)', // Standard glass border
+      textPrimary: '#ffffff', // Primary text color
 
       // Flat properties for simple component usage (CreateClub, etc.)
       textFlat: '#ffffff', // Primary text color for dark theme

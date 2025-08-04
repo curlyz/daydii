@@ -27,7 +27,10 @@ interface AppLogoProps {
 }
 
 // Extract color scheme logic to reduce function length
-const getColorScheme = (variant: 'default' | 'monochrome' | 'glass', currentGradient: import('../../contexts/Background.context').AnimatedBackgroundGradient) => {
+const getColorScheme = (
+  variant: 'default' | 'monochrome' | 'glass',
+  currentGradient: import('../../contexts/Background.context').AnimatedBackgroundGradient
+) => {
   switch (variant) {
     case 'monochrome':
       return {
@@ -37,7 +40,7 @@ const getColorScheme = (variant: 'default' | 'monochrome' | 'glass', currentGrad
       };
     case 'glass':
       return {
-        sunGradient: currentGradient.colors,
+        sunGradient: currentGradient.colors.map(color => String(color)),
         raysColor: 'rgba(255, 255, 255, 0.9)',
         horizonColor: 'rgba(255, 255, 255, 0.6)',
       };
@@ -98,7 +101,14 @@ const useLogoAnimations = (animated: boolean) => {
 };
 
 // Extract SVG rendering to reduce function length
-const renderLogoSVG = (size: number, colors: { sunGradient: readonly string[]; raysColor: string; horizonColor: string }) => (
+const renderLogoSVG = (
+  size: number,
+  colors: {
+    sunGradient: readonly string[];
+    raysColor: string;
+    horizonColor: string;
+  }
+) => (
   <Svg width={size} height={size} viewBox="0 0 100 100">
     <Defs>
       <LinearGradient id="sunGradient" x1="0%" y1="0%" x2="0%" y2="100%">

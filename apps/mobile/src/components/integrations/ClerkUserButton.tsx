@@ -21,15 +21,15 @@ const getUserInitials = (isSignedIn: boolean, user: unknown): string => {
   if (userObj.firstName && userObj.lastName) {
     return `${userObj.firstName[0]}${userObj.lastName[0]}`.toUpperCase();
   }
-  
+
   if (userObj.firstName) {
     return userObj.firstName[0].toUpperCase();
   }
-  
+
   if (userObj.emailAddresses?.[0]?.emailAddress) {
     return userObj.emailAddresses[0].emailAddress[0].toUpperCase();
   }
-  
+
   return '?';
 };
 

@@ -46,17 +46,18 @@ const GlassLoadingSpinner: React.FC<GlassLoadingSpinnerProps> = ({
     {
       width: containerSize,
       height: containerSize,
-      backgroundColor: showBackground
-        ? uiColors.glassBackground
-        : 'transparent',
-      borderColor: showBackground ? uiColors.glassBorder : 'transparent',
+      backgroundColor: showBackground ? uiColors.background : 'transparent',
+      borderColor: showBackground ? uiColors.border.primary : 'transparent',
     },
   ];
 
   return (
     <View style={containerStyle}>
       <Animated.View style={animatedStyle}>
-        <ActivityIndicator size={spinnerSize} color={uiColors.textPrimary} />
+        <ActivityIndicator
+          size={spinnerSize as 'small' | 'large'}
+          color={uiColors.text.primary}
+        />
       </Animated.View>
     </View>
   );

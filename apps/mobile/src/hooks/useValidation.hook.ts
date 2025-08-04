@@ -3,7 +3,11 @@
  */
 
 import { useState, useCallback } from 'react';
-import { validateAlarmName, isValidEmail, sanitizeInput } from '@/utils/validation';
+import {
+  validateAlarmName,
+  isValidEmail,
+  sanitizeInput,
+} from '@/utils/validation';
 
 interface ValidationResult {
   isValid: boolean;
@@ -24,7 +28,9 @@ export interface ClubValidation {
   errors: Partial<Record<keyof ClubFormData, string>>;
   isValid: boolean;
   setValue: (field: keyof ClubFormData, value: string) => void;
-  handleSubmit: (onSubmit: (data: ClubFormData) => Promise<void>) => Promise<void>;
+  handleSubmit: (
+    onSubmit: (data: ClubFormData) => Promise<void>
+  ) => Promise<void>;
   reset: () => void;
 }
 
@@ -35,12 +41,12 @@ export const useValidation = () => {
   const validateClubName = useCallback((name: string): ValidationResult => {
     const sanitized = sanitizeInput(name);
     const isValidName = validateAlarmName(sanitized); // Reuse alarm name validation
-    
+
     const result = {
       isValid: isValidName,
-      errors: isValidName ? [] : ['Club name must be between 1-50 characters']
+      errors: isValidName ? [] : ['Club name must be between 1-50 characters'],
     };
-    
+
     setIsValid(result.isValid);
     setErrors(result.errors);
     return result;
@@ -49,9 +55,9 @@ export const useValidation = () => {
   const validateEmail = useCallback((email: string): ValidationResult => {
     const result = {
       isValid: isValidEmail(email),
-      errors: isValidEmail(email) ? [] : ['Invalid email format']
+      errors: isValidEmail(email) ? [] : ['Invalid email format'],
     };
-    
+
     setIsValid(result.isValid);
     setErrors(result.errors);
     return result;
@@ -67,49 +73,59 @@ export const useValidation = () => {
     validateEmail,
     clearErrors,
     errors,
-    isValid
+    isValid,
   };
 };
 
-export const useClubValidation = (initialValues: ClubFormData): ClubValidation => {
+export const useClubValidation = (
+  initialValues: ClubFormData
+): ClubValidation => {
   const [values, setValues] = useState<ClubFormData>(initialValues);
-  const [errors, setErrors] = useState<Partial<Record<keyof ClubFormData, string>>>({});
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof ClubFormData, string>>
+  >({});
   const [isValid, setIsValid] = useState(true);
 
-  const setValue = useCallback((field: keyof ClubFormData, value: string) => {
-    setValues(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  }, [errors]);
+  const setValue = useCallback(
+    (field: keyof ClubFormData, value: string) => {
+      setValues(prev => ({ ...prev, [field]: value }));
+      // Clear error when user starts typing
+      if (errors[field]) {
+        setErrors(prev => ({ ...prev, [field]: undefined }));
+      }
+    },
+    [errors]
+  );
 
-  const handleSubmit = useCallback(async (onSubmit: (data: ClubFormData) => Promise<void>) => {
-    const newErrors: Partial<Record<keyof ClubFormData, string>> = {};
-    
-    // Basic validation
-    if (!values.name.trim()) {
-      newErrors.name = 'Club name is required';
-    } else if (!validateAlarmName(values.name)) {
-      newErrors.name = 'Club name must be between 1-50 characters';
-    }
+  const handleSubmit = useCallback(
+    async (onSubmit: (data: ClubFormData) => Promise<void>) => {
+      const newErrors: Partial<Record<keyof ClubFormData, string>> = {};
 
-    if (!values.description.trim()) {
-      newErrors.description = 'Description is required';
-    }
+      // Basic validation
+      if (!values.name.trim()) {
+        newErrors.name = 'Club name is required';
+      } else if (!validateAlarmName(values.name)) {
+        newErrors.name = 'Club name must be between 1-50 characters';
+      }
 
-    if (!values.locationDescription.trim()) {
-      newErrors.locationDescription = 'Location is required';
-    }
+      if (!values.description.trim()) {
+        newErrors.description = 'Description is required';
+      }
 
-    setErrors(newErrors);
-    const hasErrors = Object.keys(newErrors).length > 0;
-    setIsValid(!hasErrors);
+      if (!values.locationDescription.trim()) {
+        newErrors.locationDescription = 'Location is required';
+      }
 
-    if (!hasErrors) {
-      await onSubmit(values);
-    }
-  }, [values]);
+      setErrors(newErrors);
+      const hasErrors = Object.keys(newErrors).length > 0;
+      setIsValid(!hasErrors);
+
+      if (!hasErrors) {
+        await onSubmit(values);
+      }
+    },
+    [values]
+  );
 
   const reset = useCallback(() => {
     setValues(initialValues);
@@ -123,6 +139,6 @@ export const useClubValidation = (initialValues: ClubFormData): ClubValidation =
     isValid,
     setValue,
     handleSubmit,
-    reset
+    reset,
   };
 };
