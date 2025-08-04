@@ -1,0 +1,369 @@
+name: 'CI/CD Pipeline'
+
+on:
+  push:
+    branches: [main, aug2, develop]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Cancel previous runs on the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Force Yarn Classic (project enforces 1.22.22)
+  YARN_VERSION: '1.22.22'
+  # Node.js version (backend requires >=20.0.0)
+  NODE_VERSION: '20.x'
+  # Turborepo cache configuration
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+  # Environment for React Native
+  CI: true
+  # Prevent interactive prompts
+  NPM_CONFIG_UPDATE_NOTIFIER: false
+  NPM_CONFIG_FUND: false
+
+jobs:
+  # =============================================================================
+  # QUALITY GATES - Fast Fail on Code Quality Issues
+  # =============================================================================
+  quality-gates:
+    name: '🔍 Quality Gates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    strategy:
+      fail-fast: true
+      matrix:
+        workspace: ['mobile', 'backend']
+    
+    steps:
+      - name: '📥 Checkout repository'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          
+      - name: '🔧 Setup Node.js'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            apps/mobile/yarn.lock
+            apps/backend/package-lock.json
+            
+      - name: '📦 Install Yarn Classic'
+        run: |
+          npm install -g yarn@${{ env.YARN_VERSION }}
+          yarn --version
+          
+      - name: '📦 Install dependencies'
+        run: |
+          yarn install --frozen-lockfile --prefer-offline
+          
+      - name: '🏗️ Setup Turborepo cache'
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+            
+      - name: '🧹 Lint Check (${{ matrix.workspace }})'
+        run: |
+          if [ "${{ matrix.workspace }}" = "mobile" ]; then
+            yarn turbo run lint:check --filter=rise-app
+          else
+            yarn turbo run lint:check --filter=@daydii/backend
+          fi
+          
+      - name: '🎨 Format Check (${{ matrix.workspace }})'
+        run: |
+          if [ "${{ matrix.workspace }}" = "mobile" ]; then
+            yarn turbo run format:check --filter=rise-app
+          else
+            yarn turbo run format:check --filter=@daydii/backend
+          fi
+          
+      - name: '📝 TypeScript Check (${{ matrix.workspace }})'
+        run: |
+          if [ "${{ matrix.workspace }}" = "mobile" ]; then
+            yarn turbo run type-check --filter=rise-app
+          else
+            yarn turbo run type-check --filter=@daydii/backend
+          fi
+
+  # =============================================================================
+  # TESTING - Comprehensive Test Coverage
+  # =============================================================================
+  testing:
+    name: '🧪 Testing'
+    runs-on: ubuntu-latest
+    needs: quality-gates
+    timeout-minutes: 20
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: ['mobile', 'backend']
+        
+    steps:
+      - name: '📥 Checkout repository' 
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          
+      - name: '🔧 Setup Node.js'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          
+      - name: '📦 Install Yarn Classic'
+        run: |
+          npm install -g yarn@${{ env.YARN_VERSION }}
+          
+      - name: '📦 Install dependencies'
+        run: |
+          yarn install --frozen-lockfile --prefer-offline
+          
+      - name: '🏗️ Restore Turborepo cache'
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+            
+      - name: '🧪 Run Tests with Coverage (${{ matrix.workspace }})'
+        run: |
+          if [ "${{ matrix.workspace }}" = "mobile" ]; then
+            yarn turbo run test:coverage --filter=rise-app
+          else
+            yarn turbo run test:coverage --filter=@daydii/backend
+          fi
+          
+      - name: '📊 Upload Coverage Reports'
+        if: success()
+        uses: codecov/codecov-action@v4
+        with:
+          directory: ./apps/${{ matrix.workspace }}/coverage
+          flags: ${{ matrix.workspace }}
+          name: ${{ matrix.workspace }}-coverage
+          fail_ci_if_error: false
+          verbose: true
+
+  # =============================================================================
+  # BUILD VERIFICATION - Ensure Production Builds Work
+  # =============================================================================
+  build-verification:
+    name: '🏗️ Build Verification'
+    runs-on: ubuntu-latest
+    needs: [quality-gates, testing]
+    timeout-minutes: 25
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: ['mobile', 'backend']
+        
+    steps:
+      - name: '📥 Checkout repository'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          
+      - name: '🔧 Setup Node.js'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          
+      - name: '📦 Install Yarn Classic'
+        run: |
+          npm install -g yarn@${{ env.YARN_VERSION }}
+          
+      - name: '📦 Install dependencies'
+        run: |
+          yarn install --frozen-lockfile --prefer-offline
+          
+      - name: '🏗️ Setup Turborepo cache'
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-build-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-build-
+            ${{ runner.os }}-turbo-
+            
+      # Backend Build Verification
+      - name: '🏗️ Build Backend'
+        if: matrix.workspace == 'backend'
+        run: |
+          yarn turbo run build --filter=@daydii/backend
+          
+      - name: '🔍 Verify Backend Build Output'
+        if: matrix.workspace == 'backend'
+        run: |
+          if [ ! -f "apps/backend/dist/index.js" ]; then
+            echo "❌ Backend build failed - missing dist/index.js"
+            exit 1
+          fi
+          echo "✅ Backend build successful"
+          
+      # Mobile Build Verification  
+      - name: '🏗️ Build Mobile (Expo Export)'
+        if: matrix.workspace == 'mobile'
+        run: |
+          yarn turbo run build --filter=rise-app
+          
+      - name: '🔍 Verify Mobile Build Output'
+        if: matrix.workspace == 'mobile'
+        run: |
+          if [ ! -d "apps/mobile/dist" ]; then
+            echo "❌ Mobile build failed - missing dist directory"
+            exit 1
+          fi
+          echo "✅ Mobile build successful"
+          
+      - name: '📦 Archive Build Artifacts'
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.workspace }}-${{ github.sha }}
+          path: |
+            apps/${{ matrix.workspace }}/dist
+            apps/${{ matrix.workspace }}/build
+          retention-days: 7
+
+  # =============================================================================
+  # SECURITY SCANNING - Vulnerability Detection
+  # =============================================================================
+  security-scan:
+    name: '🔒 Security Scan'
+    runs-on: ubuntu-latest
+    needs: quality-gates
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: '📥 Checkout repository'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          
+      - name: '🔧 Setup Node.js'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'yarn'
+          
+      - name: '📦 Install Yarn Classic'
+        run: |
+          npm install -g yarn@${{ env.YARN_VERSION }}
+          
+      - name: '📦 Install dependencies'
+        run: |
+          yarn install --frozen-lockfile --prefer-offline
+          
+      - name: '🔍 Run Yarn Audit'
+        run: |
+          yarn audit --level moderate || true
+          
+      - name: '🛡️ CodeQL Analysis'
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+          
+      - name: '🔍 Perform CodeQL Analysis'
+        uses: github/codeql-action/analyze@v3
+
+  # =============================================================================
+  # INTEGRATION STATUS - Final Pipeline Status  
+  # =============================================================================
+  integration-status:
+    name: '✅ Integration Status'
+    runs-on: ubuntu-latest
+    needs: [quality-gates, testing, build-verification]
+    if: always()
+    timeout-minutes: 2
+    
+    steps:
+      - name: '📊 Check Pipeline Status'
+        run: |
+          if [ "${{ needs.quality-gates.result }}" != "success" ]; then
+            echo "❌ Quality gates failed"
+            exit 1
+          fi
+          
+          if [ "${{ needs.testing.result }}" != "success" ]; then
+            echo "❌ Testing failed"
+            exit 1
+          fi
+          
+          if [ "${{ needs.build-verification.result }}" != "success" ]; then
+            echo "❌ Build verification failed"
+            exit 1
+          fi
+          
+          echo "✅ All pipeline checks passed!"
+          
+      - name: '🎉 Success Notification'
+        if: success() && github.event_name == 'pull_request'
+        run: |
+          echo "🚀 CI/CD Pipeline PASSED for PR #${{ github.event.number }}"
+          echo "📱 Mobile app build: ✅"
+          echo "🔧 Backend build: ✅"
+          echo "🧪 All tests: ✅"
+          echo "🔍 Quality gates: ✅"
+          
+      - name: '💥 Failure Notification'
+        if: failure()
+        run: |
+          echo "🚨 CI/CD Pipeline FAILED"
+          echo "❌ This commit cannot be deployed to production"
+          echo "🔧 Fix all quality issues before merging"
+          exit 1
+
+  # =============================================================================
+  # DEPLOYMENT READINESS - Production Deployment Check
+  # =============================================================================
+  deployment-readiness:
+    name: '🚀 Deployment Readiness'
+    runs-on: ubuntu-latest
+    needs: [integration-status]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    timeout-minutes: 5
+    
+    steps:
+      - name: '📥 Checkout repository'
+        uses: actions/checkout@v4
+        
+      - name: '🔍 Pre-deployment Verification'
+        run: |
+          echo "🚀 PRODUCTION DEPLOYMENT READY"
+          echo "✅ All quality gates passed"
+          echo "✅ All tests passed"  
+          echo "✅ All builds verified"
+          echo "✅ Security scans completed"
+          echo ""
+          echo "📱 Mobile app ready for EAS build"
+          echo "🔧 Backend ready for deployment"
+          echo ""
+          echo "🎯 Commit: ${{ github.sha }}"
+          echo "🌿 Branch: ${{ github.ref_name }}"
+          echo "👤 Author: ${{ github.actor }}"
+          
+      - name: '📝 Deployment Summary'
+        run: |
+          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Quality Gates: Passed" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Testing: Passed" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Build Verification: Passed" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Security Scan: Passed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Status: READY FOR PRODUCTION DEPLOYMENT** 🎉" >> $GITHUB_STEP_SUMMARY

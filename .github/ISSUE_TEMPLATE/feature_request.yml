@@ -1,0 +1,235 @@
+name: ✨ Feature Request
+description: Suggest a new feature or enhancement for Daydii
+title: "✨ [FEATURE]: "
+labels: 
+  - "enhancement"
+  - "needs-triage"
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## ✨ Feature Request
+        
+        Thank you for suggesting a new feature! Please provide detailed information to help us understand your request.
+        
+        **Before submitting:**
+        - [ ] Search existing issues to avoid duplicates
+        - [ ] Consider if this aligns with Daydii's wellness focus
+        - [ ] Think about user experience implications
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 🎯 Component
+      description: Which part of the app should this feature be added to?
+      options:
+        - Sleep Tracking & Smart Alarms
+        - Habit Building & Tracking
+        - Focus Sessions & Meditation
+        - Sports Community & Discovery
+        - User Profile & Settings
+        - Analytics & Insights
+        - Notifications & Reminders
+        - Authentication & Security
+        - Onboarding & UX
+        - Backend API
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 🚀 Priority
+      description: How important is this feature?
+      options:
+        - Critical - Core functionality
+        - High - Important enhancement
+        - Medium - Nice to have
+        - Low - Minor improvement
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 🎯 Problem Statement
+      description: What problem does this feature solve?
+      placeholder: |
+        Describe the problem or pain point this feature would address.
+        For example: "Users currently struggle with..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 💡 Proposed Solution
+      description: Describe your ideal solution
+      placeholder: |
+        Describe how you envision this feature working.
+        Be as specific as possible about the user experience.
+    validations:
+      required: true
+
+  - type: textarea
+    id: user_story
+    attributes:
+      label: 👤 User Story
+      description: Write this as a user story
+      placeholder: |
+        As a [type of user],
+        I want [some goal/feature],
+        So that [some reason/benefit].
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: ✅ Acceptance Criteria
+      description: What specific criteria must be met for this feature to be complete?
+      placeholder: |
+        - [ ] User can...
+        - [ ] System should...
+        - [ ] When... then...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: user_type
+    attributes:
+      label: 👥 Target Users
+      description: Who would primarily use this feature?
+      multiple: true
+      options:
+        - All users
+        - New users/onboarding
+        - Sleep-focused users
+        - Habit-building users
+        - Fitness/sports users
+        - Focus/meditation users
+        - Premium subscribers
+        - Power users
+    validations:
+      required: true
+
+  - type: textarea
+    id: mockups
+    attributes:
+      label: 🎨 Design Ideas/Mockups
+      description: Any visual ideas, mockups, or design references
+      placeholder: |
+        - Attach mockups, wireframes, or sketches
+        - Reference other apps or UI patterns
+        - Describe visual/interaction ideas
+    validations:
+      required: false
+
+  - type: textarea
+    id: technical_considerations
+    attributes:
+      label: 🔧 Technical Considerations
+      description: Any technical aspects to consider
+      placeholder: |
+        - Performance implications
+        - Platform-specific considerations (iOS/Android)
+        - Backend requirements
+        - Third-party integrations
+        - Security considerations
+    validations:
+      required: false
+
+  - type: dropdown
+    id: business_impact
+    attributes:
+      label: 📊 Business Impact
+      description: What's the potential business impact?
+      options:
+        - High - Drives user acquisition/retention
+        - Medium - Improves user experience
+        - Low - Nice quality of life improvement
+        - Unknown
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 🔄 Alternative Solutions
+      description: What other solutions have you considered?
+      placeholder: |
+        - Alternative approaches
+        - Workarounds currently used
+        - Why the proposed solution is better
+    validations:
+      required: false
+
+  - type: textarea
+    id: use_cases
+    attributes:
+      label: 🎭 Use Cases
+      description: Specific scenarios where this feature would be useful
+      placeholder: |
+        1. When a user wants to...
+        2. During the morning routine...
+        3. For tracking progress...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 📱 Platform
+      description: Which platforms should this feature support?
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - Web (future)
+        - Backend API
+        - All platforms
+    validations:
+      required: true
+
+  - type: textarea
+    id: success_metrics
+    attributes:
+      label: 📈 Success Metrics
+      description: How would you measure the success of this feature?
+      placeholder: |
+        - User engagement metrics
+        - Feature adoption rate
+        - User satisfaction scores
+        - Business metrics
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: 🔍 Additional Context
+      description: Any other context, research, or information
+      placeholder: |
+        - User research or feedback
+        - Market research
+        - Competitive analysis
+        - References or inspiration
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: ✅ Pre-submission Checklist
+      description: Please confirm the following
+      options:
+        - label: I have searched existing issues and this is not a duplicate
+          required: true
+        - label: This feature aligns with Daydii's wellness and productivity focus
+          required: true
+        - label: I have provided clear acceptance criteria
+          required: true
+        - label: I have considered the user experience implications
+          required: true

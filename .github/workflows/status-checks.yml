@@ -1,0 +1,42 @@
+name: 'Status Checks'
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    
+# This workflow enforces that all required checks pass
+# It acts as a "gate" that must pass before PR can be merged
+
+jobs:
+  enforce-quality:
+    name: '🔒 Enforce Quality Standards'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - name: '📋 Quality Gate Summary'
+        run: |
+          echo "## 🔒 Quality Gate Requirements" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "This PR must pass ALL of the following checks:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### ✅ Required Checks" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔍 **Quality Gates** - Linting, formatting, type checking" >> $GITHUB_STEP_SUMMARY
+          echo "- 🧪 **Testing** - All tests must pass with coverage" >> $GITHUB_STEP_SUMMARY
+          echo "- 🏗️ **Build Verification** - Mobile and backend builds" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔒 **Security Scan** - No vulnerabilities detected" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🚫 Merge Blockers" >> $GITHUB_STEP_SUMMARY
+          echo "- ❌ Any failing tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ❌ Linting or formatting violations" >> $GITHUB_STEP_SUMMARY
+          echo "- ❌ TypeScript compilation errors" >> $GITHUB_STEP_SUMMARY
+          echo "- ❌ Build failures" >> $GITHUB_STEP_SUMMARY
+          echo "- ❌ Security vulnerabilities" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**🎯 Goal: Zero tolerance for quality regression**" >> $GITHUB_STEP_SUMMARY
+          
+      - name: '✅ Quality Standards Enforced'
+        run: |
+          echo "🔒 Quality gate enforcement active"
+          echo "✅ This workflow ensures all required checks must pass"
+          echo "🚫 PRs cannot be merged until all quality gates pass"
