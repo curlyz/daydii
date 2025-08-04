@@ -50,6 +50,7 @@ const GlassSportCard: React.FC<GlassSportCardProps> = ({
       basketball: 'basketball',
       volleyball: 'american-football',
       swimming: 'water',
+      fitness: 'fitness',
       hiking: 'trail-sign',
       yoga: 'leaf',
       soccer: 'football',

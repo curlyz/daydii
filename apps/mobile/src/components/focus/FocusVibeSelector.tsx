@@ -110,11 +110,11 @@ const VibeCard = React.memo<VibeCardProps>(
                     : 'transparent',
                   borderWidth: isSelected ? 2 : 0,
                 },
-              ] as any
+              ] as ViewStyle[]
             }
           >
             <Icon
-              name={vibe.icon as any}
+              name={vibe.icon as import('@/components/icons/IconManager').IconName}
               size={24}
               color={
                 isSelected

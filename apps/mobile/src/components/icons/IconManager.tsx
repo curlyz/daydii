@@ -45,6 +45,7 @@ export type IconName =
   | 'leaf'
   | 'location'
   | 'location-outline'
+  | 'lock'
   | 'lock-closed'
   | 'lock-closed-outline'
   | 'logo-apple'
@@ -117,7 +118,7 @@ export const Icon: React.FC<IconProps> = ({
   color = '#000',
   style,
 }) => {
-  return <IoniconsAll name={name} size={size} color={color} style={style} />;
+  return <IoniconsAll name={name as keyof typeof IoniconsAll.glyphMap} size={size} color={color} style={style} />;
 };
 
 /**

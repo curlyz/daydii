@@ -6,6 +6,33 @@ import { useModalNavigation } from '../../contexts/ModalNavigation.context';
 import AuthModal from '../../screens/auth/Auth.screen';
 import * as Haptics from 'expo-haptics';
 
+// Extract initials calculation to reduce complexity
+const getUserInitials = (isSignedIn: boolean, user: unknown): string => {
+  if (!isSignedIn || !user || typeof user !== 'object') {
+    return '?';
+  }
+
+  const userObj = user as {
+    firstName?: string;
+    lastName?: string;
+    emailAddresses?: Array<{ emailAddress: string }>;
+  };
+
+  if (userObj.firstName && userObj.lastName) {
+    return `${userObj.firstName[0]}${userObj.lastName[0]}`.toUpperCase();
+  }
+  
+  if (userObj.firstName) {
+    return userObj.firstName[0].toUpperCase();
+  }
+  
+  if (userObj.emailAddresses?.[0]?.emailAddress) {
+    return userObj.emailAddresses[0].emailAddress[0].toUpperCase();
+  }
+  
+  return '?';
+};
+
 const ClerkUserButton: React.FC = () => {
   const { isSignedIn, user } = useUser();
   const { signOut } = useAuth();
@@ -16,23 +43,14 @@ const ClerkUserButton: React.FC = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     if (!isSignedIn) {
-      // Show auth modal
       presentModal(<AuthModal />, 'auth');
     } else {
-      // For now, just sign out on press
       // TODO: Show profile menu modal instead
       signOut();
     }
   };
 
-  const initials =
-    isSignedIn && user
-      ? user?.firstName && user?.lastName
-        ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
-        : user?.firstName
-          ? user.firstName[0].toUpperCase()
-          : user?.emailAddresses[0]?.emailAddress[0].toUpperCase() || '?'
-      : '?';
+  const initials = getUserInitials(isSignedIn, user);
 
   return (
     <TouchableOpacity

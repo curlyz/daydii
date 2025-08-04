@@ -24,14 +24,7 @@ export const useCreateClubState = (defaultLocation?: {
 
   // Reset form function
   const resetForm = () => {
-    validation.reset({
-      name: '',
-      description: '',
-      locationDescription: '',
-      city: defaultLocation?.city || 'Thành phố Hồ Chí Minh',
-      ward: defaultLocation?.ward || '',
-      maxMembers: '',
-    });
+    validation.reset();
     setSelectedSport('running');
     setIsPublic(true);
     setRequiresApproval(false);

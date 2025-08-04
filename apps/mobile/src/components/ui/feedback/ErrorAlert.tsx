@@ -27,7 +27,7 @@ interface ErrorAlertProps {
   autoHide?: boolean;
   autoHideDelay?: number;
   position?: 'top' | 'bottom' | 'center';
-  style?: any;
+  style?: import('react-native').ViewStyle;
 }
 
 export const ErrorAlert: React.FC<ErrorAlertProps> = ({
@@ -256,7 +256,7 @@ export const ErrorAlert: React.FC<ErrorAlertProps> = ({
  */
 interface InlineErrorProps {
   error: AppError | null;
-  style?: any;
+  style?: import('react-native').ViewStyle;
 }
 
 export const InlineError: React.FC<InlineErrorProps> = ({ error, style }) => {

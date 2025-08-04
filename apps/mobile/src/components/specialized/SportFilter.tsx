@@ -65,7 +65,7 @@ const GlassSportFilter: React.FC<GlassSportFilterProps> = ({
       {
         id: 'individual',
         name: 'Individual',
-        icon: 'person',
+        icon: 'person-outline',
         sports: [
           'running',
           'cycling',

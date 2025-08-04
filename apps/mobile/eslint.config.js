@@ -177,18 +177,19 @@ export default [
       // Documentation requirements - JSDoc rules deprecated in ESLint 9.x
       // Use @typescript-eslint/prefer-function-type or external JSDoc plugin if needed
 
-      // Custom rule to catch direct .value access during render (the crash we just fixed!)
+      // Custom rule to catch direct shared value .value access during render (the crash we just fixed!)
+      // Note: This rule specifically targets reanimated shared values, not regular object properties
       'no-restricted-syntax': [
         'error',
         {
           selector:
-            'JSXElement > JSXExpressionContainer > MemberExpression[property.name="value"]',
+            'JSXElement > JSXExpressionContainer > MemberExpression[object.name=/^(.*Animation|.*Anim|.*SharedValue|.*Opacity|.*Scale|.*Translation|.*Progress)$/][property.name="value"]',
           message:
             'Avoid accessing shared value .value property directly in JSX. Use useAnimatedStyle or useState instead to prevent render-time crashes.',
         },
         {
           selector:
-            'VariableDeclarator[init.type="MemberExpression"][init.property.name="value"]',
+            'VariableDeclarator[init.type="MemberExpression"][init.object.name=/^(.*Animation|.*Anim|.*SharedValue|.*Opacity|.*Scale|.*Translation|.*Progress)$/][init.property.name="value"]',
           message:
             'Avoid accessing shared value .value property during component render. Move to useAnimatedStyle or use useState for non-animated values.',
         },

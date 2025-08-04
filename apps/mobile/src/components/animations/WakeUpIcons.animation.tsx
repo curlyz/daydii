@@ -292,7 +292,7 @@ const AnimatedRaindrop: React.FC<{
   position: { x: number };
   size: number;
   isSelected: boolean;
-}> = ({ animation, position, size, isSelected }) => {
+}> = ({ animation, position, size }) => {
   const dynamicStyles = createDynamicStyles();
   const dropStyle = useAnimatedStyle(() => {
     const translateY = interpolate(animation.value, [0, 1], [0, size * 0.6]);

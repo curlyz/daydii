@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -108,7 +108,7 @@ const FocusTimerControls = React.memo<FocusTimerControlsProps>(
                         ? uiColors.colors.accent.secondary
                         : uiColors.colors.accent.primary,
                   },
-                ] as any
+                ] as ViewStyle[]
               }
             >
               <Icon

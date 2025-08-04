@@ -25,6 +25,7 @@ const GlassSportBadge: React.FC<GlassSportBadgeProps> = ({
       basketball: 'basketball',
       volleyball: 'american-football',
       swimming: 'water',
+      fitness: 'fitness',
       hiking: 'trail-sign',
       yoga: 'leaf',
       soccer: 'football',
@@ -43,6 +44,7 @@ const GlassSportBadge: React.FC<GlassSportBadgeProps> = ({
       basketball: '#FF8B94', // Coral
       volleyball: '#95E1D3', // Mint
       swimming: '#3CBCCF', // Ocean blue
+      fitness: '#FF4081', // Pink fitness
       hiking: '#8FBC8F', // Forest green
       yoga: '#DDA0DD', // Lavender
       soccer: '#90EE90', // Light green
@@ -61,6 +63,7 @@ const GlassSportBadge: React.FC<GlassSportBadgeProps> = ({
       basketball: 'Basketball',
       volleyball: 'Volleyball',
       swimming: 'Swimming',
+      fitness: 'Fitness',
       hiking: 'Hiking',
       yoga: 'Yoga',
       soccer: 'Soccer',

@@ -42,6 +42,135 @@ export interface GlassModalProps {
   testID?: string;
 }
 
+// Extract modal dimensions helper to reduce complexity
+const getModalDimensions = (size: GlassModalSize) => {
+  switch (size) {
+    case 'small':
+      return {
+        width: SCREEN_WIDTH * 0.8,
+        height: SCREEN_HEIGHT * 0.4,
+        maxWidth: 320,
+        maxHeight: 400,
+      };
+    case 'medium':
+      return {
+        width: SCREEN_WIDTH * 0.9,
+        height: SCREEN_HEIGHT * 0.6,
+        maxWidth: 400,
+        maxHeight: 600,
+      };
+    case 'large':
+      return {
+        width: SCREEN_WIDTH * 0.95,
+        height: SCREEN_HEIGHT * 0.8,
+        maxWidth: 500,
+        maxHeight: 800,
+      };
+    case 'fullscreen':
+      return {
+        width: SCREEN_WIDTH,
+        height: SCREEN_HEIGHT,
+        maxWidth: SCREEN_WIDTH,
+        maxHeight: SCREEN_HEIGHT,
+      };
+    default:
+      return {
+        width: SCREEN_WIDTH * 0.9,
+        height: SCREEN_HEIGHT * 0.6,
+        maxWidth: 400,
+        maxHeight: 600,
+      };
+  }
+};
+
+// Extract glass styles helper to reduce complexity
+const getGlassStyles = (
+  size: GlassModalSize,
+  variant: GlassVariant,
+  depth: GlassDepth
+): ViewStyle => {
+  const baseStyles = {
+    borderRadius: size === 'fullscreen' ? 0 : 20,
+    borderWidth: size === 'fullscreen' ? 0 : 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 16 },
+    shadowRadius: 24,
+    elevation: 16,
+  };
+
+  const depthStyles = {
+    1: {
+      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      borderColor: 'rgba(255, 255, 255, 0.1)',
+      shadowOpacity: 0.1,
+    },
+    2: {
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      borderColor: 'rgba(255, 255, 255, 0.2)',
+      shadowOpacity: 0.15,
+    },
+    3: {
+      backgroundColor: 'rgba(255, 255, 255, 0.15)',
+      borderColor: 'rgba(255, 255, 255, 0.25)',
+      shadowOpacity: 0.2,
+    },
+    4: {
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      borderColor: 'rgba(255, 255, 255, 0.3)',
+      shadowOpacity: 0.25,
+    },
+    5: {
+      backgroundColor: 'rgba(255, 255, 255, 0.25)',
+      borderColor: 'rgba(255, 255, 255, 0.35)',
+      shadowOpacity: 0.3,
+    },
+    medium: {
+      backgroundColor: 'rgba(255, 255, 255, 0.15)',
+      borderColor: 'rgba(255, 255, 255, 0.25)',
+      shadowOpacity: 0.2,
+    },
+    shallow: {
+      backgroundColor: 'rgba(255, 255, 255, 0.02)',
+      borderColor: 'rgba(255, 255, 255, 0.05)',
+      shadowOpacity: 0.05,
+    },
+  };
+
+  const variantStyles = {
+    default: depthStyles[depth],
+    darker: {
+      backgroundColor: 'rgba(0, 0, 0, 0.3)',
+      borderColor: 'rgba(255, 255, 255, 0.15)',
+      shadowOpacity: 0.4,
+    },
+    lighter: {
+      backgroundColor: 'rgba(255, 255, 255, 0.3)',
+      borderColor: 'rgba(255, 255, 255, 0.5)',
+      shadowOpacity: 0.15,
+    },
+    subtle: {
+      backgroundColor: 'rgba(255, 255, 255, 0.12)',
+      borderColor: 'rgba(255, 255, 255, 0.18)',
+      shadowOpacity: 0.12,
+    },
+    primary: {
+      backgroundColor: 'rgba(59, 130, 246, 0.4)',
+      borderColor: 'rgba(96, 165, 250, 0.6)',
+      shadowOpacity: 0.3,
+    },
+    prominent: {
+      backgroundColor: 'rgba(255, 255, 255, 0.45)',
+      borderColor: 'rgba(255, 255, 255, 0.6)',
+      shadowOpacity: 0.35,
+    },
+  };
+
+  return {
+    ...baseStyles,
+    ...variantStyles[variant],
+  };
+};
+
 const GlassModal: React.FC<GlassModalProps> = ({
   children,
   visible,
@@ -64,131 +193,6 @@ const GlassModal: React.FC<GlassModalProps> = ({
   const opacityValue = useSharedValue(0);
   const backdropOpacityValue = useSharedValue(0);
   const swipeValue = useSharedValue(0);
-
-  // Modal dimensions based on size
-  const getModalDimensions = () => {
-    switch (size) {
-      case 'small':
-        return {
-          width: SCREEN_WIDTH * 0.8,
-          height: SCREEN_HEIGHT * 0.4,
-          maxWidth: 320,
-          maxHeight: 400,
-        };
-      case 'medium':
-        return {
-          width: SCREEN_WIDTH * 0.9,
-          height: SCREEN_HEIGHT * 0.6,
-          maxWidth: 400,
-          maxHeight: 600,
-        };
-      case 'large':
-        return {
-          width: SCREEN_WIDTH * 0.95,
-          height: SCREEN_HEIGHT * 0.8,
-          maxWidth: 500,
-          maxHeight: 800,
-        };
-      case 'fullscreen':
-        return {
-          width: SCREEN_WIDTH,
-          height: SCREEN_HEIGHT,
-          maxWidth: SCREEN_WIDTH,
-          maxHeight: SCREEN_HEIGHT,
-        };
-      default:
-        return {
-          width: SCREEN_WIDTH * 0.9,
-          height: SCREEN_HEIGHT * 0.6,
-          maxWidth: 400,
-          maxHeight: 600,
-        };
-    }
-  };
-
-  // Glass styles based on variant and depth
-  const getGlassStyles = (): ViewStyle => {
-    const baseStyles = {
-      borderRadius: size === 'fullscreen' ? 0 : 20,
-      borderWidth: size === 'fullscreen' ? 0 : 1,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 16 },
-      shadowRadius: 24,
-      elevation: 16,
-    };
-
-    const depthStyles = {
-      1: {
-        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-        shadowOpacity: 0.1,
-      },
-      2: {
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        borderColor: 'rgba(255, 255, 255, 0.2)',
-        shadowOpacity: 0.15,
-      },
-      3: {
-        backgroundColor: 'rgba(255, 255, 255, 0.15)',
-        borderColor: 'rgba(255, 255, 255, 0.25)',
-        shadowOpacity: 0.2,
-      },
-      4: {
-        backgroundColor: 'rgba(255, 255, 255, 0.2)',
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        shadowOpacity: 0.25,
-      },
-      5: {
-        backgroundColor: 'rgba(255, 255, 255, 0.25)',
-        borderColor: 'rgba(255, 255, 255, 0.35)',
-        shadowOpacity: 0.3,
-      },
-      medium: {
-        backgroundColor: 'rgba(255, 255, 255, 0.15)',
-        borderColor: 'rgba(255, 255, 255, 0.25)',
-        shadowOpacity: 0.2,
-      },
-      shallow: {
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-        borderColor: 'rgba(255, 255, 255, 0.05)',
-        shadowOpacity: 0.05,
-      },
-    };
-
-    const variantStyles = {
-      default: depthStyles[depth],
-      darker: {
-        backgroundColor: 'rgba(0, 0, 0, 0.3)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        shadowOpacity: 0.4,
-      },
-      lighter: {
-        backgroundColor: 'rgba(255, 255, 255, 0.3)',
-        borderColor: 'rgba(255, 255, 255, 0.5)',
-        shadowOpacity: 0.15,
-      },
-      subtle: {
-        backgroundColor: 'rgba(255, 255, 255, 0.12)',
-        borderColor: 'rgba(255, 255, 255, 0.18)',
-        shadowOpacity: 0.12,
-      },
-      primary: {
-        backgroundColor: 'rgba(59, 130, 246, 0.4)',
-        borderColor: 'rgba(96, 165, 250, 0.6)',
-        shadowOpacity: 0.3,
-      },
-      prominent: {
-        backgroundColor: 'rgba(255, 255, 255, 0.45)',
-        borderColor: 'rgba(255, 255, 255, 0.6)',
-        shadowOpacity: 0.35,
-      },
-    };
-
-    return {
-      ...baseStyles,
-      ...variantStyles[variant],
-    };
-  };
 
   // Pan responder for swipe to close
   const panResponder = useRef(
@@ -364,7 +368,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
     };
   }, []);
 
-  const modalDimensions = getModalDimensions();
+  const modalDimensions = getModalDimensions(size);
   const isFullscreen = size === 'fullscreen';
 
   return (
@@ -401,7 +405,7 @@ const GlassModal: React.FC<GlassModalProps> = ({
                 maxWidth: modalDimensions.maxWidth,
                 maxHeight: modalDimensions.maxHeight,
               },
-              getGlassStyles(),
+              getGlassStyles(size, variant, depth),
               animatedModalStyle,
               style,
             ]}

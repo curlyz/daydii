@@ -15,9 +15,7 @@ import CrashDetector from './src/components/utils/CrashDetector';
 import { logger } from './src/services/logger';
 import { debugLogger } from './src/services/debug/DebugLogger.service';
 import { TRPCProvider } from './src/providers/TRPCProvider';
-import { DebugProvider } from './src/contexts/Debug.context';
-import { DebugGestureHandler } from './src/components/debug/DebugGestureHandler';
-import { DebugOverlay } from './src/components/debug/DebugOverlay';
+// Debug components removed
 
 // Replace with your actual Clerk publishable key
 const CLERK_PUBLISHABLE_KEY =
@@ -138,19 +136,14 @@ const MainAppContent: React.FC<MainAppContentProps> = ({
   // Render the main app with all providers
   return (
     <TRPCProvider>
-      <DebugProvider>
-        <BackgroundProvider>
-          <MusicPlayerProvider>
-            <ModalNavigationProvider>
-              <SwipeNavigator />
-              <ModalNavigator />
-              <DebugGestureHandler>
-                <DebugOverlay />
-              </DebugGestureHandler>
-            </ModalNavigationProvider>
-          </MusicPlayerProvider>
-        </BackgroundProvider>
-      </DebugProvider>
+      <BackgroundProvider>
+        <MusicPlayerProvider>
+          <ModalNavigationProvider>
+            <SwipeNavigator />
+            <ModalNavigator />
+          </ModalNavigationProvider>
+        </MusicPlayerProvider>
+      </BackgroundProvider>
     </TRPCProvider>
   );
 };

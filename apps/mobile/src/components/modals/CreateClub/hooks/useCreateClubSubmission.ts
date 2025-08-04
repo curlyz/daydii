@@ -1,8 +1,19 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useCreateSportsClub } from '../../../../hooks/useTRPC.hook';
-import type { SportType, CreateClubRequest } from '../../../../types/sport';
-import type { ClubValidation } from '../../../../hooks/useValidation.hook';
+import type { ClubValidation, ClubFormData } from '../../../../hooks/useValidation.hook';
+import type { SportType } from '../../../../types/sport';
+
+interface CreateClubResponse {
+  success: boolean;
+  data?: {
+    club: {
+      id: string;
+      [key: string]: unknown;
+    };
+  };
+  error?: string;
+}
 
 interface UseCreateClubSubmissionProps {
   validation: ClubValidation;
@@ -32,36 +43,34 @@ export const useCreateClubSubmission = ({
 
   const handleCreateClub = async () => {
     try {
-      await validation.handleSubmit(async validatedData => {
-        const clubData: CreateClubRequest = {
+      await validation.handleSubmit(async (validatedData: ClubFormData) => {
+        const clubData = {
           name: validatedData.name,
           description: validatedData.description,
           sportType: selectedSport,
-          locationDescription:
-            `${validatedData.locationDescription}, ${validatedData.ward}, ${validatedData.city}`.trim(),
+          locationDescription: `${validatedData.locationDescription}, ${validatedData.ward}, ${validatedData.city}`.trim(),
           isPublic,
           requiresApproval,
-          maxMembers: validatedData.maxMembers
-            ? parseInt(validatedData.maxMembers, 10)
-            : undefined,
-          createdBy: currentUserId,
+          maxMembers: validatedData.maxMembers ? parseInt(validatedData.maxMembers, 10) : undefined,
         };
 
         const result = await createClubMutation.mutateAsync(clubData);
 
-        if (result.success && result.data?.club) {
+        const typedResult = result as CreateClubResponse;
+        if (result && typedResult.success && typedResult.data?.club) {
           Alert.alert('Thành công', 'Câu lạc bộ đã được tạo thành công!', [
             {
               text: 'OK',
               onPress: () => {
                 resetForm();
                 onClose();
-                onClubCreated?.(result.data!.club.id);
+                onClubCreated?.(typedResult.data!.club.id);
               },
             },
           ]);
         } else {
-          throw new Error(result.error || 'Failed to create club');
+          const errorMessage = typedResult?.error || 'Có lỗi xảy ra khi tạo câu lạc bộ';
+          throw new Error(errorMessage);
         }
       });
     } catch (error) {

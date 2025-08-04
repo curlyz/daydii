@@ -64,7 +64,10 @@ class SleepDataService {
 
         // Atomic update: save records and streak data together
         await Promise.all([
-          AsyncStorage.setItem(STORAGE_KEYS.DAILY_RECORDS, JSON.stringify(existingRecords)),
+          AsyncStorage.setItem(
+            STORAGE_KEYS.DAILY_RECORDS,
+            JSON.stringify(existingRecords)
+          ),
           this.updateStreakData(existingRecords),
         ]);
 
@@ -99,9 +102,7 @@ class SleepDataService {
       }
     } catch (error) {
       analytics.error(
-        error instanceof Error
-          ? error
-          : new Error('Sleep record save failed'),
+        error instanceof Error ? error : new Error('Sleep record save failed'),
         {
           date: record.date.toISOString(),
           operation: 'save_sleep_record',
@@ -284,7 +285,10 @@ class SleepDataService {
 
     // Atomic update of both streak values
     await Promise.all([
-      AsyncStorage.setItem(STORAGE_KEYS.CURRENT_STREAK, currentStreak.toString()),
+      AsyncStorage.setItem(
+        STORAGE_KEYS.CURRENT_STREAK,
+        currentStreak.toString()
+      ),
       AsyncStorage.setItem(STORAGE_KEYS.BEST_STREAK, bestStreak.toString()),
     ]);
   }
