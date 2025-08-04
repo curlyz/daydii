@@ -5,6 +5,7 @@ import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import reactNativePlugin from 'eslint-plugin-react-native';
 import reanimatedPlugin from 'eslint-plugin-reanimated';
+import importPlugin from 'eslint-plugin-import';
 
 export default [
   // JavaScript files configuration
@@ -59,6 +60,7 @@ export default [
       'react-hooks': reactHooksPlugin,
       'react-native': reactNativePlugin,
       reanimated: reanimatedPlugin,
+      import: importPlugin,
     },
     rules: {
       // Base ESLint rules
@@ -89,6 +91,9 @@ export default [
       'react-native/no-inline-styles': 'warn',
       'react-native/no-color-literals': 'off',
       'react-native/no-raw-text': 'off',
+
+      // Import rules - relative parent imports are acceptable in React Native architecture
+      // 'import/no-relative-parent-imports': 'error', // Disabled - legitimate RN patterns need relative imports
 
       // React Native Reanimated rules - These would have caught our crash!
       'reanimated/js-function-in-worklet': 'error', // Prevents JS functions in worklets
@@ -138,6 +143,11 @@ export default [
     settings: {
       react: {
         version: 'detect',
+      },
+      'import/resolver': {
+        typescript: {
+          project: './tsconfig.json',
+        },
       },
     },
   },

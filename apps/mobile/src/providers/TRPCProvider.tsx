@@ -124,14 +124,10 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
     return null; // Or loading spinner
   }
 
-  // Temporary cast to bypass tRPC router naming conflicts
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const TRPCProvider = (trpc as any).Provider;
-
   return (
-    <TRPCProvider client={trpcClient} queryClient={queryClient}>
+    <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </TRPCProvider>
+    </trpc.Provider>
   );
 }
 

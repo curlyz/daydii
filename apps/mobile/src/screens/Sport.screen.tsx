@@ -62,8 +62,8 @@ const SportScreen: React.FC = () => {
     );
   };
 
-  // Extract clubs data
-  const clubs = clubsData?.data?.clubs || [];
+  // Extract clubs data - now properly typed from tRPC
+  const clubs: SportClub[] = clubsData?.data?.clubs || [];
   const nearbyClubs = clubs.filter(club => !isUserMember(club));
   const myClubs = clubs.filter(club => isUserMember(club));
 
@@ -201,7 +201,7 @@ const SportScreen: React.FC = () => {
   };
 
   // Render club card
-  const renderClubCard = (club: any) => (
+  const renderClubCard = (club: SportClub) => (
     <TouchableOpacity
       key={club.id}
       activeOpacity={0.8}

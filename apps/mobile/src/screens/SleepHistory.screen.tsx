@@ -12,6 +12,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import Animated, {
   useSharedValue,
   withTiming,
@@ -59,7 +60,7 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
     }, [progressAnim, index, isActive, angle]);
 
     const staticTransform = useMemo(
-      () => [
+      (): ViewStyle['transform'] => [
         { translateX: Math.cos(angle) * 60 },
         { translateY: Math.sin(angle) * 60 },
         { rotate: `${index * 45}deg` },
@@ -73,7 +74,7 @@ const AnimatedPetal = React.memo<AnimatedPetalProps>(
           styles.petal,
           {
             backgroundColor,
-            transform: staticTransform as any,
+            transform: staticTransform,
           },
           animatedStyle,
         ]}
