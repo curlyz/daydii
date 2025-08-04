@@ -3,6 +3,7 @@ import { getDb } from '../../db/database';
 import {
   withTransaction,
   withSyncTransaction,
+  type DatabaseTransaction,
 } from '../../db/utils/TransactionManager';
 import { notificationService } from '../notification/Notification.service';
 import * as Notifications from 'expo-notifications';
@@ -242,7 +243,7 @@ export class SmartAlarmService {
    * Internal method to schedule smart alarm within a transaction
    */
   private static async scheduleNextSmartAlarmInTransaction(
-    tx: ReturnType<typeof getDb>,
+    tx: DatabaseTransaction,
     userId: string,
     profile?: SleepProfile
   ): Promise<SmartAlarm> {
@@ -591,7 +592,7 @@ export class SmartAlarmService {
    * Transaction-aware helper methods
    */
   private static async getSleepProfileInTransaction(
-    tx: ReturnType<typeof getDb>,
+    tx: DatabaseTransaction,
     userId: string
   ): Promise<SleepProfile | null> {
     const profile = await tx
@@ -606,7 +607,7 @@ export class SmartAlarmService {
   }
 
   private static async cancelFutureAlarmsInTransaction(
-    tx: ReturnType<typeof getDb>,
+    tx: DatabaseTransaction,
     userId: string
   ): Promise<void> {
     const futureAlarms = await tx
@@ -635,7 +636,7 @@ export class SmartAlarmService {
   }
 
   private static async updateLearningFromFeedbackInTransaction(
-    tx: ReturnType<typeof getDb>,
+    tx: DatabaseTransaction,
     profile: SleepProfile,
     alarm: SmartAlarm,
     _sleepQuality: number,

@@ -3,6 +3,11 @@ import { logger } from '../../services/logger';
 import { analytics } from '../../services/analytics';
 import { generateId } from '../../utils/idGenerator';
 
+// Define proper transaction type for Drizzle ORM
+export type DatabaseTransaction = Parameters<
+  Parameters<ReturnType<typeof getDb>['transaction']>[0]
+>[0];
+
 // Transaction monitor service interface to avoid circular dependency
 interface TransactionMonitorServiceInterface {
   getInstance(): {
@@ -81,7 +86,9 @@ export class TransactionManager {
   private static instance: TransactionManager;
   private activeTransactions = new Map<string, TransactionContext>();
 
-  private constructor() {}
+  private constructor() {
+    // Private constructor for singleton pattern
+  }
 
   static getInstance(): TransactionManager {
     if (!TransactionManager.instance) {
@@ -94,7 +101,7 @@ export class TransactionManager {
    * Execute a transaction with retry logic and comprehensive error handling
    */
   async executeTransaction<T>(
-    transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+    transactionFn: (tx: DatabaseTransaction) => Promise<T>,
     options: TransactionOptions = {}
   ): Promise<TransactionResult<T>> {
     const {
@@ -180,13 +187,12 @@ export class TransactionManager {
         success: false,
       });
 
-      logger.error('Transaction failed after retries', {
-        id: context.id,
+      logger.error('Transaction failed after retries', finalError, {
+        contextId: context.id,
         name,
         duration,
         operations: context.operations.length,
         retries: context.retryCount,
-        error: finalError.message,
       });
 
       // Record in transaction monitor
@@ -219,7 +225,7 @@ export class TransactionManager {
    * Execute transaction with retry logic
    */
   private async executeWithRetry<T>(
-    transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+    transactionFn: (tx: DatabaseTransaction) => Promise<T>,
     context: TransactionContext,
     retryDelay: number,
     timeout: number,
@@ -278,7 +284,7 @@ export class TransactionManager {
    * Execute a single transaction attempt
    */
   private async executeSingleTransaction<T>(
-    transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+    transactionFn: (tx: DatabaseTransaction) => Promise<T>,
     context: TransactionContext,
     isolationLevel: string
   ): Promise<T> {
@@ -383,7 +389,7 @@ export class TransactionManager {
  * Execute a simple transaction with default options
  */
 export async function withTransaction<T>(
-  transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+  transactionFn: (tx: DatabaseTransaction) => Promise<T>,
   name?: string
 ): Promise<T> {
   const manager = TransactionManager.getInstance();
@@ -400,7 +406,7 @@ export async function withTransaction<T>(
  * Execute a transaction with custom retry logic
  */
 export async function withRetryableTransaction<T>(
-  transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+  transactionFn: (tx: DatabaseTransaction) => Promise<T>,
   options: TransactionOptions
 ): Promise<T> {
   const manager = TransactionManager.getInstance();
@@ -417,7 +423,7 @@ export async function withRetryableTransaction<T>(
  * Batch operation interface for structured operations with metadata
  */
 export interface BatchOperation<T> {
-  operation: (tx: ReturnType<typeof getDb>) => Promise<T>;
+  operation: (tx: DatabaseTransaction) => Promise<T>;
   syncMetadata?: {
     tableName: string;
     recordId: string;
@@ -432,7 +438,7 @@ export interface BatchOperation<T> {
  */
 export async function withBatchTransaction<T>(
   operations: Array<
-    ((tx: ReturnType<typeof getDb>) => Promise<T>) | BatchOperation<T>
+    ((tx: DatabaseTransaction) => Promise<T>) | BatchOperation<T>
   >,
   name = 'batch_operation'
 ): Promise<T[]> {
@@ -469,7 +475,7 @@ export async function withBatchTransaction<T>(
  * Execute an operation with automatic sync queue integration
  */
 export async function withSyncTransaction<T>(
-  transactionFn: (tx: ReturnType<typeof getDb>) => Promise<T>,
+  transactionFn: (tx: DatabaseTransaction) => Promise<T>,
   syncData: {
     tableName: string;
     recordId: string;

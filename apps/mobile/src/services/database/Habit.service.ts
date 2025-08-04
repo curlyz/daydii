@@ -3,6 +3,7 @@ import { getDb } from '../../db/database';
 import {
   withSyncTransaction,
   withTransaction,
+  type DatabaseTransaction,
 } from '../../db/utils/TransactionManager';
 import {
   habits,
@@ -299,8 +300,8 @@ export class HabitService {
    */
   static async getHabitCompletions(
     habitId: string,
-    startDate: string,
-    endDate: string
+    _startDate: string,
+    _endDate: string
   ): Promise<HabitCompletion[]> {
     const db = getDb();
 
@@ -375,7 +376,7 @@ export class HabitService {
    * Calculate current streak for a habit (transaction-aware)
    */
   private static async calculateCurrentStreakInTransaction(
-    tx: ReturnType<typeof getDb>,
+    tx: DatabaseTransaction,
     habitId: string
   ): Promise<number> {
     // Get the habit to check target frequency and count
