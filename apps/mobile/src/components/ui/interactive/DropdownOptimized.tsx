@@ -17,10 +17,8 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import GlassCard, { GlassVariant } from '../layout/Card';
-import { getGlassStyle, GLASS_ANIMATIONS } from '../../utils/glassUtils';
 
 export interface DropdownOption {
   label: string;
@@ -107,7 +105,7 @@ const DropdownOptionItem = React.memo<{
     option: DropdownOption,
     isSelected: boolean
   ) => React.ReactNode;
-}>(({ option, isSelected, onPress, renderOption }) => {
+}>(function DropdownOptionItem({ option, isSelected, onPress, renderOption }) {
   const handlePress = useCallback(() => {
     if (!option.disabled) {
       onPress(option);
@@ -293,8 +291,11 @@ const GlassDropdownOptimized = React.memo<GlassDropdownProps>(
           accessibilityRole="button"
         >
           <GlassCard
-            variant={variant}
-            style={[styles.selector, disabled && styles.selectorDisabled]}
+            variant={variant as GlassVariant}
+            style={[
+              styles.selector,
+              disabled && styles.selectorDisabled,
+            ] as ViewStyle}
           >
             <Text
               style={[
@@ -340,27 +341,27 @@ const GlassDropdownOptimized = React.memo<GlassDropdownProps>(
                     </View>
                   )}
 
-                  <FlatList
-                    data={filteredOptions}
-                    renderItem={renderItem}
-                    keyExtractor={getItemKey}
-                    style={styles.optionsList}
-                    maxHeight={300}
-                    showsVerticalScrollIndicator={false}
-                    ListEmptyComponent={
-                      <Text style={styles.noResults}>{noResultsText}</Text>
-                    }
-                    removeClippedSubviews
-                    windowSize={10}
-                    initialNumToRender={10}
-                    maxToRenderPerBatch={5}
-                    updateCellsBatchingPeriod={30}
-                    getItemLayout={(data, index) => ({
-                      length: 50,
-                      offset: 50 * index,
-                      index,
-                    })}
-                  />
+                  <View style={styles.optionsList}>
+                    <FlatList
+                      data={filteredOptions}
+                      renderItem={renderItem}
+                      keyExtractor={getItemKey}
+                      showsVerticalScrollIndicator={false}
+                      ListEmptyComponent={
+                        <Text style={styles.noResults}>{noResultsText}</Text>
+                      }
+                      removeClippedSubviews
+                      windowSize={10}
+                      initialNumToRender={10}
+                      maxToRenderPerBatch={5}
+                      updateCellsBatchingPeriod={30}
+                      getItemLayout={(data, index) => ({
+                        length: 50,
+                        offset: 50 * index,
+                        index,
+                      })}
+                    />
+                  </View>
                 </Animated.View>
               </BlurView>
             </Animated.View>

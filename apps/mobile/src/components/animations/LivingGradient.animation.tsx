@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, memo } from 'react';
-import { ViewStyle, ColorValue, StyleSheet } from 'react-native';
+import React, { useEffect, memo } from 'react';
+import { ViewStyle, ColorValue, StyleSheet, AppState } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   interpolate,
@@ -8,6 +8,7 @@ import Animated, {
   useSharedValue,
   SharedValue,
   AnimatedStyle,
+  cancelAnimation,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AnimatedBackgroundGradient } from '../../contexts/Background.context';
@@ -19,7 +20,7 @@ interface LivingGradientProps {
   scrollVelocity?: number;
 }
 
-// Hook for breathing animation logic
+// Hook for breathing animation logic with app state awareness
 const useBreathingAnimation = (
   gradient: AnimatedBackgroundGradient
 ): {
@@ -28,49 +29,61 @@ const useBreathingAnimation = (
 } => {
   const breathingAnim = useSharedValue(0);
 
-  // Create subtle breathing animation
   useEffect(() => {
     if (!gradient.isLiving || !gradient.animationType) {
+      cancelAnimation(breathingAnim);
       breathingAnim.value = withTiming(0, { duration: 300 });
-      return () => {}; // Return empty cleanup function
+      return () => {};
     }
 
-    // Create gentle breathing effect for all animation types
-    const duration = gradient.animationType === 'heartbeat' ? 2000 : 4000;
-    breathingAnim.value = withRepeat(
-      withTiming(1, { duration }),
-      -1, // infinite repetitions
-      true // reverse
+    // Only animate when app is active
+    const handleAppStateChange = (nextAppState: string) => {
+      if (nextAppState === 'active') {
+        const duration = gradient.animationType === 'heartbeat' ? 2000 : 4000;
+        breathingAnim.value = withRepeat(withTiming(1, { duration }), -1, true);
+      } else {
+        cancelAnimation(breathingAnim);
+        breathingAnim.value = withTiming(0, { duration: 300 });
+      }
+    };
+
+    // Start animation if app is already active
+    if (AppState.currentState === 'active') {
+      const duration = gradient.animationType === 'heartbeat' ? 2000 : 4000;
+      breathingAnim.value = withRepeat(withTiming(1, { duration }), -1, true);
+    }
+
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange
     );
 
-    // Cleanup function to stop infinite animation
     return () => {
-      breathingAnim.value = withTiming(0, { duration: 300 });
+      subscription.remove();
+      cancelAnimation(breathingAnim);
     };
   }, [gradient.animationType, gradient.isLiving, breathingAnim]);
 
-  // Subtle breathing effect style - very gentle opacity change
   const breathingStyle = useAnimatedStyle(() => {
     if (!gradient.isLiving) {
       return { opacity: 1 };
     }
-
     return {
-      opacity: interpolate(breathingAnim.value, [0, 1], [0.95, 1]), // Very subtle 5% opacity variation
+      opacity: interpolate(breathingAnim.value, [0, 1], [0.95, 1]),
     };
-  }, [gradient.isLiving, breathingAnim]);
+  }, [gradient.isLiving]);
 
   return { breathingAnim, breathingStyle };
 };
 
-// Single gradient component
-const SingleLivingGradient: React.FC<{
+// Single gradient component - memoized to prevent re-renders
+const SingleLivingGradient = memo<{
   gradient: AnimatedBackgroundGradient;
   style?: ViewStyle;
   gradientStart: { x: number; y: number };
   gradientEnd: { x: number; y: number };
   breathingStyle: AnimatedStyle<ViewStyle>;
-}> = ({ gradient, style, gradientStart, gradientEnd, breathingStyle }) => (
+}>(({ gradient, style, gradientStart, gradientEnd, breathingStyle }) => (
   <Animated.View style={[style, breathingStyle]}>
     <LinearGradient
       colors={
@@ -80,53 +93,55 @@ const SingleLivingGradient: React.FC<{
       end={gradientEnd}
       style={styles.flex1}
     />
-    {/* Floating orbs removed with Skia dependency */}
   </Animated.View>
-);
+));
 
-// Animated gradient transition component
-const AnimatedLivingGradient: React.FC<{
+// Animated gradient transition component - memoized
+const AnimatedLivingGradient = memo<{
   gradient: AnimatedBackgroundGradient;
   style?: ViewStyle;
   gradientStart: { x: number; y: number };
   gradientEnd: { x: number; y: number };
   breathingStyle: AnimatedStyle<ViewStyle>;
   colorAnimatedStyle: AnimatedStyle<ViewStyle>;
-}> = ({
-  gradient,
-  style,
-  gradientStart,
-  gradientEnd,
-  breathingStyle,
-  colorAnimatedStyle,
-}) => (
-  <Animated.View style={[style, breathingStyle]}>
-    {/* Previous gradient (background layer) */}
-    <LinearGradient
-      colors={
-        gradient.previousColors as readonly [
-          ColorValue,
-          ColorValue,
-          ...ColorValue[],
-        ]
-      }
-      start={gradientStart}
-      end={gradientEnd}
-      style={styles.absoluteFill}
-    />
-    {/* New gradient (animated overlay) */}
-    <Animated.View style={[colorAnimatedStyle, styles.flex1]}>
+}>(
+  ({
+    gradient,
+    style,
+    gradientStart,
+    gradientEnd,
+    breathingStyle,
+    colorAnimatedStyle,
+  }) => (
+    <Animated.View style={[style, breathingStyle]}>
       <LinearGradient
         colors={
-          gradient.colors as readonly [ColorValue, ColorValue, ...ColorValue[]]
+          gradient.previousColors as readonly [
+            ColorValue,
+            ColorValue,
+            ...ColorValue[],
+          ]
         }
         start={gradientStart}
         end={gradientEnd}
-        style={styles.flex1}
+        style={styles.absoluteFill}
       />
+      <Animated.View style={[colorAnimatedStyle, styles.flex1]}>
+        <LinearGradient
+          colors={
+            gradient.colors as readonly [
+              ColorValue,
+              ColorValue,
+              ...ColorValue[],
+            ]
+          }
+          start={gradientStart}
+          end={gradientEnd}
+          style={styles.flex1}
+        />
+      </Animated.View>
     </Animated.View>
-    {/* Floating orbs removed with Skia dependency */}
-  </Animated.View>
+  )
 );
 
 const LivingGradient: React.FC<LivingGradientProps> = ({
@@ -134,29 +149,21 @@ const LivingGradient: React.FC<LivingGradientProps> = ({
   style,
   scrollVelocity: _scrollVelocity,
 }) => {
-  // Memoized gradient points to avoid recalculation - NEVER change these to avoid white spaces
-  const gradientStart = useMemo(
-    () => gradient.start || { x: 0, y: 0 },
-    [gradient.start]
-  );
-  const gradientEnd = useMemo(
-    () => gradient.end || { x: 0, y: 1 },
-    [gradient.end]
-  );
+  // Simple gradient points - no useMemo for basic object properties
+  const gradientStart = gradient.start || { x: 0, y: 0 };
+  const gradientEnd = gradient.end || { x: 0, y: 1 };
 
   const { breathingStyle } = useBreathingAnimation(gradient);
 
-  // Color transition animation for smooth changes
   const colorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     if (!gradient.animationProgress) {
       return { opacity: 1 };
     }
-
     return {
       opacity: interpolate(gradient.animationProgress.value, [0, 1], [0, 1]),
     };
-  }, [gradient.animationProgress]);
+  });
 
   // If no animation in progress, render single gradient
   if (!gradient.animationProgress || !gradient.previousColors) {
@@ -171,7 +178,6 @@ const LivingGradient: React.FC<LivingGradientProps> = ({
     );
   }
 
-  // Render two gradients with animated opacity for smooth transition
   return (
     <AnimatedLivingGradient
       gradient={gradient}

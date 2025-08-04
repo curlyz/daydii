@@ -12,8 +12,8 @@ import { logger } from '@/services/logger';
 export function useAlarms(userId: string) {
   const db = getDb();
 
-  // Live query for all user alarms
-  const { data: userAlarms, error } = useLiveQuery(
+  // Single live query for all user alarms - filter active ones in memory
+  const { data: allAlarms, error } = useLiveQuery(
     db
       .select()
       .from(alarms)
@@ -21,65 +21,55 @@ export function useAlarms(userId: string) {
       .orderBy(desc(alarms.time))
   );
 
-  // Live query for active alarms only
-  const { data: activeAlarms } = useLiveQuery(
-    db
-      .select()
-      .from(alarms)
-      .where(and(eq(alarms.userId, userId), eq(alarms.enabled, true)))
-      .orderBy(desc(alarms.time))
-  );
+  // Filter active alarms in memory instead of separate query
+  const activeAlarms = allAlarms?.filter(alarm => alarm.enabled) || [];
 
   const [loading, setLoading] = useState(false);
   const [operationError, setOperationError] = useState<Error | null>(null);
 
-  // Create alarm
-  const createAlarm = useCallback(
-    async (alarmData: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'>) => {
-      setLoading(true);
-      setOperationError(null);
+  // Create alarm - no useCallback needed for simple async functions
+  const createAlarm = async (
+    alarmData: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'>
+  ) => {
+    setLoading(true);
+    setOperationError(null);
 
-      try {
-        const alarm = await AlarmService.createAlarm(alarmData);
-        return alarm;
-      } catch (err) {
-        const error =
-          err instanceof Error ? err : new Error('Failed to create alarm');
-        setOperationError(error);
-        throw error;
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      const alarm = await AlarmService.createAlarm(alarmData);
+      return alarm;
+    } catch (err) {
+      const error =
+        err instanceof Error ? err : new Error('Failed to create alarm');
+      setOperationError(error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Update alarm
-  const updateAlarm = useCallback(
-    async (
-      alarmId: string,
-      updates: Partial<Omit<Alarm, 'id' | 'createdAt' | 'updatedAt'>>
-    ) => {
-      setLoading(true);
-      setOperationError(null);
+  const updateAlarm = async (
+    alarmId: string,
+    updates: Partial<Omit<Alarm, 'id' | 'createdAt' | 'updatedAt'>>
+  ) => {
+    setLoading(true);
+    setOperationError(null);
 
-      try {
-        const alarm = await AlarmService.updateAlarm(alarmId, updates);
-        return alarm;
-      } catch (err) {
-        const error =
-          err instanceof Error ? err : new Error('Failed to update alarm');
-        setOperationError(error);
-        throw error;
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+    try {
+      const alarm = await AlarmService.updateAlarm(alarmId, updates);
+      return alarm;
+    } catch (err) {
+      const error =
+        err instanceof Error ? err : new Error('Failed to update alarm');
+      setOperationError(error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Toggle alarm
-  const toggleAlarm = useCallback(async (alarmId: string) => {
+  const toggleAlarm = async (alarmId: string) => {
     setLoading(true);
     setOperationError(null);
 
@@ -94,10 +84,10 @@ export function useAlarms(userId: string) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   // Delete alarm
-  const deleteAlarm = useCallback(async (alarmId: string) => {
+  const deleteAlarm = async (alarmId: string) => {
     setLoading(true);
     setOperationError(null);
 
@@ -111,12 +101,12 @@ export function useAlarms(userId: string) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   // Get next alarm
   const [nextAlarm, setNextAlarm] = useState<Alarm | null>(null);
 
-  const refreshNextAlarm = useCallback(async () => {
+  const refreshNextAlarm = async () => {
     try {
       const next = await AlarmService.getNextAlarm(userId);
       setNextAlarm(next);
@@ -125,7 +115,7 @@ export function useAlarms(userId: string) {
         logger.error('Failed to get next alarm', err as Error);
       }
     }
-  }, [userId]);
+  };
 
   // Update next alarm when active alarms change
   useEffect(() => {
@@ -134,8 +124,8 @@ export function useAlarms(userId: string) {
 
   return {
     // Data
-    alarms: userAlarms || [],
-    activeAlarms: activeAlarms || [],
+    alarms: allAlarms || [],
+    activeAlarms,
     nextAlarm,
 
     // State

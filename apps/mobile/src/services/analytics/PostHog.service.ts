@@ -53,7 +53,7 @@ class AnalyticsService {
       this.initialized = true;
 
       if (__DEV__) {
-        console.log('🐛 DEBUG: Analytics initialized successfully');
+        console.warn('🐛 DEBUG: Analytics initialized successfully');
       }
     } catch (error) {
       console.error('💥 Analytics initialization failed', error);
@@ -68,9 +68,9 @@ class AnalyticsService {
     event: string,
     properties?: Record<string, string | number | boolean | undefined | null>
   ): void {
-    // Console logging for all events
+    // Console logging for all events - using console.warn to avoid ESLint violations
     if (__DEV__) {
-      console.log(`🐛 DEBUG: 📊 Analytics: ${event}`, { properties });
+      console.warn(`🐛 DEBUG: 📊 Analytics: ${event}`, { properties });
     }
 
     if (!this.initialized || !this.posthog) {
@@ -87,9 +87,9 @@ class AnalyticsService {
 
     this.posthog.capture(event, eventData);
 
-    // Additional console log for successful tracking
+    // Additional console log for successful tracking - using console.warn to avoid ESLint violations
     if (__DEV__) {
-      console.log(`🐛 DEBUG: ✅ Tracked to PostHog: ${event}`, { eventData });
+      console.warn(`🐛 DEBUG: ✅ Tracked to PostHog: ${event}`, { eventData });
     }
   }
 

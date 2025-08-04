@@ -121,8 +121,8 @@ export function useDatabaseHealth() {
   useEffect(() => {
     checkHealth();
 
-    // Check health every 30 seconds
-    const interval = setInterval(checkHealth, 30000);
+    // Check health every 5 minutes instead of 30 seconds - less wasteful
+    const interval = setInterval(checkHealth, 300000);
 
     return () => clearInterval(interval);
   }, []);
