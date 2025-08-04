@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import * as bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
-import { router, publicProcedure, protectedProcedure } from '../index.js';
+import { router, publicProcedure, protectedProcedure } from '../setup.js';
 import { TRPCError } from '@trpc/server';
 import type { Prisma } from '@prisma/client';
 import { BusinessLogicService } from '../../services/BusinessLogic.service.js';

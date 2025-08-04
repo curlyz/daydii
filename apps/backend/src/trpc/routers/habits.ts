@@ -14,7 +14,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
-import { router, protectedProcedure } from '../index.js';
+import { router, protectedProcedure } from '../setup.js';
 import { HabitTrackingService } from '../../services/HabitTrackingService.js';
 import {
   createHabitSchema,

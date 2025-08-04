@@ -52,7 +52,7 @@ import sleepIntelligenceRoutes from './routes/SleepIntelligence.routes.js';
 import sportsCommunityRoutes from './routes/SportsCommunitty.routes.js';
 
 // tRPC integration
-import { setupTRPCRoute, setupTRPCWebSocket } from './trpc/hono.js';
+import { setupTRPCRoute, setupTRPCWebSocket } from './trpc/server.js';
 import { routerMetadata } from './trpc/router.js';
 
 // Initialize Hono app

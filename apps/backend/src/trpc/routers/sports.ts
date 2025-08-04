@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { observable } from '@trpc/server/observable';
-import { router, protectedProcedure, publicProcedure } from '../index.js';
+import { router, protectedProcedure, publicProcedure } from '../setup.js';
 import { SportsCommunityService } from '../../services/SportsCommunityService.js';
 import {
   // Club schemas
