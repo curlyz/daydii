@@ -536,8 +536,12 @@ const SleepHistoryScreen: React.FC<SleepHistoryScreenProps> = ({
             <SleepRiverTimelineSkia
               viewState={viewState}
               chapterColor={chapterColors[1]?.primary || '#3B82F6'}
-              onDateSelect={() => {}} // Noop to prevent console logs
-              onTimeRangeChange={() => {}} // Noop to prevent console logs
+              onDateSelect={() => {
+                // Date selection not implemented for this view
+              }} // Noop to prevent console logs
+              onTimeRangeChange={() => {
+                // Time range change not implemented for this view
+              }} // Noop to prevent console logs
             />
           ) : (
             <View style={styles.placeholderContainer}>

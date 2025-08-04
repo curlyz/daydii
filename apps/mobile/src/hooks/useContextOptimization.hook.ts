@@ -1,4 +1,4 @@
-import { useContext, useMemo, useCallback, useRef } from 'react';
+import { useMemo, useCallback, useRef } from 'react';
 import { useBackground } from '@/contexts/Background.context';
 import { useUIColors } from '@/hooks/useUIColors.hook';
 

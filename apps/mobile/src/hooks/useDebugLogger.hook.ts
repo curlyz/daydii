@@ -49,6 +49,7 @@ export const useDebugLogger = (options: UseDebugLoggerOptions) => {
         });
       };
     }
+    return undefined;
   }, [componentName, enableLifecycleLogging]);
 
   // Convenient logging methods with component context

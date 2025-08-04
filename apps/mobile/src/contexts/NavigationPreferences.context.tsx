@@ -22,8 +22,12 @@ interface NavigationPreferencesContextType {
 // Default context value
 const defaultContextValue: NavigationPreferencesContextType = {
   preferences: null,
-  updatePreferences: async () => {},
-  resetToDefaults: async () => {},
+  updatePreferences: async () => {
+    // Default implementation - should be overridden by provider
+  },
+  resetToDefaults: async () => {
+    // Default implementation - should be overridden by provider
+  },
   isLoading: true,
   error: null,
 };

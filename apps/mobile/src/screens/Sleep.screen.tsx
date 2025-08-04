@@ -306,7 +306,7 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
               <Icon
                 name={
                   audioState.isPlaying && isSessionActive('preview')
-                    ? 'stop'
+                    ? 'pause'
                     : 'play'
                 }
                 size={18}

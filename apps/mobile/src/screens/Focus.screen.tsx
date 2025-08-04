@@ -18,8 +18,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { StatusBar } from 'expo-status-bar';
-import { Icon } from '@/components';
 import * as Haptics from 'expo-haptics';
+import { Ionicons } from '@expo/vector-icons';
 import { useAudioController } from '../hooks/useAudioController.hook';
 import { useBackground } from '../contexts/Background.context';
 import GlassCard from '../components/ui/layout/Card';
@@ -113,7 +113,7 @@ const FocusScreen: React.FC = () => {
     });
   };
 
-  const handleVibeLongPress = async (vibeKey: string) => {
+  const handleVibeLongPress = async (vibeKey: string): Promise<void> => {
     forceHaptic(); // Strong haptic feedback for long press
 
     // Play a 2-second audio preview if the vibe has audio
@@ -121,11 +121,11 @@ const FocusScreen: React.FC = () => {
       try {
         await playPreview(mapFocusSoundToAudioType(vibeKey));
         // Stop preview after 2 seconds
-        const timeoutId = setTimeout(() => {
-          stopPreview().catch(() => {});
+        setTimeout(() => {
+          stopPreview().catch(() => {
+            // Ignore preview stop errors during timeout
+          });
         }, 2000);
-        // Cleanup timeout if component unmounts
-        return () => clearTimeout(timeoutId);
       } catch (error) {
         if (__DEV__) {
           logger.error('Failed to play vibe preview', error);

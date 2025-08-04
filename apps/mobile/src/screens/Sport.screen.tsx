@@ -64,7 +64,7 @@ const SportScreen: React.FC = () => {
   };
 
   // Extract clubs data - now properly typed from tRPC
-  const clubs: SportClub[] = clubsData?.data?.clubs || [];
+  const clubs: SportClub[] = (clubsData?.data?.clubs as SportClub[]) || [];
   const nearbyClubs = clubs.filter(club => !isUserMember(club));
   const myClubs = clubs.filter(club => isUserMember(club));
 
@@ -176,6 +176,7 @@ const SportScreen: React.FC = () => {
       basketball: 'basketball',
       volleyball: 'american-football',
       swimming: 'water',
+      fitness: 'fitness',
       hiking: 'trail-sign',
       yoga: 'leaf',
       soccer: 'football',
@@ -288,7 +289,7 @@ const SportScreen: React.FC = () => {
         {/* Action Indicator */}
         <View style={styles.clubArrow}>
           <Icon
-            name={isUserMember(club) ? 'person-circle' : 'add-circle'}
+            name={isUserMember(club) ? 'people' : 'add'}
             size={20}
             color={isUserMember(club) ? '#30D158' : 'rgba(255, 255, 255, 0.6)'}
           />
