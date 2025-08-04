@@ -75,13 +75,14 @@ routes.post(
       });
 
       // Add creator as member
-      await prisma.sportClubMember.create({
+      await prisma.clubMembership.create({
         data: {
           clubId: club.id,
           userId: user.id,
-          role: 'owner',
+          role: 'admin',
           status: 'active',
           joinedAt: new Date(),
+          approvedAt: new Date(),
         },
       });
 
@@ -122,9 +123,9 @@ routes.post('/clubs/:clubId/join', authMiddleware, async c => {
     }
 
     // Check if already member using the correct unique constraint
-    const existingMember = await prisma.sportClubMember.findUnique({
+    const existingMember = await prisma.clubMembership.findUnique({
       where: {
-        sport_club_members_club_user_unique: {
+        club_user_unique: {
           clubId,
           userId: user.id,
         },
@@ -142,13 +143,14 @@ routes.post('/clubs/:clubId/join', authMiddleware, async c => {
     }
 
     // Add as member
-    await prisma.sportClubMember.create({
+    await prisma.clubMembership.create({
       data: {
         clubId,
         userId: user.id,
         role: 'member',
         status: 'active',
         joinedAt: new Date(),
+        approvedAt: new Date(),
       },
     });
 
@@ -184,7 +186,7 @@ routes.get('/user/clubs', authMiddleware, async c => {
       throw new HTTPException(401, { message: 'User not authenticated' });
     }
 
-    const memberships = await prisma.sportClubMember.findMany({
+    const memberships = await prisma.clubMembership.findMany({
       where: {
         userId: user.id,
         status: 'active',

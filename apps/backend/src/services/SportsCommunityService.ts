@@ -9,7 +9,7 @@
  */
 
 import { prisma } from '../lib/prisma.js';
-import type { SportClub, SportClubMember } from '@prisma/client';
+import type { SportClub, ClubMembership } from '@prisma/client';
 import { nanoid } from 'nanoid';
 import { HTTPException } from 'hono/http-exception';
 import { defaultLogger } from '../utils/logger.js';
@@ -131,10 +131,7 @@ export interface LeaderboardEntry {
 export class SportsCommunityService {
   // In-memory caches for high-performance operations
   private static readonly clubCache = new Map<string, SportClub>();
-  private static readonly membershipCache = new Map<
-    string,
-    SportClubMember[]
-  >();
+  private static readonly membershipCache = new Map<string, ClubMembership[]>();
   private static readonly eventCache = new Map<string, SportsEvent[]>();
   private static readonly achievementCache = new Map<string, Achievement[]>();
   private static readonly leaderboardCache = new Map<
@@ -368,10 +365,10 @@ export class SportsCommunityService {
   > {
     try {
       // Get user's current memberships and activity patterns
-      const userMemberships = await prisma.sportClubMember.findMany({
+      const userMemberships = await prisma.clubMembership.findMany({
         where: {
           userId,
-          isActive: true,
+          status: 'active',
         },
       });
 
@@ -472,7 +469,7 @@ export class SportsCommunityService {
       clubRules?: string[];
       contactInfo?: Record<string, any>;
     },
-  ): Promise<{ club: SportClub; membership: SportClubMember }> {
+  ): Promise<{ club: SportClub; membership: ClubMembership }> {
     return prisma.$transaction(async tx => {
       // Validate club name uniqueness in the area
       const existingClub = await tx.sportClub.findFirst({
@@ -516,23 +513,15 @@ export class SportsCommunityService {
 
       // Create founder membership
       const membershipId = nanoid();
-      const membership = await tx.sportClubMember.create({
+      const membership = await tx.clubMembership.create({
         data: {
           id: membershipId,
           userId: creatorId,
           clubId,
           role: 'admin',
+          status: 'active',
           joinedAt: new Date(),
-          isActive: true,
-          metadata: {
-            joinMethod: 'founder',
-            permissions: [
-              'manage_club',
-              'manage_members',
-              'manage_events',
-              'moderate_discussions',
-            ],
-          },
+          approvedAt: new Date(),
         },
       });
 
@@ -556,7 +545,7 @@ export class SportsCommunityService {
     },
   ): Promise<{
     club: SportClub;
-    membership: SportClubMember;
+    membership: ClubMembership;
     memberCount: number;
     requiresApproval: boolean;
   }> {
@@ -574,7 +563,7 @@ export class SportsCommunityService {
       }
 
       // Check if user is already a member
-      const existingMembership = await tx.sportClubMember.findFirst({
+      const existingMembership = await tx.clubMembership.findFirst({
         where: {
           clubId,
           userId,
@@ -598,7 +587,7 @@ export class SportsCommunityService {
       const membershipId = nanoid();
       const status = club.requiresApproval ? 'pending' : 'active';
 
-      const membership = await tx.sportClubMember.create({
+      const membership = await tx.clubMembership.create({
         data: {
           id: membershipId,
           userId,
@@ -606,13 +595,8 @@ export class SportsCommunityService {
           role: 'member',
           status,
           joinedAt: new Date(),
-          isActive: status === 'active',
           joinMessage: joinData?.message,
-          metadata: {
-            joinMethod: 'user_request',
-            referredBy: joinData?.referredBy,
-            requestedAt: new Date(),
-          },
+          ...(status === 'active' && { approvedAt: new Date() }),
         },
       });
 
@@ -1212,11 +1196,11 @@ export class SportsCommunityService {
     clubId: string,
     userId: string,
   ): Promise<void> {
-    const membership = await tx.sportClubMember.findFirst({
+    const membership = await tx.clubMembership.findFirst({
       where: {
         clubId,
         userId,
-        isActive: true,
+        status: 'active',
       },
     });
 
@@ -1230,11 +1214,11 @@ export class SportsCommunityService {
     clubId: string,
     userId: string,
   ): Promise<void> {
-    const membership = await tx.sportClubMember.findFirst({
+    const membership = await tx.clubMembership.findFirst({
       where: {
         clubId,
         userId,
-        isActive: true,
+        status: 'active',
       },
     });
 

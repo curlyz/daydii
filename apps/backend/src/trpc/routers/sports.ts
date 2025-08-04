@@ -91,22 +91,25 @@ const clubProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType,
+              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
               location: {
                 description: club.locationDescription,
-                country: club.locationCountry,
-                city: club.locationCity,
-                ward: club.locationWard,
+                coordinates: club.latitude && club.longitude ? {
+                  latitude: Number(club.latitude),
+                  longitude: Number(club.longitude),
+                } : undefined,
               },
+              meetingTimes: [], // TODO: Add proper meeting times from database
+              members: [], // TODO: Add proper club members
               memberCount: club.memberCount,
-              maxMembers: club.maxMembers,
               isPublic: club.isPublic,
               requiresApproval: club.requiresApproval,
-              distance: club.distance,
-              matchScore: club.matchScore,
-              isRecommended: club.isRecommended,
-              lastActive: club.lastActive,
+              image: undefined, // TODO: Add image field to database schema
+              createdBy: club.createdBy,
               createdAt: club.createdAt,
+              lastActive: club.lastActive,
+              distance: club.distance,
+              nextMeeting: undefined, // TODO: Calculate next meeting from meetingTimes
             })),
             pagination: {
               total: searchResult.total,
@@ -176,27 +179,27 @@ const clubProcedures = {
               id: result.club.id,
               name: result.club.name,
               description: result.club.description,
-              sportType: result.club.sportType,
+              sportType: result.club.sportType as any, // TODO: Fix sportType enum mapping
               location: {
                 description: result.club.locationDescription,
-                country: result.club.locationCountry,
-                city: result.club.locationCity,
-                ward: result.club.locationWard,
                 coordinates:
                   result.club.latitude && result.club.longitude
                     ? {
                         latitude: Number(result.club.latitude),
                         longitude: Number(result.club.longitude),
                       }
-                    : null,
+                    : undefined,
               },
+              meetingTimes: [], // TODO: Add proper meeting times from database
+              members: [], // TODO: Add proper club members  
               memberCount: result.club.memberCount,
-              maxMembers: result.club.maxMembers,
               isPublic: result.club.isPublic,
               requiresApproval: result.club.requiresApproval,
-              isActive: result.club.isActive,
+              image: undefined, // TODO: Add image field to database schema
               createdBy: result.club.createdBy,
               createdAt: result.club.createdAt,
+              lastActive: result.club.updatedAt || result.club.createdAt,
+              nextMeeting: undefined, // TODO: Calculate next meeting from meetingTimes
             },
             membership: {
               id: result.membership.id,
@@ -270,7 +273,30 @@ const clubProcedures = {
       return {
         success: true,
         data: {
-          club,
+          club: {
+            id: club.id,
+            name: club.name,
+            description: club.description,
+            sportType: club.sportType as any, // TODO: Fix sportType enum mapping
+            location: {
+              description: club.locationDescription,
+              coordinates: club.latitude && club.longitude ? {
+                latitude: Number(club.latitude),
+                longitude: Number(club.longitude),
+              } : undefined,
+            },
+            meetingTimes: [], // TODO: Add proper meeting times from database
+            members: [], // TODO: Add proper club members
+            memberCount: club.memberCount,
+            isPublic: club.isPublic,
+            requiresApproval: club.requiresApproval || false,
+            image: undefined, // TODO: Add image field to database schema
+            createdBy: club.createdBy,
+            createdAt: club.createdAt,
+            lastActive: club.lastActive,
+            distance: club.distance,
+            nextMeeting: undefined, // TODO: Calculate next meeting from meetingTimes
+          },
           recentActivity: [], // Placeholder - use getClubDiscussions if needed
           upcomingEvents: await SportsCommunityService.getClubEvents(
             input.clubId,
@@ -354,7 +380,7 @@ const clubProcedures = {
               clubId: input.clubId,
               userId: ctx.user.id,
               role: result.membership.role,
-              joinedAt: result.membership.createdAt,
+              joinedAt: result.membership.joinedAt,
               status: 'active',
               memberNumber: 1, // Placeholder
             },
@@ -958,23 +984,25 @@ const discoveryProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType,
+              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
               location: {
                 description: club.locationDescription,
-                country: club.locationCountry,
-                city: club.locationCity,
-                ward: club.locationWard,
+                coordinates: club.latitude && club.longitude ? {
+                  latitude: Number(club.latitude),
+                  longitude: Number(club.longitude),
+                } : undefined,
               },
-              distance: club.distance,
-              travelTime: club.travelTime,
+              meetingTimes: [], // TODO: Add proper meeting times from database
+              members: [], // TODO: Add proper club members
               memberCount: club.memberCount,
               isPublic: club.isPublic,
+              requiresApproval: club.requiresApproval || false,
+              image: undefined, // TODO: Add image field to database schema
+              createdBy: club.createdBy,
+              createdAt: club.createdAt,
               lastActive: club.lastActive,
-              quickStats: {
-                avgRating: 4.5,
-                weeklyEvents: 3.2,
-                memberEngagement: 78,
-              },
+              distance: club.distance,
+              nextMeeting: undefined, // TODO: Calculate next meeting from meetingTimes
             })),
             searchCenter: {
               latitude: input.latitude,
@@ -1034,13 +1062,25 @@ const discoveryProcedures = {
               id: club.id,
               name: club.name,
               description: club.description,
-              sportType: club.sportType,
+              sportType: club.sportType as any, // TODO: Fix sportType enum mapping
               location: {
                 description: club.locationDescription,
-                city: club.locationCity,
-                country: club.locationCountry,
+                coordinates: club.latitude && club.longitude ? {
+                  latitude: Number(club.latitude),
+                  longitude: Number(club.longitude),
+                } : undefined,
               },
+              meetingTimes: [], // TODO: Add proper meeting times from database
+              members: [], // TODO: Add proper club members
               memberCount: club.memberCount,
+              isPublic: club.isPublic,
+              requiresApproval: club.requiresApproval || false,
+              image: undefined, // TODO: Add image field to database schema
+              createdBy: club.createdBy,
+              createdAt: club.createdAt,
+              lastActive: club.lastActive,
+              nextMeeting: undefined, // TODO: Calculate next meeting from meetingTimes
+              // Additional recommendation-specific fields
               recommendationScore: club.recommendationScore,
               reason: club.reason,
               matchFactors: {

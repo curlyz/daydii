@@ -350,9 +350,9 @@ export async function softDeleteUserAccount(userId: string) {
       }),
 
       // Deactivate club memberships
-      tx.sportClubMember.updateMany({
+      tx.clubMembership.updateMany({
         where: { userId },
-        data: { isActive: false },
+        data: { status: 'suspended', leftAt: new Date() },
       }),
 
       // Deactivate sleep profiles
