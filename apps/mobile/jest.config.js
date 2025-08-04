@@ -21,6 +21,15 @@ export default {
   // Module path mapping (matches tsconfig paths)
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '^@/components/(.*)$': '<rootDir>/src/components/$1',
+    '^@/screens/(.*)$': '<rootDir>/src/screens/$1',
+    '^@/services/(.*)$': '<rootDir>/src/services/$1',
+    '^@/contexts/(.*)$': '<rootDir>/src/contexts/$1',
+    '^@/navigation/(.*)$': '<rootDir>/src/navigation/$1',
+    '^@/hooks/(.*)$': '<rootDir>/src/hooks/$1',
+    '^@/utils/(.*)$': '<rootDir>/src/utils/$1',
+    '^@/assets/(.*)$': '<rootDir>/src/assets/$1',
+    '^@/db/(.*)$': '<rootDir>/src/db/$1',
   },
 
   // Setup files
@@ -28,7 +37,7 @@ export default {
 
   // Mock patterns - Transform these packages from node_modules
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|react-native-reanimated|expo|@expo|expo-.*|@react-navigation|react-native-screens|react-native-safe-area-context|react-native-gesture-handler|react-native-pager-view|react-native-svg|posthog-react-native)/)',
+    'node_modules/(?!(react-native|@react-native|react-native-reanimated|expo|@expo|expo-.*|@react-navigation|react-native-screens|react-native-safe-area-context|react-native-gesture-handler|react-native-pager-view|react-native-svg|posthog-react-native|superjson)/)',
   ],
 
   // Collect coverage from these files

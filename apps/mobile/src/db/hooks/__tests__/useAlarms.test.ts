@@ -23,18 +23,42 @@ jest.mock('drizzle-orm/expo-sqlite', () => ({
   useLiveQuery: jest.fn(() => ({ data: [], error: null })),
 }));
 
-// Mock the database
-jest.mock('../../database', () => ({
-  getDb: jest.fn(() => ({
+// Mock the database - use comprehensive mock
+jest.mock('../../database', () => {
+  const mockDb = {
+    // DatabaseService methods
+    initialize: jest.fn(() => Promise.resolve()),
+    getStats: jest.fn(() => Promise.resolve({ tables: [], databaseSize: 0 })),
+    healthCheck: jest.fn(() => Promise.resolve(true)),
+    close: jest.fn(() => Promise.resolve()),
+    getRawDb: jest.fn(),
+    getDb: jest.fn(),
+
+    // Drizzle ORM methods (exposed through proxy)
     select: jest.fn(() => ({
       from: jest.fn(() => ({
         where: jest.fn(() => ({
-          orderBy: jest.fn(),
+          orderBy: jest.fn(() => Promise.resolve([])),
+          limit: jest.fn(() => Promise.resolve([])),
         })),
+        orderBy: jest.fn(() => Promise.resolve([])),
+        limit: jest.fn(() => Promise.resolve([])),
       })),
     })),
-  })),
-}));
+    insert: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    transaction: jest.fn(),
+  };
+
+  return {
+    __esModule: true,
+    db: mockDb,
+    getDb: jest.fn(() => mockDb),
+    schema: {},
+    default: mockDb,
+  };
+});
 
 describe('useAlarms Hook', () => {
   beforeEach(() => {
@@ -118,7 +142,19 @@ describe('useAlarms Hook', () => {
 
       const createdAlarm: Alarm = {
         id: 'alarm-2',
-        ...newAlarmData,
+        userId: newAlarmData.userId,
+        title: newAlarmData.title,
+        time: newAlarmData.time,
+        days: newAlarmData.days,
+        enabled: newAlarmData.enabled ?? true,
+        soundFile: newAlarmData.soundFile,
+        volume: newAlarmData.volume,
+        vibrate: newAlarmData.vibrate,
+        snoozeEnabled: newAlarmData.snoozeEnabled,
+        snoozeDuration: newAlarmData.snoozeDuration,
+        gradualWakeup: newAlarmData.gradualWakeup,
+        isSmartAlarm: newAlarmData.isSmartAlarm,
+        metadata: newAlarmData.metadata,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -166,7 +202,9 @@ describe('useAlarms Hook', () => {
         }
       });
 
-      expect((result.current.error as Error)?.message).toBe('Invalid time format');
+      expect((result.current.error as Error)?.message).toBe(
+        'Invalid time format'
+      );
     });
 
     it('should show loading state during creation', async () => {
@@ -195,6 +233,16 @@ describe('useAlarms Hook', () => {
                 resolve({
                   id: 'alarm-2',
                   ...newAlarmData,
+                  enabled: newAlarmData.enabled ?? true,
+                  userId: newAlarmData.userId,
+                  soundFile: newAlarmData.soundFile,
+                  volume: newAlarmData.volume,
+                  vibrate: newAlarmData.vibrate,
+                  snoozeEnabled: newAlarmData.snoozeEnabled,
+                  snoozeDuration: newAlarmData.snoozeDuration,
+                  gradualWakeup: newAlarmData.gradualWakeup,
+                  isSmartAlarm: newAlarmData.isSmartAlarm,
+                  metadata: newAlarmData.metadata,
                   createdAt: new Date().toISOString(),
                   updatedAt: new Date().toISOString(),
                 }),
@@ -253,7 +301,10 @@ describe('useAlarms Hook', () => {
         expect(alarm).toEqual(updatedAlarm);
       });
 
-      expect(mockAlarmService.updateAlarm).toHaveBeenCalledWith('alarm-1', updateData);
+      expect(mockAlarmService.updateAlarm).toHaveBeenCalledWith(
+        'alarm-1',
+        updateData
+      );
     });
 
     it('should toggle alarm enabled state', async () => {
@@ -303,7 +354,9 @@ describe('useAlarms Hook', () => {
     });
 
     it('should handle deletion of non-existent alarm', async () => {
-      mockAlarmService.deleteAlarm.mockRejectedValue(new Error('Alarm not found'));
+      mockAlarmService.deleteAlarm.mockRejectedValue(
+        new Error('Alarm not found')
+      );
 
       const { result } = renderHook(() => useAlarms('user-123'));
 
@@ -504,7 +557,19 @@ describe('useAlarms Hook', () => {
 
       const createdAlarm: Alarm = {
         id: 'alarm-1',
-        ...alarmData,
+        userId: alarmData.userId,
+        title: alarmData.title,
+        time: alarmData.time,
+        days: alarmData.days,
+        enabled: alarmData.enabled,
+        soundFile: alarmData.soundFile,
+        volume: alarmData.volume,
+        vibrate: alarmData.vibrate,
+        snoozeEnabled: alarmData.snoozeEnabled,
+        snoozeDuration: alarmData.snoozeDuration,
+        gradualWakeup: alarmData.gradualWakeup,
+        isSmartAlarm: alarmData.isSmartAlarm,
+        metadata: alarmData.metadata,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -519,7 +584,7 @@ describe('useAlarms Hook', () => {
       await act(async () => {
         try {
           await result.current.createAlarm(alarmData);
-        } catch (firstError) {
+        } catch {
           // Retry the operation
           await result.current.createAlarm(alarmData);
         }
@@ -544,7 +609,7 @@ describe('useAlarms Hook', () => {
         isSmartAlarm: false,
         metadata: null,
       };
-      
+
       const alarm2Data: Omit<NewAlarm, 'id' | 'createdAt' | 'updatedAt'> = {
         ...alarm1Data,
         title: 'Second',
@@ -554,14 +619,38 @@ describe('useAlarms Hook', () => {
 
       const createdAlarm1: Alarm = {
         id: 'alarm-1',
-        ...alarm1Data,
+        userId: alarm1Data.userId,
+        title: alarm1Data.title,
+        time: alarm1Data.time,
+        days: alarm1Data.days,
+        enabled: alarm1Data.enabled,
+        soundFile: alarm1Data.soundFile,
+        volume: alarm1Data.volume,
+        vibrate: alarm1Data.vibrate,
+        snoozeEnabled: alarm1Data.snoozeEnabled,
+        snoozeDuration: alarm1Data.snoozeDuration,
+        gradualWakeup: alarm1Data.gradualWakeup,
+        isSmartAlarm: alarm1Data.isSmartAlarm,
+        metadata: alarm1Data.metadata,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
 
       const createdAlarm2: Alarm = {
         id: 'alarm-2',
-        ...alarm2Data,
+        userId: alarm2Data.userId,
+        title: alarm2Data.title,
+        time: alarm2Data.time,
+        days: alarm2Data.days,
+        enabled: alarm2Data.enabled,
+        soundFile: alarm2Data.soundFile,
+        volume: alarm2Data.volume,
+        vibrate: alarm2Data.vibrate,
+        snoozeEnabled: alarm2Data.snoozeEnabled,
+        snoozeDuration: alarm2Data.snoozeDuration,
+        gradualWakeup: alarm2Data.gradualWakeup,
+        isSmartAlarm: alarm2Data.isSmartAlarm,
+        metadata: alarm2Data.metadata,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };

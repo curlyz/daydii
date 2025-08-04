@@ -5,16 +5,36 @@ import {
   useDatabaseHealth,
 } from '../useDatabase';
 
-// Mock the database module completely
-const mockDb = {
-  initialize: jest.fn(),
-  getStats: jest.fn(),
-  healthCheck: jest.fn(),
-};
+// Mock the database module completely - use comprehensive mock
+jest.mock('../../database', () => {
+  const mockDb = {
+    // DatabaseService methods
+    initialize: jest.fn(() => Promise.resolve()),
+    getStats: jest.fn(() => Promise.resolve({ tables: [], databaseSize: 0 })),
+    healthCheck: jest.fn(() => Promise.resolve(true)),
+    close: jest.fn(() => Promise.resolve()),
+    getRawDb: jest.fn(),
+    getDb: jest.fn(),
 
-jest.mock('../../database', () => ({
-  db: mockDb,
-}));
+    // Drizzle ORM methods (exposed through proxy)
+    select: jest.fn(),
+    insert: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    transaction: jest.fn(),
+  };
+
+  return {
+    __esModule: true,
+    db: mockDb,
+    getDb: jest.fn(() => mockDb),
+    schema: {},
+    default: mockDb,
+  };
+});
+
+// Get reference to mock for tests
+const { db: mockDb } = jest.requireMock('../../database');
 
 describe('Database Hooks', () => {
   beforeEach(() => {
@@ -121,7 +141,12 @@ describe('Database Hooks', () => {
     });
 
     it('cleans up on unmount', () => {
-      mockDb.initialize.mockImplementation(() => new Promise(() => {})); // Never resolves
+      mockDb.initialize.mockImplementation(
+        () =>
+          new Promise(() => {
+            // Promise that never resolves for cleanup test
+          })
+      ); // Never resolves
 
       const { unmount } = renderHook(() => useDatabase());
 
@@ -168,7 +193,7 @@ describe('Database Hooks', () => {
       const { result } = renderHook(() => useDatabaseStats());
 
       expect(result.current.stats).toBeNull();
-      expect(result.current.loading).toBe(false);
+      expect(result.current.loading).toBe(true); // Loading starts immediately on mount
       expect(result.current.error).toBeNull();
       expect(result.current.refetch).toBeInstanceOf(Function);
     });
@@ -311,18 +336,18 @@ describe('Database Hooks', () => {
 
       expect(mockDb.healthCheck).toHaveBeenCalledTimes(1);
 
-      // Advance timer by 30 seconds (interval duration)
+      // Advance timer by 5 minutes (300000ms interval duration)
       act(() => {
-        jest.advanceTimersByTime(30000);
+        jest.advanceTimersByTime(300000);
       });
 
       await waitFor(() => {
         expect(mockDb.healthCheck).toHaveBeenCalledTimes(2);
       });
 
-      // Advance another 30 seconds
+      // Advance another 5 minutes
       act(() => {
-        jest.advanceTimersByTime(30000);
+        jest.advanceTimersByTime(300000);
       });
 
       await waitFor(() => {
@@ -360,8 +385,10 @@ describe('Database Hooks', () => {
 
       const firstCheck = result.current.lastCheck;
 
-      // Wait a bit to ensure timestamp difference
-      await new Promise(resolve => setTimeout(resolve, 10));
+      // Use fake timer advancement instead of real setTimeout
+      act(() => {
+        jest.advanceTimersByTime(10);
+      });
 
       await act(async () => {
         await result.current.checkHealth();
@@ -425,9 +452,9 @@ describe('Database Hooks', () => {
 
       expect(result.current.isHealthy).toBe(false);
 
-      // Periodic check should still work
+      // Periodic check should still work (5 minutes interval)
       act(() => {
-        jest.advanceTimersByTime(30000);
+        jest.advanceTimersByTime(300000);
       });
 
       await waitFor(() => {

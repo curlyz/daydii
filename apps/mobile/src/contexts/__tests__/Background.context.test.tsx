@@ -134,9 +134,9 @@ describe('BackgroundContext', () => {
   describe('useBackground hook', () => {
     it('throws error when used outside of BackgroundProvider', () => {
       // Suppress console.error for this test
-      const consoleSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {
+        // Suppress console.error during test
+      });
 
       expect(() => {
         renderHook(() => useBackground());
