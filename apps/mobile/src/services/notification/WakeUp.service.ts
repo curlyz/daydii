@@ -1,10 +1,10 @@
 /* eslint-env node */
 import {
-  audioController,
-  AudioMethodType,
-} from '../audio/AudioController.service';
+  alarmAudioService,
+  AlarmMethodType,
+} from '../audio/AlarmAudio.service';
 
-export type WakeUpMethodType = AudioMethodType;
+export type WakeUpMethodType = AlarmMethodType;
 export type CommitmentLevel = 'gentle' | 'balanced' | 'strict';
 
 export interface WakeUpMethod {
@@ -40,8 +40,8 @@ class WakeUpService {
           `Starting wake-up with ${method.type} (${commitmentLevel} mode)`
         );
 
-      // Start audio with AudioController
-      await audioController.play(method.type, 'wakeup', {
+      // Start audio with AlarmAudioService
+      await alarmAudioService.play(method.type, 'wakeup', {
         fadeInDuration: 800,
         volume: this.getInitialVolume(method.type),
       });
@@ -68,7 +68,7 @@ class WakeUpService {
   }
 
   private async startVolumeRamp(commitment: CommitmentLevel): Promise<void> {
-    const audioState = audioController.getState();
+    const audioState = alarmAudioService.getState();
     if (!audioState.isPlaying) return;
 
     const rampSettings = this.getVolumeRampSettings(commitment);
@@ -79,7 +79,7 @@ class WakeUpService {
     const currentVolume = audioState.volume;
 
     this.volumeInterval = setInterval(async () => {
-      const audioState = audioController.getState();
+      const audioState = alarmAudioService.getState();
       if (!audioState.isPlaying || currentStep >= rampSettings.steps) {
         if (this.volumeInterval) {
           clearInterval(this.volumeInterval);
@@ -140,8 +140,8 @@ class WakeUpService {
         this.volumeInterval = null;
       }
 
-      // Stop audio through centralized controller
-      await audioController.stop(500);
+      // Stop audio through alarm audio service
+      await alarmAudioService.stop(500);
     } catch (error) {
       if (__DEV__) console.error('Failed to stop wake-up:', error);
     }
@@ -149,8 +149,8 @@ class WakeUpService {
 
   async startPreview(methodType: WakeUpMethodType): Promise<void> {
     try {
-      // Use centralized audio controller for preview
-      await audioController.play(methodType, 'preview', {
+      // Use alarm audio service for preview
+      await alarmAudioService.play(methodType, 'preview', {
         fadeInDuration: 1000,
         volume: 0.3,
       });
@@ -163,8 +163,8 @@ class WakeUpService {
 
   async stopPreview(): Promise<void> {
     try {
-      // Stop preview through centralized controller
-      await audioController.stop(500);
+      // Stop preview through alarm audio service
+      await alarmAudioService.stop(500);
     } catch (error) {
       if (__DEV__) console.error('Failed to stop preview:', error);
     }

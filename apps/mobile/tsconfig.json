@@ -1,7 +1,10 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "lib": ["dom", "esnext"],
+    "lib": [
+      "dom",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,
@@ -15,7 +18,9 @@
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,
     "noImplicitAny": true,
-    "types": ["jest"],
+    "types": [
+      "jest"
+    ],
     "forceConsistentCasingInFileNames": true,
     "module": "esnext",
     "moduleResolution": "node",
@@ -28,21 +33,39 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@/components/*": ["src/components/*"],
-      "@/screens/*": ["src/screens/*"],
-      "@/services/*": ["src/services/*"],
-      "@/contexts/*": ["src/contexts/*"],
-      "@/navigation/*": ["src/navigation/*"],
-      "@/hooks/*": ["src/hooks/*"],
-      "@/utils/*": ["src/utils/*"],
-      "@/assets/*": ["src/assets/*"]
+      "@/*": [
+        "src/*"
+      ],
+      "@/components/*": [
+        "src/components/*"
+      ],
+      "@/screens/*": [
+        "src/screens/*"
+      ],
+      "@/services/*": [
+        "src/services/*"
+      ],
+      "@/contexts/*": [
+        "src/contexts/*"
+      ],
+      "@/navigation/*": [
+        "src/navigation/*"
+      ],
+      "@/hooks/*": [
+        "src/hooks/*"
+      ],
+      "@/utils/*": [
+        "src/utils/*"
+      ],
+      "@/assets/*": [
+        "src/assets/*"
+      ]
     }
   },
   "include": [
-    "src/**/*.ts", 
-    "src/**/*.tsx", 
-    "./src/types/global.d.ts", 
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "./src/types/global.d.ts",
     "App.tsx",
     "App.minimal.tsx",
     "**/__tests__/**/*",
@@ -54,5 +77,6 @@
     "../backend",
     "../../packages",
     "coverage/**/*"
-  ]
+  ],
+  "extends": "expo/tsconfig.base"
 }
