@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 import { getDb } from '../database';
 import { alarms, type Alarm, type NewAlarm } from '../schema';
 import { AlarmService } from '../../services/database/Alarm.service';
@@ -21,8 +21,11 @@ export function useAlarms(userId: string) {
       .orderBy(desc(alarms.time))
   );
 
-  // Filter active alarms in memory instead of separate query
-  const activeAlarms = allAlarms?.filter(alarm => alarm.enabled) || [];
+  // Filter active alarms in memory instead of separate query - memoized to prevent re-renders
+  const activeAlarms = useMemo(
+    () => allAlarms?.filter(alarm => alarm.enabled) || [],
+    [allAlarms]
+  );
 
   const [loading, setLoading] = useState(false);
   const [operationError, setOperationError] = useState<Error | null>(null);
@@ -106,7 +109,7 @@ export function useAlarms(userId: string) {
   // Get next alarm
   const [nextAlarm, setNextAlarm] = useState<Alarm | null>(null);
 
-  const refreshNextAlarm = async () => {
+  const refreshNextAlarm = useCallback(async () => {
     try {
       const next = await AlarmService.getNextAlarm(userId);
       setNextAlarm(next);
@@ -115,12 +118,22 @@ export function useAlarms(userId: string) {
         logger.error('Failed to get next alarm', err as Error);
       }
     }
-  };
+  }, [userId]);
 
   // Update next alarm when active alarms change
+  // Use length and enabled status as dependencies to prevent unnecessary refreshes
+  const activeAlarmsLength = activeAlarms.length;
+  const activeAlarmsData = useMemo(
+    () =>
+      activeAlarms
+        .map(alarm => `${alarm.id}-${alarm.enabled}-${alarm.time}`)
+        .join(','),
+    [activeAlarms]
+  );
+
   useEffect(() => {
     refreshNextAlarm();
-  }, [refreshNextAlarm, activeAlarms]);
+  }, [refreshNextAlarm, activeAlarmsLength, activeAlarmsData]);
 
   return {
     // Data

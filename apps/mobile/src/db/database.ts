@@ -12,7 +12,9 @@ class DatabaseService {
   private drizzleDb: ReturnType<typeof drizzle> | null = null;
   private isInitialized = false;
 
-  private constructor() {}
+  private constructor() {
+    // Private constructor for singleton pattern
+  }
 
   static getInstance(): DatabaseService {
     if (!DatabaseService.instance) {

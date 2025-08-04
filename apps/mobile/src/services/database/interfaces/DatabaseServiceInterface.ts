@@ -5,6 +5,13 @@
  * ensuring standardized CRUD operations, transactions, and performance monitoring.
  */
 
+import type {
+  Alarm,
+  NewAlarm,
+  SmartAlarm,
+  NewSmartAlarm,
+} from '../../../db/schema';
+
 // Base interfaces for all database services
 export interface DatabaseServiceConfig {
   enableTransactions: boolean;
@@ -291,26 +298,7 @@ export interface ISmartAlarmDatabaseService
   ): Promise<SmartAlarm>;
 }
 
-// Type definitions for common entities (these would typically be imported from schema)
-interface Alarm {
-  id: string;
-  userId: string;
-  title: string;
-  time: string;
-  enabled: boolean;
-  days: number[];
-  soundFile: string;
-  vibration: boolean;
-  metadata?: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface NewAlarm extends Omit<Alarm, 'id' | 'createdAt' | 'updatedAt'> {
-  id?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+// to ensure consistency with database structure
 
 interface Habit {
   id: string;
@@ -339,22 +327,7 @@ interface HabitCompletion {
   metadata?: Record<string, unknown>;
 }
 
-interface SmartAlarm {
-  id: string;
-  profileId: string;
-  scheduledFor: string;
-  status: string;
-  metadata?: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface NewSmartAlarm
-  extends Omit<SmartAlarm, 'id' | 'createdAt' | 'updatedAt'> {
-  id?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+// to ensure consistency with database structure
 
 interface HabitStats {
   totalHabits: number;

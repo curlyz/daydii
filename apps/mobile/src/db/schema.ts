@@ -109,7 +109,9 @@ export const smartAlarms = sqliteTable('smart_alarms', {
 // Keep traditional alarms table for backwards compatibility and manual alarms
 export const alarms = sqliteTable('alarms', {
   id: text('id').primaryKey(),
-  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  userId: text('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
   title: text('title').notNull(),
   time: text('time').notNull(), // HH:MM format
   days: text('days', { mode: 'json' }).$type<number[]>().notNull(), // [0,1,2,3,4,5,6] for Sun-Sat

@@ -10,7 +10,7 @@ import type { IAlarmServiceStatic } from './interfaces/AlarmServiceInterface';
 
 /**
  * AlarmService - Static implementation of alarm database operations
- * 
+ *
  * This class implements the IAlarmServiceStatic interface through structural typing.
  * All methods are static to match the usage patterns throughout the codebase.
  */

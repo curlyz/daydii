@@ -10,7 +10,7 @@ import type { Alarm, NewAlarm } from '../../../db/schema';
 
 /**
  * Static Alarm Service Interface
- * 
+ *
  * For TypeScript classes with static methods, we need to define the contract
  * for the constructor (class type) rather than instance methods.
  */
