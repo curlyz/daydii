@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { logger } from '@/services/logger';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSSO } from '@clerk/clerk-expo';
@@ -86,10 +87,10 @@ const AuthModal: React.FC = () => {
         await setActive({ session: createdSessionId });
         dismissModal();
       } else if (signIn || signUp) {
-        console.log('Additional steps required:', { signIn, signUp });
+        logger.debug('Additional steps required', { signIn: !!signIn, signUp: !!signUp });
       }
     } catch (err: unknown) {
-      console.error('Google OAuth error:', err);
+      logger.error('Google OAuth error', err instanceof Error ? err : new Error(String(err)));
       // TODO: Show toast notification
     } finally {
       setLoadingState(null);
@@ -119,10 +120,10 @@ const AuthModal: React.FC = () => {
         await setActive({ session: createdSessionId });
         dismissModal();
       } else if (signIn || signUp) {
-        console.log('Additional steps required:', { signIn, signUp });
+        logger.debug('Additional steps required', { signIn: !!signIn, signUp: !!signUp });
       }
     } catch (err: unknown) {
-      console.error('Apple OAuth error:', err);
+      logger.error('Apple OAuth error', err instanceof Error ? err : new Error(String(err)));
       // TODO: Show toast notification
     } finally {
       setLoadingState(null);

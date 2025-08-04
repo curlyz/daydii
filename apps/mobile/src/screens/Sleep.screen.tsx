@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { logger } from '@/services/logger';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -126,10 +127,10 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
 
   const handleTestWakeUp = async () => {
     try {
-      if (__DEV__) console.log(`Testing wake-up method: ${wakeUpMethod}`);
+      if (__DEV__) logger.debug('Testing wake-up method', { wakeUpMethod });
       await wakeUpService.testWakeUpMethod(wakeUpMethod as WakeUpMethodType);
     } catch (error) {
-      if (__DEV__) console.error('Failed to test wake-up method:', error);
+      if (__DEV__) logger.error('Failed to test wake-up method', error);
     }
   };
 
@@ -519,20 +520,20 @@ const SleepScreen: React.FC<SleepScreenProps> = () => {
             size="large"
             onPress={() => {
               subtleHaptic();
-              if (__DEV__) console.log('🎯 Opening Sleep History modal...');
+              if (__DEV__) logger.debug('Opening Sleep History modal');
               presentModal(
                 <SleepHistoryScreen
                   navigation={{
                     goBack: () => {
                       if (__DEV__)
-                        console.log('Modal navigation: goBack called');
+                        logger.debug('Modal navigation: goBack called');
                       // The modal will be closed by the ModalNavigator close button
                     },
                   }}
                 />,
                 'sleep-history'
               );
-              if (__DEV__) console.log('✅ Modal presented');
+              if (__DEV__) logger.debug('Modal presented');
             }}
             style={StyleSheet.flatten([
               styles.achievementsButton,

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { logger } from '@/services/logger';
 import {
   View,
   Text,
@@ -573,7 +574,7 @@ const SportScreen: React.FC = () => {
         visible={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onClubCreated={clubId => {
-          if (__DEV__) console.log('New club created:', clubId);
+          if (__DEV__) logger.debug('New club created', { clubId });
           // Refresh clubs list to show new club
           refetch();
           // Close modal after successful creation

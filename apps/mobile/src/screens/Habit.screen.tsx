@@ -28,7 +28,7 @@ const HabitScreen: React.FC = () => {
   //   debounce: 900,
   //   onShake: () => {
   //     if (__DEV__)
-  //       console.log('📈 SHAKE in HabitScreen! New progress colors...');
+  //       logger.debug('SHAKE in HabitScreen! New progress colors...');
   //     setBackground('habit');
   //   },
   // });

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { logger } from '@/services/logger';
 import {
   View,
   Text,
@@ -126,7 +127,7 @@ const FocusScreen: React.FC = () => {
         // Cleanup timeout if component unmounts
         return () => clearTimeout(timeoutId);
       } catch (error) {
-        if (__DEV__) console.error('Failed to play vibe preview:', error);
+        if (__DEV__) logger.error('Failed to play vibe preview', error);
       }
     }
   };
@@ -214,7 +215,7 @@ const FocusScreen: React.FC = () => {
         await stopPreview();
       } catch (error) {
         if (__DEV__)
-          console.error('Failed to stop audio on timer complete:', error);
+          logger.error('Failed to stop audio on timer complete', error);
       }
     }
 
@@ -233,7 +234,7 @@ const FocusScreen: React.FC = () => {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
           if (__DEV__)
-            console.error('Failed to start focus sound after break:', error);
+            logger.error('Failed to start focus sound after break', error);
         }
       }
     } else {
@@ -409,7 +410,7 @@ const FocusScreen: React.FC = () => {
       try {
         await playPreview(mapFocusSoundToAudioType(focusSound));
       } catch (error) {
-        if (__DEV__) console.error('Failed to start focus sound:', error);
+        if (__DEV__) logger.error('Failed to start focus sound', error);
       }
     }
   };
@@ -426,7 +427,7 @@ const FocusScreen: React.FC = () => {
         try {
           await stopPreview();
         } catch (error) {
-          if (__DEV__) console.error('Failed to pause focus sound:', error);
+          if (__DEV__) logger.error('Failed to pause focus sound', error);
         }
       }
     } else {
@@ -438,7 +439,7 @@ const FocusScreen: React.FC = () => {
         try {
           await playPreview(mapFocusSoundToAudioType(focusSound));
         } catch (error) {
-          if (__DEV__) console.error('Failed to resume focus sound:', error);
+          if (__DEV__) logger.error('Failed to resume focus sound', error);
         }
       }
     }
@@ -457,7 +458,7 @@ const FocusScreen: React.FC = () => {
       try {
         await stopPreview();
       } catch (error) {
-        if (__DEV__) console.error('Failed to stop audio on reset:', error);
+        if (__DEV__) logger.error('Failed to stop audio on reset', error);
       }
     }
 

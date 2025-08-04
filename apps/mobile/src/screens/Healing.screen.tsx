@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { logger } from '@/services/logger';
 import {
   View,
   Text,
@@ -28,7 +29,7 @@ const HealingScreen: React.FC = () => {
   //   debounce: 1200, // Slower for peaceful healing vibes
   //   onShake: () => {
   //     if (__DEV__)
-  //       console.log('🌸 SHAKE in HealingScreen! New healing colors...');
+  //       logger.debug('SHAKE in HealingScreen! New healing colors...');
   //     setBackground('healing');
   //   },
   // });
@@ -37,7 +38,7 @@ const HealingScreen: React.FC = () => {
     try {
       await play(asset);
     } catch (error) {
-      console.error('❌ Failed to play music:', error);
+      logger.error('Failed to play music', error);
     }
   };
 
