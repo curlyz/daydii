@@ -1,22 +1,31 @@
 {
-  "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    "target": "esnext",
+    "lib": ["dom", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
     "strict": false,
-    "noUnusedLocals": false,
+    "noUnusedLocals": true,
     "noUnusedParameters": false,
     "exactOptionalPropertyTypes": false,
-    "noImplicitReturns": false,
-    "noFallthroughCasesInSwitch": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": false,
     "noImplicitOverride": false,
-    "allowUnusedLabels": true,
-    "allowUnreachableCode": true,
-    "skipLibCheck": true,
-    "noImplicitAny": false,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "noImplicitAny": true,
+    "types": ["jest"],
+    "forceConsistentCasingInFileNames": true,
+    "module": "esnext",
+    "moduleResolution": "node",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    "noEmit": true,
+    "declaration": false,
+    "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
@@ -27,11 +36,23 @@
       "@/navigation/*": ["src/navigation/*"],
       "@/hooks/*": ["src/hooks/*"],
       "@/utils/*": ["src/utils/*"],
-      "@/assets/*": ["src/assets/*"],
-      "@daydii/shared-types": ["../../packages/shared-types"],
-      "@daydii/shared-types/*": ["../../packages/shared-types/*"]
+      "@/assets/*": ["src/assets/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "./src/types/global.d.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "src/**/*.ts", 
+    "src/**/*.tsx", 
+    "./src/types/global.d.ts", 
+    "App.tsx",
+    "App.minimal.tsx",
+    "**/__tests__/**/*",
+    "**/*.test.*",
+    "**/*.spec.*"
+  ],
+  "exclude": [
+    "node_modules",
+    "../backend",
+    "../../packages",
+    "coverage/**/*"
+  ]
 }
