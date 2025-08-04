@@ -1,4 +1,5 @@
 import { AudioPlayer, AudioSource } from 'expo-audio';
+import { logger } from '../logger';
 
 // Use React Native timer types
 type TimerHandle = ReturnType<typeof setTimeout>;
@@ -156,9 +157,9 @@ class AudioController extends TypedAudioEventEmitter {
       // Audio session configuration is handled automatically
 
       this.isInitialized = true;
-      if (__DEV__) console.log('🎵 AudioController initialized successfully');
+      if (__DEV__) logger.debug('AudioController initialized successfully');
     } catch (error) {
-      if (__DEV__) console.error('❌ Failed to initialize audio:', error);
+      if (__DEV__) logger.error('Failed to initialize audio', error);
       this.setState({ error: 'Failed to initialize audio system' });
     }
   }
@@ -190,9 +191,9 @@ class AudioController extends TypedAudioEventEmitter {
       await player.pause();
       player.remove();
 
-      if (__DEV__) console.log('🧹 Audio session cleaned up successfully');
+      if (__DEV__) logger.debug('Audio session cleaned up successfully');
     } catch (error) {
-      if (__DEV__) console.warn('⚠️ Error during audio cleanup:', error);
+      if (__DEV__) logger.warn('Error during audio cleanup', { error: error.message });
     } finally {
       this.activeSession = null;
       this.setState({
@@ -230,7 +231,7 @@ class AudioController extends TypedAudioEventEmitter {
           player.volume = volume;
           currentStep++;
         } catch (error) {
-          if (__DEV__) console.warn('Fade-in interrupted:', error);
+          if (__DEV__) logger.warn('Fade-in interrupted', { error: error.message });
           clearInterval(fadeInterval);
           this.fadeIntervals.delete(fadeInterval);
           resolve();
@@ -269,7 +270,7 @@ class AudioController extends TypedAudioEventEmitter {
             player.volume = volume;
             currentStep--;
           } catch (error) {
-            if (__DEV__) console.warn('Fade-out interrupted:', error);
+            if (__DEV__) logger.warn('Fade-out interrupted', { error: error.message });
             clearInterval(fadeInterval);
             this.fadeIntervals.delete(fadeInterval);
             resolve();
@@ -279,7 +280,7 @@ class AudioController extends TypedAudioEventEmitter {
         this.fadeIntervals.add(fadeInterval);
       });
     } catch (error) {
-      if (__DEV__) console.warn('Failed to fade out audio:', error);
+      if (__DEV__) logger.warn('Failed to fade out audio', { error: error.message });
     }
   }
 
@@ -334,11 +335,13 @@ class AudioController extends TypedAudioEventEmitter {
       this.setState({ volume: targetVolume });
 
       if (__DEV__)
-        console.log(
-          `🎵 Started ${sessionType} session: ${method} at volume ${targetVolume}`
-        );
+        logger.info('Started audio session', {
+          sessionType,
+          method,
+          volume: targetVolume
+        });
     } catch (error) {
-      if (__DEV__) console.error('❌ Failed to start audio:', error);
+      if (__DEV__) logger.error('Failed to start audio', error);
       this.setState({
         isLoading: false,
         error: `Failed to play ${method}`,
@@ -350,14 +353,14 @@ class AudioController extends TypedAudioEventEmitter {
   // Stop current audio session
   public async stop(fadeOutDuration: number = 500): Promise<void> {
     if (!this.activeSession) {
-      if (__DEV__) console.log('🔇 No active audio session to stop');
+      if (__DEV__) logger.debug('No active audio session to stop');
       return;
     }
 
     try {
       const { player, type, method } = this.activeSession;
 
-      if (__DEV__) console.log(`🔇 Stopping ${type} session: ${method}`);
+      if (__DEV__) logger.debug('Stopping audio session', { type, method });
 
       // Fade out if specified
       if (fadeOutDuration > 0) {
@@ -367,9 +370,9 @@ class AudioController extends TypedAudioEventEmitter {
       // Cleanup session
       await this.cleanupSession();
 
-      if (__DEV__) console.log('✅ Audio session stopped successfully');
+      if (__DEV__) logger.debug('Audio session stopped successfully');
     } catch (error) {
-      if (__DEV__) console.error('❌ Failed to stop audio:', error);
+      if (__DEV__) logger.error('Failed to stop audio', error);
       // Force cleanup even if stop failed
       this.activeSession = null;
       this.setState({
@@ -384,7 +387,7 @@ class AudioController extends TypedAudioEventEmitter {
 
   // Emergency stop - immediately stops all audio without fade
   public async emergencyStop(): Promise<void> {
-    if (__DEV__) console.log('🚨 EMERGENCY AUDIO STOP');
+    if (__DEV__) logger.warn('EMERGENCY AUDIO STOP');
 
     try {
       // Clear all fade intervals immediately
@@ -397,7 +400,7 @@ class AudioController extends TypedAudioEventEmitter {
         player.remove();
       }
     } catch (error) {
-      if (__DEV__) console.warn('Emergency stop error (expected):', error);
+      if (__DEV__) logger.debug('Emergency stop error (expected)', { error: error.message });
     } finally {
       this.activeSession = null;
       this.setState({
@@ -437,7 +440,7 @@ class AudioController extends TypedAudioEventEmitter {
 
   // Cleanup on app termination
   public async dispose(): Promise<void> {
-    if (__DEV__) console.log('🧹 Disposing AudioController');
+    if (__DEV__) logger.debug('Disposing AudioController');
     await this.emergencyStop();
     this.removeAllListeners();
   }

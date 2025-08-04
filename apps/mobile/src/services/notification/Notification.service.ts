@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import { logger } from '../logger';
 
 // Background task identifiers
 const ALARM_BACKGROUND_TASK = 'alarm-background-task';
@@ -35,62 +36,51 @@ class NotificationService {
     if (this.isInitialized) return;
 
     try {
-      console.log('🔔 Initializing NotificationService...');
+      logger.info('Initializing NotificationService');
 
       // Request permissions (critical)
       try {
         const hasPermissions = await this.requestPermissions();
         if (!hasPermissions) {
-          console.warn(
-            '⚠️ Notification permissions not granted - notifications will be disabled'
-          );
+          logger.warn('Notification permissions not granted - notifications will be disabled');
           // Continue initialization - app can work without notifications
         }
       } catch (permError) {
-        console.error('❌ Failed to request permissions:', permError);
+        logger.error('Failed to request permissions', permError);
         // Continue - app should work without notifications
       }
 
       // Set notification handler (safe operation)
       try {
         this.setupNotificationHandler();
-        console.log('✅ Notification handler set up');
+        logger.debug('Notification handler set up');
       } catch (handlerError) {
-        console.error(
-          '❌ Failed to set up notification handler:',
-          handlerError
-        );
+        logger.error('Failed to set up notification handler', handlerError);
         // Continue - this is not critical for basic functionality
       }
 
       // Set notification categories for interactive notifications
       try {
         await this.setupNotificationCategories();
-        console.log('✅ Notification categories set up');
+        logger.debug('Notification categories set up');
       } catch (categoryError) {
-        console.error(
-          '❌ Failed to set up notification categories:',
-          categoryError
-        );
+        logger.error('Failed to set up notification categories', categoryError);
         // Continue - interactive notifications just won't work
       }
 
       // Register background tasks (best effort)
       try {
         await this.registerBackgroundTasks();
-        console.log('✅ Background tasks registered');
+        logger.debug('Background tasks registered');
       } catch (taskError) {
-        console.error('❌ Failed to register background tasks:', taskError);
+        logger.error('Failed to register background tasks', taskError);
         // Continue - background functionality just won't work
       }
 
       this.isInitialized = true;
-      console.log('🔔 NotificationService initialized successfully');
+      logger.success('NotificationService initialized successfully');
     } catch (error) {
-      console.error(
-        '❌ NotificationService initialization had errors, but continuing:',
-        error
-      );
+      logger.error('NotificationService initialization had errors, but continuing', error);
 
       // Mark as initialized even with errors - partial functionality is better than crashing
       this.isInitialized = true;
@@ -125,7 +115,7 @@ class NotificationService {
     }
 
     if (finalStatus !== 'granted') {
-      console.warn('⚠️ Notification permissions not granted');
+      logger.warn('Notification permissions not granted');
       return false;
     }
 
@@ -262,10 +252,10 @@ class NotificationService {
     if (!TaskManager.isTaskDefined(ALARM_BACKGROUND_TASK)) {
       TaskManager.defineTask(ALARM_BACKGROUND_TASK, async ({ data, error }) => {
         if (error) {
-          console.error('Alarm background task error:', error);
+          logger.error('Alarm background task error', error);
           return;
         }
-        console.log('⏰ Alarm background task executing:', data);
+        logger.debug('Alarm background task executing', { data });
       });
     }
 
@@ -275,10 +265,10 @@ class NotificationService {
         NOTIFICATION_BACKGROUND_TASK,
         async ({ data, error }) => {
           if (error) {
-            console.error('Notification background task error:', error);
+            logger.error('Notification background task error', error);
             return;
           }
-          console.log('🔔 Notification background task executing:', data);
+          logger.debug('Notification background task executing', { data });
         }
       );
     }
@@ -314,13 +304,14 @@ class NotificationService {
       });
 
       this.scheduledAlarms.set(alarm.id, notificationId);
-      console.log(
-        `⏰ Alarm scheduled: ${alarm.title} for ${alarm.scheduledFor}`
-      );
+      logger.info('Alarm scheduled', {
+        title: alarm.title,
+        scheduledFor: alarm.scheduledFor.toString()
+      });
 
       return notificationId;
     } catch (error) {
-      console.error('❌ Failed to schedule alarm:', error);
+      logger.error('Failed to schedule alarm', error);
       throw error;
     }
   }
@@ -348,7 +339,7 @@ class NotificationService {
     if (notificationId) {
       await Notifications.cancelScheduledNotificationAsync(notificationId);
       this.scheduledAlarms.delete(alarmId);
-      console.log(`⏰ Alarm cancelled: ${alarmId}`);
+      logger.info('Alarm cancelled', { alarmId });
     }
   }
 
@@ -374,7 +365,7 @@ class NotificationService {
         trigger: null, // Show immediately
       });
     } catch (error) {
-      console.error('❌ Failed to show music control notification:', error);
+      logger.error('Failed to show music control notification', error);
     }
   }
 
@@ -417,7 +408,7 @@ class NotificationService {
       trigger: { date: snoozeTime } as Notifications.NotificationTriggerInput,
     });
 
-    console.log(`😴 Alarm snoozed: ${alarmId} for ${snoozeMinutes} minutes`);
+    logger.info('Alarm snoozed', { alarmId, snoozeMinutes });
   }
 
   /**
@@ -448,7 +439,7 @@ class NotificationService {
     const { notification, actionIdentifier } = response;
     const data = notification.request.content.data;
 
-    console.log('🔔 Notification response:', { actionIdentifier, data });
+    logger.debug('Notification response', { actionIdentifier, data });
 
     switch (data?.type) {
       case 'alarm':
@@ -458,7 +449,7 @@ class NotificationService {
         this.handleMediaControlResponse(actionIdentifier, data);
         break;
       default:
-        console.log('📱 General notification tapped');
+        logger.debug('General notification tapped');
     }
   }
 
@@ -476,11 +467,11 @@ class NotificationService {
         this.snoozeAlarm(alarmId, (data.snoozeMinutes as number) || 5);
         break;
       case 'DISMISS':
-        console.log(`⏰ Alarm dismissed: ${alarmId}`);
+        logger.info('Alarm dismissed', { alarmId });
         break;
       default:
         // Notification was tapped (not action button)
-        console.log(`⏰ Alarm notification opened: ${alarmId}`);
+        logger.info('Alarm notification opened', { alarmId });
     }
   }
 
@@ -494,16 +485,16 @@ class NotificationService {
     switch (actionIdentifier) {
       case 'PLAY_PAUSE':
         // Emit event for audio player to handle
-        console.log('🎵 Play/Pause from notification');
+        logger.debug('Play/Pause from notification');
         break;
       case 'NEXT':
-        console.log('🎵 Next track from notification');
+        logger.debug('Next track from notification');
         break;
       case 'PREVIOUS':
-        console.log('🎵 Previous track from notification');
+        logger.debug('Previous track from notification');
         break;
       default:
-        console.log('🎵 Music notification tapped');
+        logger.debug('Music notification tapped');
     }
   }
 
@@ -536,7 +527,7 @@ class NotificationService {
    */
   cleanup(): void {
     this.scheduledAlarms.clear();
-    console.log('🔔 NotificationService cleaned up');
+    logger.debug('NotificationService cleaned up');
   }
 }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { logger } from '@/services/logger';
 import {
   audioController,
   AudioState,
@@ -43,7 +44,7 @@ export const useAudioController = (): AudioControllerHook => {
           volume: 0.3,
         });
       } catch (error) {
-        if (__DEV__) console.error('Failed to start preview:', error);
+        if (__DEV__) logger.error('Failed to start preview', error);
         throw error;
       }
     },
@@ -54,7 +55,7 @@ export const useAudioController = (): AudioControllerHook => {
     try {
       await audioController.stop(500);
     } catch (error) {
-      if (__DEV__) console.error('Failed to stop preview:', error);
+      if (__DEV__) logger.error('Failed to stop preview', error);
       throw error;
     }
   }, []);
@@ -63,7 +64,7 @@ export const useAudioController = (): AudioControllerHook => {
     try {
       await audioController.emergencyStop();
     } catch (error) {
-      if (__DEV__) console.error('Failed to emergency stop audio:', error);
+      if (__DEV__) logger.error('Failed to emergency stop audio', error);
       throw error;
     }
   }, []);

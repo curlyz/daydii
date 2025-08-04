@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { schema } from './schema';
+import { logger } from '../services/logger';
 
 // Database configuration
 const DATABASE_NAME = 'wakeup.db';
@@ -26,36 +27,35 @@ class DatabaseService {
     }
 
     try {
-      console.log('Initializing database...');
+      logger.info('Initializing database');
 
       // Open database with WAL mode for better performance
       this.database = await SQLite.openDatabaseAsync(DATABASE_NAME, {
         enableChangeListener: true, // Required for live queries
       });
 
-      console.log('Database opened successfully');
+      logger.debug('Database opened successfully');
 
       // Test basic database connectivity first
       await this.database.execAsync('SELECT 1;');
-      console.log('Database connectivity test passed');
+      logger.debug('Database connectivity test passed');
 
       // Enable WAL mode for better performance (with error handling)
       try {
         await this.database.execAsync('PRAGMA journal_mode = WAL;');
         await this.database.execAsync('PRAGMA foreign_keys = ON;');
         await this.database.execAsync('PRAGMA synchronous = NORMAL;');
-        console.log('Database PRAGMA settings applied');
+        logger.debug('Database PRAGMA settings applied');
       } catch (pragmaError) {
-        console.warn(
-          'PRAGMA settings failed, continuing with defaults:',
-          pragmaError
-        );
+        logger.warn('PRAGMA settings failed, continuing with defaults', {
+          error: pragmaError instanceof Error ? pragmaError.message : String(pragmaError)
+        });
         // Continue - these are optimizations, not critical
       }
 
       // Create Drizzle instance
       this.drizzleDb = drizzle(this.database, { schema });
-      console.log('Drizzle ORM instance created');
+      logger.debug('Drizzle ORM instance created');
 
       // Run migrations (with retry logic)
       await this.runMigrations();
@@ -64,21 +64,21 @@ class DatabaseService {
       try {
         await this.seedDemoData();
       } catch (seedError) {
-        console.warn('Demo data seeding failed, continuing:', seedError);
+        logger.warn('Demo data seeding failed, continuing', { error: seedError instanceof Error ? seedError.message : String(seedError) });
         // Continue - demo data is not critical
       }
 
       this.isInitialized = true;
-      console.log('Database initialized successfully');
+      logger.success('Database initialized successfully');
     } catch (error) {
-      console.error('Failed to initialize database:', error);
+      logger.error('Failed to initialize database', error);
 
       // Cleanup on failure
       if (this.database) {
         try {
           await this.database.closeAsync();
         } catch (closeError) {
-          console.warn('Failed to close database during cleanup:', closeError);
+          logger.warn('Failed to close database during cleanup', { error: closeError instanceof Error ? closeError.message : String(closeError) });
         }
         this.database = null;
         this.drizzleDb = null;
@@ -96,21 +96,19 @@ class DatabaseService {
 
     while (retryCount < maxRetries) {
       try {
-        console.log(
-          `Running database migrations... (attempt ${retryCount + 1}/${maxRetries})`
-        );
+        logger.info('Running database migrations', {
+          attempt: retryCount + 1,
+          maxRetries
+        });
 
         // For now, we'll create tables manually since we don't have migration files yet
         await this.createTables();
 
-        console.log('Database migrations completed');
+        logger.success('Database migrations completed');
         return; // Success - exit retry loop
       } catch (error) {
         retryCount++;
-        console.error(
-          `Migration failed (attempt ${retryCount}/${maxRetries}):`,
-          error
-        );
+        logger.error(`Migration failed (attempt ${retryCount}/${maxRetries})`, error instanceof Error ? error : new Error(String(error)));
 
         if (retryCount >= maxRetries) {
           throw new Error(
@@ -120,7 +118,7 @@ class DatabaseService {
 
         // Wait before retrying (exponential backoff)
         const waitTime = Math.pow(2, retryCount) * 1000; // 2s, 4s, 8s
-        console.log(`Retrying migration in ${waitTime}ms...`);
+        logger.info('Retrying migration', { waitTimeMs: waitTime });
         await new Promise(resolve => setTimeout(resolve, waitTime));
       }
     }
@@ -360,7 +358,7 @@ class DatabaseService {
       await this.database.execAsync(query);
     }
 
-    console.log('Database tables and indexes created successfully');
+    logger.success('Database tables and indexes created successfully');
   }
 
   private async seedDemoData(): Promise<void> {
@@ -369,7 +367,7 @@ class DatabaseService {
         throw new Error('Database not initialized');
       }
 
-      console.log('Seeding demo data...');
+      logger.info('Seeding demo data');
 
       // Check if demo user already exists
       const existingUser = await this.database.getAllAsync(
@@ -389,12 +387,12 @@ class DatabaseService {
             Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
           ]
         );
-        console.log('Demo user created successfully');
+        logger.success('Demo user created successfully');
       } else {
-        console.log('Demo user already exists, skipping creation');
+        logger.debug('Demo user already exists, skipping creation');
       }
     } catch (error) {
-      console.error('Failed to seed demo data:', error);
+      logger.error('Failed to seed demo data', error);
       // Don't throw error here - app should still work without demo data
     }
   }
@@ -419,7 +417,7 @@ class DatabaseService {
       this.database = null;
       this.drizzleDb = null;
       this.isInitialized = false;
-      console.log('Database connection closed');
+      logger.debug('Database connection closed');
     }
   }
 
@@ -432,7 +430,7 @@ class DatabaseService {
       await this.database?.execAsync('SELECT 1;');
       return true;
     } catch (error) {
-      console.error('Database health check failed:', error);
+      logger.error('Database health check failed', error);
       return false;
     }
   }
@@ -472,7 +470,7 @@ class DatabaseService {
           count: (result[0] as { count: number })?.count || 0,
         });
       } catch (error) {
-        console.warn(`Failed to get count for table ${tableName}:`, error);
+        logger.warn('Failed to get count for table', { tableName, error: error.message });
         tables.push({ name: tableName, count: 0 });
       }
     }

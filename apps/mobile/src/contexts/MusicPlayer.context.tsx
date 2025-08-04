@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { logger } from '@/services/logger';
 import {
   localDataStore,
   MusicAsset,
@@ -78,9 +79,9 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         await audioPlayerService.initialize();
         // await notificationService.initialize(); // DISABLED: Causing Expo Go crash
-        console.log('🎵 Music services initialized successfully');
+        logger.debug('Music services initialized successfully');
       } catch (error) {
-        console.error('❌ Failed to initialize music services:', error);
+        logger.error('Failed to initialize music services', error);
       }
     };
 
@@ -126,7 +127,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       let localPath = await localDataStore.getLocalMusicPath(asset.id);
 
       if (!localPath) {
-        console.log('🎵 Music not downloaded, downloading now...');
+        logger.info('Music not downloaded, downloading now');
         localPath = await localDataStore.downloadMusic(asset);
 
         if (!localPath) {
@@ -140,9 +141,9 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       // Use AudioPlayerService for playback
       await audioPlayerService.loadAndPlay(assetWithPath);
 
-      console.log('🎵 Playing:', asset.title);
+      logger.info('Playing music', { title: asset.title });
     } catch (error) {
-      console.error('❌ Failed to load and play music:', error);
+      logger.error('Failed to load and play music', error);
       throw error;
     }
   };
@@ -160,7 +161,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
         await audioPlayerService.play();
       }
     } catch (error) {
-      console.error('❌ Failed to play music:', error);
+      logger.error('Failed to play music', error);
     }
   };
 
@@ -171,7 +172,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.pause();
     } catch (error) {
-      console.error('❌ Failed to pause music:', error);
+      logger.error('Failed to pause music', error);
     }
   };
 
@@ -182,7 +183,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.stop();
     } catch (error) {
-      console.error('❌ Failed to stop music:', error);
+      logger.error('Failed to stop music', error);
     }
   };
 
@@ -193,7 +194,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.seekTo(position);
     } catch (error) {
-      console.error('❌ Failed to seek:', error);
+      logger.error('Failed to seek', error);
     }
   };
 
@@ -210,7 +211,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
         assets.map(async asset => {
           let localPath = await localDataStore.getLocalMusicPath(asset.id);
           if (!localPath) {
-            console.log(`🎵 Downloading ${asset.title}...`);
+            logger.info('Downloading music', { title: asset.title });
             localPath = await localDataStore.downloadMusic(asset);
           }
           return { ...asset, localPath: localPath || asset.downloadUrl };
@@ -219,7 +220,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
 
       await audioPlayerService.setQueue(assetsWithPaths, startIndex);
     } catch (error) {
-      console.error('❌ Failed to set queue:', error);
+      logger.error('Failed to set queue', error);
     }
   };
 
@@ -274,7 +275,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.next();
     } catch (error) {
-      console.error('❌ Failed to play next track:', error);
+      logger.error('Failed to play next track', error);
     }
   };
 
@@ -285,7 +286,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.previous();
     } catch (error) {
-      console.error('❌ Failed to play previous track:', error);
+      logger.error('Failed to play previous track', error);
     }
   };
 
@@ -296,7 +297,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       await audioPlayerService.setVolume(volume);
     } catch (error) {
-      console.error('❌ Failed to set volume:', error);
+      logger.error('Failed to set volume', error);
     }
   };
 
@@ -308,7 +309,7 @@ export const MusicPlayerProvider: React.FC<{ children: React.ReactNode }> = ({
       await audioPlayerService.setLoop(isLooping);
       setState(prevState => ({ ...prevState, isLooping }));
     } catch (error) {
-      console.error('❌ Failed to set loop mode:', error);
+      logger.error('Failed to set loop mode', error);
     }
   };
 

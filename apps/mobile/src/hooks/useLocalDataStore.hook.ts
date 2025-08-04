@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { logger } from '@/services/logger';
 import {
   localDataStore,
   MusicAsset,
@@ -66,7 +67,7 @@ export const useLocalDataStore = (
       setDownloadedMusic(music);
       setStorageStats(stats);
     } catch (err) {
-      console.error('Failed to load local data store:', err);
+      logger.error('Failed to load local data store', err);
       setError(err instanceof Error ? err.message : 'Failed to load data');
     } finally {
       setIsLoading(false);
@@ -127,7 +128,7 @@ export const useLocalDataStore = (
           });
         }
       } catch (err) {
-        console.error('Failed to download music:', err);
+        logger.error('Failed to download music', err);
         setError(err instanceof Error ? err.message : 'Download failed');
         return null;
       }
@@ -171,7 +172,7 @@ export const useLocalDataStore = (
 
         return success;
       } catch (err) {
-        console.error('Failed to delete music:', err);
+        logger.error('Failed to delete music', err);
         setError(err instanceof Error ? err.message : 'Failed to delete music');
         return false;
       }
@@ -187,7 +188,7 @@ export const useLocalDataStore = (
       try {
         return await localDataStore.getLocalMusicPath(assetId);
       } catch (err) {
-        console.error('Failed to get local path:', err);
+        logger.error('Failed to get local path', err);
         return null;
       }
     },
@@ -212,7 +213,7 @@ export const useLocalDataStore = (
         // Refresh downloaded music list
         await loadData();
       } catch (err) {
-        console.error('Failed to cleanup storage:', err);
+        logger.error('Failed to cleanup storage', err);
         setError(err instanceof Error ? err.message : 'Storage cleanup failed');
       } finally {
         setIsLoading(false);
@@ -235,7 +236,7 @@ export const useLocalDataStore = (
         // Refresh data after preload
         await loadData();
       } catch (err) {
-        console.error('Failed to preload music:', err);
+        logger.error('Failed to preload music', err);
         setError(err instanceof Error ? err.message : 'Preload failed');
       } finally {
         setIsLoading(false);

@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { logger } from '../logger';
 
 export interface MusicAsset {
   id: string;
@@ -62,10 +63,10 @@ class LocalDataStoreService {
         await FileSystem.makeDirectoryAsync(this.musicDirectory, {
           intermediates: true,
         });
-        console.log('📁 Music directory created:', this.musicDirectory);
+        logger.debug('Music directory created', { directory: this.musicDirectory });
       }
     } catch (error) {
-      console.error('❌ Failed to initialize directories:', error);
+      logger.error('Failed to initialize directories', error);
       throw new Error('Failed to initialize local storage');
     }
   }
@@ -84,12 +85,12 @@ class LocalDataStoreService {
       // Check if file already exists
       const fileInfo = await FileSystem.getInfoAsync(localPath);
       if (fileInfo.exists) {
-        console.log('🎵 Music already downloaded:', asset.title);
+        logger.debug('Music already downloaded', { title: asset.title });
         await this.updateAssetMetadata(asset, localPath);
         return localPath;
       }
 
-      console.log('📥 Starting download:', asset.title);
+      logger.info('Starting download', { title: asset.title });
 
       // Create download progress tracking
       const progressCallback = (
@@ -124,7 +125,7 @@ class LocalDataStoreService {
         throw new Error('Download failed - no result');
       }
 
-      console.log('✅ Download completed:', asset.title);
+      logger.success('Download completed', { title: asset.title });
 
       // Update metadata
       await this.updateAssetMetadata(asset, localPath);
@@ -145,13 +146,13 @@ class LocalDataStoreService {
 
       return localPath;
     } catch (error) {
-      console.error('❌ Download failed:', error);
+      logger.error('Download failed', error, { title: asset.title });
 
       // Clean up partial download
       try {
         await FileSystem.deleteAsync(localPath, { idempotent: true });
       } catch (cleanupError) {
-        console.error('Failed to clean up partial download:', cleanupError);
+        logger.error('Failed to clean up partial download', cleanupError);
       }
 
       // Notify failure
@@ -192,7 +193,7 @@ class LocalDataStoreService {
 
       return asset.localPath;
     } catch (error) {
-      console.error('❌ Failed to get local music path:', error);
+      logger.error('Failed to get local music path', error);
       return null;
     }
   }
@@ -225,7 +226,7 @@ class LocalDataStoreService {
         return bDate.getTime() - aDate.getTime();
       });
     } catch (error) {
-      console.error('❌ Failed to get downloaded music:', error);
+      logger.error('Failed to get downloaded music', error);
       return [];
     }
   }
@@ -249,10 +250,10 @@ class LocalDataStoreService {
       // Update storage stats
       await this.updateStorageStats();
 
-      console.log('🗑️ Deleted music:', asset.title);
+      logger.info('Deleted music', { title: asset.title });
       return true;
     } catch (error) {
-      console.error('❌ Failed to delete music:', error);
+      logger.error('Failed to delete music', error, { title: asset.title });
       return false;
     }
   }
@@ -265,7 +266,7 @@ class LocalDataStoreService {
     maxSizeInMB: number = 500
   ): Promise<StorageStats> {
     try {
-      console.log('🧹 Starting storage cleanup...');
+      logger.info('Starting storage cleanup');
 
       const metadata = await this.getMusicMetadata();
       const maxAge = Date.now() - maxAgeInDays * 24 * 60 * 60 * 1000;
@@ -299,21 +300,22 @@ class LocalDataStoreService {
           const success = await this.deleteMusic(candidate.id);
           if (success) {
             freedBytes += candidate.fileSize;
-            console.log(
-              `🗑️ Cleaned up: ${candidate.title} (${(candidate.fileSize / 1024 / 1024).toFixed(1)}MB)`
-            );
+            logger.info('Cleaned up storage item', {
+              title: candidate.title,
+              sizeMB: (candidate.fileSize / 1024 / 1024).toFixed(1)
+            });
           }
         }
       }
 
       const updatedStats = await this.updateStorageStats();
-      console.log(
-        `✅ Cleanup completed. Freed ${(freedBytes / 1024 / 1024).toFixed(1)}MB`
-      );
+      logger.success('Cleanup completed', {
+        freedMB: (freedBytes / 1024 / 1024).toFixed(1)
+      });
 
       return updatedStats;
     } catch (error) {
-      console.error('❌ Storage cleanup failed:', error);
+      logger.error('Storage cleanup failed', error);
       return await this.getStorageStats();
     }
   }
@@ -343,7 +345,7 @@ class LocalDataStoreService {
       await AsyncStorage.setItem(this.statsKey, JSON.stringify(stats));
       return stats;
     } catch (error) {
-      console.error('❌ Failed to get storage stats:', error);
+      logger.error('Failed to get storage stats', error);
       return {
         totalSize: 0,
         usedSize: 0,
@@ -377,7 +379,7 @@ class LocalDataStoreService {
     maxSizeInMB: number = 50
   ): Promise<void> {
     try {
-      console.log('🎵 Starting music preload...');
+      logger.info('Starting music preload');
 
       const maxSizeInBytes = maxSizeInMB * 1024 * 1024;
       let totalDownloaded = 0;
@@ -393,7 +395,7 @@ class LocalDataStoreService {
 
       for (const asset of sortedAssets) {
         if (totalDownloaded + asset.fileSize > maxSizeInBytes) {
-          console.log('📦 Preload size limit reached');
+          logger.debug('Preload size limit reached');
           break;
         }
 
@@ -402,18 +404,18 @@ class LocalDataStoreService {
           try {
             await this.downloadMusic(asset);
             totalDownloaded += asset.fileSize;
-            console.log(`✅ Preloaded: ${asset.title}`);
+            logger.success('Preloaded asset', { title: asset.title });
           } catch (error) {
-            console.warn(`⚠️ Failed to preload: ${asset.title}`, error);
+            logger.warn('Failed to preload asset', { title: asset.title, error: error.message });
           }
         }
       }
 
-      console.log(
-        `🎉 Preload completed. Downloaded ${(totalDownloaded / 1024 / 1024).toFixed(1)}MB`
-      );
+      logger.success('Preload completed', {
+        downloadedMB: (totalDownloaded / 1024 / 1024).toFixed(1)
+      });
     } catch (error) {
-      console.error('❌ Music preload failed:', error);
+      logger.error('Music preload failed', error);
     }
   }
 
@@ -424,7 +426,7 @@ class LocalDataStoreService {
       const data = await AsyncStorage.getItem(this.metadataKey);
       return data ? JSON.parse(data) : [];
     } catch (error) {
-      console.error('❌ Failed to get music metadata:', error);
+      logger.error('Failed to get music metadata', error);
       return [];
     }
   }
@@ -433,7 +435,7 @@ class LocalDataStoreService {
     try {
       await AsyncStorage.setItem(this.metadataKey, JSON.stringify(metadata));
     } catch (error) {
-      console.error('❌ Failed to save music metadata:', error);
+      logger.error('Failed to save music metadata', error);
     }
   }
 
@@ -460,7 +462,7 @@ class LocalDataStoreService {
 
       await this.saveMusicMetadata(metadata);
     } catch (error) {
-      console.error('❌ Failed to update asset metadata:', error);
+      logger.error('Failed to update asset metadata', error);
     }
   }
 
@@ -470,7 +472,7 @@ class LocalDataStoreService {
       const filtered = metadata.filter(m => m.id !== assetId);
       await this.saveMusicMetadata(filtered);
     } catch (error) {
-      console.error('❌ Failed to remove asset from metadata:', error);
+      logger.error('Failed to remove asset from metadata', error);
     }
   }
 
@@ -484,7 +486,7 @@ class LocalDataStoreService {
         await this.saveMusicMetadata(metadata);
       }
     } catch (error) {
-      console.error('❌ Failed to update last accessed:', error);
+      logger.error('Failed to update last accessed', error);
     }
   }
 

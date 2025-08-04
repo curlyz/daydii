@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { logger } from '@/services/logger';
 import {
   createContext,
   useContext,
@@ -180,9 +181,10 @@ const COLOR_PALETTES = Object.fromEntries(
 
     // Ensure we have at least 4 colors per palette for gradient variety
     if (filteredColors.length < 4) {
-      console.warn(
-        `Palette "${key}" has only ${filteredColors.length} colors after brightness filtering. Consider adjusting threshold.`
-      );
+      logger.warn('Palette has too few colors after brightness filtering', {
+        palette: key,
+        colorCount: filteredColors.length
+      });
       // If too few colors after filtering, use a slightly higher threshold for this palette
       return [key, filterByBrightness(colors, MAX_BRIGHTNESS_THRESHOLD + 20)];
     }
@@ -298,7 +300,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
     const paletteIndex = Math.floor(Math.random() * paletteNames.length);
     const selectedPaletteName = paletteNames[paletteIndex];
     if (!selectedPaletteName) {
-      console.warn('No palette found, using fallback colors');
+      logger.warn('No palette found, using fallback colors');
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
         colors: createColorTuple(fallbackColors.slice(0, 3)),
@@ -310,9 +312,7 @@ export const BackgroundProvider: React.FC<BackgroundProviderProps> = ({
 
     // Ensure palette has enough colors (fallback to darkest colors if empty)
     if (randomPalette.length === 0) {
-      console.warn(
-        'Selected palette is empty after brightness filtering, using fallback colors'
-      );
+      logger.warn('Selected palette is empty after brightness filtering, using fallback colors');
       const fallbackColors = ['#1E1B4B', '#312E81', '#0F172A', '#1E293B'];
       return {
         colors: createColorTuple(fallbackColors.slice(0, 3)),

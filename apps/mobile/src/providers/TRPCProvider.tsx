@@ -12,6 +12,7 @@ import { TRPCClientError } from '@trpc/client';
 // import NetInfo from '@react-native-community/netinfo'; // Temporarily disabled due to native module linking issue
 import { trpc, queryClient, useTRPCClient } from '@/lib/trpc';
 import { analytics } from '@/services/analytics';
+import { logger } from '@/services/logger';
 // Import AppRouter type from local type definitions
 import type { AppRouter } from '@/types/trpc';
 
@@ -44,7 +45,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   // Monitor network connectivity - temporarily disabled
   useEffect(() => {
     // TODO: Re-enable when NetInfo native module is properly linked
-    console.log('🔄 Network monitoring temporarily disabled');
+    logger.debug('Network monitoring temporarily disabled');
 
     // Assume always connected for now
     setConnectionState({
@@ -58,13 +59,16 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   useEffect(() => {
     if (isLoaded) {
       if (isSignedIn) {
-        console.log('🔐 User signed in - initializing tRPC client');
+        logger.info('User signed in - initializing tRPC client', {
+          userId: user?.id,
+          isOnline: connectionState.isOnline
+        });
         analytics.track('trpc_client_initialized', {
           userId: user?.id,
           isOnline: connectionState.isOnline,
         });
       } else {
-        console.log('🚪 User signed out - clearing query cache');
+        logger.info('User signed out - clearing query cache');
         queryClient.clear();
         analytics.track('trpc_client_cleared', {
           reason: 'user_signed_out',
@@ -76,7 +80,11 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
   // Global error handler for tRPC
   useEffect(() => {
     const handleQueryError: QueryCacheErrorHandler = (error: unknown) => {
-      console.error('🚨 Global tRPC error:', error);
+      if (error instanceof Error) {
+        logger.error('Global tRPC error', error);
+      } else {
+        logger.error('Global tRPC error', new Error(String(error)));
+      }
 
       // Handle tRPC errors with proper type checking
       if (error instanceof TRPCClientError) {
@@ -96,14 +104,18 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
         // Handle specific error types
         const errorCode = errorData?.code;
         if (errorCode === 'UNAUTHORIZED') {
-          console.log(
-            '🔐 Unauthorized error - user may need to re-authenticate'
-          );
+          logger.warn('Unauthorized error - user may need to re-authenticate', {
+            errorCode,
+            userId: user?.id
+          });
           // Could trigger re-authentication flow here
         }
 
         if (errorCode === 'INTERNAL_SERVER_ERROR') {
-          console.log('🔧 Server error - may need to retry later');
+          logger.warn('Server error - may need to retry later', {
+            errorCode,
+            httpStatus: errorData?.httpStatus
+          });
           // Could show user-friendly error message
         }
       }
