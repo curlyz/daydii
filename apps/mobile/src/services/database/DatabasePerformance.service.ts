@@ -38,12 +38,14 @@ export class DatabasePerformance {
   private static instance: DatabasePerformance;
   private queryMetrics = new Map<string, QueryMetrics>();
   private recentExecutions: QueryExecution[] = [];
-  
+
   private readonly maxHistorySize = 1000;
   private readonly slowQueryThreshold = 100; // ms
   private readonly criticalQueryThreshold = 500; // ms
 
-  private constructor() {}
+  private constructor() {
+    // Private constructor for singleton pattern
+  }
 
   static getInstance(): DatabasePerformance {
     if (!DatabasePerformance.instance) {
@@ -88,15 +90,16 @@ export class DatabasePerformance {
   ): void {
     // Update or create query metrics
     const existing = this.queryMetrics.get(queryName);
-    
+
     if (existing) {
       existing.totalExecutions++;
       existing.totalDuration += duration;
-      existing.averageDuration = existing.totalDuration / existing.totalExecutions;
+      existing.averageDuration =
+        existing.totalDuration / existing.totalExecutions;
       existing.minDuration = Math.min(existing.minDuration, duration);
       existing.maxDuration = Math.max(existing.maxDuration, duration);
       existing.lastExecuted = Date.now();
-      
+
       if (!success) {
         existing.errorCount++;
       }
@@ -123,10 +126,13 @@ export class DatabasePerformance {
     };
 
     this.recentExecutions.unshift(execution);
-    
+
     // Trim history
     if (this.recentExecutions.length > this.maxHistorySize) {
-      this.recentExecutions = this.recentExecutions.slice(0, this.maxHistorySize);
+      this.recentExecutions = this.recentExecutions.slice(
+        0,
+        this.maxHistorySize
+      );
     }
 
     // Log slow queries
@@ -138,9 +144,12 @@ export class DatabasePerformance {
         success,
         error,
       };
-      
+
       if (level === 'error') {
-        logger.error('Critical slow query detected', logData);
+        logger.error(
+          'Critical slow query detected',
+          new Error(`Slow query: ${queryName} took ${duration}ms`)
+        );
       } else {
         logger.warn('Slow query detected', logData);
       }
@@ -182,8 +191,8 @@ export class DatabasePerformance {
    */
   getSlowQueries(threshold?: number): QueryExecution[] {
     const thresholdMs = threshold || this.slowQueryThreshold;
-    return this.recentExecutions.filter(execution => 
-      execution.duration > thresholdMs
+    return this.recentExecutions.filter(
+      execution => execution.duration > thresholdMs
     );
   }
 
@@ -201,52 +210,67 @@ export class DatabasePerformance {
     const totalQueries = this.recentExecutions.length;
     const failedQueries = this.getFailedQueries().length;
     const slowQueries = this.getSlowQueries().length;
-    
-    const errorRate = totalQueries > 0 ? (failedQueries / totalQueries) * 100 : 0;
-    const slowQueryRate = totalQueries > 0 ? (slowQueries / totalQueries) * 100 : 0;
-    
-    const averageQueryTime = totalQueries > 0 
-      ? this.recentExecutions.reduce((sum, exec) => sum + exec.duration, 0) / totalQueries
-      : 0;
+
+    const errorRate =
+      totalQueries > 0 ? (failedQueries / totalQueries) * 100 : 0;
+    const slowQueryRate =
+      totalQueries > 0 ? (slowQueries / totalQueries) * 100 : 0;
+
+    const averageQueryTime =
+      totalQueries > 0
+        ? this.recentExecutions.reduce((sum, exec) => sum + exec.duration, 0) /
+          totalQueries
+        : 0;
 
     // Calculate health score (0-100)
     let score = 100;
-    
+
     // Penalize for slow queries
     score -= slowQueryRate * 0.5; // -0.5 points per % of slow queries
-    
+
     // Penalize for errors
     score -= errorRate * 2; // -2 points per % error rate
-    
+
     // Penalize for high average query time
     if (averageQueryTime > 50) {
       score -= Math.min(30, (averageQueryTime - 50) * 0.5);
     }
-    
+
     score = Math.max(0, Math.min(100, score));
 
     // Determine status
     let status: PerformanceHealth['status'];
-    if (score >= 90) status = 'excellent';
-    else if (score >= 75) status = 'good';
-    else if (score >= 50) status = 'warning';
-    else status = 'critical';
+    if (score >= 90) {
+      status = 'excellent';
+    } else if (score >= 75) {
+      status = 'good';
+    } else if (score >= 50) {
+      status = 'warning';
+    } else {
+      status = 'critical';
+    }
 
     // Generate recommendations
     const recommendations: string[] = [];
-    
+
     if (slowQueryRate > 10) {
-      recommendations.push(`${slowQueryRate.toFixed(1)}% of queries are slow - consider adding indexes or optimizing queries`);
+      recommendations.push(
+        `${slowQueryRate.toFixed(1)}% of queries are slow - consider adding indexes or optimizing queries`
+      );
     }
-    
+
     if (errorRate > 5) {
-      recommendations.push(`${errorRate.toFixed(1)}% error rate - investigate failed queries`);
+      recommendations.push(
+        `${errorRate.toFixed(1)}% error rate - investigate failed queries`
+      );
     }
-    
+
     if (averageQueryTime > 100) {
-      recommendations.push(`Average query time is ${averageQueryTime.toFixed(1)}ms - consider query optimization`);
+      recommendations.push(
+        `Average query time is ${averageQueryTime.toFixed(1)}ms - consider query optimization`
+      );
     }
-    
+
     if (recommendations.length === 0) {
       recommendations.push('Database performance is optimal');
     }
@@ -334,9 +358,9 @@ export class DatabasePerformance {
   reset(): void {
     this.queryMetrics.clear();
     this.recentExecutions = [];
-    
+
     logger.info('Database performance metrics reset');
-    
+
     analytics.track('database_performance_metrics_reset', {
       timestamp: Date.now(),
     });
@@ -346,15 +370,15 @@ export class DatabasePerformance {
    * Clear old data beyond retention period
    */
   cleanup(retentionHours = 24): void {
-    const cutoffTime = Date.now() - (retentionHours * 60 * 60 * 1000);
-    
+    const cutoffTime = Date.now() - retentionHours * 60 * 60 * 1000;
+
     // Clean recent executions
     const beforeCount = this.recentExecutions.length;
     this.recentExecutions = this.recentExecutions.filter(
       execution => execution.timestamp > cutoffTime
     );
     const afterCount = this.recentExecutions.length;
-    
+
     logger.info('Database performance metrics cleaned up', {
       retention_hours: retentionHours,
       records_removed: beforeCount - afterCount,

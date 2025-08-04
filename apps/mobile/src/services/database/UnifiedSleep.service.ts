@@ -23,9 +23,7 @@ import {
   users,
   type DailySleepRecord,
   type NewDailySleepRecord,
-  type SleepAnalytics,
   type NewSleepAnalytics,
-  type SleepStreak,
   type NewSleepStreak,
 } from '../../db/schema';
 import { generateId } from '../../utils/idGenerator';

@@ -34,7 +34,7 @@ export interface CacheConfig {
  */
 export class QueryCache {
   private static instance: QueryCache;
-  private cache = new Map<string, CacheEntry<any>>();
+  private cache = new Map<string, CacheEntry<unknown>>();
   private metrics: CacheMetrics = {
     totalEntries: 0,
     hitCount: 0,
@@ -43,7 +43,7 @@ export class QueryCache {
     memoryUsage: 0,
     evictionCount: 0,
   };
-  
+
   private cleanupInterval: NodeJS.Timeout | null = null;
   private readonly config: Required<CacheConfig>;
 
@@ -107,7 +107,7 @@ export class QueryCache {
    */
   get<T>(key: string): T | null {
     const entry = this.cache.get(key);
-    
+
     if (!entry) {
       this.metrics.missCount++;
       this.updateHitRate();
@@ -130,7 +130,7 @@ export class QueryCache {
 
     logger.debug('Cache hit', { key, hitCount: entry.hitCount });
 
-    return entry.data;
+    return entry.data as T;
   }
 
   /**
@@ -158,10 +158,10 @@ export class QueryCache {
     this.cache.set(key, entry);
     this.updateMetrics();
 
-    logger.debug('Cache set', { 
-      key, 
-      ttl: actualTtl, 
-      size: this.cache.size 
+    logger.debug('Cache set', {
+      key,
+      ttl: actualTtl,
+      size: this.cache.size,
     });
 
     // Track cache usage
@@ -204,11 +204,11 @@ export class QueryCache {
     }
 
     this.updateMetrics();
-    
-    logger.info('Cache cleared', { 
-      pattern, 
-      clearedCount, 
-      remainingSize: this.cache.size 
+
+    logger.info('Cache cleared', {
+      pattern,
+      clearedCount,
+      remainingSize: this.cache.size,
     });
 
     analytics.track('query_cache_cleared', {
@@ -238,7 +238,12 @@ export class QueryCache {
   /**
    * Get cache entries (for debugging)
    */
-  getEntries(): Array<{ key: string; timestamp: number; ttl: number; hitCount: number }> {
+  getEntries(): Array<{
+    key: string;
+    timestamp: number;
+    ttl: number;
+    hitCount: number;
+  }> {
     return Array.from(this.cache.values()).map(entry => ({
       key: entry.key,
       timestamp: entry.timestamp,
@@ -258,7 +263,7 @@ export class QueryCache {
   } {
     const entryCount = this.cache.size;
     const estimatedMemoryMB = this.estimateMemoryUsage();
-    
+
     return {
       entryCount,
       estimatedMemoryMB,
@@ -283,9 +288,9 @@ export class QueryCache {
 
     if (removedCount > 0) {
       this.updateMetrics();
-      logger.debug('Cache cleanup completed', { 
-        removedCount, 
-        remainingSize: this.cache.size 
+      logger.debug('Cache cleanup completed', {
+        removedCount,
+        remainingSize: this.cache.size,
       });
     }
 
@@ -295,11 +300,13 @@ export class QueryCache {
   /**
    * Warm cache with data
    */
-  async warmCache(entries: Array<{
-    key: string;
-    executeFn: () => Promise<any>;
-    ttl?: number;
-  }>): Promise<void> {
+  async warmCache(
+    entries: Array<{
+      key: string;
+      executeFn: () => Promise<unknown>;
+      ttl?: number;
+    }>
+  ): Promise<void> {
     logger.info('Warming cache', { entryCount: entries.length });
 
     const promises = entries.map(async ({ key, executeFn, ttl }) => {
@@ -307,17 +314,17 @@ export class QueryCache {
         const data = await executeFn();
         this.set(key, data, ttl);
       } catch (error) {
-        logger.warn('Cache warming failed for key', { 
-          key, 
-          error: error instanceof Error ? error.message : String(error) 
+        logger.warn('Cache warming failed for key', {
+          key,
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     });
 
     await Promise.allSettled(promises);
-    
-    logger.info('Cache warming completed', { 
-      cacheSize: this.cache.size 
+
+    logger.info('Cache warming completed', {
+      cacheSize: this.cache.size,
     });
   }
 
@@ -326,7 +333,8 @@ export class QueryCache {
    */
   private updateHitRate(): void {
     const total = this.metrics.hitCount + this.metrics.missCount;
-    this.metrics.hitRate = total > 0 ? (this.metrics.hitCount / total) * 100 : 0;
+    this.metrics.hitRate =
+      total > 0 ? (this.metrics.hitCount / total) * 100 : 0;
   }
 
   /**
@@ -335,11 +343,11 @@ export class QueryCache {
   private updateMetrics(): void {
     this.metrics.totalEntries = this.cache.size;
     this.metrics.memoryUsage = this.estimateMemoryUsage();
-    
+
     // Find oldest and newest entries
     let oldest: number | undefined;
     let newest: number | undefined;
-    
+
     for (const entry of this.cache.values()) {
       if (!oldest || entry.timestamp < oldest) {
         oldest = entry.timestamp;
@@ -348,7 +356,7 @@ export class QueryCache {
         newest = entry.timestamp;
       }
     }
-    
+
     this.metrics.oldestEntry = oldest;
     this.metrics.newestEntry = newest;
   }
@@ -358,16 +366,16 @@ export class QueryCache {
    */
   private estimateMemoryUsage(): number {
     let totalSize = 0;
-    
+
     for (const entry of this.cache.values()) {
       // Rough estimation: key + metadata + JSON serialized data
       const keySize = entry.key.length * 2; // Unicode characters
       const metadataSize = 200; // Rough estimate for entry metadata
       const dataSize = JSON.stringify(entry.data).length * 2;
-      
+
       totalSize += keySize + metadataSize + dataSize;
     }
-    
+
     return totalSize / (1024 * 1024); // Convert to MB
   }
 
@@ -376,19 +384,19 @@ export class QueryCache {
    */
   private evictOldestEntries(count: number): void {
     const entries = Array.from(this.cache.entries());
-    
+
     // Sort by last accessed time (oldest first)
     entries.sort(([, a], [, b]) => a.lastAccessed - b.lastAccessed);
-    
+
     for (let i = 0; i < Math.min(count, entries.length); i++) {
       const [key] = entries[i];
       this.cache.delete(key);
       this.metrics.evictionCount++;
     }
-    
-    logger.debug('Evicted cache entries', { 
+
+    logger.debug('Evicted cache entries', {
       evictedCount: Math.min(count, entries.length),
-      remainingSize: this.cache.size 
+      remainingSize: this.cache.size,
     });
   }
 
@@ -398,13 +406,13 @@ export class QueryCache {
   private startCleanupTimer(): void {
     this.cleanupInterval = setInterval(() => {
       this.cleanup();
-      
+
       // Check memory usage and evict if necessary
       const memoryUsage = this.estimateMemoryUsage();
       if (memoryUsage > this.config.memoryThreshold) {
         const evictCount = Math.floor(this.cache.size * 0.2); // Evict 20%
         this.evictOldestEntries(evictCount);
-        
+
         logger.warn('Memory threshold exceeded, evicted entries', {
           memoryUsageMB: memoryUsage,
           thresholdMB: this.config.memoryThreshold,
@@ -431,7 +439,7 @@ export class QueryCache {
     this.stopCleanupTimer();
     this.cache.clear();
     this.updateMetrics();
-    
+
     logger.info('Query cache shutdown completed');
   }
 }

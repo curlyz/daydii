@@ -16,12 +16,11 @@
  */
 
 import * as FileSystem from 'expo-file-system';
-import { eq, and, desc, asc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, asc, sql } from 'drizzle-orm';
 import { getDb } from '../../db/database';
 import {
   musicAssets,
   storageStatistics,
-  users,
   type MusicAsset,
   type NewMusicAsset,
   type StorageStatistics,

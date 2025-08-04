@@ -36,7 +36,7 @@ export class TransactionMonitor {
   private static instance: TransactionMonitor;
   private isMonitoring = false;
   private monitoringInterval: NodeJS.Timeout | null = null;
-  
+
   private transactions: TransactionRecord[] = [];
   private metrics: TransactionMetrics = {
     activeTransactions: 0,
@@ -47,11 +47,13 @@ export class TransactionMonitor {
     longestDuration: 0,
     shortestDuration: 0,
   };
-  
+
   private readonly maxHistorySize = 1000;
   private readonly slowQueryThreshold = 100; // ms
 
-  private constructor() {}
+  private constructor() {
+    // Private constructor for singleton pattern
+  }
 
   static getInstance(): TransactionMonitor {
     if (!TransactionMonitor.instance) {
@@ -69,7 +71,7 @@ export class TransactionMonitor {
     }
 
     this.isMonitoring = true;
-    
+
     this.monitoringInterval = setInterval(() => {
       this.performHealthCheck();
     }, intervalMs);
@@ -89,7 +91,7 @@ export class TransactionMonitor {
     }
 
     this.isMonitoring = false;
-    
+
     if (this.monitoringInterval) {
       clearInterval(this.monitoringInterval);
       this.monitoringInterval = null;
@@ -118,7 +120,7 @@ export class TransactionMonitor {
 
     // Add to history
     this.transactions.unshift(transaction);
-    
+
     // Trim history if too large
     if (this.transactions.length > this.maxHistorySize) {
       this.transactions = this.transactions.slice(0, this.maxHistorySize);
@@ -161,7 +163,10 @@ export class TransactionMonitor {
     if (this.metrics.totalTransactions === 0) {
       return 100;
     }
-    return (this.metrics.successfulTransactions / this.metrics.totalTransactions) * 100;
+    return (
+      (this.metrics.successfulTransactions / this.metrics.totalTransactions) *
+      100
+    );
   }
 
   /**
@@ -181,15 +186,21 @@ export class TransactionMonitor {
     // Generate recommendations
     const successRate = this.getSuccessRate();
     if (successRate < 95) {
-      recommendations.push(`Transaction success rate is ${successRate.toFixed(1)}% - investigate failed transactions`);
+      recommendations.push(
+        `Transaction success rate is ${successRate.toFixed(1)}% - investigate failed transactions`
+      );
     }
 
     if (this.metrics.averageDuration > 50) {
-      recommendations.push(`Average transaction duration is ${this.metrics.averageDuration.toFixed(1)}ms - consider optimization`);
+      recommendations.push(
+        `Average transaction duration is ${this.metrics.averageDuration.toFixed(1)}ms - consider optimization`
+      );
     }
 
     if (slowTransactions.length > 5) {
-      recommendations.push(`${slowTransactions.length} slow transactions detected - review query performance`);
+      recommendations.push(
+        `${slowTransactions.length} slow transactions detected - review query performance`
+      );
     }
 
     if (recommendations.length === 0) {
@@ -213,9 +224,9 @@ export class TransactionMonitor {
     // interact with the actual database connection pool to cancel transactions
     const longRunningThreshold = 60000; // 1 minute
     const now = Date.now();
-    
+
     let cancelledCount = 0;
-    
+
     // Mark long-running transactions in history
     this.transactions = this.transactions.map(transaction => {
       if (
@@ -266,7 +277,7 @@ export class TransactionMonitor {
    */
   private updateMetrics(transaction: TransactionRecord): void {
     this.metrics.totalTransactions++;
-    
+
     if (transaction.success) {
       this.metrics.successfulTransactions++;
     } else {
@@ -274,11 +285,17 @@ export class TransactionMonitor {
     }
 
     // Update duration metrics
-    if (this.metrics.longestDuration === 0 || transaction.duration > this.metrics.longestDuration) {
+    if (
+      this.metrics.longestDuration === 0 ||
+      transaction.duration > this.metrics.longestDuration
+    ) {
       this.metrics.longestDuration = transaction.duration;
     }
 
-    if (this.metrics.shortestDuration === 0 || transaction.duration < this.metrics.shortestDuration) {
+    if (
+      this.metrics.shortestDuration === 0 ||
+      transaction.duration < this.metrics.shortestDuration
+    ) {
       this.metrics.shortestDuration = transaction.duration;
     }
 

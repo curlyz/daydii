@@ -267,7 +267,7 @@ class LocalDataStoreService {
       logger.info('Deleted music', { title: asset.title });
       return true;
     } catch (error) {
-      logger.error('Failed to delete music', error, { title: asset.title });
+      logger.error('Failed to delete music', error, { title: assetId });
       return false;
     }
   }

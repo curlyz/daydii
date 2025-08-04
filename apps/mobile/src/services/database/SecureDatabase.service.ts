@@ -7,19 +7,9 @@
 
 import { eq, and, desc, like, sql } from 'drizzle-orm';
 import { getDb } from '../../db/database';
-import {
-  alarms,
-  habits,
-  sleepProfiles,
-  type Alarm,
-  type NewAlarm,
-} from '../../db/schema';
+import { alarms, type Alarm, type NewAlarm } from '../../db/schema';
 import { generateId } from '../../utils/idGenerator';
-import {
-  validateAlarmName,
-  sanitizeInput,
-  isValidEmail,
-} from '../../utils/validation';
+import { sanitizeInput } from '../../utils/validation';
 import { logger } from '../logger';
 
 // =============================================================================
@@ -573,7 +563,7 @@ export class SecureDatabaseUtils {
       }
 
       // Sanitize parameters
-      const sanitizedParams = Object.keys(params).reduce(
+      const _sanitizedParams = Object.keys(params).reduce(
         (acc, key) => {
           const value = params[key];
           if (typeof value === 'string') {
