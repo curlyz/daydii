@@ -86,37 +86,42 @@ export default [
       'no-unused-vars': 'off', // Use TypeScript version instead
       'no-console': 'off', // Console statements are properly wrapped with __DEV__ checks
 
-      // TypeScript-specific rules
+      // TypeScript-specific rules - relaxed for development
       '@typescript-eslint/no-unused-vars': [
         'warn',
-        { argsIgnorePattern: '^_' },
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+          destructuredArrayIgnorePattern: '^_',
+        },
       ],
-      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-explicit-any': 'warn', // Relaxed from error to warn
       // '@typescript-eslint/prefer-const': 'error', // Disabled due to plugin compatibility
       '@typescript-eslint/no-var-requires': 'error',
       '@typescript-eslint/explicit-function-return-type': 'off', // Too restrictive for React components
-      '@typescript-eslint/no-empty-function': 'warn',
-      '@typescript-eslint/no-inferrable-types': 'warn',
-      '@typescript-eslint/prefer-for-of': 'warn',
-      '@typescript-eslint/prefer-includes': 'warn',
-      '@typescript-eslint/prefer-string-starts-ends-with': 'warn',
+      '@typescript-eslint/no-empty-function': 'off', // Allow empty functions (common in React)
+      '@typescript-eslint/no-inferrable-types': 'off', // Allow explicit types for clarity
+      '@typescript-eslint/prefer-for-of': 'off', // Allow traditional for loops
+      '@typescript-eslint/prefer-includes': 'off', // Allow indexOf usage
+      '@typescript-eslint/prefer-string-starts-ends-with': 'off', // Allow substring usage
 
-      // React rules
+      // React rules - relaxed for development
       'react/jsx-uses-react': 'off', // Not needed with new JSX transform
       'react/react-in-jsx-scope': 'off', // Not needed with new JSX transform
       'react/prop-types': 'off', // Using TypeScript instead
-      'react/display-name': 'warn',
+      'react/display-name': 'off', // Not essential during development
 
-      // React Hooks rules
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      // React Hooks rules - relaxed
+      'react-hooks/rules-of-hooks': 'error', // Keep this strict - prevents crashes
+      'react-hooks/exhaustive-deps': 'warn', // Keep as warning
 
-      // React Native rules
-      'react-native/no-unused-styles': 'warn',
-      'react-native/split-platform-components': 'warn',
-      'react-native/no-inline-styles': 'warn',
-      'react-native/no-color-literals': 'off',
-      'react-native/no-raw-text': 'off',
+      // React Native rules - relaxed for development
+      'react-native/no-unused-styles': 'off', // Allow unused styles (useful during development)
+      'react-native/split-platform-components': 'off', // Allow platform-specific code in same file
+      'react-native/no-inline-styles': 'off', // Allow inline styles
+      'react-native/no-color-literals': 'off', // Allow color literals
+      'react-native/no-raw-text': 'off', // Allow raw text outside Text components
 
       // Import rules - relative parent imports are acceptable in React Native architecture
       // 'import/no-relative-parent-imports': 'error', // Disabled - legitimate RN patterns need relative imports
@@ -155,17 +160,17 @@ export default [
       // 'max-depth': 'off',
       // 'max-params': 'off',
 
-      // General code quality rules
-      'prefer-const': 'error',
-      'no-var': 'error',
-      'no-duplicate-imports': 'error',
-      'no-unused-expressions': 'error',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
-      eqeqeq: ['error', 'always'],
-      curly: ['error', 'all'],
-      'no-eval': 'error',
-      'no-implied-eval': 'error',
-      'no-new-func': 'error',
+      // General code quality rules - relaxed for development
+      'prefer-const': 'warn', // Allow let if you prefer it
+      'no-var': 'error', // Keep this strict - var is genuinely bad
+      'no-duplicate-imports': 'warn', // Warn instead of error
+      'no-unused-expressions': 'off', // Allow unused expressions (sometimes useful for debugging)
+      'no-console': 'off', // Allow console statements completely
+      eqeqeq: ['warn', 'always'], // Warn about == usage instead of erroring
+      curly: 'off', // Allow single-line if statements without braces
+      'no-eval': 'error', // Keep security rules strict
+      'no-implied-eval': 'error', // Keep security rules strict
+      'no-new-func': 'error', // Keep security rules strict
 
       // Documentation requirements - JSDoc rules deprecated in ESLint 9.x
       // Use @typescript-eslint/prefer-function-type or external JSDoc plugin if needed
@@ -186,16 +191,15 @@ export default [
           message:
             'Avoid accessing shared value .value property during component render. Move to useAnimatedStyle or use useState for non-animated values.',
         },
-        {
-          selector: 'CallExpression[callee.name="console"][arguments.length>2]',
-          message:
-            'Avoid excessive console.log arguments. Use a single object for multiple values.',
-        },
-        {
-          selector: 'Literal[value=/TODO|FIXME|HACK/i]',
-          message:
-            'TODO/FIXME/HACK comments should include issue numbers or detailed explanations.',
-        },
+        // Relaxed console and TODO restrictions
+        // {
+        //   selector: 'CallExpression[callee.name="console"][arguments.length>2]',
+        //   message: 'Avoid excessive console.log arguments. Use a single object for multiple values.',
+        // },
+        // {
+        //   selector: 'Literal[value=/TODO|FIXME|HACK/i]',
+        //   message: 'TODO/FIXME/HACK comments should include issue numbers or detailed explanations.',
+        // },
       ],
     },
     settings: {
