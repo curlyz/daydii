@@ -422,7 +422,7 @@ describe('useAlarms Hook', () => {
         id: 'alarm-1',
         userId: 'user-123',
         title: 'First Alarm',
-        time: '07:00',
+        time: '06:00', // Earlier time should be returned first
         days: [1],
         enabled: true,
         soundFile: 'default.mp3',
@@ -441,14 +441,21 @@ describe('useAlarms Hook', () => {
         ...firstAlarm,
         id: 'alarm-2',
         title: 'Second Alarm',
-        time: '06:00',
+        time: '07:00', // Later time should be returned second
       };
 
+      // Mock consecutive calls - first is consumed by useEffect, then manual calls
       mockAlarmService.getNextAlarm
-        .mockResolvedValueOnce(firstAlarm)
-        .mockResolvedValueOnce(secondAlarm);
+        .mockResolvedValueOnce(firstAlarm) // Initial useEffect call
+        .mockResolvedValueOnce(firstAlarm) // First manual call
+        .mockResolvedValueOnce(secondAlarm); // Second manual call
 
       const { result } = renderHook(() => useAlarms('user-123'));
+
+      // Wait for initial useEffect to complete
+      await waitFor(() => {
+        expect(result.current.nextAlarm).toEqual(firstAlarm);
+      });
 
       await act(async () => {
         await result.current.refreshNextAlarm();
@@ -461,7 +468,7 @@ describe('useAlarms Hook', () => {
       });
 
       expect(result.current.nextAlarm).toEqual(secondAlarm);
-      expect(mockAlarmService.getNextAlarm).toHaveBeenCalledTimes(2);
+      expect(mockAlarmService.getNextAlarm).toHaveBeenCalledTimes(3);
     });
 
     it('should handle error when refreshing next alarm', async () => {
@@ -503,6 +510,14 @@ describe('useAlarms Hook', () => {
       mockAlarmService.getNextAlarm.mockResolvedValue(nextAlarm);
 
       const { result } = renderHook(() => useAlarms('user-123'));
+
+      // Wait for initial effect to complete
+      await act(async () => {
+        // Initial useEffect call happens automatically
+      });
+
+      // Reset mock to track only our manual calls
+      mockAlarmService.getNextAlarm.mockClear();
 
       // Make multiple rapid calls
       await act(async () => {

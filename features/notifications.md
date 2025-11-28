@@ -11,8 +11,9 @@ Daydii implements a comprehensive notification system using **Expo Notifications
 Singleton service managing all notification functionality with robust error handling and platform-specific optimizations.
 
 **Key Features:**
+
 - iOS/Android permission management
-- Interactive notification categories  
+- Interactive notification categories
 - Background task registration
 - Alarm scheduling with recurrence
 - Media control notifications
@@ -30,13 +31,13 @@ class NotificationService {
   async initialize(): Promise<void> {
     // Request permissions (critical)
     const hasPermissions = await this.requestPermissions();
-    
+
     // Set notification handler (safe operation)
     this.setupNotificationHandler();
-    
+
     // Set notification categories for interactive notifications
     await this.setupNotificationCategories();
-    
+
     // Register background tasks (best effort)
     await this.registerBackgroundTasks();
   }
@@ -44,6 +45,7 @@ class NotificationService {
 ```
 
 **Error Handling Strategy:**
+
 - Continue initialization even with partial failures
 - Log errors but don't block app functionality
 - Graceful degradation for missing permissions
@@ -51,13 +53,14 @@ class NotificationService {
 ## Permission Management
 
 ### Cross-Platform Permissions
+
 ```typescript
 await Notifications.requestPermissionsAsync({
   ios: {
     allowAlert: true,
     allowBadge: true,
     allowSound: true,
-    allowCriticalAlerts: true,  // For alarms
+    allowCriticalAlerts: true, // For alarms
   },
   android: {
     allowAlert: true,
@@ -68,22 +71,23 @@ await Notifications.requestPermissionsAsync({
 ```
 
 ### Android Notification Channels
+
 ```typescript
 // Alarm channel - Maximum priority
-await Notifications.setNotificationChannelAsync('alarms', {
-  name: 'Alarms',
+await Notifications.setNotificationChannelAsync("alarms", {
+  name: "Alarms",
   importance: Notifications.AndroidImportance.MAX,
   vibrationPattern: [0, 250, 250, 250],
-  lightColor: '#FF6B35',
-  sound: 'default',
+  lightColor: "#FF6B35",
+  sound: "default",
   enableLights: true,
   enableVibrate: true,
-  bypassDnd: true,  // Critical for wake-up alarms
+  bypassDnd: true, // Critical for wake-up alarms
 });
 
-// Music controls - Low priority  
-await Notifications.setNotificationChannelAsync('music', {
-  name: 'Music Controls',
+// Music controls - Low priority
+await Notifications.setNotificationChannelAsync("music", {
+  name: "Music Controls",
   importance: Notifications.AndroidImportance.LOW,
   vibrationPattern: [0],
   sound: null,
@@ -110,17 +114,18 @@ interface AlarmNotification {
 
 // Schedule alarm
 const notificationId = await notificationService.scheduleAlarm({
-  id: 'alarm-123',
-  title: 'Wake Up!',
-  body: 'Time to start your day',
-  scheduledFor: new Date('2024-01-01T07:00:00'),
+  id: "alarm-123",
+  title: "Wake Up!",
+  body: "Time to start your day",
+  scheduledFor: new Date("2024-01-01T07:00:00"),
   isRecurring: true,
   recurringDays: [1, 2, 3, 4, 5], // Weekdays
-  snoozeMinutes: 5
+  snoozeMinutes: 5,
 });
 ```
 
 **Recurring Alarm Logic:**
+
 ```typescript
 private createRecurringTrigger(date: Date, recurringDays: number[]) {
   return {
@@ -144,8 +149,8 @@ interface MusicControlNotification {
 
 // Show persistent music controls
 await notificationService.showMusicControlNotification({
-  trackTitle: 'Morning Meditation',
-  artistName: 'Sleep Sounds',
+  trackTitle: "Morning Meditation",
+  artistName: "Sleep Sounds",
   isPlaying: true,
 });
 ```
@@ -153,48 +158,52 @@ await notificationService.showMusicControlNotification({
 ### 3. Interactive Notifications
 
 **Alarm Actions:**
+
 ```typescript
-await Notifications.setNotificationCategoryAsync('ALARM', [
+await Notifications.setNotificationCategoryAsync("ALARM", [
   {
-    identifier: 'SNOOZE',
-    buttonTitle: 'Snooze',
+    identifier: "SNOOZE",
+    buttonTitle: "Snooze",
     options: { opensAppToForeground: false },
   },
   {
-    identifier: 'DISMISS', 
-    buttonTitle: 'Dismiss',
+    identifier: "DISMISS",
+    buttonTitle: "Dismiss",
     options: { opensAppToForeground: false },
   },
 ]);
 ```
 
 **Media Control Actions:**
+
 ```typescript
-await Notifications.setNotificationCategoryAsync('MEDIA_CONTROL', [
-  { identifier: 'PLAY_PAUSE', buttonTitle: '⏯️' },
-  { identifier: 'NEXT', buttonTitle: '⏭️' },
-  { identifier: 'PREVIOUS', buttonTitle: '⏮️' },
+await Notifications.setNotificationCategoryAsync("MEDIA_CONTROL", [
+  { identifier: "PLAY_PAUSE", buttonTitle: "⏯️" },
+  { identifier: "NEXT", buttonTitle: "⏭️" },
+  { identifier: "PREVIOUS", buttonTitle: "⏮️" },
 ]);
 ```
 
 ## Background Tasks
 
 ### Task Registration
+
 ```typescript
-const ALARM_BACKGROUND_TASK = 'alarm-background-task';
-const NOTIFICATION_BACKGROUND_TASK = 'notification-background-task';
+const ALARM_BACKGROUND_TASK = "alarm-background-task";
+const NOTIFICATION_BACKGROUND_TASK = "notification-background-task";
 
 // Define background task handlers
 TaskManager.defineTask(ALARM_BACKGROUND_TASK, async ({ data, error }) => {
   if (error) {
-    logger.error('Alarm background task error', error);
+    logger.error("Alarm background task error", error);
     return;
   }
-  logger.debug('Alarm background task executing', { data });
+  logger.debug("Alarm background task executing", { data });
 });
 ```
 
 **Integration with TaskManager:**
+
 - Handles notifications when app is backgrounded
 - Manages alarm state transitions
 - Processes notification interactions
@@ -202,20 +211,21 @@ TaskManager.defineTask(ALARM_BACKGROUND_TASK, async ({ data, error }) => {
 ## Notification Handler
 
 ### Dynamic Behavior Based on Type
+
 ```typescript
 Notifications.setNotificationHandler({
-  handleNotification: async notification => {
+  handleNotification: async (notification) => {
     const type = notification.request.content.data?.type;
-    
+
     switch (type) {
-      case 'alarm':
+      case "alarm":
         return {
           shouldShowAlert: true,
           shouldPlaySound: true,
           shouldSetBadge: true,
           priority: Notifications.AndroidNotificationPriority.MAX,
         };
-      case 'media-control':
+      case "media-control":
         return {
           shouldShowAlert: false,
           shouldPlaySound: false,
@@ -236,6 +246,7 @@ Notifications.setNotificationHandler({
 ## Response Handling
 
 ### Action Processing
+
 ```typescript
 private handleNotificationResponse(response: Notifications.NotificationResponse) {
   const { actionIdentifier, notification } = response;
@@ -253,7 +264,7 @@ private handleNotificationResponse(response: Notifications.NotificationResponse)
 
 private handleAlarmResponse(actionIdentifier: string, data: Record<string, unknown>) {
   const alarmId = data.alarmId as string;
-  
+
   switch (actionIdentifier) {
     case 'SNOOZE':
       this.snoozeAlarm(alarmId, (data.snoozeMinutes as number) || 5);
@@ -268,10 +279,11 @@ private handleAlarmResponse(actionIdentifier: string, data: Record<string, unkno
 ## Advanced Features
 
 ### Snooze Functionality
+
 ```typescript
 async snoozeAlarm(alarmId: string, snoozeMinutes = 5): Promise<void> {
   const snoozeTime = new Date(Date.now() + snoozeMinutes * 60 * 1000);
-  
+
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Snoozed Alarm',
@@ -290,12 +302,13 @@ async snoozeAlarm(alarmId: string, snoozeMinutes = 5): Promise<void> {
 ```
 
 ### Notification Management
+
 ```typescript
 // Get all scheduled notifications
 const notifications = await notificationService.getScheduledNotifications();
 
 // Cancel specific alarm
-await notificationService.cancelAlarm('alarm-123');
+await notificationService.cancelAlarm("alarm-123");
 
 // Cancel all notifications
 await notificationService.cancelAllNotifications();
@@ -307,6 +320,7 @@ const status = await notificationService.getPermissionsStatus();
 ## Integration Points
 
 ### Database Integration
+
 ```typescript
 // Maps to database schema
 const scheduledAlarms = new Map<string, string>(); // alarmId -> notificationId
@@ -319,23 +333,26 @@ interface AlarmNotification {
 ```
 
 ### Logger Integration
+
 ```typescript
-import { logger } from '../logger';
+import { logger } from "../logger";
 
 // Comprehensive logging throughout service
-logger.info('Alarm scheduled', { title, scheduledFor });
-logger.error('Failed to schedule alarm', error);
-logger.debug('Notification response', { actionIdentifier, data });
+logger.info("Alarm scheduled", { title, scheduledFor });
+logger.error("Failed to schedule alarm", error);
+logger.debug("Notification response", { actionIdentifier, data });
 ```
 
 ## Platform Differences
 
 ### iOS Specific
+
 - **Critical Alerts**: Bypass Do Not Disturb
 - **Background App Refresh**: Required for background notifications
 - **Sound Files**: Custom alarm sounds in app bundle
 
-### Android Specific  
+### Android Specific
+
 - **Notification Channels**: Required for targeting API 26+
 - **Battery Optimization**: May affect background delivery
 - **Exact Alarms**: Special permission for precise timing
@@ -343,22 +360,24 @@ logger.debug('Notification response', { actionIdentifier, data });
 ## Error Handling
 
 ### Graceful Degradation
+
 ```typescript
 async initialize(): Promise<void> {
   try {
     // Core initialization
   } catch (error) {
     logger.error('NotificationService initialization had errors, but continuing', error);
-    
+
     // Mark as initialized even with errors - partial functionality is better than crashing
     this.isInitialized = true;
-    
+
     // Don't throw - let the app continue without full notification support
   }
 }
 ```
 
 ### Permission Fallbacks
+
 - Continue app functionality without notification permissions
 - Provide clear user feedback about disabled features
 - Graceful handling of permission denials
@@ -366,9 +385,10 @@ async initialize(): Promise<void> {
 ## Implementation Status
 
 ✅ **Working:**
+
 - Cross-platform permission management
 - Android notification channels
-- Interactive notification categories  
+- Interactive notification categories
 - Alarm scheduling and cancellation
 - Snooze functionality
 - Media control notifications
@@ -377,11 +397,13 @@ async initialize(): Promise<void> {
 - Comprehensive error handling
 
 ⚠️ **Partial:**
+
 - Background task execution (defined but not fully tested)
 - Custom sound file integration
 - Deep notification analytics
 
 ❌ **Not Implemented:**
+
 - Push notification server integration
 - Notification history/persistence
 - Advanced scheduling (lunar cycles, etc.)
@@ -390,8 +412,9 @@ async initialize(): Promise<void> {
 ## Usage Examples
 
 ### Basic Setup
+
 ```typescript
-import { notificationService } from '@/services/notification';
+import { notificationService } from "@/services/notification";
 
 // Initialize service
 await notificationService.initialize();
@@ -401,23 +424,25 @@ const status = await notificationService.getPermissionsStatus();
 ```
 
 ### Schedule Wake-up Alarm
+
 ```typescript
 await notificationService.scheduleAlarm({
-  id: 'morning-alarm',
-  title: 'Good Morning!',
-  body: 'Time to start your wellness journey',
-  scheduledFor: new Date('2024-01-01T07:00:00'),
+  id: "morning-alarm",
+  title: "Good Morning!",
+  body: "Time to start your wellness journey",
+  scheduledFor: new Date("2024-01-01T07:00:00"),
   isRecurring: true,
   recurringDays: [1, 2, 3, 4, 5], // Weekdays only
-  snoozeMinutes: 5
+  snoozeMinutes: 5,
 });
 ```
 
 ### Show Music Controls
+
 ```typescript
 await notificationService.showMusicControlNotification({
-  trackTitle: 'Rain Sounds',
-  artistName: 'Nature Audio',
+  trackTitle: "Rain Sounds",
+  artistName: "Nature Audio",
   isPlaying: true,
 });
 ```
@@ -427,7 +452,7 @@ await notificationService.showMusicControlNotification({
 ```json
 {
   "expo-notifications": "~0.x.x",
-  "expo-task-manager": "~11.x.x", 
+  "expo-task-manager": "~11.x.x",
   "@react-native-community/push-notification-ios": "^1.x.x"
 }
 ```

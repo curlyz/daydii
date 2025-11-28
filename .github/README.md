@@ -37,6 +37,7 @@ graph TD
 ## 🔍 Quality Gates
 
 ### Stage 1: Quality Gates (2-3 minutes)
+
 - **Linting**: ESLint with strict rules
 - **Formatting**: Prettier code formatting
 - **Type Checking**: TypeScript compilation verification
@@ -44,18 +45,21 @@ graph TD
 - **Fast Fail**: Immediate failure on quality issues
 
 ### Stage 2: Testing (5-8 minutes)
+
 - **Unit Tests**: Jest for mobile, Vitest for backend
 - **Coverage Reports**: >65% mobile, >70% backend
 - **Integration Tests**: Cross-service validation
 - **Coverage Upload**: Codecov integration
 
 ### Stage 3: Build Verification (8-12 minutes)
+
 - **Mobile Build**: Expo export verification
 - **Backend Build**: TypeScript compilation to dist/
 - **Artifact Storage**: Build outputs saved for 7 days
 - **Production Readiness**: Ensures deployable builds
 
 ### Stage 4: Security Scan (3-5 minutes)
+
 - **Dependency Audit**: Yarn audit for vulnerabilities
 - **CodeQL Analysis**: GitHub's semantic code analysis
 - **Secret Scanning**: Prevent credential leaks
@@ -64,24 +68,29 @@ graph TD
 ## 🚦 Quality Standards
 
 ### Required Checks
+
 All PRs must pass these checks before merge:
 
 ✅ **Mobile Quality Gates**
+
 - Linting with react-native-reanimated rules
 - TypeScript strict mode compliance
 - Prettier formatting standards
 
-✅ **Backend Quality Gates**  
+✅ **Backend Quality Gates**
+
 - Hono/tRPC API standards
 - Prisma schema validation
 - Security best practices
 
 ✅ **Testing Requirements**
+
 - All existing tests must pass
 - New features require tests
 - Coverage thresholds maintained
 
 ✅ **Build Requirements**
+
 - Mobile app builds successfully
 - Backend compiles to production code
 - No build warnings or errors
@@ -89,18 +98,20 @@ All PRs must pass these checks before merge:
 ## 🔧 Development Workflow
 
 ### 1. Local Development
+
 ```bash
 # Run quality checks locally before pushing
 yarn quality-check
 
 # This runs:
 # - yarn lint:check
-# - yarn format:check  
+# - yarn format:check
 # - yarn type-check
 # - yarn test:ci
 ```
 
 ### 2. Pull Request Process
+
 1. **Create Feature Branch**: `git checkout -b feature/your-feature`
 2. **Develop & Test**: Write code and tests
 3. **Quality Check**: Run `yarn quality-check`
@@ -111,29 +122,32 @@ yarn quality-check
 8. **Merge**: Squash and merge to main
 
 ### 3. Automated Deployment
+
 - **Main Branch**: Production-ready deployments
 - **Feature Branches**: Development builds only
 - **Quality Assurance**: Zero broken code in production
 
 ## 📊 Performance Targets
 
-| Metric | Target | Current |
-|--------|--------|---------|
-| Build Success Rate | >95% | ✅ Monitoring |
-| Total Pipeline Time | <20 min | ✅ 15-18 min |
-| Quality Gates | <5 min | ✅ 2-3 min |
-| Test Execution | <10 min | ✅ 5-8 min |
-| Security Scan | <10 min | ✅ 3-5 min |
+| Metric              | Target  | Current       |
+| ------------------- | ------- | ------------- |
+| Build Success Rate  | >95%    | ✅ Monitoring |
+| Total Pipeline Time | <20 min | ✅ 15-18 min  |
+| Quality Gates       | <5 min  | ✅ 2-3 min    |
+| Test Execution      | <10 min | ✅ 5-8 min    |
+| Security Scan       | <10 min | ✅ 3-5 min    |
 
 ## 🛡️ Security Features
 
 ### Automated Security
+
 - **Dependency Scanning**: Daily vulnerability checks
 - **Code Analysis**: CodeQL semantic analysis
 - **Secret Detection**: Prevent credential commits
 - **Security Alerts**: Automated notifications
 
 ### Manual Security
+
 - **Code Reviews**: Security-focused reviews
 - **Penetration Testing**: Regular security audits
 - **Compliance**: Follow security best practices
@@ -143,6 +157,7 @@ yarn quality-check
 ### Common CI Failures
 
 #### Linting Failures
+
 ```bash
 # Fix locally
 yarn lint
@@ -152,6 +167,7 @@ yarn lint src/specific-file.tsx
 ```
 
 #### Test Failures
+
 ```bash
 # Run tests locally
 yarn test
@@ -161,15 +177,17 @@ yarn test --testNamePattern="specific test"
 ```
 
 #### Build Failures
+
 ```bash
 # Mobile build
 yarn build --filter=rise-app
 
-# Backend build  
+# Backend build
 yarn build --filter=@daydii/backend
 ```
 
 #### TypeScript Errors
+
 ```bash
 # Check types
 yarn type-check
@@ -181,6 +199,7 @@ yarn type-check:watch
 ### Emergency Procedures
 
 #### Production Hotfix
+
 1. Create hotfix branch from main
 2. Make minimal fix with tests
 3. Request emergency bypass approval
@@ -188,6 +207,7 @@ yarn type-check:watch
 5. Create follow-up PR for review
 
 #### CI/CD System Issues
+
 1. Check GitHub Actions status
 2. Verify branch protection settings
 3. Review workflow logs
@@ -196,18 +216,21 @@ yarn type-check:watch
 ## 📈 Monitoring & Analytics
 
 ### Daily Monitoring
+
 - **Build Success Rate**: Tracked automatically
 - **Performance Metrics**: Build time trends
 - **Security Alerts**: Vulnerability notifications
 - **Quality Metrics**: Code coverage trends
 
 ### Weekly Reports
+
 - **Pipeline Performance**: Success rates and timing
 - **Repository Health**: Dependency status
 - **Quality Trends**: Coverage and quality metrics
 - **Security Status**: Vulnerability summary
 
 ### Alerts & Notifications
+
 - **Build Failures**: Immediate team notification
 - **Security Issues**: Critical alert system
 - **Performance Degradation**: Build time alerts
@@ -216,12 +239,14 @@ yarn type-check:watch
 ## 🎯 Continuous Improvement
 
 ### Pipeline Optimization
+
 - **Cache Strategy**: Aggressive dependency caching
 - **Parallel Execution**: Maximum concurrency
 - **Fast Feedback**: Quality issues fail fast
 - **Resource Efficiency**: Optimal runner usage
 
 ### Quality Enhancement
+
 - **Coverage Goals**: Increase test coverage
 - **Security Hardening**: Enhanced vulnerability detection
 - **Performance Monitoring**: Build time optimization

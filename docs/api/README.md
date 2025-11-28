@@ -38,24 +38,24 @@ All API endpoints require authentication via JWT tokens from Clerk, except for p
 
 ```typescript
 // React Native with Clerk
-import { useAuth } from '@clerk/clerk-expo';
+import { useAuth } from "@clerk/clerk-expo";
 
 export function useApiCall() {
   const { getToken } = useAuth();
-  
+
   const callApi = async (endpoint: string, options: RequestInit = {}) => {
     const token = await getToken();
-    
+
     return fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
         ...options.headers,
       },
     });
   };
-  
+
   return { callApi };
 }
 ```
@@ -67,7 +67,7 @@ sequenceDiagram
     participant Client
     participant API
     participant Clerk
-    
+
     Client->>API: Request with JWT token
     API->>Clerk: Validate token
     Clerk->>API: Token valid/invalid
@@ -86,6 +86,7 @@ Authorization: Bearer {jwt_token}
 ```
 
 **Response:**
+
 ```json
 {
   "id": "user_123",
@@ -145,6 +146,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "id": "alarm_456",
@@ -173,6 +175,7 @@ Authorization: Bearer {jwt_token}
 ```
 
 **Response:**
+
 ```json
 {
   "period": {
@@ -217,6 +220,7 @@ Authorization: Bearer {jwt_token}
 ```
 
 **Response:**
+
 ```json
 {
   "clubs": [
@@ -236,9 +240,7 @@ Authorization: Bearer {jwt_token}
       "maxMembers": 100,
       "skillLevel": "intermediate",
       "description": "Friendly tennis club for players of all levels",
-      "images": [
-        "https://cdn.daydii.com/clubs/club_789_1.jpg"
-      ],
+      "images": ["https://cdn.daydii.com/clubs/club_789_1.jpg"],
       "nextActivity": {
         "date": "2025-01-03T10:00:00Z",
         "title": "Weekend Mixed Doubles"
@@ -298,6 +300,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "id": "habit_101",
@@ -364,14 +367,14 @@ Content-Type: application/json
 
 ### Common Error Codes
 
-| Code | HTTP Status | Description |
-|------|-------------|-------------|
-| `AUTHENTICATION_REQUIRED` | 401 | JWT token missing or invalid |
-| `FORBIDDEN` | 403 | Insufficient permissions |
-| `NOT_FOUND` | 404 | Resource not found |
-| `VALIDATION_ERROR` | 400 | Invalid request data |
-| `RATE_LIMIT_EXCEEDED` | 429 | Too many requests |
-| `INTERNAL_ERROR` | 500 | Server error |
+| Code                      | HTTP Status | Description                  |
+| ------------------------- | ----------- | ---------------------------- |
+| `AUTHENTICATION_REQUIRED` | 401         | JWT token missing or invalid |
+| `FORBIDDEN`               | 403         | Insufficient permissions     |
+| `NOT_FOUND`               | 404         | Resource not found           |
+| `VALIDATION_ERROR`        | 400         | Invalid request data         |
+| `RATE_LIMIT_EXCEEDED`     | 429         | Too many requests            |
+| `INTERNAL_ERROR`          | 500         | Server error                 |
 
 ### Error Handling in Client Code
 
@@ -387,25 +390,25 @@ interface ApiError {
 export async function handleApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const errorData: { error: ApiError } = await response.json();
-    
+
     switch (errorData.error.code) {
-      case 'AUTHENTICATION_REQUIRED':
+      case "AUTHENTICATION_REQUIRED":
         // Redirect to login
         throw new AuthenticationError(errorData.error.message);
-      
-      case 'RATE_LIMIT_EXCEEDED':
+
+      case "RATE_LIMIT_EXCEEDED":
         // Show rate limit message
         throw new RateLimitError(errorData.error.message);
-      
-      case 'VALIDATION_ERROR':
+
+      case "VALIDATION_ERROR":
         // Show field-specific errors
         throw new ValidationError(errorData.error.details);
-      
+
       default:
         throw new ApiError(errorData.error.message);
     }
   }
-  
+
   return response.json();
 }
 ```
@@ -414,13 +417,13 @@ export async function handleApiResponse<T>(response: Response): Promise<T> {
 
 ### Limits by Endpoint Category
 
-| Category | Limit | Window |
-|----------|-------|---------|
-| General API | 1000 requests | 1 hour |
-| File Upload | 100 uploads | 1 hour |
-| AI Features | 100 requests | 1 hour |
-| Sync Operations | 500 operations | 1 hour |
-| Auth Endpoints | 50 requests | 15 minutes |
+| Category        | Limit          | Window     |
+| --------------- | -------------- | ---------- |
+| General API     | 1000 requests  | 1 hour     |
+| File Upload     | 100 uploads    | 1 hour     |
+| AI Features     | 100 requests   | 1 hour     |
+| Sync Operations | 500 operations | 1 hour     |
+| Auth Endpoints  | 50 requests    | 15 minutes |
 
 ### Rate Limit Headers
 
@@ -438,17 +441,19 @@ X-RateLimit-Window: 3600
 export class ApiClient {
   private async makeRequest(url: string, options: RequestInit) {
     const response = await fetch(url, options);
-    
+
     if (response.status === 429) {
-      const resetTime = response.headers.get('X-RateLimit-Reset');
-      const waitTime = resetTime ? parseInt(resetTime) * 1000 - Date.now() : 60000;
-      
+      const resetTime = response.headers.get("X-RateLimit-Reset");
+      const waitTime = resetTime
+        ? parseInt(resetTime) * 1000 - Date.now()
+        : 60000;
+
       throw new RateLimitError(
         `Rate limit exceeded. Try again in ${Math.ceil(waitTime / 1000)} seconds`,
-        waitTime
+        waitTime,
       );
     }
-    
+
     return response;
   }
 }
@@ -460,27 +465,27 @@ export class ApiClient {
 
 ```typescript
 // 1. Create sleep profile
-const profile = await api.post('/sleep/profiles', {
-  userId: 'user_123',
-  bedtimePreference: '23:00',
-  wakeTimePreference: '07:00',
-  sleepGoal: 480 // 8 hours
+const profile = await api.post("/sleep/profiles", {
+  userId: "user_123",
+  bedtimePreference: "23:00",
+  wakeTimePreference: "07:00",
+  sleepGoal: 480, // 8 hours
 });
 
 // 2. Create smart alarm
-const alarm = await api.post('/sleep/smart-alarms', {
-  userId: 'user_123',
-  targetWakeTime: '07:00',
-  smartMode: { enabled: true, windowMinutes: 30 }
+const alarm = await api.post("/sleep/smart-alarms", {
+  userId: "user_123",
+  targetWakeTime: "07:00",
+  smartMode: { enabled: true, windowMinutes: 30 },
 });
 
 // 3. Record sleep session
-const session = await api.post('/sleep/sessions', {
-  userId: 'user_123',
-  bedtime: '2025-01-02T23:15:00Z',
-  wakeTime: '2025-01-03T06:45:00Z',
+const session = await api.post("/sleep/sessions", {
+  userId: "user_123",
+  bedtime: "2025-01-02T23:15:00Z",
+  wakeTime: "2025-01-03T06:45:00Z",
   quality: 8,
-  notes: 'Woke up feeling refreshed'
+  notes: "Woke up feeling refreshed",
 });
 
 // 4. Get analytics
@@ -491,13 +496,13 @@ const analytics = await api.get(`/sleep/analytics/user_123/weekly`);
 
 ```typescript
 // 1. Search nearby clubs
-const clubs = await api.get('/sports/clubs/nearby', {
+const clubs = await api.get("/sports/clubs/nearby", {
   params: {
     lat: 37.7749,
     lng: -122.4194,
     radius: 10,
-    sport: 'tennis'
-  }
+    sport: "tennis",
+  },
 });
 
 // 2. Get club details
@@ -505,16 +510,16 @@ const clubDetails = await api.get(`/sports/clubs/${clubs[0].id}`);
 
 // 3. Join club
 await api.post(`/sports/clubs/${clubs[0].id}/join`, {
-  introduction: 'Looking forward to playing!',
-  skillLevel: 'intermediate'
+  introduction: "Looking forward to playing!",
+  skillLevel: "intermediate",
 });
 
 // 4. Create activity
-const activity = await api.post('/sports/activities', {
+const activity = await api.post("/sports/activities", {
   clubId: clubs[0].id,
-  title: 'Weekend Practice',
-  datetime: '2025-01-05T10:00:00Z',
-  maxParticipants: 8
+  title: "Weekend Practice",
+  datetime: "2025-01-05T10:00:00Z",
+  maxParticipants: 8,
 });
 ```
 
@@ -522,18 +527,18 @@ const activity = await api.post('/sports/activities', {
 
 ```typescript
 // 1. Create habit
-const habit = await api.post('/habits', {
-  userId: 'user_123',
-  title: 'Daily Reading',
-  frequency: { type: 'daily' },
-  target: { value: 30, unit: 'minutes' }
+const habit = await api.post("/habits", {
+  userId: "user_123",
+  title: "Daily Reading",
+  frequency: { type: "daily" },
+  target: { value: 30, unit: "minutes" },
 });
 
 // 2. Complete habit
 await api.post(`/habits/${habit.id}/complete`, {
   completedAt: new Date().toISOString(),
   value: 35,
-  notes: 'Read chapter 3'
+  notes: "Read chapter 3",
 });
 
 // 3. Get habit analytics
@@ -545,20 +550,20 @@ const analytics = await api.get(`/habits/${habit.id}/analytics`);
 ### Real-time Activity Updates
 
 ```typescript
-const ws = new WebSocket('wss://api.daydii.com/realtime/activities/act_123');
+const ws = new WebSocket("wss://api.daydii.com/realtime/activities/act_123");
 
 ws.onmessage = (event) => {
   const data = JSON.parse(event.data);
-  
+
   switch (data.type) {
-    case 'member_joined':
+    case "member_joined":
       console.log(`${data.user.name} joined the activity`);
       break;
-    case 'activity_updated':
-      console.log('Activity details updated:', data.activity);
+    case "activity_updated":
+      console.log("Activity details updated:", data.activity);
       break;
-    case 'activity_cancelled':
-      console.log('Activity was cancelled');
+    case "activity_cancelled":
+      console.log("Activity was cancelled");
       break;
   }
 };
@@ -567,16 +572,18 @@ ws.onmessage = (event) => {
 ### Live Notifications
 
 ```typescript
-const ws = new WebSocket('wss://api.daydii.com/realtime/users/user_123/notifications');
+const ws = new WebSocket(
+  "wss://api.daydii.com/realtime/users/user_123/notifications",
+);
 
 ws.onmessage = (event) => {
   const notification = JSON.parse(event.data);
-  
+
   // Show in-app notification
   showNotification({
     title: notification.title,
     message: notification.message,
-    type: notification.type
+    type: notification.type,
   });
 };
 ```
@@ -607,27 +614,27 @@ wait
 ### Integration Tests
 
 ```typescript
-describe('Sleep API', () => {
+describe("Sleep API", () => {
   let authToken: string;
-  
+
   beforeAll(async () => {
     authToken = await getTestAuthToken();
   });
-  
-  test('should create smart alarm', async () => {
+
+  test("should create smart alarm", async () => {
     const response = await fetch(`${API_URL}/sleep/smart-alarms`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${authToken}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${authToken}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        userId: 'test_user',
-        targetWakeTime: '07:00',
-        smartMode: { enabled: true }
-      })
+        userId: "test_user",
+        targetWakeTime: "07:00",
+        smartMode: { enabled: true },
+      }),
     });
-    
+
     expect(response.status).toBe(201);
     const alarm = await response.json();
     expect(alarm.id).toBeDefined();
@@ -641,18 +648,18 @@ describe('Sleep API', () => {
 ### TypeScript SDK
 
 ```typescript
-import { DaydiiAPI } from '@daydii/api-client';
+import { DaydiiAPI } from "@daydii/api-client";
 
 const api = new DaydiiAPI({
-  baseUrl: 'https://api.daydii.com/api/v1',
-  getToken: () => clerk.session.getToken()
+  baseUrl: "https://api.daydii.com/api/v1",
+  getToken: () => clerk.session.getToken(),
 });
 
 // Type-safe API calls
-const user = await api.users.get('user_123');
+const user = await api.users.get("user_123");
 const alarm = await api.sleep.smartAlarms.create({
   userId: user.id,
-  targetWakeTime: '07:00'
+  targetWakeTime: "07:00",
 });
 ```
 
@@ -674,9 +681,9 @@ function App() {
 function SleepScreen() {
   const api = useDaydiiAPI();
   const { data: alarms, isLoading } = api.sleep.smartAlarms.useList();
-  
+
   if (isLoading) return <Loading />;
-  
+
   return (
     <View>
       {alarms.map(alarm => (
@@ -690,8 +697,9 @@ function SleepScreen() {
 ---
 
 **Next Steps:**
+
 - [Service Architecture](./service-architecture.md)
-- [Authentication Guide](./authentication.md) 
+- [Authentication Guide](./authentication.md)
 - [Rate Limiting Details](./rate-limiting.md)
 - [WebSocket Events](./websocket-events.md)
 - [Error Codes Reference](./error-codes.md)

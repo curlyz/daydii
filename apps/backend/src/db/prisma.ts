@@ -240,7 +240,6 @@ export async function executePrismaTransaction<T>(
  */
 export async function executePrismaRawQuery<T = unknown>(
   query: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ...params: any[]
 ): Promise<T> {
   try {

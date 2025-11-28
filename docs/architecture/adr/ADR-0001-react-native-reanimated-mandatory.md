@@ -10,6 +10,7 @@
 The Daydii mobile app requires smooth, 60fps animations for its glass morphism design system and interactive elements. React Native's legacy Animated API runs on the JavaScript thread, causing performance bottlenecks and janky animations, especially during heavy UI interactions or background processing.
 
 The app features complex animations including:
+
 - Living gradient backgrounds with breathing, wave, wind, and heartbeat effects
 - Swipe-based navigation with momentum and spring physics
 - Glass morphism components with blur, scale, and opacity transitions
@@ -17,6 +18,7 @@ The app features complex animations including:
 - Sleep tracking visualizations with smooth data transitions
 
 Performance testing revealed:
+
 - Legacy Animated API dropping to 30-45fps during complex animations
 - JavaScript thread blocking causing UI freezes
 - Inconsistent animation timing across different devices
@@ -27,12 +29,14 @@ Performance testing revealed:
 **Mandatory adoption of React Native Reanimated 3.x for ALL animations throughout the application.**
 
 Key requirements:
+
 1. **Complete ban on legacy Animated API** - enforced via ESLint rules
 2. **Worklet-only animations** - all animation logic runs on the UI thread
 3. **Strict ESLint rules** to prevent common worklet errors that cause crashes
 4. **Centralized animation utilities** for consistent patterns
 
 Implementation details:
+
 - Use `react-native-reanimated` 3.17.4+ for all animations
 - All animated values must use `useSharedValue` and `useAnimatedStyle`
 - Ban direct `.value` access in render functions
@@ -44,18 +48,21 @@ Implementation details:
 ### Positive Consequences
 
 **Performance Benefits:**
+
 - Consistent 60fps animations on all supported devices
 - Animations continue running even when JavaScript thread is blocked
 - Reduced memory usage through native-driven animations
 - Better battery life due to optimized animation processing
 
 **Developer Experience:**
+
 - Predictable animation behavior across platforms
 - Better debugging with Flipper integration
 - Consistent animation patterns through shared utilities
 - Type-safe animation APIs with TypeScript
 
 **User Experience:**
+
 - Smooth glass morphism effects that maintain visual quality
 - Responsive swipe navigation without stuttering
 - Fluid sleep visualizations that enhance data comprehension
@@ -64,16 +71,19 @@ Implementation details:
 ### Negative Consequences
 
 **Learning Curve:**
+
 - Developers must understand worklet concepts and limitations
 - Different debugging approaches for UI thread code
 - Stricter rules around JavaScript/worklet boundaries
 
 **Implementation Overhead:**
+
 - Migration effort for existing legacy animations
 - Additional ESLint configuration and enforcement
 - More complex animation setup for simple use cases
 
 **Technical Constraints:**
+
 - Limited JavaScript API access within worklets
 - Careful handling of object serialization across threads
 - Platform-specific behavior differences require testing
@@ -83,6 +93,7 @@ Implementation details:
 ### Option 1: React Native Reanimated 3.x (Chosen)
 
 **Pros:**
+
 - Native performance with 60fps guarantees
 - Runs on UI thread, independent of JavaScript thread
 - Excellent TypeScript support and developer tooling
@@ -91,6 +102,7 @@ Implementation details:
 - Platform-optimized implementations (iOS/Android)
 
 **Cons:**
+
 - Learning curve for worklet concepts
 - More complex setup than legacy Animated API
 - Stricter rules around cross-thread communication
@@ -99,12 +111,14 @@ Implementation details:
 ### Option 2: Continue with Legacy Animated API
 
 **Pros:**
+
 - Familiar API that developers already know
 - Simpler debugging and development workflow
 - No migration effort required
 - Direct JavaScript access to all APIs
 
 **Cons:**
+
 - Performance limited to JavaScript thread (30-45fps typical)
 - Animations stutter during heavy JavaScript operations
 - Poor user experience during data loading or processing
@@ -114,12 +128,14 @@ Implementation details:
 ### Option 3: Lottie for Complex Animations
 
 **Pros:**
+
 - Designer-friendly workflow with After Effects
 - Guaranteed smooth playback for complex animations
 - Consistent behavior across platforms
 - Professional animation quality
 
 **Cons:**
+
 - Static animations only, no dynamic/interactive elements
 - Large bundle size impact for multiple animations
 - Limited integration with app state and user interactions
@@ -129,11 +145,13 @@ Implementation details:
 ### Option 4: Native Module Custom Animations
 
 **Pros:**
+
 - Maximum performance control
 - Platform-specific optimizations possible
 - Direct access to native animation APIs
 
 **Cons:**
+
 - Significant development and maintenance overhead
 - Platform-specific code duplication
 - Complex bridge communication
@@ -161,7 +179,7 @@ Implementation details:
         ]
       }
     ],
-    
+
     // Prevent worklet crashes
     '@react-native-reanimated/js-function-in-worklet': 'error',
     '@react-native-reanimated/must-use-animated-style': 'error',
@@ -194,6 +212,7 @@ export const timingConfig = {
 ### Phase 3: Component Migration (✅ Completed)
 
 All glass morphism components migrated to use:
+
 - `useSharedValue` for animated values
 - `useAnimatedStyle` for style animations
 - `withSpring` and `withTiming` for transitions
@@ -205,17 +224,18 @@ All glass morphism components migrated to use:
 // Performance monitoring for animations
 export const animationPerformanceMonitor = {
   trackAnimation: (name: string, startValue: SharedValue<number>) => {
-    'worklet';
+    "worklet";
     const startTime = performance.now();
-    
+
     startValue.addListener((value) => {
-      'worklet';
-      if (value === 1) { // Animation completed
+      "worklet";
+      if (value === 1) {
+        // Animation completed
         const duration = performance.now() - startTime;
         console.log(`Animation ${name} completed in ${duration}ms`);
       }
     });
-  }
+  },
 };
 ```
 
@@ -224,17 +244,20 @@ export const animationPerformanceMonitor = {
 The decision's success is measured by:
 
 ### Performance Metrics (All ✅ Achieved)
+
 - **Frame Rate**: Consistent 60fps during all animations
 - **JavaScript Thread**: <30% utilization during complex animations
 - **Memory**: No animation-related memory leaks
 - **Battery**: <2% additional battery usage from animations
 
 ### Code Quality Metrics (All ✅ Achieved)
+
 - **ESLint Violations**: 0 legacy Animated API imports
 - **Worklet Crashes**: 0 worklet-related crashes in production
 - **Animation Coverage**: 100% of animations using Reanimated
 
 ### User Experience Metrics (All ✅ Achieved)
+
 - **App Store Rating**: Maintained 4.8+ rating with animation improvements
 - **Performance Complaints**: 90% reduction in animation-related issues
 - **User Retention**: Improved by 12% after animation improvements

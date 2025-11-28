@@ -148,8 +148,12 @@ describe('GlassCheckbox', () => {
         />
       );
 
+      // Test that the TouchableOpacity has disabled accessibility state
       const touchable = screen.getByTestId('glass-checkbox-touch');
-      expect(touchable.props.disabled).toBe(true);
+
+      // Note: TouchableOpacity's disabled prop is not directly accessible in test props,
+      // but it automatically sets accessibilityState.disabled when disabled={true}
+      expect(touchable.props.accessibilityState.disabled).toBe(true);
     });
 
     it('displays error message when error is true', () => {

@@ -24,7 +24,7 @@ Instead of traditional fixed-time alarms, Wake Up implements a **smart sleep-bas
 
 ✅ SMART SLEEP ALARM:
    "I need 8 hours of sleep, latest wake: 8:00 AM"
-   → Tracks actual sleep patterns  
+   → Tracks actual sleep patterns
    → Adapts to user behavior
    → Optimizes sleep quality
    → Health-focused approach
@@ -33,24 +33,28 @@ Instead of traditional fixed-time alarms, Wake Up implements a **smart sleep-bas
 ### **Core Parameters**
 
 #### **1. Sleep Duration Goal (Default: 8 hours)**
+
 - User sets desired sleep duration
 - System calculates optimal bedtime
 - Adjusts based on historical data
 - Minimum/maximum bounds (6-10 hours)
 
 #### **2. Latest Wake Time (Hard Deadline)**
+
 - "Don't wake me later than 8:00 AM"
 - Ensures user meets work/school commitments
 - Different for weekdays vs weekends
 - Overrides sleep duration if necessary
 
 #### **3. YOLO Weekend Mode**
+
 - More flexible scheduling on Sat/Sun
 - Later wake times allowed
 - Can prioritize sleep duration over deadlines
 - Optional "no alarm" mode
 
 #### **4. Adaptive Learning Engine**
+
 - Tracks when user actually goes to bed
 - Monitors sleep onset time (time to fall asleep)
 - Learns user's natural sleep patterns
@@ -63,7 +67,7 @@ User wants to wake up by 8:00 AM for work, needs 8h sleep:
 
 SCENARIO A - Normal Night:
 ├─ User in bed by 11:30 PM
-├─ Falls asleep by 12:00 AM  
+├─ Falls asleep by 12:00 AM
 ├─ 8h sleep = wake at 8:00 AM ✅
 └─ Alarm set for 8:00 AM
 
@@ -75,7 +79,7 @@ SCENARIO B - Late Night:
 └─ Alarm set for 8:00 AM (with gentle wake)
 
 SCENARIO C - Weekend YOLO:
-├─ User in bed at 2:00 AM  
+├─ User in bed at 2:00 AM
 ├─ Falls asleep by 2:30 AM
 ├─ 8h sleep = wake at 10:30 AM
 ├─ No hard deadline on Saturday
@@ -85,12 +89,14 @@ SCENARIO C - Weekend YOLO:
 ### **Sleep Tracking Integration**
 
 #### **Passive Tracking Methods**
+
 - **Phone Motion Detection**: Detect bed placement via accelerometer
 - **Screen Activity**: Last screen interaction = bedtime estimate
 - **Audio Analysis**: Detect sleep sounds (breathing, movement)
 - **Manual Input**: Simple "going to bed" button
 
 #### **Sleep Quality Factors**
+
 - Time to fall asleep (sleep onset)
 - Number of wake-ups during night
 - Movement patterns
@@ -100,26 +106,28 @@ SCENARIO C - Weekend YOLO:
 ### **Optimization Algorithms**
 
 #### **Bedtime Recommendations**
+
 ```typescript
 calculateOptimalBedtime(wakeDeadline: Date, sleepGoal: number): Date {
   const sleepOnsetAvg = user.avgSleepOnset; // e.g., 20 minutes
   const bufferTime = 15; // minutes for settling in
-  
+
   const totalTime = sleepGoal * 60 + sleepOnsetAvg + bufferTime;
   return new Date(wakeDeadline.getTime() - totalTime * 60000);
 }
 ```
 
 #### **Wake Time Optimization**
+
 ```typescript
 calculateOptimalWakeTime(
-  actualBedtime: Date, 
-  sleepGoal: number, 
+  actualBedtime: Date,
+  sleepGoal: number,
   wakeDeadline: Date
 ): Date {
   const idealWake = new Date(actualBedtime.getTime() + sleepGoal * 3600000);
   const latestWake = wakeDeadline;
-  
+
   // Prioritize sleep quality, but respect deadlines
   if (idealWake <= latestWake) {
     return idealWake; // Perfect scenario
@@ -133,12 +141,14 @@ calculateOptimalWakeTime(
 ### **User Experience Flow**
 
 #### **Initial Setup**
+
 1. "How many hours of sleep do you need?" (8h default)
 2. "What's the latest you can wake up on weekdays?" (8:00 AM)
 3. "What about weekends?" (10:00 AM or "No limit")
 4. "Enable YOLO weekend mode?" (Yes/No)
 
 #### **Daily Interaction**
+
 1. **Evening**: App suggests optimal bedtime
 2. **Bedtime**: User taps "Going to bed" or system detects
 3. **Sleep Tracking**: Passive monitoring throughout night
@@ -146,6 +156,7 @@ calculateOptimalWakeTime(
 5. **Morning**: Gentle wake-up with sleep summary
 
 #### **Learning & Adaptation**
+
 - **Week 1**: Basic scheduling with defaults
 - **Week 2-4**: Learning user patterns and preferences
 - **Month 2+**: Fully adaptive with predictive recommendations
@@ -154,6 +165,7 @@ calculateOptimalWakeTime(
 ## ⚠️ Critical Limitations
 
 ### What Expo/React Native **CANNOT** Do
+
 - Wake device from deep sleep reliably
 - Play sounds when app is completely killed
 - Bypass system "Do Not Disturb" settings
@@ -161,6 +173,7 @@ calculateOptimalWakeTime(
 - Guarantee alarm execution at exact times
 
 ### What **IS** Possible
+
 - Schedule notifications with custom sounds
 - Background audio playback while app is backgrounded
 - Foreground alarm checking with intervals
@@ -173,7 +186,8 @@ calculateOptimalWakeTime(
 
 ### 🎉 **What's Been Built**
 
-#### **✅ Core Architecture** 
+#### **✅ Core Architecture**
+
 - **Database Schema**: Complete `sleep_profiles` and `smart_alarms` tables with indexes
 - **Smart Service Layer**: Full `SmartAlarmService` with intelligent algorithms
 - **TypeScript Types**: Complete type safety with Drizzle ORM integration
@@ -182,18 +196,21 @@ calculateOptimalWakeTime(
 #### **✅ Key Features Implemented**
 
 1. **🧠 Intelligent Sleep Calculation**
+
    - Adaptive bedtime recommendations based on sleep goals
-   - Smart wake time optimization respecting deadlines  
+   - Smart wake time optimization respecting deadlines
    - Sleep debt tracking and recovery suggestions
    - YOLO weekend mode with flexible scheduling
 
 2. **🌙 User Sleep Profile System**
+
    - Customizable sleep duration goals (6-10 hours)
    - Separate weekday/weekend wake time deadlines
    - Adaptive learning from user sleep patterns
    - Sleep onset time tracking and adjustment
 
 3. **📱 Beautiful UI Components**
+
    - `SleepProfileSetup`: Interactive onboarding with glass morphism design
    - `SmartAlarmDashboard`: Real-time display of next wake time and bedtime recommendations
    - Smooth animations and responsive touch interactions
@@ -229,26 +246,28 @@ UI Components:
 ### 📊 **Smart Algorithm Highlights**
 
 #### **Bedtime Calculation** ✅ Implemented
+
 ```typescript
 // Real working code from SmartAlarmService.ts
 static calculateOptimalSleep(profile: SleepProfile, targetDate: Date): SleepCalculation {
   const sleepOnsetBuffer = profile.avgSleepOnset + 15; // Learning-based sleep onset
   const totalSleepTimeNeeded = targetSleepDuration * 60 + sleepOnsetBuffer;
-  
+
   const idealBedtime = new Date(latestWakeTime.getTime() - totalSleepTimeNeeded * 60 * 1000);
-  
+
   // Handle weekend YOLO mode, sleep debt recovery, and compromise scenarios
   // Returns: { plannedBedtime, plannedWakeTime, sleepDuration, isCompromise, reasonForWakeTime }
 }
 ```
 
-#### **Adaptive Scheduling** ✅ Implemented  
+#### **Adaptive Scheduling** ✅ Implemented
+
 ```typescript
 // When user taps "Going to Bed" - real implementation
 static async goingToBed(userId: string): Promise<SmartAlarm> {
   const actualBedtime = new Date(); // Current time
   const optimalWakeTime = this.calculateOptimalWakeTime(profile, actualBedtime, deadline);
-  
+
   // Reschedules alarm based on ACTUAL bedtime, not planned
   // Tracks sleep debt if compromise needed
   // Updates alarm with personalized wake message
@@ -299,6 +318,7 @@ CREATE TABLE smart_alarms (
 **Cons**: Notification reliability depends on OS (documented workarounds included)
 
 **Dependencies Ready**:
+
 ```bash
 # Already installed ✅
 npm install @react-native-community/datetimepicker
@@ -319,18 +339,18 @@ export class SmartAlarmService {
   // Profile Management
   static async createSleepProfile(profileData): Promise<SleepProfile>
   static async getSleepProfile(userId: string): Promise<SleepProfile | null>
-  
-  // Intelligent Calculations  
+
+  // Intelligent Calculations
   static calculateOptimalSleep(profile, targetDate): SleepCalculation
-  
+
   // Alarm Scheduling
   static async scheduleNextSmartAlarm(userId: string): Promise<SmartAlarm>
   static async goingToBed(userId: string): Promise<SmartAlarm>
   static async getTodaysSmartAlarm(userId: string): Promise<SmartAlarm | null>
-  
+
   // Learning & Feedback
   static async recordWakeUpFeedback(userId, alarmId, quality, mood): Promise<void>
-  
+
   // Private helpers for notifications, learning algorithms, etc.
 }
 
@@ -364,9 +384,9 @@ export class SmartAlarmService {
       avgSleepOnset: 20, // Default 20 minutes
       sleepDebt: 0, // Start with no debt
     };
-    
+
     this.sleepProfiles.set(profile.userId, fullProfile);
-    
+
     // Schedule initial smart alarm
     await this.scheduleSmartAlarm(profile.userId);
   }
@@ -377,7 +397,7 @@ export class SmartAlarmService {
   static calculateOptimalBedtime(profile: SleepProfile, wakeDeadline: Date): Date {
     const bufferTime = 15; // minutes for settling in
     const totalMinutes = (profile.sleepDurationGoal * 60) + profile.avgSleepOnset + bufferTime;
-    
+
     return new Date(wakeDeadline.getTime() - (totalMinutes * 60 * 1000));
   }
 
@@ -391,19 +411,19 @@ export class SmartAlarmService {
   ): Date {
     const idealSleepDuration = profile.sleepDurationGoal * 60 * 60 * 1000; // milliseconds
     const idealWakeTime = new Date(actualBedtime.getTime() + idealSleepDuration);
-    
+
     // Check if ideal wake time is before deadline
     if (idealWakeTime <= wakeDeadline) {
       return idealWakeTime; // Perfect scenario
     }
-    
+
     // Compromise: shorter sleep to meet deadline
     const actualSleepDuration = wakeDeadline.getTime() - actualBedtime.getTime();
     const sleepDeficit = idealSleepDuration - actualSleepDuration;
-    
+
     // Track sleep debt for future adjustment
     profile.sleepDebt += sleepDeficit / (60 * 60 * 1000); // convert to hours
-    
+
     return wakeDeadline;
   }
 
@@ -419,31 +439,31 @@ export class SmartAlarmService {
     const now = new Date();
     const tomorrow = new Date(now);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
+
     // Determine if tomorrow is weekend
     const isWeekend = tomorrow.getDay() === 0 || tomorrow.getDay() === 6;
-    const latestWakeTime = isWeekend 
-      ? profile.latestWakeTimeWeekend 
+    const latestWakeTime = isWeekend
+      ? profile.latestWakeTimeWeekend
       : profile.latestWakeTimeWeekday;
-    
+
     // Create wake deadline for tomorrow
     const [hours, minutes] = latestWakeTime.split(':').map(Number);
     const wakeDeadline = new Date(tomorrow);
     wakeDeadline.setHours(hours, minutes, 0, 0);
-    
+
     // Special handling for YOLO weekend mode
     if (isWeekend && profile.yoloWeekendMode) {
       // More flexible, can sleep longer
       const optimalBedtime = this.calculateOptimalBedtime(profile, wakeDeadline);
       return await this.scheduleFlexibleAlarm(userId, optimalBedtime, wakeDeadline);
     }
-    
+
     // Calculate optimal bedtime suggestion
     const optimalBedtime = this.calculateOptimalBedtime(profile, wakeDeadline);
-    
+
     // Schedule bedtime reminder
     await this.scheduleBedtimeReminder(userId, optimalBedtime);
-    
+
     // Schedule placeholder alarm (will be adjusted when user goes to bed)
     const notificationId = await Notifications.scheduleNotificationAsync({
       identifier: `smart_alarm_${userId}_${Date.now()}`,
@@ -452,7 +472,7 @@ export class SmartAlarmService {
         body: `Time to wake up! You slept ${profile.sleepDurationGoal}h`,
         sound: 'gentle-morning.mp3',
         categoryIdentifier: 'smart_alarm',
-        data: { 
+        data: {
           type: 'smart_alarm',
           userId,
           isAdaptive: true
@@ -475,31 +495,31 @@ export class SmartAlarmService {
     if (!profile) return;
 
     const bedtime = new Date();
-    
+
     // Cancel existing alarm and reschedule based on actual bedtime
     await this.cancelTodaysAlarm(userId);
-    
+
     // Calculate when to wake user based on actual bedtime
     const tomorrow = new Date(bedtime);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const isWeekend = tomorrow.getDay() === 0 || tomorrow.getDay() === 6;
-    
-    const latestWakeTime = isWeekend 
-      ? profile.latestWakeTimeWeekend 
+
+    const latestWakeTime = isWeekend
+      ? profile.latestWakeTimeWeekend
       : profile.latestWakeTimeWeekday;
-    
+
     const [hours, minutes] = latestWakeTime.split(':').map(Number);
     const wakeDeadline = new Date(tomorrow);
     wakeDeadline.setHours(hours, minutes, 0, 0);
-    
+
     const optimalWakeTime = this.calculateOptimalWakeTime(profile, bedtime, wakeDeadline);
-    
+
     // Create sleep session
     this.currentSession = {
       bedtime,
       plannedWakeTime: optimalWakeTime,
     };
-    
+
     // Schedule adaptive alarm
     const notificationId = await Notifications.scheduleNotificationAsync({
       identifier: `adaptive_alarm_${userId}_${Date.now()}`,
@@ -508,7 +528,7 @@ export class SmartAlarmService {
         body: this.generateWakeUpMessage(profile, bedtime, optimalWakeTime),
         sound: 'adaptive-wake.mp3',
         categoryIdentifier: 'adaptive_alarm',
-        data: { 
+        data: {
           type: 'adaptive_alarm',
           userId,
           actualBedtime: bedtime.toISOString(),
@@ -528,13 +548,13 @@ export class SmartAlarmService {
    * Generate personalized wake-up message
    */
   private static generateWakeUpMessage(
-    profile: SleepProfile, 
-    bedtime: Date, 
+    profile: SleepProfile,
+    bedtime: Date,
     wakeTime: Date
   ): string {
     const actualSleepHours = (wakeTime.getTime() - bedtime.getTime()) / (60 * 60 * 1000);
     const sleepGoal = profile.sleepDurationGoal;
-    
+
     if (actualSleepHours >= sleepGoal) {
       return `Perfect! You got ${actualSleepHours.toFixed(1)}h of sleep 😴✨`;
     } else if (actualSleepHours >= sleepGoal - 0.5) {
@@ -550,22 +570,22 @@ export class SmartAlarmService {
   private static async initializeSleepTracking(): Promise<void> {
     // Subscribe to accelerometer for sleep detection
     Accelerometer.setUpdateInterval(5000); // Check every 5 seconds
-    
+
     let motionHistory: number[] = [];
-    
+
     Accelerometer.addListener(({ x, y, z }) => {
       const totalMotion = Math.sqrt(x * x + y * y + z * z);
       motionHistory.push(totalMotion);
-      
+
       // Keep only last 10 minutes of data
       if (motionHistory.length > 120) {
         motionHistory = motionHistory.slice(-120);
       }
-      
+
       // Detect sleep onset (low motion for extended period)
       if (motionHistory.length >= 60) { // 5 minutes of data
         const avgMotion = motionHistory.reduce((a, b) => a + b, 0) / motionHistory.length;
-        
+
         if (avgMotion < 0.1 && this.currentSession && !this.currentSession.actualSleepTime) {
           // User likely fell asleep
           this.currentSession.actualSleepTime = new Date();
@@ -579,21 +599,21 @@ export class SmartAlarmService {
    * Handle morning wake-up feedback
    */
   static async recordWakeUpFeedback(
-    userId: string, 
-    sleepQuality: number, 
+    userId: string,
+    sleepQuality: number,
     moodRating: number
   ): Promise<void> {
     if (this.currentSession) {
       this.currentSession.actualWakeTime = new Date();
       this.currentSession.sleepQuality = sleepQuality;
       this.currentSession.moodRating = moodRating;
-      
+
       // Update user profile based on feedback
       await this.updateProfileFromFeedback(userId, this.currentSession);
-      
+
       // Save session to database
       // await SleepSessionService.saveSleepSession(this.currentSession);
-      
+
       this.currentSession = null;
     }
   }
@@ -602,16 +622,16 @@ export class SmartAlarmService {
    * Update user profile based on sleep feedback
    */
   private static async updateProfileFromFeedback(
-    userId: string, 
+    userId: string,
     session: SleepSession
   ): Promise<void> {
     const profile = this.sleepProfiles.get(userId);
     if (!profile || !session.actualSleepTime) return;
-    
+
     // Update average sleep onset time
     const sleepOnsetTime = (session.actualSleepTime.getTime() - session.bedtime.getTime()) / (60 * 1000);
     profile.avgSleepOnset = (profile.avgSleepOnset + sleepOnsetTime) / 2;
-    
+
     // Adjust sleep duration goal based on quality and mood
     if (session.sleepQuality && session.moodRating) {
       if (session.sleepQuality >= 4 && session.moodRating >= 4) {
@@ -622,7 +642,7 @@ export class SmartAlarmService {
         profile.sleepDurationGoal = Math.min(profile.sleepDurationGoal, 10); // Cap at 10 hours
       }
     }
-    
+
     this.sleepProfiles.set(userId, profile);
   }
 
@@ -631,6 +651,7 @@ export class SmartAlarmService {
 ```
 
 #### App Configuration
+
 ```json
 {
   "expo": {
@@ -668,10 +689,10 @@ export class SmartAlarmService {
 
 ```typescript
 // services/HybridAlarmService.ts
-import * as Notifications from 'expo-notifications';
-import { Audio } from 'expo-av';
-import * as Haptics from 'expo-haptics';
-import { AppState, AppStateStatus } from 'react-native';
+import * as Notifications from "expo-notifications";
+import { Audio } from "expo-av";
+import * as Haptics from "expo-haptics";
+import { AppState, AppStateStatus } from "react-native";
 
 interface AlarmConfig {
   id: string;
@@ -686,12 +707,12 @@ export class HybridAlarmService {
   private static alarms: Map<string, AlarmConfig> = new Map();
   private static foregroundInterval?: NodeJS.Timeout;
   private static currentAlarmSound?: Audio.Sound;
-  private static appState: AppStateStatus = 'active';
+  private static appState: AppStateStatus = "active";
 
   static async initialize() {
     // Initialize notification service
     await NotificationAlarmService.initialize();
-    
+
     // Configure audio for background playback
     await Audio.setAudioModeAsync({
       staysActiveInBackground: true,
@@ -703,8 +724,8 @@ export class HybridAlarmService {
     });
 
     // Monitor app state changes
-    AppState.addEventListener('change', this.handleAppStateChange);
-    
+    AppState.addEventListener("change", this.handleAppStateChange);
+
     // Start foreground monitoring
     this.startForegroundMonitoring();
   }
@@ -712,16 +733,18 @@ export class HybridAlarmService {
   static async createAlarm(config: AlarmConfig): Promise<void> {
     // Store alarm configuration
     this.alarms.set(config.id, config);
-    
+
     // Schedule notification as backup
     await NotificationAlarmService.scheduleAlarm(
       config.id,
       config.time,
       config.title,
-      config.soundFile
+      config.soundFile,
     );
-    
-    console.log(`Alarm ${config.id} scheduled for ${config.time.toLocaleString()}`);
+
+    console.log(
+      `Alarm ${config.id} scheduled for ${config.time.toLocaleString()}`,
+    );
   }
 
   static async cancelAlarm(alarmId: string): Promise<void> {
@@ -731,7 +754,7 @@ export class HybridAlarmService {
 
   private static startForegroundMonitoring() {
     this.foregroundInterval = setInterval(() => {
-      if (this.appState === 'active') {
+      if (this.appState === "active") {
         this.checkAlarmsInForeground();
       }
     }, 1000); // Check every second when app is active
@@ -739,7 +762,7 @@ export class HybridAlarmService {
 
   private static checkAlarmsInForeground() {
     const now = new Date();
-    
+
     for (const [id, alarm] of this.alarms) {
       if (now >= alarm.time) {
         this.triggerAlarm(alarm);
@@ -750,15 +773,15 @@ export class HybridAlarmService {
 
   private static async triggerAlarm(alarm: AlarmConfig) {
     console.log(`Triggering alarm: ${alarm.title}`);
-    
+
     // Play alarm sound
     await this.playAlarmSound(alarm.soundFile);
-    
+
     // Vibration pattern
     if (alarm.vibrate) {
       this.startVibrationPattern();
     }
-    
+
     // Navigation to alarm screen would happen here
     // NavigationService.navigate('AlarmRinging', { alarmId: alarm.id });
   }
@@ -771,20 +794,20 @@ export class HybridAlarmService {
           shouldPlay: true,
           isLooping: true,
           volume: 1.0,
-        }
+        },
       );
-      
+
       this.currentAlarmSound = sound;
     } catch (error) {
-      console.error('Failed to play alarm sound:', error);
+      console.error("Failed to play alarm sound:", error);
     }
   }
 
   private static startVibrationPattern() {
     // Strong vibration pattern for alarms
     const pattern = [500, 1000, 500, 1000]; // vibrate, pause, vibrate, pause
-    
-    if (Platform.OS === 'ios') {
+
+    if (Platform.OS === "ios") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       // Repeat vibration on iOS
       setInterval(() => {
@@ -801,18 +824,18 @@ export class HybridAlarmService {
       await this.currentAlarmSound.unloadAsync();
       this.currentAlarmSound = undefined;
     }
-    
+
     // Stop vibration
     Vibration.cancel();
   }
 
   private static handleAppStateChange = (nextAppState: AppStateStatus) => {
     this.appState = nextAppState;
-    
-    if (nextAppState === 'background') {
-      console.log('App backgrounded - relying on notifications for alarms');
-    } else if (nextAppState === 'active') {
-      console.log('App active - resuming foreground alarm monitoring');
+
+    if (nextAppState === "background") {
+      console.log("App backgrounded - relying on notifications for alarms");
+    } else if (nextAppState === "active") {
+      console.log("App active - resuming foreground alarm monitoring");
     }
   };
 }
@@ -839,9 +862,9 @@ npm install react-native-alarm-clock
 
 ```typescript
 // expo-modules/alarm-manager/index.ts
-import { NativeModule, requireNativeModule } from 'expo';
+import { NativeModule, requireNativeModule } from "expo";
 
-const AlarmManagerModule = requireNativeModule('AlarmManager');
+const AlarmManagerModule = requireNativeModule("AlarmManager");
 
 export interface AlarmOptions {
   id: string;
@@ -896,25 +919,25 @@ public class AlarmManagerModule extends Module {
         try {
           val alarmManager = getContext().getSystemService(Context.ALARM_SERVICE) as AlarmManager
           val intent = Intent(getContext(), AlarmReceiver::class.java)
-          
+
           // Add alarm data to intent
           intent.putExtra("alarm_id", options["id"])
           intent.putExtra("title", options["title"])
           intent.putExtra("message", options["message"])
           intent.putExtra("sound_uri", options["soundUri"])
-          
+
           val pendingIntent = PendingIntent.getBroadcast(
             getContext(),
             options["id"].hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
           )
-          
+
           val calendar = Calendar.getInstance()
           calendar.set(Calendar.HOUR_OF_DAY, options["hour"] as Int)
           calendar.set(Calendar.MINUTE, options["minute"] as Int)
           calendar.set(Calendar.SECOND, 0)
-          
+
           // Schedule exact alarm
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             alarmManager.setExactAndAllowWhileIdle(
@@ -929,7 +952,7 @@ public class AlarmManagerModule extends Module {
               pendingIntent
             )
           }
-          
+
           promise.resolve(true)
         } catch (e: Exception) {
           promise.reject("ALARM_ERROR", e.message, e)
@@ -945,7 +968,7 @@ public class AlarmManagerModule extends Module {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
           )
-          
+
           alarmManager.cancel(pendingIntent)
           promise.resolve(true)
         } catch (e: Exception) {
@@ -959,12 +982,14 @@ public class AlarmManagerModule extends Module {
 ## 📱 Platform-Specific Considerations
 
 ### iOS Limitations
+
 - **Background App Refresh**: Must be enabled for app
 - **Do Not Disturb**: Will silence all notifications
 - **Focus Modes**: Can block alarm notifications
 - **Battery Optimization**: iOS may kill backgrounded apps
 
 ### Android Complications
+
 - **Doze Mode**: Android 6+ aggressive battery optimization
 - **Background Execution Limits**: Android 8+ restricts background services
 - **Exact Alarms**: Android 12+ requires `SCHEDULE_EXACT_ALARM` permission
@@ -973,6 +998,7 @@ public class AlarmManagerModule extends Module {
 ### Required Permissions
 
 #### iOS (app.json)
+
 ```json
 {
   "ios": {
@@ -985,12 +1011,13 @@ public class AlarmManagerModule extends Module {
 ```
 
 #### Android (app.json)
+
 ```json
 {
   "android": {
     "permissions": [
       "WAKE_LOCK",
-      "RECEIVE_BOOT_COMPLETED", 
+      "RECEIVE_BOOT_COMPLETED",
       "VIBRATE",
       "SCHEDULE_EXACT_ALARM",
       "USE_EXACT_ALARM",
@@ -1005,6 +1032,7 @@ public class AlarmManagerModule extends Module {
 ### Custom Alarm Sounds
 
 Place MP3 files in `assets/sounds/`:
+
 ```
 assets/
   sounds/
@@ -1018,11 +1046,11 @@ assets/
 
 ```typescript
 // services/AudioService.ts
-import { Audio } from 'expo-av';
+import { Audio } from "expo-av";
 
 export class AudioService {
   private static sound: Audio.Sound | null = null;
-  
+
   static async initialize() {
     await Audio.setAudioModeAsync({
       staysActiveInBackground: true,
@@ -1034,11 +1062,14 @@ export class AudioService {
     });
   }
 
-  static async playAlarmSound(soundFile: string, volume: number = 1.0): Promise<Audio.Sound> {
+  static async playAlarmSound(
+    soundFile: string,
+    volume: number = 1.0,
+  ): Promise<Audio.Sound> {
     try {
       // Stop any currently playing sound
       await this.stopCurrentSound();
-      
+
       const { sound } = await Audio.Sound.createAsync(
         { uri: soundFile },
         {
@@ -1048,15 +1079,15 @@ export class AudioService {
         },
         (status) => {
           if (status.isLoaded && status.error) {
-            console.error('Audio playback error:', status.error);
+            console.error("Audio playback error:", status.error);
           }
-        }
+        },
       );
-      
+
       this.sound = sound;
       return sound;
     } catch (error) {
-      console.error('Failed to play alarm sound:', error);
+      console.error("Failed to play alarm sound:", error);
       throw error;
     }
   }
@@ -1067,7 +1098,7 @@ export class AudioService {
         await this.sound.stopAsync();
         await this.sound.unloadAsync();
       } catch (error) {
-        console.error('Error stopping sound:', error);
+        console.error("Error stopping sound:", error);
       } finally {
         this.sound = null;
       }
@@ -1077,14 +1108,14 @@ export class AudioService {
   static async fadeIn(duration: number = 3000) {
     // Implement gradual volume increase for gentle wake-up
     if (!this.sound) return;
-    
+
     const steps = 20;
     const stepDuration = duration / steps;
-    
+
     for (let i = 0; i <= steps; i++) {
       const volume = i / steps;
       await this.sound.setVolumeAsync(volume);
-      await new Promise(resolve => setTimeout(resolve, stepDuration));
+      await new Promise((resolve) => setTimeout(resolve, stepDuration));
     }
   }
 }
@@ -1096,23 +1127,23 @@ export class AudioService {
 
 ```tsx
 // components/SleepProfileSetup.tsx
-import React, { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { GlassCard, GlassButton } from './GlassCard';
-import { SmartAlarmService } from '../services/SmartAlarmService';
+import React, { useState } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { GlassCard, GlassButton } from "./GlassCard";
+import { SmartAlarmService } from "../services/SmartAlarmService";
 
 interface SleepProfileSetupProps {
   userId: string;
   onProfileCreated: () => void;
 }
 
-export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({ 
-  userId, 
-  onProfileCreated 
+export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
+  userId,
+  onProfileCreated,
 }) => {
   const [sleepDuration, setSleepDuration] = useState(8);
-  const [weekdayWakeTime, setWeekdayWakeTime] = useState('08:00');
-  const [weekendWakeTime, setWeekendWakeTime] = useState('10:00');
+  const [weekdayWakeTime, setWeekdayWakeTime] = useState("08:00");
+  const [weekendWakeTime, setWeekendWakeTime] = useState("10:00");
   const [yoloMode, setYoloMode] = useState(false);
 
   const handleCreateProfile = async () => {
@@ -1123,7 +1154,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
       latestWakeTimeWeekend: weekendWakeTime,
       yoloWeekendMode: yoloMode,
     });
-    
+
     onProfileCreated();
   };
 
@@ -1131,7 +1162,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
     <GlassCard variant="lighter" style={styles.container}>
       <Text style={styles.title}>🌙 Setup Your Sleep Profile</Text>
       <Text style={styles.subtitle}>Let's optimize your sleep schedule</Text>
-      
+
       {/* Sleep Duration Selector */}
       <View style={styles.section}>
         <Text style={styles.label}>How many hours of sleep do you need?</Text>
@@ -1140,7 +1171,7 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
             <GlassButton
               key={hours}
               title={`${hours}h`}
-              variant={sleepDuration === hours ? 'primary' : 'ghost'}
+              variant={sleepDuration === hours ? "primary" : "ghost"}
               size="small"
               onPress={() => setSleepDuration(hours)}
               style={styles.durationButton}
@@ -1152,11 +1183,15 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
       {/* Weekday Wake Time */}
       <View style={styles.section}>
         <Text style={styles.label}>Latest wake time (weekdays)</Text>
-        <Text style={styles.helperText}>When do you MUST be awake for work/school?</Text>
+        <Text style={styles.helperText}>
+          When do you MUST be awake for work/school?
+        </Text>
         <GlassButton
           title={weekdayWakeTime}
           variant="secondary"
-          onPress={() => {/* Show time picker */}}
+          onPress={() => {
+            /* Show time picker */
+          }}
           style={styles.timeButton}
         />
       </View>
@@ -1167,7 +1202,9 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
         <GlassButton
           title={weekendWakeTime}
           variant="secondary"
-          onPress={() => {/* Show time picker */}}
+          onPress={() => {
+            /* Show time picker */
+          }}
           style={styles.timeButton}
         />
       </View>
@@ -1179,8 +1216,8 @@ export const SleepProfileSetup: React.FC<SleepProfileSetupProps> = ({
           Prioritize sleep over deadlines on weekends
         </Text>
         <GlassButton
-          title={yoloMode ? '🎊 YOLO Mode ON' : '😴 Normal Mode'}
-          variant={yoloMode ? 'primary' : 'secondary'}
+          title={yoloMode ? "🎊 YOLO Mode ON" : "😴 Normal Mode"}
+          variant={yoloMode ? "primary" : "secondary"}
           onPress={() => setYoloMode(!yoloMode)}
           style={styles.yoloButton}
         />
@@ -1204,15 +1241,15 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.95)',
-    textAlign: 'center',
+    fontWeight: "600",
+    color: "rgba(255, 255, 255, 0.95)",
+    textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.7)',
-    textAlign: 'center',
+    color: "rgba(255, 255, 255, 0.7)",
+    textAlign: "center",
     marginBottom: 30,
   },
   section: {
@@ -1220,19 +1257,19 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 18,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.9)',
+    fontWeight: "500",
+    color: "rgba(255, 255, 255, 0.9)",
     marginBottom: 8,
   },
   helperText: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: "rgba(255, 255, 255, 0.6)",
     marginBottom: 12,
-    fontStyle: 'italic',
+    fontStyle: "italic",
   },
   durationSelector: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   durationButton: {
@@ -1240,11 +1277,11 @@ const styles = StyleSheet.create({
     minWidth: 60,
   },
   timeButton: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     minWidth: 120,
   },
   yoloButton: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
   },
   createButton: {
     marginTop: 20,
@@ -1256,19 +1293,22 @@ const styles = StyleSheet.create({
 
 ```tsx
 // components/SmartAlarmDashboard.tsx
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { GlassCard, GlassButton, GlassProgressBar } from './GlassCard';
-import { SmartAlarmService } from '../services/SmartAlarmService';
+import React, { useState, useEffect } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { GlassCard, GlassButton, GlassProgressBar } from "./GlassCard";
+import { SmartAlarmService } from "../services/SmartAlarmService";
 
 interface SmartAlarmDashboardProps {
   userId: string;
 }
 
-export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId }) => {
+export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({
+  userId,
+}) => {
   const [sleepProfile, setSleepProfile] = useState(null);
   const [nextWakeTime, setNextWakeTime] = useState<Date | null>(null);
-  const [bedtimeRecommendation, setBedtimeRecommendation] = useState<Date | null>(null);
+  const [bedtimeRecommendation, setBedtimeRecommendation] =
+    useState<Date | null>(null);
   const [sleepDebtHours, setSleepDebtHours] = useState(0);
 
   const handleGoingToBed = async () => {
@@ -1277,7 +1317,7 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
   };
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
   return (
@@ -1288,7 +1328,9 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
         {nextWakeTime ? (
           <Text style={styles.wakeTime}>{formatTime(nextWakeTime)}</Text>
         ) : (
-          <Text style={styles.noAlarm}>Tap "Going to bed" to set smart alarm</Text>
+          <Text style={styles.noAlarm}>
+            Tap "Going to bed" to set smart alarm
+          </Text>
         )}
         <Text style={styles.sleepGoal}>
           Goal: {sleepProfile?.sleepDurationGoal || 8}h sleep
@@ -1305,10 +1347,10 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
             </Text>
           )}
         </View>
-        
+
         <Text style={styles.bedtimeHint}>
-          To get {sleepProfile?.sleepDurationGoal || 8}h sleep and wake by{' '}
-          {sleepProfile?.latestWakeTimeWeekday || '8:00 AM'}
+          To get {sleepProfile?.sleepDurationGoal || 8}h sleep and wake by{" "}
+          {sleepProfile?.latestWakeTimeWeekday || "8:00 AM"}
         </Text>
 
         <GlassButton
@@ -1327,8 +1369,8 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
           <Text style={styles.sleepDebtText}>
             You owe yourself {sleepDebtHours.toFixed(1)} hours of sleep
           </Text>
-          <GlassProgressBar 
-            progress={Math.min(sleepDebtHours / 10, 1)} 
+          <GlassProgressBar
+            progress={Math.min(sleepDebtHours / 10, 1)}
             style={styles.debtProgress}
           />
           <Text style={styles.sleepDebtHint}>
@@ -1342,7 +1384,8 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
         <GlassCard variant="primary" style={styles.yoloCard}>
           <Text style={styles.yoloTitle}>🎉 YOLO Weekend Mode</Text>
           <Text style={styles.yoloText}>
-            Flexible sleep schedule on weekends - prioritizing rest over deadlines
+            Flexible sleep schedule on weekends - prioritizing rest over
+            deadlines
           </Text>
         </GlassCard>
       )}
@@ -1353,13 +1396,17 @@ export const SmartAlarmDashboard: React.FC<SmartAlarmDashboardProps> = ({ userId
           title="📊 Sleep Stats"
           variant="ghost"
           size="medium"
-          onPress={() => {/* Navigate to sleep analytics */}}
+          onPress={() => {
+            /* Navigate to sleep analytics */
+          }}
         />
         <GlassButton
           title="⚙️ Adjust Profile"
           variant="ghost"
           size="medium"
-          onPress={() => {/* Navigate to profile settings */}}
+          onPress={() => {
+            /* Navigate to profile settings */
+          }}
         />
       </View>
     </View>
@@ -1373,58 +1420,58 @@ const styles = StyleSheet.create({
   },
   wakeTimeCard: {
     padding: 24,
-    alignItems: 'center',
+    alignItems: "center",
   },
   cardTitle: {
     fontSize: 18,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.9)',
+    fontWeight: "600",
+    color: "rgba(255, 255, 255, 0.9)",
     marginBottom: 12,
   },
   wakeTime: {
     fontSize: 48,
-    fontWeight: '200',
-    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: "200",
+    color: "rgba(255, 255, 255, 0.95)",
     marginBottom: 8,
   },
   noAlarm: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.7)',
-    textAlign: 'center',
-    fontStyle: 'italic',
+    color: "rgba(255, 255, 255, 0.7)",
+    textAlign: "center",
+    fontStyle: "italic",
   },
   sleepGoal: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: "rgba(255, 255, 255, 0.8)",
   },
   bedtimeCard: {
     padding: 20,
   },
   bedtimeHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 8,
   },
   bedtimeTime: {
     fontSize: 24,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: "500",
+    color: "rgba(255, 255, 255, 0.95)",
   },
   bedtimeHint: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: "rgba(255, 255, 255, 0.7)",
     marginBottom: 16,
   },
   bedtimeButton: {
-    alignSelf: 'center',
+    alignSelf: "center",
   },
   sleepDebtCard: {
     padding: 20,
   },
   sleepDebtText: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: "rgba(255, 255, 255, 0.8)",
     marginBottom: 12,
   },
   debtProgress: {
@@ -1432,27 +1479,27 @@ const styles = StyleSheet.create({
   },
   sleepDebtHint: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontStyle: 'italic',
+    color: "rgba(255, 255, 255, 0.6)",
+    fontStyle: "italic",
   },
   yoloCard: {
     padding: 16,
-    alignItems: 'center',
+    alignItems: "center",
   },
   yoloTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.95)',
+    fontWeight: "600",
+    color: "rgba(255, 255, 255, 0.95)",
     marginBottom: 8,
   },
   yoloText: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    textAlign: 'center',
+    color: "rgba(255, 255, 255, 0.8)",
+    textAlign: "center",
   },
   quickActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexDirection: "row",
+    justifyContent: "space-around",
     marginTop: 8,
   },
 });
@@ -1462,12 +1509,12 @@ const styles = StyleSheet.create({
 
 ```tsx
 // screens/AlarmRingingScreen.tsx
-import React, { useEffect, useState } from 'react';
-import { View, Text, Dimensions, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StatusBar } from 'expo-status-bar';
-import { GlassButton } from '../components/GlassCard';
-import { AudioService } from '../services/AudioService';
+import React, { useEffect, useState } from "react";
+import { View, Text, Dimensions, StyleSheet } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
+import { GlassButton } from "../components/GlassCard";
+import { AudioService } from "../services/AudioService";
 
 interface AlarmRingingScreenProps {
   route: {
@@ -1490,7 +1537,7 @@ export const AlarmRingingScreen: React.FC<AlarmRingingScreenProps> = ({
   useEffect(() => {
     // Start playing alarm sound
     AudioService.playAlarmSound(soundFile);
-    
+
     // Fade in volume for gentle wake-up
     AudioService.fadeIn(2000);
 
@@ -1507,22 +1554,22 @@ export const AlarmRingingScreen: React.FC<AlarmRingingScreenProps> = ({
 
   const handleSnooze = async () => {
     await AudioService.stopCurrentSound();
-    setSnoozeCount(prev => prev + 1);
-    
+    setSnoozeCount((prev) => prev + 1);
+
     // Schedule snooze (5 minutes)
     const snoozeTime = new Date(Date.now() + 5 * 60 * 1000);
     // Reschedule alarm logic here
-    
+
     navigation.goBack();
   };
 
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      
+
       {/* Gradient background with sunrise colors */}
       <LinearGradient
-        colors={['#FF6B35', '#F89541', '#FFE4B5']}
+        colors={["#FF6B35", "#F89541", "#FFE4B5"]}
         style={styles.background}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
@@ -1530,17 +1577,17 @@ export const AlarmRingingScreen: React.FC<AlarmRingingScreenProps> = ({
 
       <View style={styles.content}>
         <Text style={styles.timeText}>
-          {new Date().toLocaleTimeString([], { 
-            hour: '2-digit', 
-            minute: '2-digit' 
+          {new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
           })}
         </Text>
-        
+
         <Text style={styles.titleText}>{title}</Text>
-        
+
         {snoozeCount > 0 && (
           <Text style={styles.snoozeText}>
-            Snoozed {snoozeCount} time{snoozeCount > 1 ? 's' : ''}
+            Snoozed {snoozeCount} time{snoozeCount > 1 ? "s" : ""}
           </Text>
         )}
       </View>
@@ -1553,7 +1600,7 @@ export const AlarmRingingScreen: React.FC<AlarmRingingScreenProps> = ({
           size="large"
           style={styles.snoozeButton}
         />
-        
+
         <GlassButton
           title="Dismiss"
           onPress={handleDismiss}
@@ -1569,12 +1616,12 @@ export const AlarmRingingScreen: React.FC<AlarmRingingScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 50,
   },
   background: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     top: 0,
@@ -1582,34 +1629,34 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   timeText: {
     fontSize: 72,
-    fontWeight: '200',
-    color: 'rgba(255, 255, 255, 0.95)',
-    textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    fontWeight: "200",
+    color: "rgba(255, 255, 255, 0.95)",
+    textAlign: "center",
+    textShadowColor: "rgba(0, 0, 0, 0.3)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
   },
   titleText: {
     fontSize: 24,
-    fontWeight: '300',
-    color: 'rgba(255, 255, 255, 0.9)',
-    textAlign: 'center',
+    fontWeight: "300",
+    color: "rgba(255, 255, 255, 0.9)",
+    textAlign: "center",
     marginTop: 20,
     letterSpacing: 1,
   },
   snoozeText: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.7)',
-    textAlign: 'center',
+    color: "rgba(255, 255, 255, 0.7)",
+    textAlign: "center",
     marginTop: 10,
   },
   buttonContainer: {
-    width: '100%',
+    width: "100%",
     paddingHorizontal: 32,
     gap: 16,
   },
@@ -1653,7 +1700,7 @@ export const AlarmReliabilityCheck: React.FC = () => {
 
   const checkPermissions = async () => {
     const notificationStatus = await Notifications.getPermissionsAsync();
-    
+
     setPermissions(prev => ({
       ...prev,
       notifications: notificationStatus.status === 'granted',
@@ -1671,7 +1718,7 @@ export const AlarmReliabilityCheck: React.FC = () => {
   return (
     <GlassCard variant="lighter" style={{ margin: 16, padding: 20 }}>
       <Text style={styles.title}>Alarm Reliability Check</Text>
-      
+
       <View style={styles.checkItem}>
         <Text style={styles.checkText}>
           ✅ Notifications: {permissions.notifications ? 'Enabled' : 'Disabled'}
@@ -1717,11 +1764,11 @@ export class AlarmLogger {
       event,
       data,
       appState: AppState.currentState,
-      batteryLevel: 'unknown', // Would need expo-battery
+      batteryLevel: "unknown", // Would need expo-battery
     };
-    
-    console.log('ALARM_LOG:', JSON.stringify(logEntry, null, 2));
-    
+
+    console.log("ALARM_LOG:", JSON.stringify(logEntry, null, 2));
+
     // In production, send to analytics service
     // Analytics.track('alarm_event', logEntry);
   }
@@ -1733,6 +1780,7 @@ export class AlarmLogger {
 ### Monitoring & Analytics
 
 Track key metrics:
+
 - Alarm creation success rate
 - Alarm trigger accuracy
 - Snooze patterns
@@ -1745,16 +1793,16 @@ Track key metrics:
 // utils/AlarmErrorHandler.ts
 export class AlarmErrorHandler {
   static handleError(error: Error, context: string) {
-    AlarmLogger.log('alarm_error', {
+    AlarmLogger.log("alarm_error", {
       error: error.message,
       context,
       stack: error.stack,
     });
 
     // Show user-friendly error messages
-    if (error.message.includes('permissions')) {
+    if (error.message.includes("permissions")) {
       // Guide user to enable permissions
-    } else if (error.message.includes('audio')) {
+    } else if (error.message.includes("audio")) {
       // Fallback to system sounds
     }
   }
@@ -1771,6 +1819,7 @@ export class AlarmErrorHandler {
 ## 🚀 Future Enhancements
 
 ### Advanced Features
+
 - **Smart Wake-up**: Wake during lighter sleep phases
 - **Location-based Alarms**: Different alarms for different places
 - **Weather Integration**: Adjust alarm based on weather
@@ -1778,6 +1827,7 @@ export class AlarmErrorHandler {
 - **Health Integration**: Connect with sleep tracking apps
 
 ### Technical Roadmap
+
 1. **Phase 1**: Basic notification alarms
 2. **Phase 2**: Hybrid foreground/background system
 3. **Phase 3**: Custom native modules
@@ -1786,6 +1836,7 @@ export class AlarmErrorHandler {
 ## 📚 Additional Resources
 
 ### Libraries & Tools
+
 - **expo-notifications**: Official Expo notification API
 - **expo-av**: Audio playback and recording
 - **expo-haptics**: Haptic feedback
@@ -1794,11 +1845,13 @@ export class AlarmErrorHandler {
 - **expo-alarm-module**: Custom alarm module for Expo
 
 ### Platform Documentation
+
 - [iOS Local Notifications](https://developer.apple.com/documentation/usernotifications)
 - [Android AlarmManager](https://developer.android.com/reference/android/app/AlarmManager)
 - [Expo Notifications Guide](https://docs.expo.dev/versions/latest/sdk/notifications/)
 
 ### Community Examples
+
 - [Expo Alarm Clock Example](https://github.com/expo/examples/tree/master/alarm-clock)
 - [React Native Alarm Apps](https://github.com/topics/react-native-alarm)
 
@@ -1809,13 +1862,15 @@ export class AlarmErrorHandler {
 ### ✅ **Phase 1: Core Smart Alarm - COMPLETED!**
 
 **What We Built**:
+
 1. **✅ Sleep Profile Setup**: Complete onboarding with interactive UI
-2. **✅ Bedtime Recommendations**: Real-time optimal bedtime calculations  
+2. **✅ Bedtime Recommendations**: Real-time optimal bedtime calculations
 3. **✅ Adaptive Scheduling**: "Going to bed" button with instant rescheduling
 4. **✅ Sleep Debt Tracking**: Accumulate and display sleep deficits
 5. **✅ Smart Dashboard**: Beautiful glass morphism interface
 
 **Files Implemented**:
+
 - `apps/mobile/src/db/schema.ts` - Complete database schema
 - `apps/mobile/src/db/database.ts` - Database tables and indexes
 - `apps/mobile/src/db/services/SmartAlarmService.ts` - 563 lines of intelligent algorithms
@@ -1826,6 +1881,7 @@ export class AlarmErrorHandler {
 ### 🚀 **Ready for Phase 2: Enhanced Intelligence**
 
 **Next Steps** (when needed):
+
 1. **Sleep Tracking Hooks**: React hooks for UI integration (`useSmartAlarm`, `useSleepProfile`)
 2. **Pattern Learning**: Advanced algorithms using the learning_data JSON field
 3. **Community Integration**: Social features leveraging existing user system
@@ -1837,7 +1893,7 @@ export class AlarmErrorHandler {
 We successfully built a **complete smart sleep system** that:
 
 - **🧠 Thinks**: Intelligent algorithms that adapt to user behavior
-- **🌙 Learns**: Sleep onset patterns and optimal duration adjustments  
+- **🌙 Learns**: Sleep onset patterns and optimal duration adjustments
 - **⚡ Adapts**: Real-time rescheduling based on actual bedtime
 - **💤 Cares**: Prioritizes sleep health over rigid schedules
 - **🎨 Delights**: Beautiful glass morphism UI optimized for nighttime use
@@ -1855,15 +1911,17 @@ We successfully built a **complete smart sleep system** that:
 ### **Immediate Integration Steps**
 
 1. **Install Notifications** (when ready for full alarm functionality):
+
 ```bash
 npx expo install expo-notifications expo-av expo-haptics
 ```
 
 2. **Add Smart Alarm to Navigation**:
+
 ```typescript
 // In your main navigation
-import { SmartAlarmDashboard } from './src/components/SmartAlarmDashboard';
-import { SleepProfileSetup } from './src/components/SleepProfileSetup';
+import { SmartAlarmDashboard } from "./src/components/SmartAlarmDashboard";
+import { SleepProfileSetup } from "./src/components/SleepProfileSetup";
 ```
 
 3. **Database Migration**: Tables are already created in database.ts
@@ -1886,7 +1944,7 @@ const smartAlarm = {
   sleepGoal: 8, // hours
   latestWake: "8:00 AM", // deadline
   yoloWeekend: true, // flexible Saturdays
-  adaptToUser: true // learn patterns
+  adaptToUser: true, // learn patterns
 };
 ```
 
@@ -1909,7 +1967,7 @@ The glass morphism UI and community features perfectly complement this approach 
 ✅ **Intelligent Algorithms**: Real-time adaptation to user behavior  
 ✅ **Beautiful UI**: Glass morphism components optimized for nighttime use  
 ✅ **Complete Architecture**: Database, services, and components all implemented  
-✅ **Production Ready**: Full TypeScript, error handling, and build optimization  
+✅ **Production Ready**: Full TypeScript, error handling, and build optimization
 
 ### **User Experience Flow**
 

@@ -15,6 +15,7 @@ The app now uses Clerk for authentication, replacing the previous placeholder lo
 ```
 
 Also updated related dependencies to resolve version conflicts:
+
 - `expo-media-library`: Updated to `^17.1.7`
 - `expo-task-manager`: Updated to `^13.1.6`
 
@@ -33,10 +34,10 @@ The authentication flow is implemented at the root level in `App.tsx`:
 // MainApp handles authentication state
 const MainApp = () => {
   const { isSignedIn, isLoaded } = useAuth();
-  
+
   if (!isLoaded) return <LoadingScreen />;
   if (!isSignedIn) return <AuthScreen />;
-  
+
   return <AppWithNavigation />;
 };
 ```
@@ -54,12 +55,14 @@ const MainApp = () => {
 Location: `src/components/ClerkUserButton.tsx`
 
 **Features:**
+
 - Displays user avatar with initials when signed in
 - Shows placeholder avatar when signed out
 - Integrates with glass design system using `useUIColors`
 - Simple sign-out functionality on press (can be extended to show profile menu)
 
 **Initial Generation:**
+
 - Uses first letter of first name + last name
 - Falls back to first letter of first name only
 - Falls back to first letter of email address
@@ -70,12 +73,14 @@ Location: `src/components/ClerkUserButton.tsx`
 Location: `src/components/AuthScreen.tsx`
 
 **Features:**
+
 - Welcome screen with Rise branding
 - Placeholder for OAuth authentication
 - Toggle between sign in/sign up modes
 - Styled with glass morphism design consistent with app theme
 
 **Current Implementation:**
+
 - Placeholder screen explaining OAuth setup needed
 - Ready for OAuth provider configuration
 - Uses Clerk's `useSignIn` and `useSignUp` hooks
@@ -85,6 +90,7 @@ Location: `src/components/AuthScreen.tsx`
 Location: `src/components/ScreenHeader.tsx`
 
 **Changes:**
+
 - Replaced `MorningLogo` import with `ClerkUserButton`
 - Updated header layout to display user component
 - Maintains existing responsive design and styling
@@ -164,7 +170,7 @@ The current implementation shows placeholder authentication. To complete the set
 #### Check Authentication Status
 
 ```typescript
-import { useAuth, useUser } from '@clerk/clerk-expo';
+import { useAuth, useUser } from "@clerk/clerk-expo";
 
 const { isSignedIn } = useAuth();
 const { user } = useUser();
@@ -177,7 +183,7 @@ if (isSignedIn && user) {
 #### Sign Out User
 
 ```typescript
-import { useAuth } from '@clerk/clerk-expo';
+import { useAuth } from "@clerk/clerk-expo";
 
 const { signOut } = useAuth();
 
@@ -189,22 +195,24 @@ const handleSignOut = () => {
 #### Access User Data
 
 ```typescript
-import { useUser } from '@clerk/clerk-expo';
+import { useUser } from "@clerk/clerk-expo";
 
 const { user } = useUser();
 
-const userName = user?.firstName || 'Anonymous';
+const userName = user?.firstName || "Anonymous";
 const userEmail = user?.emailAddresses[0]?.emailAddress;
 ```
 
 ## File Changes Summary
 
 ### New Files
+
 - `src/components/ClerkUserButton.tsx` - User avatar component
 - `src/components/AuthScreen.tsx` - Authentication screen
 - `docs/authentication.md` - This documentation
 
 ### Modified Files
+
 - `App.tsx` - Added Clerk provider and authentication flow
 - `src/components/ScreenHeader.tsx` - Replaced logo with user button
 - `src/components/index.ts` - Added component exports

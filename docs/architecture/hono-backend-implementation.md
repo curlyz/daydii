@@ -9,6 +9,7 @@ This document outlines the **successfully implemented** Hono + tRPC backend for 
 ### Supabase Successfully Replaced
 
 **Migration Status**: Supabase completely replaced with tRPC backend
+
 - ✅ All Supabase hooks and types removed
 - ✅ Sports community now uses tRPC procedures
 - ✅ Type-safe end-to-end communication established
@@ -17,12 +18,14 @@ This document outlines the **successfully implemented** Hono + tRPC backend for 
 ### Simple Feature Classification
 
 **Offline-first features** (Mobile SQLite only):
+
 - **Sleep Intelligence**: sleepProfiles, smartAlarms, sleepSessions with AI optimization
 - **Habit Tracking**: habits, habitCompletions with streak calculations
 - **User Preferences**: settings, preferences stored locally
 - **No backend sync needed**: These features work entirely offline
 
 **Online-only features** (tRPC Backend):
+
 - **Sports Community**: SportClub, ClubMembership for user interaction
 - **User Management**: Basic user profiles for community features
 - **Authentication**: JWT/Clerk integration for secure access
@@ -30,6 +33,7 @@ This document outlines the **successfully implemented** Hono + tRPC backend for 
 ### Authentication Flow
 
 **Current**: Clerk OAuth integration
+
 - Google and Apple SSO flows implemented
 - User session management through Clerk
 - Guest mode support for unauthenticated users
@@ -63,7 +67,7 @@ Hono + tRPC + TypeScript + Zod validation + Prisma ORM
 ✅ Docker containers (self-hosted ready)
 ✅ Traditional VPS (simple Node.js deployment)
 
-// Database Stack  
+// Database Stack
 PostgreSQL (Railway PostgreSQL in production)
 - Prisma ORM for type-safe operations
 - Simplified schema (8 models only)
@@ -71,7 +75,7 @@ PostgreSQL (Railway PostgreSQL in production)
 
 // Simple Feature Classification Philosophy
 Offline-first: Mobile SQLite (sleep, habits, settings)
-Online-only: tRPC backend (sports community only)  
+Online-only: tRPC backend (sports community only)
 No hybrid complexity: Clear separation of concerns
 
 // Authentication & Security
@@ -102,7 +106,7 @@ CORS and security headers for production
 │  • Rate limiting via Hono middleware                   │
 │  • CORS and security headers                           │
 └─────────────────────────┬───────────────────────────────┘
-                          │ Prisma queries  
+                          │ Prisma queries
 ┌─────────────────────────▼───────────────────────────────┐
 │                  DATABASE LAYER                         │
 ├─────────────────────────────────────────────────────────┤
@@ -216,7 +220,7 @@ CREATE TABLE users (
   clerk_user_id VARCHAR(255) UNIQUE NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   INDEX idx_users_clerk_id (clerk_user_id),
   INDEX idx_users_email (email)
 );
@@ -236,7 +240,7 @@ CREATE TABLE sleep_profiles (
   preferences JSON,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_sleep_profiles_user (user_id),
   INDEX idx_sleep_profiles_active (user_id, is_active)
@@ -256,7 +260,7 @@ CREATE TABLE smart_alarms (
   metadata JSON,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (sleep_profile_id) REFERENCES sleep_profiles(id) ON DELETE CASCADE,
   INDEX idx_smart_alarms_user_status (user_id, status),
@@ -270,7 +274,7 @@ CREATE TABLE sport_clubs (
   name VARCHAR(100) NOT NULL,
   description TEXT,
   sport_type ENUM('running','cycling','tennis','basketball','volleyball','swimming','hiking','yoga','soccer','badminton','table_tennis','other') NOT NULL,
-  
+
   -- Location with hierarchy
   location_description VARCHAR(200) NOT NULL,
   location_country VARCHAR(50) NOT NULL,
@@ -278,19 +282,19 @@ CREATE TABLE sport_clubs (
   location_ward VARCHAR(100),
   latitude DECIMAL(10, 8),
   longitude DECIMAL(11, 8),
-  
+
   -- Privacy and membership
   is_public BOOLEAN DEFAULT TRUE,
   requires_approval BOOLEAN DEFAULT FALSE,
   max_members INT UNSIGNED,
   member_count INT UNSIGNED DEFAULT 1,
-  
+
   -- Management
   created_by VARCHAR(255) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_sport_clubs_location (location_country, location_city, location_ward),
   INDEX idx_sport_clubs_sport_location (sport_type, location_country, location_city),
@@ -317,7 +321,7 @@ CREATE TABLE habits (
   reminders JSON,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_habits_user_active (user_id, is_active),
   INDEX idx_habits_category (category),
@@ -338,7 +342,7 @@ CREATE TABLE sync_operations (
   data JSON NOT NULL,
   client_timestamp TIMESTAMP NOT NULL,
   server_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  
+
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_sync_user_status (user_id, status),
   INDEX idx_sync_table_record (table_name, record_id),
@@ -355,7 +359,7 @@ CREATE TABLE analytics_events (
   session_id VARCHAR(255),
   app_version VARCHAR(20),
   platform ENUM('ios', 'android') NOT NULL,
-  
+
   INDEX idx_analytics_user_time (user_id, timestamp),
   INDEX idx_analytics_event_time (event_name, timestamp),
   INDEX idx_analytics_session (session_id)
@@ -371,16 +375,16 @@ CREATE TABLE analytics_events (
 // Migration Service
 interface MigrationPlan {
   phases: {
-    phase1: 'User data migration with validation';
-    phase2: 'Sleep profiles and smart alarms';
-    phase3: 'Habits and completions history';
-    phase4: 'Sports clubs and memberships';
-    phase5: 'Sync status reconciliation';
+    phase1: "User data migration with validation";
+    phase2: "Sleep profiles and smart alarms";
+    phase3: "Habits and completions history";
+    phase4: "Sports clubs and memberships";
+    phase5: "Sync status reconciliation";
   };
-  
-  rollback: 'Point-in-time recovery with 7-day retention';
-  validation: 'Checksum-based data integrity verification';
-  downtime: 'Zero-downtime migration with blue-green deployment';
+
+  rollback: "Point-in-time recovery with 7-day retention";
+  validation: "Checksum-based data integrity verification";
+  downtime: "Zero-downtime migration with blue-green deployment";
 }
 
 // SQLite to PlanetScale ETL
@@ -392,7 +396,7 @@ class DataMigrationService {
     // 4. Bulk insert to PlanetScale with conflict resolution
     // 5. Verify data integrity with checksums
   }
-  
+
   async migrateSyncStatus(): Promise<void> {
     // Convert sync_status table to sync_operations
     // Maintain pending operations for seamless continuation
@@ -450,57 +454,62 @@ packages/
 
 ```typescript
 // src/index.ts - Main Hono application
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
-import { authMiddleware } from './middleware/auth';
-import { rateLimitMiddleware } from './middleware/ratelimit';
-import { validationMiddleware } from './middleware/validation';
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
+import { authMiddleware } from "./middleware/auth";
+import { rateLimitMiddleware } from "./middleware/ratelimit";
+import { validationMiddleware } from "./middleware/validation";
 
 // Route imports
-import authRoutes from './routes/auth';
-import userRoutes from './routes/users';
-import sleepRoutes from './routes/sleep';
-import habitRoutes from './routes/habits';
-import sportRoutes from './routes/sports';
-import syncRoutes from './routes/sync';
-import analyticsRoutes from './routes/analytics';
+import authRoutes from "./routes/auth";
+import userRoutes from "./routes/users";
+import sleepRoutes from "./routes/sleep";
+import habitRoutes from "./routes/habits";
+import sportRoutes from "./routes/sports";
+import syncRoutes from "./routes/sync";
+import analyticsRoutes from "./routes/analytics";
 
 const app = new Hono();
 
 // Global middleware
-app.use('*', cors({
-  origin: ['https://daydii.app', 'https://app.daydii.com'],
-  credentials: true
-}));
-app.use('*', logger());
-app.use('/api/*', rateLimitMiddleware());
+app.use(
+  "*",
+  cors({
+    origin: ["https://daydii.app", "https://app.daydii.com"],
+    credentials: true,
+  }),
+);
+app.use("*", logger());
+app.use("/api/*", rateLimitMiddleware());
 
 // Health check
-app.get('/health', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }));
+app.get("/health", (c) =>
+  c.json({ status: "healthy", timestamp: new Date().toISOString() }),
+);
 
 // API routes with authentication
-app.route('/api/auth', authRoutes);
-app.route('/api/users', authMiddleware, userRoutes);
-app.route('/api/sleep', authMiddleware, sleepRoutes);
-app.route('/api/habits', authMiddleware, habitRoutes);
-app.route('/api/sports', authMiddleware, sportRoutes);
-app.route('/api/sync', authMiddleware, syncRoutes);
-app.route('/api/analytics', authMiddleware, analyticsRoutes);
+app.route("/api/auth", authRoutes);
+app.route("/api/users", authMiddleware, userRoutes);
+app.route("/api/sleep", authMiddleware, sleepRoutes);
+app.route("/api/habits", authMiddleware, habitRoutes);
+app.route("/api/sports", authMiddleware, sportRoutes);
+app.route("/api/sync", authMiddleware, syncRoutes);
+app.route("/api/analytics", authMiddleware, analyticsRoutes);
 
 export default app;
 
 // src/routes/sleep.ts - Sleep Intelligence API
-import { Hono } from 'hono';
-import { z } from 'zod';
-import { validation } from '../middleware/validation';
-import { SleepService } from '../services/sleep';
+import { Hono } from "hono";
+import { z } from "zod";
+import { validation } from "../middleware/validation";
+import { SleepService } from "../services/sleep";
 
 const sleep = new Hono();
 
 // Sleep profile management
-sleep.get('/profile', async (c) => {
-  const userId = c.get('userId');
+sleep.get("/profile", async (c) => {
+  const userId = c.get("userId");
   const profile = await SleepService.getProfile(userId);
   return c.json(profile);
 });
@@ -515,44 +524,44 @@ const updateProfileSchema = z.object({
     volume: z.number().min(0).max(1),
     vibrate: z.boolean(),
     gradualWakeup: z.boolean(),
-    smartSnooze: z.boolean()
-  })
+    smartSnooze: z.boolean(),
+  }),
 });
 
-sleep.put('/profile', validation(updateProfileSchema), async (c) => {
-  const userId = c.get('userId');
-  const data = c.req.valid('json');
-  
+sleep.put("/profile", validation(updateProfileSchema), async (c) => {
+  const userId = c.get("userId");
+  const data = c.req.valid("json");
+
   const updatedProfile = await SleepService.updateProfile(userId, data);
   return c.json(updatedProfile);
 });
 
 // Smart alarm management
-sleep.post('/alarms/smart', async (c) => {
-  const userId = c.get('userId');
+sleep.post("/alarms/smart", async (c) => {
+  const userId = c.get("userId");
   const smartAlarm = await SleepService.createSmartAlarm(userId);
   return c.json(smartAlarm);
 });
 
-sleep.get('/alarms/upcoming', async (c) => {
-  const userId = c.get('userId');
+sleep.get("/alarms/upcoming", async (c) => {
+  const userId = c.get("userId");
   const alarms = await SleepService.getUpcomingAlarms(userId);
   return c.json(alarms);
 });
 
 // Sleep sessions and analytics
-sleep.post('/sessions', async (c) => {
-  const userId = c.get('userId');
+sleep.post("/sessions", async (c) => {
+  const userId = c.get("userId");
   const sessionData = await c.req.json();
-  
+
   const session = await SleepService.recordSleepSession(userId, sessionData);
   return c.json(session);
 });
 
-sleep.get('/analytics', async (c) => {
-  const userId = c.get('userId');
-  const days = c.req.query('days') ? parseInt(c.req.query('days')!) : 30;
-  
+sleep.get("/analytics", async (c) => {
+  const userId = c.get("userId");
+  const days = c.req.query("days") ? parseInt(c.req.query("days")!) : 30;
+
   const analytics = await SleepService.getSleepAnalytics(userId, days);
   return c.json(analytics);
 });
@@ -560,35 +569,51 @@ sleep.get('/analytics', async (c) => {
 export default sleep;
 
 // src/routes/sports.ts - Sports Community API
-import { Hono } from 'hono';
-import { z } from 'zod';
-import { validation } from '../middleware/validation';
-import { SportService } from '../services/sports';
+import { Hono } from "hono";
+import { z } from "zod";
+import { validation } from "../middleware/validation";
+import { SportService } from "../services/sports";
 
 const sports = new Hono();
 
 // Club discovery with geospatial search
-sports.get('/clubs/nearby', async (c) => {
-  const userId = c.get('userId');
+sports.get("/clubs/nearby", async (c) => {
+  const userId = c.get("userId");
   const { lat, lng, radius, sportTypes, country, city, ward } = c.req.query();
-  
+
   const clubs = await SportService.findNearbyClubs({
     userId,
-    location: lat && lng ? { latitude: parseFloat(lat), longitude: parseFloat(lng) } : undefined,
+    location:
+      lat && lng
+        ? { latitude: parseFloat(lat), longitude: parseFloat(lng) }
+        : undefined,
     radius: radius ? parseInt(radius) : 10,
-    sportTypes: sportTypes?.split(','),
+    sportTypes: sportTypes?.split(","),
     country,
     city,
-    ward
+    ward,
   });
-  
+
   return c.json(clubs);
 });
 
 const createClubSchema = z.object({
   name: z.string().min(3).max(100),
   description: z.string().max(1000).optional(),
-  sportType: z.enum(['running', 'cycling', 'tennis', 'basketball', 'volleyball', 'swimming', 'hiking', 'yoga', 'soccer', 'badminton', 'table_tennis', 'other']),
+  sportType: z.enum([
+    "running",
+    "cycling",
+    "tennis",
+    "basketball",
+    "volleyball",
+    "swimming",
+    "hiking",
+    "yoga",
+    "soccer",
+    "badminton",
+    "table_tennis",
+    "other",
+  ]),
   locationDescription: z.string().min(5).max(200),
   locationCountry: z.string().min(2).max(50),
   locationCity: z.string().min(2).max(100),
@@ -598,36 +623,38 @@ const createClubSchema = z.object({
   isPublic: z.boolean(),
   requiresApproval: z.boolean(),
   maxMembers: z.number().min(2).max(1000).optional(),
-  meetingTimes: z.array(z.object({
-    dayOfWeek: z.number().min(0).max(6),
-    startTime: z.string().regex(/^\d{2}:\d{2}$/),
-    duration: z.number().min(15).max(480)
-  }))
+  meetingTimes: z.array(
+    z.object({
+      dayOfWeek: z.number().min(0).max(6),
+      startTime: z.string().regex(/^\d{2}:\d{2}$/),
+      duration: z.number().min(15).max(480),
+    }),
+  ),
 });
 
-sports.post('/clubs', validation(createClubSchema), async (c) => {
-  const userId = c.get('userId');
-  const clubData = c.req.valid('json');
-  
+sports.post("/clubs", validation(createClubSchema), async (c) => {
+  const userId = c.get("userId");
+  const clubData = c.req.valid("json");
+
   const club = await SportService.createClub(userId, clubData);
   return c.json(club, 201);
 });
 
 // Club membership management
-sports.post('/clubs/:clubId/join', async (c) => {
-  const userId = c.get('userId');
-  const clubId = c.req.param('clubId');
+sports.post("/clubs/:clubId/join", async (c) => {
+  const userId = c.get("userId");
+  const clubId = c.req.param("clubId");
   const { message } = await c.req.json();
-  
+
   const result = await SportService.joinClub(userId, clubId, message);
   return c.json(result);
 });
 
-sports.delete('/clubs/:clubId/members/:memberId', async (c) => {
-  const userId = c.get('userId');
-  const clubId = c.req.param('clubId');
-  const memberId = c.req.param('memberId');
-  
+sports.delete("/clubs/:clubId/members/:memberId", async (c) => {
+  const userId = c.get("userId");
+  const clubId = c.req.param("clubId");
+  const memberId = c.req.param("memberId");
+
   const result = await SportService.removeMember(userId, clubId, memberId);
   return c.json(result);
 });
@@ -635,34 +662,34 @@ sports.delete('/clubs/:clubId/members/:memberId', async (c) => {
 export default sports;
 
 // src/routes/sync.ts - Offline Synchronization API
-import { Hono } from 'hono';
-import { SyncService } from '../services/sync';
+import { Hono } from "hono";
+import { SyncService } from "../services/sync";
 
 const sync = new Hono();
 
 // Sync operations from client
-sync.post('/operations', async (c) => {
-  const userId = c.get('userId');
+sync.post("/operations", async (c) => {
+  const userId = c.get("userId");
   const operations = await c.req.json();
-  
+
   const results = await SyncService.processSyncOperations(userId, operations);
   return c.json(results);
 });
 
 // Get pending changes for client
-sync.get('/changes', async (c) => {
-  const userId = c.get('userId');
-  const lastSyncTimestamp = c.req.query('since');
-  
+sync.get("/changes", async (c) => {
+  const userId = c.get("userId");
+  const lastSyncTimestamp = c.req.query("since");
+
   const changes = await SyncService.getChangesSince(userId, lastSyncTimestamp);
   return c.json(changes);
 });
 
 // Conflict resolution
-sync.post('/resolve-conflicts', async (c) => {
-  const userId = c.get('userId');
+sync.post("/resolve-conflicts", async (c) => {
+  const userId = c.get("userId");
   const conflicts = await c.req.json();
-  
+
   const resolved = await SyncService.resolveConflicts(userId, conflicts);
   return c.json(resolved);
 });
@@ -674,31 +701,31 @@ export default sync;
 
 ```typescript
 // src/middleware/auth.ts
-import { createMiddleware } from 'hono/factory';
-import { verify } from '@clerk/backend';
+import { createMiddleware } from "hono/factory";
+import { verify } from "@clerk/backend";
 
 export const authMiddleware = createMiddleware(async (c, next) => {
-  const authHeader = c.req.header('Authorization');
-  
-  if (!authHeader?.startsWith('Bearer ')) {
-    return c.json({ error: 'Unauthorized' }, 401);
+  const authHeader = c.req.header("Authorization");
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    return c.json({ error: "Unauthorized" }, 401);
   }
-  
+
   const token = authHeader.slice(7);
-  
+
   try {
     const payload = await verify(token, {
-      secretKey: c.env.CLERK_SECRET_KEY
+      secretKey: c.env.CLERK_SECRET_KEY,
     });
-    
+
     // Set user context
-    c.set('userId', payload.sub);
-    c.set('userMetadata', payload);
-    
+    c.set("userId", payload.sub);
+    c.set("userMetadata", payload);
+
     await next();
   } catch (error) {
-    console.error('Auth verification failed:', error);
-    return c.json({ error: 'Invalid token' }, 401);
+    console.error("Auth verification failed:", error);
+    return c.json({ error: "Invalid token" }, 401);
   }
 });
 
@@ -709,19 +736,19 @@ export class AuthService {
     const user = await clerkClient.users.getUser(clerkUserId);
     return !!user;
   }
-  
+
   static async syncUserFromClerk(clerkUserId: string): Promise<User> {
     const clerkUser = await clerkClient.users.getUser(clerkUserId);
-    
+
     // Upsert user in our database
     const userData = {
       id: clerkUserId,
       email: clerkUser.emailAddresses[0]?.emailAddress,
       name: `${clerkUser.firstName} ${clerkUser.lastName}`.trim(),
       avatar: clerkUser.imageUrl,
-      clerkUserId: clerkUserId
+      clerkUserId: clerkUserId,
     };
-    
+
     return await DatabaseService.upsertUser(userData);
   }
 }
@@ -731,7 +758,7 @@ export class AuthService {
 
 ```typescript
 // src/services/realtime.ts
-import Pusher from 'pusher';
+import Pusher from "pusher";
 
 export class RealtimeService {
   private static pusher = new Pusher({
@@ -739,68 +766,86 @@ export class RealtimeService {
     key: process.env.PUSHER_KEY!,
     secret: process.env.PUSHER_SECRET!,
     cluster: process.env.PUSHER_CLUSTER!,
-    useTLS: true
+    useTLS: true,
   });
-  
+
   // Club membership updates
-  static async notifyClubMemberJoined(clubId: string, member: ClubMember): Promise<void> {
-    await this.pusher.trigger(`club-${clubId}`, 'member-joined', {
+  static async notifyClubMemberJoined(
+    clubId: string,
+    member: ClubMember,
+  ): Promise<void> {
+    await this.pusher.trigger(`club-${clubId}`, "member-joined", {
       member,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
-  
+
   // Sleep alarm notifications
-  static async triggerSmartAlarm(userId: string, alarmData: SmartAlarm): Promise<void> {
-    await this.pusher.trigger(`user-${userId}`, 'smart-alarm-trigger', {
+  static async triggerSmartAlarm(
+    userId: string,
+    alarmData: SmartAlarm,
+  ): Promise<void> {
+    await this.pusher.trigger(`user-${userId}`, "smart-alarm-trigger", {
       alarm: alarmData,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
-  
+
   // Habit streak achievements
-  static async notifyStreakAchievement(userId: string, habit: Habit, streak: number): Promise<void> {
-    await this.pusher.trigger(`user-${userId}`, 'streak-achievement', {
+  static async notifyStreakAchievement(
+    userId: string,
+    habit: Habit,
+    streak: number,
+  ): Promise<void> {
+    await this.pusher.trigger(`user-${userId}`, "streak-achievement", {
       habit,
       streak,
       milestone: this.getStreakMilestone(streak),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
-  
+
   private static getStreakMilestone(streak: number): string {
-    if (streak >= 100) return '100_day';
-    if (streak >= 30) return '30_day';
-    if (streak >= 7) return '7_day';
-    return 'custom';
+    if (streak >= 100) return "100_day";
+    if (streak >= 30) return "30_day";
+    if (streak >= 7) return "7_day";
+    return "custom";
   }
 }
 
 // Push notification service
 export class PushNotificationService {
-  static async sendClubInvitation(userId: string, club: SportClub): Promise<void> {
+  static async sendClubInvitation(
+    userId: string,
+    club: SportClub,
+  ): Promise<void> {
     const user = await DatabaseService.getUser(userId);
     if (!user.pushToken) return;
-    
-    await expo.sendPushNotificationsAsync([{
-      to: user.pushToken,
-      title: 'New Club Invitation',
-      body: `You've been invited to join ${club.name}`,
-      data: { type: 'club_invitation', clubId: club.id },
-      categoryId: 'club_notification'
-    }]);
+
+    await expo.sendPushNotificationsAsync([
+      {
+        to: user.pushToken,
+        title: "New Club Invitation",
+        body: `You've been invited to join ${club.name}`,
+        data: { type: "club_invitation", clubId: club.id },
+        categoryId: "club_notification",
+      },
+    ]);
   }
-  
-  static async sendSmartAlarmReminder(userId: string, alarm: SmartAlarm): Promise<void> {
+
+  static async sendSmartAlarmReminder(
+    userId: string,
+    alarm: SmartAlarm,
+  ): Promise<void> {
     // Smart bedtime reminder based on sleep goals
     const reminderTime = new Date(alarm.plannedBedtime);
     reminderTime.setMinutes(reminderTime.getMinutes() - 30);
-    
+
     await this.scheduleNotification(userId, {
-      title: 'Time to wind down',
-      body: 'Your smart alarm suggests starting your bedtime routine',
+      title: "Time to wind down",
+      body: "Your smart alarm suggests starting your bedtime routine",
       scheduledFor: reminderTime,
-      data: { type: 'bedtime_reminder', alarmId: alarm.id }
+      data: { type: "bedtime_reminder", alarmId: alarm.id },
     });
   }
 }
@@ -854,7 +899,7 @@ services:
     depends_on:
       - mysql
       - redis
-  
+
   mysql:
     image: mysql:8.0
     environment:
@@ -862,7 +907,7 @@ services:
       MYSQL_DATABASE: daydii
     ports:
       - "3306:3306"
-  
+
   redis:
     image: redis:alpine
     ports:
@@ -875,22 +920,32 @@ services:
 // src/services/cache.ts - Redis Caching Strategy
 export class CacheService {
   private static redis = new Redis(process.env.REDIS_URL);
-  
+
   // User data caching (1 hour TTL)
   static async cacheUser(userId: string, userData: User): Promise<void> {
     await this.redis.setex(`user:${userId}`, 3600, JSON.stringify(userData));
   }
-  
+
   // Sports club search caching (15 minutes TTL)
-  static async cacheClubSearch(searchKey: string, results: SportClub[]): Promise<void> {
+  static async cacheClubSearch(
+    searchKey: string,
+    results: SportClub[],
+  ): Promise<void> {
     await this.redis.setex(`clubs:${searchKey}`, 900, JSON.stringify(results));
   }
-  
+
   // Sleep analytics caching (6 hours TTL)
-  static async cacheSleepAnalytics(userId: string, analytics: SleepAnalytics): Promise<void> {
-    await this.redis.setex(`sleep:analytics:${userId}`, 21600, JSON.stringify(analytics));
+  static async cacheSleepAnalytics(
+    userId: string,
+    analytics: SleepAnalytics,
+  ): Promise<void> {
+    await this.redis.setex(
+      `sleep:analytics:${userId}`,
+      21600,
+      JSON.stringify(analytics),
+    );
   }
-  
+
   // Invalidation patterns
   static async invalidateUserCache(userId: string): Promise<void> {
     const keys = await this.redis.keys(`user:${userId}*`);
@@ -906,21 +961,21 @@ export class DatabaseService {
     uri: process.env.DATABASE_URL,
     max: 20, // Connection pool size
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000
+    connectionTimeoutMillis: 10000,
   });
-  
-  static async withTransaction<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
+
+  static async withTransaction<T>(
+    fn: (tx: Transaction) => Promise<T>,
+  ): Promise<T> {
     return await this.pool.transaction(fn);
   }
-  
+
   // Batch operations for sync
   static async batchUpsert(tableName: string, records: any[]): Promise<void> {
     const chunks = this.chunk(records, 100); // Process in batches of 100
-    
+
     for (const chunk of chunks) {
-      await this.pool.query(
-        this.buildBatchUpsertQuery(tableName, chunk)
-      );
+      await this.pool.query(this.buildBatchUpsertQuery(tableName, chunk));
     }
   }
 }
@@ -929,7 +984,9 @@ export class DatabaseService {
 ## Migration Timeline
 
 ### Phase 1: Foundation (Week 1-2)
+
 1. **Infrastructure Setup**
+
    - PlanetScale database provisioning
    - Cloudflare Workers deployment pipeline
    - Redis cache configuration
@@ -942,7 +999,9 @@ export class DatabaseService {
    - Basic CRUD operations
 
 ### Phase 2: Core Features (Week 3-4)
+
 1. **Sleep Intelligence API**
+
    - Smart alarm algorithms
    - Sleep profile management
    - Analytics and insights endpoints
@@ -953,7 +1012,9 @@ export class DatabaseService {
    - Completion tracking APIs
 
 ### Phase 3: Community Features (Week 5-6)
+
 1. **Sports Club Platform**
+
    - Geospatial club discovery
    - Membership management
    - Real-time notifications via Pusher
@@ -964,7 +1025,9 @@ export class DatabaseService {
    - Progressive download optimization
 
 ### Phase 4: Sync & Real-time (Week 7-8)
+
 1. **Offline Synchronization**
+
    - Conflict resolution algorithms
    - Batch sync operations
    - Client-side sync status management
@@ -975,7 +1038,9 @@ export class DatabaseService {
    - Live data updates
 
 ### Phase 5: Testing & Launch (Week 9-10)
+
 1. **Performance Testing**
+
    - Load testing with artillery.io
    - Database query optimization
    - Cache hit ratio analysis
@@ -988,18 +1053,21 @@ export class DatabaseService {
 ## Security Considerations
 
 ### Data Protection
+
 - **Encryption at rest**: PlanetScale native encryption
 - **Encryption in transit**: TLS 1.3 for all API communications
 - **Field-level encryption**: Sensitive data encrypted with user-specific keys
 - **JWT validation**: Clerk token verification on every request
 
 ### Access Control
+
 - **Row Level Security**: User-scoped data access in database queries
 - **API rate limiting**: Per-user and per-endpoint limits via Cloudflare
 - **CORS policies**: Restricted origins for web requests
 - **Audit logging**: All data modifications logged for compliance
 
 ### Privacy Compliance
+
 - **GDPR compliance**: User data export and deletion capabilities
 - **Data minimization**: Only necessary data collected and stored
 - **Consent management**: Clear user consent for analytics and features
@@ -1008,53 +1076,55 @@ export class DatabaseService {
 ## Monitoring & Analytics
 
 ### Application Monitoring
+
 ```typescript
 // Error tracking with Sentry
-import * as Sentry from '@sentry/node';
+import * as Sentry from "@sentry/node";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
   environment: process.env.ENVIRONMENT,
   integrations: [
     new Sentry.Integrations.Http({ tracing: true }),
-    new Sentry.Integrations.Mysql()
+    new Sentry.Integrations.Mysql(),
   ],
-  tracesSampleRate: 0.1
+  tracesSampleRate: 0.1,
 });
 
 // Performance monitoring
 export class MetricsService {
   static async trackApiCall(
-    endpoint: string, 
-    duration: number, 
+    endpoint: string,
+    duration: number,
     statusCode: number,
-    userId?: string
+    userId?: string,
   ): Promise<void> {
-    await ClickHouse.insert('api_metrics', {
+    await ClickHouse.insert("api_metrics", {
       endpoint,
       duration,
       statusCode,
       userId,
-      timestamp: new Date()
+      timestamp: new Date(),
     });
   }
-  
+
   static async trackDatabaseQuery(
     query: string,
     duration: number,
-    rowCount: number
+    rowCount: number,
   ): Promise<void> {
-    await ClickHouse.insert('db_metrics', {
+    await ClickHouse.insert("db_metrics", {
       query: this.sanitizeQuery(query),
       duration,
       rowCount,
-      timestamp: new Date()
+      timestamp: new Date(),
     });
   }
 }
 ```
 
 ### Business Intelligence
+
 - **User engagement metrics**: Session duration, feature adoption rates
 - **Sleep quality insights**: Aggregated sleep data for health insights
 - **Community analytics**: Club creation, membership growth patterns
@@ -1063,18 +1133,19 @@ export class MetricsService {
 ## Cost Optimization
 
 ### Serverless Cost Structure
+
 ```typescript
 // Estimated monthly costs (USD)
 const estimatedCosts = {
-  'Cloudflare Workers': '$5/month (first 100k requests free)',
-  'PlanetScale': '$29/month (10M row reads, 10M row writes)',
-  'Upstash Redis': '$10/month (10GB storage, 100k commands/day)',
-  'Pusher Channels': '$15/month (100 concurrent connections)',
-  'Cloudflare R2': '$5/month (100GB storage, 1M requests)',
-  'ClickHouse Cloud': '$20/month (analytics data)',
-  'Monitoring (Sentry/Grafana)': '$15/month',
-  
-  total: '$99/month for 10,000 active users'
+  "Cloudflare Workers": "$5/month (first 100k requests free)",
+  PlanetScale: "$29/month (10M row reads, 10M row writes)",
+  "Upstash Redis": "$10/month (10GB storage, 100k commands/day)",
+  "Pusher Channels": "$15/month (100 concurrent connections)",
+  "Cloudflare R2": "$5/month (100GB storage, 1M requests)",
+  "ClickHouse Cloud": "$20/month (analytics data)",
+  "Monitoring (Sentry/Grafana)": "$15/month",
+
+  total: "$99/month for 10,000 active users",
 };
 
 // Cost per user: ~$0.01/month at scale
@@ -1082,6 +1153,7 @@ const estimatedCosts = {
 ```
 
 ### Optimization Strategies
+
 - **Request deduplication**: Cache frequent queries at edge
 - **Database query optimization**: Use indexes and query plans
 - **Image optimization**: Cloudflare automatic resizing and WebP conversion
@@ -1090,6 +1162,7 @@ const estimatedCosts = {
 ## Success Metrics
 
 ### Technical KPIs
+
 - **API Response Time**: P95 < 200ms globally
 - **Database Query Performance**: P95 < 50ms for read queries
 - **Cache Hit Ratio**: >85% for frequently accessed data
@@ -1097,6 +1170,7 @@ const estimatedCosts = {
 - **Error Rate**: <0.1% of all API requests
 
 ### Business KPIs
+
 - **User Engagement**: 80%+ daily active users retention
 - **Feature Adoption**: 90%+ of users using core features within 7 days
 - **Sync Performance**: 99.5%+ successful offline sync operations
@@ -1107,6 +1181,7 @@ const estimatedCosts = {
 This Hono-based serverless backend architecture provides a scalable, cost-effective replacement for Supabase while maintaining the sophisticated offline-first capabilities that make Daydii unique. The implementation leverages modern serverless technologies to deliver enterprise-grade performance at startup-friendly costs.
 
 **Key Benefits:**
+
 - **Cost Reduction**: 60% lower infrastructure costs compared to traditional cloud solutions
 - **Performance**: Sub-200ms global response times with edge computing
 - **Scalability**: Automatic scaling from 0 to millions of users without configuration

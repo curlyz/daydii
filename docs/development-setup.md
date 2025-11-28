@@ -5,6 +5,7 @@ Complete setup instructions for developing the Daydii wellness mobile applicatio
 ## Prerequisites
 
 ### System Requirements
+
 - **Node.js**: 20.0.0 or higher (required by backend)
 - **Yarn**: 1.22.22 (enforced package manager - NO npm allowed)
 - **Git**: Latest version for version control
@@ -13,28 +14,33 @@ Complete setup instructions for developing the Daydii wellness mobile applicatio
 ### Platform-Specific Requirements
 
 #### macOS (iOS Development)
+
 - **Xcode**: Latest version from Mac App Store
 - **iOS Simulator**: Included with Xcode
 - **Command Line Tools**: `xcode-select --install`
 
 #### Windows/Linux (Android Development)
+
 - **Android Studio**: Latest version with SDK
 - **Java JDK**: Version 11 or higher
 - **Android SDK**: API level 29+ (installed via Android Studio)
 
 #### Cross-Platform
+
 - **Expo CLI**: Installed globally (`npm install -g @expo/cli`)
 - **EAS CLI**: For production builds (`npm install -g eas-cli`)
 
 ## Project Setup
 
 ### 1. Clone Repository
+
 ```bash
 git clone <repository-url>
 cd daydii
 ```
 
 ### 2. Install Dependencies
+
 ```bash
 # Install root dependencies (Turborepo)
 yarn install
@@ -44,6 +50,7 @@ yarn dev --help
 ```
 
 ### 3. Mobile App Setup
+
 ```bash
 # Navigate to mobile app
 cd apps/mobile
@@ -58,7 +65,9 @@ npx expo --version
 ## Development Environment Configuration
 
 ### VS Code Extensions
+
 Install these recommended extensions:
+
 ```
 - React Native Tools (Microsoft)
 - ES7+ React/Redux/React-Native snippets
@@ -69,7 +78,9 @@ Install these recommended extensions:
 ```
 
 ### VS Code Settings
+
 Create `.vscode/settings.json`:
+
 ```json
 {
   "typescript.preferences.importModuleSpecifier": "relative",
@@ -85,6 +96,7 @@ Create `.vscode/settings.json`:
 ## Running the Application
 
 ### Development Server
+
 ```bash
 # From project root - starts all apps
 yarn dev
@@ -98,6 +110,7 @@ yarn dev
 ```
 
 ### Platform-Specific Commands
+
 ```bash
 # iOS (macOS only)
 yarn ios
@@ -112,6 +125,7 @@ yarn web
 ## Build Process
 
 ### Development Scripts
+
 ```bash
 # Lint code
 yarn lint              # Fix auto-fixable issues
@@ -130,6 +144,7 @@ yarn build             # Format + lint + type-check + expo export
 ```
 
 ### Quality Checks (Run Before Commits)
+
 ```bash
 # Complete quality check pipeline (mobile app)
 cd apps/mobile
@@ -142,11 +157,13 @@ yarn quality-check     # Runs quality checks across all workspaces
 ## Device Testing
 
 ### Expo Go App
+
 1. Install Expo Go on your device (iOS App Store / Google Play)
 2. Run `yarn start` in `apps/mobile/`
 3. Scan QR code with Expo Go app
 
 ### iOS Simulator
+
 ```bash
 # List available simulators
 xcrun simctl list devices
@@ -159,6 +176,7 @@ yarn ios
 ```
 
 ### Android Emulator
+
 ```bash
 # List available emulators
 emulator -list-avds
@@ -174,6 +192,7 @@ yarn android
 
 **Mobile App Environment**
 Create `apps/mobile/.env`:
+
 ```bash
 # tRPC Backend URL
 EXPO_PUBLIC_TRPC_URL=http://localhost:8080/trpc
@@ -194,6 +213,7 @@ EXPO_PUBLIC_DEV_MODE=true
 
 **Backend Environment**
 Create `apps/backend/.env`:
+
 ```bash
 # Database
 DATABASE_URL="postgresql://user:password@localhost:5432/daydii"
@@ -211,6 +231,7 @@ NODE_ENV=development
 ```
 
 ### Security Notes
+
 - Never commit API keys to git
 - Use different keys for development/production
 - Consider using Expo SecureStore for sensitive data
@@ -218,6 +239,7 @@ NODE_ENV=development
 ## Project Structure
 
 ### Monorepo Architecture
+
 ```
 daydii/
 ├── apps/
@@ -253,6 +275,7 @@ daydii/
 ### TypeScript Configuration
 
 **Mobile App (Relaxed) - `rise-app`**
+
 - `strict: false` for faster development iteration
 - Path mapping with `@/*` aliases
 - React Native + Expo type definitions
@@ -260,6 +283,7 @@ daydii/
 - SQLite with Drizzle ORM for local-first architecture
 
 **Backend (Strict) - `@daydii/backend`**
+
 - `strict: true` for production reliability
 - Prisma-generated PostgreSQL database types
 - tRPC end-to-end type safety
@@ -267,6 +291,7 @@ daydii/
 - Hono serverless framework
 
 ### Type Safety Principles
+
 - **End-to-End**: PostgreSQL → Prisma → tRPC → React Native
 - **No `any` Types**: Use proper interfaces and Zod schemas
 - **Database Types**: Auto-generated from Prisma schema
@@ -276,6 +301,7 @@ daydii/
 ## Testing Strategy
 
 ### Backend Testing (Active)
+
 ```bash
 cd apps/backend
 
@@ -286,6 +312,7 @@ yarn test:coverage  # Generate coverage report
 ```
 
 **Test Coverage:**
+
 - tRPC router procedures
 - Database operations with Prisma
 - Authentication middleware
@@ -293,12 +320,13 @@ yarn test:coverage  # Generate coverage report
 - API validation schemas
 
 ### Mobile Testing (Active - Jest + React Native Testing Library)
+
 ```bash
 cd apps/mobile
 
 # Run Jest unit tests
 yarn test           # Run all tests
-yarn test:watch     # Watch mode for development  
+yarn test:watch     # Watch mode for development
 yarn test:coverage  # Generate coverage report
 yarn test:ci        # CI mode (no watch, coverage)
 
@@ -307,23 +335,27 @@ yarn quality-check  # Runs lint + format + type-check + test:ci
 ```
 
 **Testing Approach:**
+
 - **Backend**: Comprehensive unit and integration tests with Vitest
 - **Mobile**: Jest + React Native Testing Library (active test suite)
 - **Integration**: tRPC contract testing between mobile and backend
 - **E2E**: Future Detox implementation for critical user flows
 
 **Current Test Status:**
+
 - Backend: ✅ Full test coverage with Vitest
 - Mobile: ✅ Jest setup with React Testing Library (some failing tests need fixing)
 
 ## Debugging
 
 ### React Native Debugger
+
 1. Install React Native Debugger app
 2. Enable remote debugging in Expo
 3. Debug Redux, network requests, and performance
 
 ### Flipper Integration
+
 ```bash
 # Enable Flipper in development builds
 # Add to apps/mobile/.env
@@ -331,6 +363,7 @@ ENABLE_FLIPPER=true
 ```
 
 ### Common Debug Commands
+
 ```bash
 # Clear Metro cache
 yarn start --clear
@@ -345,6 +378,7 @@ npx expo export --dump-sourcemap
 ## Performance Optimization
 
 ### Bundle Analysis
+
 ```bash
 # Analyze bundle size
 npx expo export --dump-sourcemap
@@ -352,11 +386,13 @@ npx expo export --dump-sourcemap
 ```
 
 ### Image Optimization
+
 - Use appropriate image formats (WebP, PNG, JPEG)
 - Provide 2x and 3x variants for different screen densities
 - Compress images before adding to project
 
 ### Memory Management
+
 - Monitor memory usage with performance tools
 - Optimize large lists with FlatList
 - Use lazy loading for heavy components
@@ -364,6 +400,7 @@ npx expo export --dump-sourcemap
 ## Deployment Preparation
 
 ### Mobile App Deployment (EAS)
+
 ```bash
 cd apps/mobile
 
@@ -388,30 +425,35 @@ eas submit --profile production --platform all
 ### Backend Deployment (Multiple Platforms)
 
 **Railway (Recommended)**
+
 ```bash
 cd apps/backend
 yarn deploy:railway
 ```
 
 **Fly.io**
+
 ```bash
 cd apps/backend
 yarn deploy:fly
 ```
 
 **Google Cloud Run**
+
 ```bash
 cd apps/backend
 yarn deploy:cloudrun
 ```
 
 **Docker (Self-Hosted)**
+
 ```bash
 cd apps/backend
 yarn deploy:docker
 ```
 
 **Database Operations**
+
 ```bash
 cd apps/backend
 yarn db:generate    # Generate Prisma client
@@ -423,6 +465,7 @@ yarn db:migrate     # Run migrations
 ### Build Profiles
 
 **Mobile EAS Configuration** (`apps/mobile/eas.json`):
+
 ```json
 {
   "build": {
@@ -450,6 +493,7 @@ yarn db:migrate     # Run migrations
 ```
 
 **Backend Deployment Configs:**
+
 - `fly.toml` - Fly.io configuration
 - `railway.toml` - Railway configuration
 - `cloudrun.yaml` - Google Cloud Run
@@ -460,6 +504,7 @@ yarn db:migrate     # Run migrations
 ### Common Issues
 
 #### Metro bundler issues
+
 ```bash
 # Clear all caches
 yarn start --clear
@@ -467,12 +512,14 @@ rm -rf node_modules && yarn install
 ```
 
 #### iOS simulator issues
+
 ```bash
 # Reset iOS simulator
 xcrun simctl erase all
 ```
 
 #### Android emulator issues
+
 ```bash
 # Cold boot emulator
 emulator -avd <avd-name> -cold-boot
@@ -482,6 +529,7 @@ emulator -avd <avd-name> -wipe-data
 ```
 
 #### Expo/EAS issues
+
 ```bash
 # Update Expo CLI
 npm install -g @expo/cli@latest
@@ -491,6 +539,7 @@ npx expo install --fix
 ```
 
 ### Getting Help
+
 1. Check Expo documentation: https://docs.expo.dev/
 2. React Native documentation: https://reactnative.dev/docs
 3. Stack Overflow with `react-native` and `expo` tags
@@ -499,7 +548,9 @@ npx expo install --fix
 ## Code Quality Standards
 
 ### Mobile ESLint Configuration
+
 Strictly enforced rules for React Native development:
+
 - `@typescript-eslint/recommended`
 - `@react-native-community/eslint-config`
 - **react-native-reanimated safety rules** (prevents worklet crashes)
@@ -507,7 +558,9 @@ Strictly enforced rules for React Native development:
 - **Render safety** (prevents direct .value access)
 
 ### Backend ESLint Configuration
+
 Production-grade rules for server development:
+
 - `@hono/eslint-config`
 - `@typescript-eslint/recommended`
 - `eslint-plugin-security` (security best practices)
@@ -515,6 +568,7 @@ Production-grade rules for server development:
 - `eslint-plugin-unicorn` (modern patterns)
 
 ### Prettier Configuration (Monorepo-Wide)
+
 - 2-space indentation
 - Single quotes for strings
 - Semicolons required
@@ -522,7 +576,9 @@ Production-grade rules for server development:
 - Consistent formatting across workspaces
 
 ### Pre-commit Hooks (Already Configured)
+
 Husky is already configured in the project:
+
 ```bash
 # Husky hooks run automatically on git commit
 # Configuration in root package.json:
@@ -540,7 +596,9 @@ Husky is already configured in the project:
 ## Continuous Integration
 
 ### GitHub Actions (Example)
+
 Create `.github/workflows/ci.yml`:
+
 ```yaml
 name: CI
 on: [push, pull_request]
@@ -551,7 +609,7 @@ jobs:
       - uses: actions/checkout@v2
       - uses: actions/setup-node@v2
         with:
-          node-version: '20'
+          node-version: "20"
       - run: yarn install --frozen-lockfile
       - run: yarn lint:check
       - run: yarn type-check
@@ -562,6 +620,7 @@ jobs:
 ## Security Considerations
 
 ### Mobile App Security
+
 - **Offline-First**: Core features work without network exposure
 - **Clerk Authentication**: Secure OAuth with Google, Apple, Discord
 - **Secure Storage**: SQLite database with encryption
@@ -569,6 +628,7 @@ jobs:
 - **Input Validation**: Client-side validation with TypeScript types
 
 ### Backend Security
+
 - **JWT Authentication**: Clerk token validation on all protected routes
 - **Input Validation**: Zod schemas for all tRPC procedures
 - **Rate Limiting**: Configurable per-route request limits
@@ -577,6 +637,7 @@ jobs:
 - **Security Headers**: Comprehensive security middleware
 
 ### Development Security
+
 - **Environment Separation**: Different keys for dev/staging/production
 - **Secrets Management**: Never commit API keys or passwords
 - **Dependency Updates**: Regular security patch application
@@ -585,6 +646,7 @@ jobs:
 ## Project Maintenance
 
 ### Regular Tasks
+
 - **Dependencies**: Update monthly with testing
 - **Documentation**: Keep setup guides current
 - **Performance**: Monitor mobile + backend metrics
@@ -595,6 +657,7 @@ jobs:
 ### Dependency Management
 
 **Monorepo Dependencies**
+
 ```bash
 # Check outdated across all workspaces
 yarn outdated
@@ -608,12 +671,14 @@ npx npm-check-updates -u
 ```
 
 **Critical Dependencies to Monitor**
+
 - **Mobile**: React Native, Expo SDK, react-native-reanimated
 - **Backend**: Hono, tRPC, Prisma, PostgreSQL
 - **Security**: Authentication libraries, validation schemas
 - **Performance**: Database drivers, caching libraries
 
 ### Health Monitoring
+
 ```bash
 # Mobile app health
 cd apps/mobile

@@ -11,18 +11,21 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ## Core Design Principles
 
 ### 1. Morning-First Design
+
 - **Large Touch Targets**: Minimum 44pt (iOS) / 48dp (Android) for all interactive elements
 - **High Contrast**: Ensure readability in dim lighting conditions
 - **Minimal Cognitive Load**: Reduce decision-making required from groggy users
 - **Forgiving Interactions**: Large margins for error, easy to undo actions
 
 ### 2. Minimalistic Interface
+
 - **Essential Information Only**: Hide secondary features behind simple navigation
 - **Clean Visual Hierarchy**: Clear distinction between primary and secondary actions
 - **Generous White Space**: Reduce visual clutter and improve focus
 - **Progressive Disclosure**: Show more details only when needed
 
 ### 3. Accessibility-First
+
 - **Voice Over Support**: All elements properly labeled for screen readers
 - **Dynamic Type Support**: Respect user's preferred text size settings
 - **High Contrast Mode**: Support for accessibility contrast settings
@@ -33,6 +36,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Color Palette
 
 #### Primary Colors
+
 ```
 - Wake Blue: #2B5CE6 (Primary actions, brand elements)
 - Dawn Orange: #FF6B35 (Alarms, time-sensitive actions)
@@ -41,6 +45,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ```
 
 #### Secondary Colors
+
 ```
 - Mist Gray: #F5F5F7 (Light mode secondary background)
 - Shadow Gray: #2C2C2E (Dark mode secondary background)
@@ -49,6 +54,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ```
 
 #### Status Colors
+
 ```
 - Success Green: #30D158 (Joined activities, alarm set)
 - Warning Amber: #FF9F0A (Notifications, warnings)
@@ -59,11 +65,13 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Typography
 
 #### Font System
+
 - **Primary Font**: System default (SF Pro on iOS, Roboto on Android)
 - **Fallback**: Sans-serif system fonts
 - **No Custom Fonts**: Reduces load time and ensures consistency
 
 #### Text Scale
+
 ```
 - Hero: 34pt / Bold (Alarm time display)
 - Title 1: 28pt / Bold (Screen titles)
@@ -75,6 +83,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ```
 
 #### Text Guidelines
+
 - **Line Height**: 1.4x font size for readability
 - **Letter Spacing**: Default system spacing
 - **Text Alignment**: Left-aligned for readability (RTL support)
@@ -83,6 +92,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Spacing System
 
 #### Base Unit: 8pt
+
 ```
 - Micro: 4pt (Element spacing)
 - Small: 8pt (Component padding)
@@ -95,12 +105,14 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Iconography
 
 #### Icon Guidelines
+
 - **Style**: Outline icons for consistency
 - **Size**: 24pt standard, 32pt for primary actions
 - **Stroke Width**: 2pt for consistency
 - **Corner Radius**: 2pt for soft appearance
 
 #### Core Icon Set
+
 ```
 - Alarm: Clock icon for alarm functions
 - Map: Location pin for community features
@@ -116,6 +128,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Screen Structure
 
 #### Standard Layout
+
 ```
 ┌─────────────────────────────────┐
 │ Navigation Bar (44pt)           │
@@ -130,6 +143,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ```
 
 #### Safe Area Guidelines
+
 - **Top**: Respect status bar and notch areas
 - **Bottom**: Account for home indicator and gesture areas
 - **Sides**: Minimum 16pt margins on all screen sizes
@@ -138,12 +152,14 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Navigation Patterns
 
 #### Tab Navigation (Primary)
+
 - **Maximum 4 Tabs**: Alarm, Community, Settings, Profile
 - **Tab Height**: 49pt minimum
 - **Active State**: Clear visual indication
 - **Labels**: Always include text labels with icons
 
 #### Modal Presentations
+
 - **Use Sparingly**: Only for focused tasks
 - **Clear Dismiss**: Always provide obvious way to close
 - **Context Preservation**: Return to exact previous state
@@ -153,6 +169,7 @@ Wake Up is designed for users who are barely awake, potentially in low-light con
 ### Loading States with Glass Design
 
 #### tRPC Query Loading
+
 ```typescript
 // Glass loading component for tRPC queries
 function GlassQueryContainer({ query, children, loadingComponent }) {
@@ -176,11 +193,12 @@ return (
 ```
 
 #### tRPC Mutation States
+
 ```typescript
 // Glass button with mutation loading state
 function JoinClubButton({ clubId }) {
   const joinClub = trpc.sports.joinClub.useMutation();
-  
+
   return (
     <GlassButton
       variant="primary"
@@ -199,6 +217,7 @@ function JoinClubButton({ clubId }) {
 ### Glass Buttons with tRPC States
 
 #### Primary Glass Button
+
 ```typescript
 interface GlassButtonProps {
   variant: 'primary' | 'secondary' | 'danger';
@@ -217,6 +236,7 @@ interface GlassButtonProps {
 ```
 
 #### Secondary Glass Button
+
 ```typescript
 // Glass button with border emphasis
 - Height: 50pt minimum
@@ -229,6 +249,7 @@ interface GlassButtonProps {
 ```
 
 #### Danger Glass Button
+
 ```typescript
 // Glass button with red accent for destructive actions
 - Same glass structure as primary
@@ -241,6 +262,7 @@ interface GlassButtonProps {
 ### Glass Cards with Data Loading
 
 #### Standard Glass Card
+
 ```typescript
 interface GlassCardProps {
   depth?: 1 | 2 | 3 | 4 | 5;
@@ -260,6 +282,7 @@ interface GlassCardProps {
 ```
 
 #### Interactive Glass Cards
+
 ```typescript
 // Glass cards with tRPC interaction states
 - Press Animation: Scale to 0.95 with increased glass depth
@@ -273,6 +296,7 @@ interface GlassCardProps {
 ### Form Elements
 
 #### Text Input
+
 ```
 - Height: 50pt minimum
 - Corner Radius: 8pt
@@ -282,6 +306,7 @@ interface GlassCardProps {
 ```
 
 #### Toggle Switches
+
 ```
 - Use system standard components
 - Clear labels for accessibility
@@ -293,12 +318,14 @@ interface GlassCardProps {
 ### Gestures
 
 #### Primary Gestures
+
 - **Tap**: Primary interaction method
 - **Long Press**: Secondary actions (contextual menus)
 - **Swipe**: Navigation between screens or dismissing items
 - **Pull to Refresh**: Update community activities
 
 #### Avoided Gestures
+
 - **Pinch to Zoom**: Not needed in minimalistic design
 - **Complex Gestures**: No multi-finger or drawing gestures
 - **Hidden Gestures**: All interactions should be discoverable
@@ -306,12 +333,14 @@ interface GlassCardProps {
 ### Animations
 
 #### Transition Principles
+
 - **Duration**: 0.3s standard, 0.2s for small changes
 - **Easing**: System default easing curves
 - **Purpose**: Animations should provide spatial context
 - **Performance**: 60fps on all supported devices
 
 #### Animation Types
+
 ```
 - Screen Transitions: Slide or fade
 - Button Press: Scale to 0.95
@@ -322,12 +351,14 @@ interface GlassCardProps {
 ### Feedback
 
 #### Visual Feedback
+
 - **Immediate**: Button press states
 - **Progress**: Loading indicators for network requests
 - **Success**: Green checkmarks for completed actions
 - **Error**: Red color with clear error messages
 
 #### Haptic Feedback
+
 - **Light Tap**: Button presses
 - **Medium Tap**: Toggle actions
 - **Strong Tap**: Error states or important confirmations
@@ -336,12 +367,14 @@ interface GlassCardProps {
 ## Dark Mode Implementation
 
 ### Color Adaptation
+
 - **Automatic**: Respect system dark mode setting
 - **Manual Override**: Allow user preference
 - **True Black**: Use pure black (#000000) for OLED optimization
 - **Contrast**: Maintain WCAG AA contrast ratios
 
 ### Component Adaptations
+
 - **Cards**: Darker background with subtle borders
 - **Text**: High contrast white on dark backgrounds
 - **Icons**: Outline style works well in both modes
@@ -350,12 +383,14 @@ interface GlassCardProps {
 ## Responsive Design
 
 ### Screen Size Support
+
 - **iPhone SE**: 320pt width minimum
 - **Standard iPhones**: 375-414pt width
 - **iPhone Pro Max**: 428pt width maximum
 - **Android**: 320dp minimum, scale appropriately
 
 ### Layout Adaptations
+
 - **Text Scaling**: Support Dynamic Type up to XXXLarge
 - **Button Scaling**: Maintain minimum touch targets
 - **Spacing**: Proportional scaling for larger screens
@@ -364,12 +399,14 @@ interface GlassCardProps {
 ## Performance Guidelines
 
 ### Image Optimization
+
 - **Format**: WebP with JPEG fallback
 - **Resolution**: 2x and 3x variants for different screen densities
 - **Lazy Loading**: Load images as needed
 - **Caching**: Cache frequently used images locally
 
 ### Animation Performance
+
 - **GPU Acceleration**: Use transform and opacity for animations
 - **Avoid Layout**: Don't animate properties that trigger layout
 - **Reduce Motion**: Respect accessibility preferences
@@ -378,18 +415,21 @@ interface GlassCardProps {
 ## Accessibility Compliance
 
 ### WCAG 2.1 AA Requirements
+
 - **Color Contrast**: 4.5:1 for normal text, 3:1 for large text
 - **Touch Targets**: Minimum 44pt x 44pt
 - **Focus Indicators**: Clear visual focus for keyboard navigation
 - **Alternative Text**: Descriptive labels for all images and icons
 
 ### Screen Reader Support
+
 - **Semantic Markup**: Use proper heading hierarchy
 - **Labels**: Descriptive labels for all interactive elements
 - **Announcements**: Important status changes announced
 - **Navigation**: Logical tab order and navigation
 
 ### Motor Accessibility
+
 - **One-Handed Use**: Important functions reachable with thumb
 - **Timing**: No time-critical interactions (except alarms)
 - **Error Prevention**: Confirmation for destructive actions
@@ -398,12 +438,14 @@ interface GlassCardProps {
 ## Testing Guidelines
 
 ### Usability Testing
+
 - **Morning Context**: Test with sleepy users in low light
 - **Accessibility**: Test with screen readers and voice control
 - **Performance**: Test on older devices (iPhone 8, Android API 26)
 - **Edge Cases**: Test with poor network connectivity
 
 ### Visual Testing
+
 - **Multiple Devices**: Test on various screen sizes
 - **Both Orientations**: Portrait and landscape support
 - **Color Blindness**: Test with various color vision deficiencies
@@ -412,12 +454,14 @@ interface GlassCardProps {
 ## Design System Maintenance
 
 ### Component Library
+
 - **Figma**: Maintain design system in Figma
 - **Code Components**: Reusable React Native components
 - **Documentation**: Keep this guide updated with changes
 - **Version Control**: Track design system changes
 
 ### Regular Audits
+
 - **Performance Monitoring**: PostHog tracks Glass component performance
 - **User Analytics**: Component usage tracked for optimization
 - **Device Compatibility**: Glass effects tested across device types
@@ -430,6 +474,7 @@ interface GlassCardProps {
 The Daydii UI/UX system is built on **React Native with Expo** and features **56 implemented Glass components** providing comprehensive design patterns for mobile wellness applications.
 
 **Key Technologies:**
+
 - React Native 0.79.5 with Expo 53.0.20
 - SQLite with Drizzle ORM for offline-first data
 - React Native Reanimated for glass animations
@@ -437,6 +482,7 @@ The Daydii UI/UX system is built on **React Native with Expo** and features **56
 - Custom SwipeNavigator for main navigation
 
 **Design System Status:**
+
 - ✅ **56 Glass Components** implemented and documented
 - ✅ **Glass Utils** comprehensive utility system
 - ✅ **Living Gradients** dynamic background system

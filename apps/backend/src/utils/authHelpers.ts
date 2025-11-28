@@ -135,7 +135,7 @@ export function refreshAccessToken(refreshToken: string) {
         refreshedAt: new Date().toISOString(),
       },
     };
-  } catch (error) {
+  } catch {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
       message: 'Invalid refresh token',

@@ -3,7 +3,14 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "type-check"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**", "build/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**",
+        "build/**",
+        "out/**",
+        ".sst/**"
+      ]
     },
     "dev": {
       "cache": false,
@@ -87,6 +94,10 @@
     },
     "clean": {
       "cache": false
+    },
+    "@daydii/backend#build": {
+      "dependsOn": ["type-check"],
+      "outputs": []
     }
   }
 }

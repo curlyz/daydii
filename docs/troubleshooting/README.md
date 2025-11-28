@@ -33,13 +33,13 @@ yarn build  # Builds all workspaces
 
 ### Common Symptoms & Quick Fixes
 
-| Symptom | Quick Fix | Detailed Guide |
-|---------|-----------|----------------|
-| App won't start | Clear Metro cache: `yarn start --clear-cache` | [Development Issues](#development-issues) |
-| TypeScript errors | Run `yarn type-check` to see all errors | [TypeScript Issues](#typescript-issues) |
-| Animation crashes | Check ESLint for worklet violations | [Animation Issues](#animation-issues) |
-| Build failures | Check disk space and clear node_modules | [Build Issues](#build-issues) |
-| Database errors | Check schema migrations and SQLite status | [Database Issues](#database-issues) |
+| Symptom           | Quick Fix                                     | Detailed Guide                            |
+| ----------------- | --------------------------------------------- | ----------------------------------------- |
+| App won't start   | Clear Metro cache: `yarn start --clear-cache` | [Development Issues](#development-issues) |
+| TypeScript errors | Run `yarn type-check` to see all errors       | [TypeScript Issues](#typescript-issues)   |
+| Animation crashes | Check ESLint for worklet violations           | [Animation Issues](#animation-issues)     |
+| Build failures    | Check disk space and clear node_modules       | [Build Issues](#build-issues)             |
+| Database errors   | Check schema migrations and SQLite status     | [Database Issues](#database-issues)       |
 
 ### Environment Verification
 
@@ -61,12 +61,15 @@ npx react-native doctor  # Diagnoses RN environment
 ### Metro Bundle Issues
 
 #### Problem: Metro cache corruption
+
 **Symptoms:**
+
 - Old code still running after changes
 - Unexpected bundling errors
 - Missing dependencies in bundle
 
 **Solution:**
+
 ```bash
 # Clear all caches
 yarn start --clear-cache --reset-cache
@@ -79,11 +82,14 @@ npx expo start --clear
 ```
 
 #### Problem: Metro can't resolve modules
+
 **Symptoms:**
+
 - `Unable to resolve module` errors
 - Import errors for existing files
 
 **Solution:**
+
 ```bash
 # Check metro.config.cjs resolver settings
 cat apps/mobile/metro.config.cjs
@@ -98,11 +104,14 @@ yarn start --clear-cache
 ### TypeScript Issues
 
 #### Problem: Path mapping not working
+
 **Symptoms:**
+
 - `Cannot find module '@/components/...'` errors
 - IDE not resolving imports
 
 **Solution:**
+
 ```json
 // Verify tsconfig.json has correct baseUrl and paths
 {
@@ -118,11 +127,14 @@ yarn start --clear-cache
 ```
 
 #### Problem: Type errors in Drizzle ORM
+
 **Symptoms:**
+
 - Database operation type errors
 - Schema type mismatches
 
 **Solution:**
+
 ```bash
 # Regenerate Drizzle types
 cd apps/mobile
@@ -136,11 +148,14 @@ yarn type-check
 ### iOS Development Issues
 
 #### Problem: Pod installation failures
+
 **Symptoms:**
+
 - `pod install` fails
 - iOS build errors related to native modules
 
 **Solution:**
+
 ```bash
 cd apps/mobile/ios
 rm -rf Pods Podfile.lock
@@ -153,11 +168,14 @@ pod cache clean --all
 ```
 
 #### Problem: Simulator issues
+
 **Symptoms:**
+
 - App crashes on iOS simulator
 - Simulator won't boot
 
 **Solution:**
+
 ```bash
 # Reset simulator
 xcrun simctl erase all
@@ -170,11 +188,14 @@ sudo xcode-select --reset
 ### Android Development Issues
 
 #### Problem: Gradle build failures
+
 **Symptoms:**
+
 - Android build fails with Gradle errors
 - Out of memory errors during build
 
 **Solution:**
+
 ```bash
 cd apps/mobile/android
 ./gradlew clean
@@ -185,11 +206,14 @@ echo "org.gradle.jvmargs=-Xmx4096m" >> gradle.properties
 ```
 
 #### Problem: Metro port conflicts on Android
+
 **Symptoms:**
+
 - `Port 8081 already in use`
 - Connection refused errors
 
 **Solution:**
+
 ```bash
 # Kill processes using port 8081
 lsof -ti:8081 | xargs kill -9
@@ -203,11 +227,14 @@ yarn start --port 8082
 ### EAS Build Issues
 
 #### Problem: EAS build failures
+
 **Symptoms:**
+
 - Build fails in EAS cloud
 - Different behavior locally vs EAS
 
 **Solution:**
+
 ```bash
 # Local EAS build for debugging
 eas build --platform ios --local
@@ -223,11 +250,14 @@ eas build:view [build-id]
 ```
 
 #### Problem: Bundle size too large
+
 **Symptoms:**
+
 - App store rejection for size
 - Slow app downloads
 
 **Solution:**
+
 ```bash
 # Analyze bundle size
 cd apps/mobile
@@ -246,11 +276,14 @@ node scripts/bundle-analyzer.cjs
 ### Deployment Pipeline Issues
 
 #### Problem: Turbo cache issues in CI
+
 **Symptoms:**
+
 - Inconsistent CI builds
 - Cache misses in CI
 
 **Solution:**
+
 ```yaml
 # .github/workflows/ci.yml
 - name: Setup Turbo Cache
@@ -270,11 +303,14 @@ yarn turbo prune --scope=@daydii/mobile --docker
 ### App Crashes
 
 #### Problem: JavaScript crashes
+
 **Symptoms:**
+
 - App crashes with JS stack trace
 - Red screen errors
 
 **Solution:**
+
 ```typescript
 // Add error boundary
 import { ErrorBoundary } from '@/components/utils/ErrorBoundary';
@@ -293,11 +329,14 @@ logger.error('Crash details:', error);
 ```
 
 #### Problem: Native crashes
+
 **Symptoms:**
+
 - App crashes without JS error
 - Native stack traces in logs
 
 **Solution:**
+
 ```bash
 # iOS: Check Xcode console for crash logs
 # Android: Check adb logcat
@@ -312,24 +351,27 @@ adb logcat | grep "FATAL EXCEPTION"
 ### Memory Issues
 
 #### Problem: Memory leaks
+
 **Symptoms:**
+
 - App slows down over time
 - Memory warnings on iOS
 - Android OOM crashes
 
 **Solution:**
+
 ```typescript
 // Check for common leaks
 useEffect(() => {
   const subscription = someObservable.subscribe();
-  
+
   return () => {
     subscription.unsubscribe(); // Always cleanup
   };
 }, []);
 
 // Monitor memory usage
-import { MemoryLeakDetector } from '@/services/performance/MemoryLeakDetector.service';
+import { MemoryLeakDetector } from "@/services/performance/MemoryLeakDetector.service";
 
 MemoryLeakDetector.startMonitoring();
 ```
@@ -339,36 +381,42 @@ MemoryLeakDetector.startMonitoring();
 ### Slow App Performance
 
 #### Problem: JavaScript thread blocking
+
 **Symptoms:**
+
 - UI freezes during operations
 - Slow navigation
 - Animation stuttering
 
 **Solution:**
+
 ```typescript
 // Move heavy operations to background
-import { runOnJS, runOnUI } from 'react-native-reanimated';
+import { runOnJS, runOnUI } from "react-native-reanimated";
 
 // Use InteractionManager for heavy tasks
-import { InteractionManager } from 'react-native';
+import { InteractionManager } from "react-native";
 
 InteractionManager.runAfterInteractions(() => {
   // Heavy computation here
 });
 
 // Check JavaScript thread usage
-import { PerformanceMonitor } from '@/services/performance/PerformanceMonitor.service';
+import { PerformanceMonitor } from "@/services/performance/PerformanceMonitor.service";
 ```
 
 #### Problem: Slow database queries
+
 **Symptoms:**
+
 - Long loading times
 - UI blocking during data operations
 
 **Solution:**
+
 ```typescript
 // Check query performance
-import { db } from '@/db/database';
+import { db } from "@/db/database";
 
 const startTime = performance.now();
 const result = await db.select().from(sleepProfiles);
@@ -383,14 +431,17 @@ await db.run(sql`CREATE INDEX IF NOT EXISTS idx_user_sleep_date
 ### Network Performance
 
 #### Problem: Slow API calls
+
 **Symptoms:**
+
 - Long loading times
 - Timeout errors
 
 **Solution:**
+
 ```typescript
 // Enable request/response logging
-import { logger } from '@/services/logger';
+import { logger } from "@/services/logger";
 
 // Add timeout configuration
 const api = new TRPCClient({
@@ -398,15 +449,15 @@ const api = new TRPCClient({
   fetch: (url, options) => {
     return fetch(url, {
       ...options,
-      signal: AbortSignal.timeout(10000) // 10s timeout
+      signal: AbortSignal.timeout(10000), // 10s timeout
     });
-  }
+  },
 });
 
 // Check network conditions
-import NetInfo from '@react-native-community/netinfo';
+import NetInfo from "@react-native-community/netinfo";
 const netInfo = await NetInfo.fetch();
-console.log('Network:', netInfo);
+console.log("Network:", netInfo);
 ```
 
 ## Database Issues
@@ -414,65 +465,74 @@ console.log('Network:', netInfo);
 ### SQLite Problems
 
 #### Problem: Database corruption
+
 **Symptoms:**
+
 - `database is locked` errors
 - `database disk image is malformed`
 - App crashes on database operations
 
 **Solution:**
+
 ```typescript
 // Check database integrity
-import { db } from '@/db/database';
+import { db } from "@/db/database";
 
 try {
   await db.run(sql`PRAGMA integrity_check`);
-  console.log('Database integrity OK');
+  console.log("Database integrity OK");
 } catch (error) {
-  console.error('Database corrupted:', error);
-  
+  console.error("Database corrupted:", error);
+
   // Nuclear option: recreate database
   await recreateDatabase();
 }
 
 // Backup before migrations
-import { DatabaseBackup } from '@/services/database/DatabaseBackup.service';
+import { DatabaseBackup } from "@/services/database/DatabaseBackup.service";
 await DatabaseBackup.createBackup();
 ```
 
 #### Problem: Migration failures
+
 **Symptoms:**
+
 - App crashes after update
 - Database schema mismatches
 - Migration rollback needed
 
 **Solution:**
+
 ```typescript
 // Check migration status
-import { getMigrationStatus } from '@/db/migrations';
+import { getMigrationStatus } from "@/db/migrations";
 
 const status = await getMigrationStatus();
-console.log('Current schema version:', status.version);
+console.log("Current schema version:", status.version);
 
 // Manual migration rollback (use carefully)
-import { rollbackToVersion } from '@/db/migrations';
+import { rollbackToVersion } from "@/db/migrations";
 await rollbackToVersion(previousVersion);
 ```
 
 ### Data Synchronization Issues
 
 #### Problem: Sync conflicts
+
 **Symptoms:**
+
 - Data inconsistencies across devices
 - Sync errors in logs
 - Lost updates
 
 **Solution:**
+
 ```typescript
 // Check sync status
-import { SyncService } from '@/services/sync/SyncService';
+import { SyncService } from "@/services/sync/SyncService";
 
 const pendingChanges = await SyncService.getPendingChanges();
-console.log('Pending sync operations:', pendingChanges.length);
+console.log("Pending sync operations:", pendingChanges.length);
 
 // Force sync resolution
 await SyncService.resolveAllConflicts();
@@ -486,21 +546,24 @@ await SyncService.clearSyncQueue();
 ### Clerk Authentication Issues
 
 #### Problem: Token expiration
+
 **Symptoms:**
+
 - Sudden 401 errors
 - User logged out unexpectedly
 - API calls failing
 
 **Solution:**
+
 ```typescript
-import { useAuth } from '@clerk/clerk-expo';
+import { useAuth } from "@clerk/clerk-expo";
 
 const { getToken, isSignedIn } = useAuth();
 
 // Check token validity
 const token = await getToken();
 if (!token && isSignedIn) {
-  console.error('Token expired but user still signed in');
+  console.error("Token expired but user still signed in");
   // Force re-authentication
 }
 
@@ -508,27 +571,30 @@ if (!token && isSignedIn) {
 const apiCall = async () => {
   try {
     const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${await getToken()}` }
+      headers: { Authorization: `Bearer ${await getToken()}` },
     });
-    
+
     if (response.status === 401) {
       // Force token refresh
       const newToken = await getToken({ skipCache: true });
       // Retry with new token
     }
   } catch (error) {
-    console.error('API call failed:', error);
+    console.error("API call failed:", error);
   }
 };
 ```
 
 #### Problem: OAuth callback issues
+
 **Symptoms:**
+
 - Authentication flow doesn't complete
 - Stuck on OAuth provider page
 - Deep link issues
 
 **Solution:**
+
 ```typescript
 // Check deep link configuration
 // app.json
@@ -555,12 +621,15 @@ if (!publishableKey) {
 ### tRPC Issues
 
 #### Problem: tRPC client errors
+
 **Symptoms:**
+
 - `TRPCClientError` exceptions
 - Type mismatches between client and server
 - Procedure not found errors
 
 **Solution:**
+
 ```typescript
 // Regenerate tRPC types
 cd apps/backend
@@ -581,35 +650,38 @@ utils.invalidate(); // Force refetch
 ```
 
 #### Problem: Network request failures
+
 **Symptoms:**
+
 - Connection timeout errors
 - Network request failed
 - No response from server
 
 **Solution:**
+
 ```typescript
 // Add retry logic
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from "@tanstack/react-query";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 3,
-      retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000)
-    }
-  }
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    },
+  },
 });
 
 // Check network connectivity
-import NetInfo from '@react-native-community/netinfo';
+import NetInfo from "@react-native-community/netinfo";
 
 const handleApiCall = async () => {
   const netInfo = await NetInfo.fetch();
-  
+
   if (!netInfo.isConnected) {
-    throw new Error('No network connection');
+    throw new Error("No network connection");
   }
-  
+
   // Proceed with API call
 };
 ```
@@ -619,12 +691,15 @@ const handleApiCall = async () => {
 ### Reanimated Problems
 
 #### Problem: Worklet crashes
+
 **Symptoms:**
+
 - App crashes when animations run
 - `TypeError: Cannot read property` in worklets
 - Silent animation failures
 
 **Solution:**
+
 ```typescript
 // Common worklet errors and fixes
 
@@ -645,38 +720,41 @@ yarn lint | grep "worklet"
 ```
 
 #### Problem: Animation performance issues
+
 **Symptoms:**
+
 - Stuttering animations
 - Dropped frames
 - Memory leaks from animations
 
 **Solution:**
+
 ```typescript
 // Monitor animation performance
-import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import { useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 const frameCount = useSharedValue(0);
 const lastTime = useSharedValue(0);
 
 useFrameCallback((frameInfo) => {
-  'worklet';
+  "worklet";
   frameCount.value++;
   const fps = 1000 / (frameInfo.timestamp - lastTime.value);
   lastTime.value = frameInfo.timestamp;
-  
+
   if (fps < 50) {
-    console.log('Animation dropping frames:', fps);
+    console.log("Animation dropping frames:", fps);
   }
 });
 
 // Optimize animations
 const optimizedStyle = useAnimatedStyle(() => {
-  'worklet';
+  "worklet";
   return {
     transform: [
       { translateX: translateX.value }, // Use transforms instead of left/top
-      { scale: scale.value }
-    ]
+      { scale: scale.value },
+    ],
   };
 }, []); // Empty dependency array for static animations
 ```
@@ -684,17 +762,23 @@ const optimizedStyle = useAnimatedStyle(() => {
 ### Layout Animation Issues
 
 #### Problem: Layout animation conflicts
+
 **Symptoms:**
+
 - Unexpected layout jumps
 - Animations not smooth
 - Component positioning issues
 
 **Solution:**
+
 ```typescript
 // Use proper layout animation config
-import { LayoutAnimation, UIManager, Platform } from 'react-native';
+import { LayoutAnimation, UIManager, Platform } from "react-native";
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
@@ -702,9 +786,9 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 const animateLayoutChange = () => {
   LayoutAnimation.configureNext({
     duration: 300,
-    create: { type: 'easeInEaseOut', property: 'opacity' },
-    update: { type: 'easeInEaseOut', property: 'scaleXY' },
-    delete: { type: 'easeInEaseOut', property: 'opacity' }
+    create: { type: "easeInEaseOut", property: "opacity" },
+    update: { type: "easeInEaseOut", property: "scaleXY" },
+    delete: { type: "easeInEaseOut", property: "opacity" },
   });
 };
 ```

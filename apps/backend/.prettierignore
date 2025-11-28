@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.sst/
+*.tsbuildinfo
+
+# Generated files
+sst-env.d.ts
+stacks/
+
+# Coverage
+coverage/
+
+# Logs
+*.log
+
+# Database
+*.sqlite
+*.db
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Lock files
+package-lock.json
+yarn.lock
+
+# Environment
+.env
+.env.local
+.env.production
+.env.development
+
+# Documentation (may have complex formatting)
+README-SST.md
+TRPC_IMPLEMENTATION.md

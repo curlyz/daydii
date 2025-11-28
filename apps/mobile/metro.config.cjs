@@ -38,6 +38,7 @@ config.resolver.alias = {
   '@/hooks': path.resolve(__dirname, 'src/hooks'),
   '@/utils': path.resolve(__dirname, 'src/utils'),
   '@/assets': path.resolve(__dirname, 'src/assets'),
+  '@/db': path.resolve(__dirname, 'src/db'),
 };
 
 // Fix for Clerk Expo SDK react-dom dependency issue

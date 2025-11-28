@@ -33,24 +33,24 @@ graph TB
 
 ### Service Dependencies
 
-| Service | Dependencies | Criticality | Recovery Time |
-|---------|-------------|-------------|---------------|
-| React Native App | Expo, Clerk, SQLite | Critical | Immediate |
-| Hono Backend | PlanetScale, Redis, R2 | Critical | < 5 minutes |
-| PlanetScale DB | - | Critical | < 2 minutes |
-| Upstash Redis | - | High | < 5 minutes |
-| Cloudflare R2 | - | Medium | < 10 minutes |
-| PostHog | - | Low | Best effort |
+| Service          | Dependencies           | Criticality | Recovery Time |
+| ---------------- | ---------------------- | ----------- | ------------- |
+| React Native App | Expo, Clerk, SQLite    | Critical    | Immediate     |
+| Hono Backend     | PlanetScale, Redis, R2 | Critical    | < 5 minutes   |
+| PlanetScale DB   | -                      | Critical    | < 2 minutes   |
+| Upstash Redis    | -                      | High        | < 5 minutes   |
+| Cloudflare R2    | -                      | Medium      | < 10 minutes  |
+| PostHog          | -                      | Low         | Best effort   |
 
 ### SLA Targets
 
-| Metric | Target | Measurement |
-|--------|--------|-------------|
-| API Uptime | 99.9% | Monthly |
-| API Response Time | <200ms P95 | 5-minute windows |
-| Mobile App Crash Rate | <0.1% | Daily active users |
-| Data Loss | 0% | Per incident |
-| Security Response | <1 hour | Critical vulnerabilities |
+| Metric                | Target     | Measurement              |
+| --------------------- | ---------- | ------------------------ |
+| API Uptime            | 99.9%      | Monthly                  |
+| API Response Time     | <200ms P95 | 5-minute windows         |
+| Mobile App Crash Rate | <0.1%      | Daily active users       |
+| Data Loss             | 0%         | Per incident             |
+| Security Response     | <1 hour    | Critical vulnerabilities |
 
 ## Monitoring & Alerting
 
@@ -77,30 +77,32 @@ curl https://api.daydii.com/health/external
 ### Key Metrics to Monitor
 
 #### Application Metrics
+
 ```typescript
 // Critical metrics tracked via PostHog and custom monitoring
 const criticalMetrics = {
   // Performance
-  api_response_time_p95: '<200ms',
-  api_response_time_p99: '<500ms',
-  database_query_time_p95: '<50ms',
-  cache_hit_ratio: '>85%',
-  
+  api_response_time_p95: "<200ms",
+  api_response_time_p99: "<500ms",
+  database_query_time_p95: "<50ms",
+  cache_hit_ratio: ">85%",
+
   // Reliability
-  api_error_rate: '<0.1%',
-  mobile_crash_rate: '<0.1%',
-  sync_success_rate: '>99%',
-  auth_success_rate: '>99.5%',
-  
+  api_error_rate: "<0.1%",
+  mobile_crash_rate: "<0.1%",
+  sync_success_rate: ">99%",
+  auth_success_rate: ">99.5%",
+
   // Business
-  daily_active_users: 'Trending up',
-  user_retention_7d: '>70%',
-  feature_adoption_rate: 'Tracking',
-  revenue_per_user: 'Tracking'
+  daily_active_users: "Trending up",
+  user_retention_7d: ">70%",
+  feature_adoption_rate: "Tracking",
+  revenue_per_user: "Tracking",
 };
 ```
 
 #### Infrastructure Metrics
+
 ```bash
 # Server Resources (if self-hosted)
 cpu_usage_percent < 70
@@ -123,36 +125,38 @@ bandwidth_usage_gb (tracking)
 ### Alerting Rules
 
 #### Critical Alerts (Immediate Response)
+
 ```yaml
 # High-priority alerts requiring immediate attention
 - name: API Down
   condition: api_uptime < 99% for 2 minutes
   channels: [pagerduty, slack, email]
-  
+
 - name: Database Connection Failure
   condition: database_connections_failed > 5 in 1 minute
   channels: [pagerduty, slack]
-  
+
 - name: High Error Rate
   condition: api_error_rate > 1% for 5 minutes
   channels: [pagerduty, slack]
-  
+
 - name: Mobile App Crash Spike
   condition: crash_rate > 0.5% for 10 minutes
   channels: [slack, email]
 ```
 
 #### Warning Alerts (Business Hours Response)
+
 ```yaml
 # Important but not critical alerts
 - name: Slow API Response
   condition: api_response_time_p95 > 300ms for 10 minutes
   channels: [slack]
-  
+
 - name: Low Cache Hit Rate
   condition: cache_hit_ratio < 70% for 15 minutes
   channels: [slack]
-  
+
 - name: High Memory Usage
   condition: memory_usage > 85% for 5 minutes
   channels: [slack]
@@ -161,6 +165,7 @@ bandwidth_usage_gb (tracking)
 ### Monitoring Dashboard Setup
 
 #### PostHog Analytics Dashboard
+
 ```typescript
 // Key metrics dashboard in PostHog
 const dashboardConfig = {
@@ -168,48 +173,58 @@ const dashboardConfig = {
   panels: [
     {
       title: "API Performance",
-      metrics: ["api_response_time", "api_error_rate", "throughput"]
+      metrics: ["api_response_time", "api_error_rate", "throughput"],
     },
     {
-      title: "User Experience", 
-      metrics: ["crash_rate", "session_duration", "feature_usage"]
+      title: "User Experience",
+      metrics: ["crash_rate", "session_duration", "feature_usage"],
     },
     {
       title: "Business Metrics",
-      metrics: ["dau", "retention", "conversion_rate"]
-    }
-  ]
+      metrics: ["dau", "retention", "conversion_rate"],
+    },
+  ],
 };
 ```
 
 #### Custom Monitoring Integration
+
 ```typescript
 // Custom monitoring service integration
 export class MonitoringService {
-  static async reportMetric(name: string, value: number, tags?: Record<string, string>) {
+  static async reportMetric(
+    name: string,
+    value: number,
+    tags?: Record<string, string>,
+  ) {
     // Send to multiple monitoring services
     await Promise.all([
       this.sendToPostHog(name, value, tags),
       this.sendToDatadog(name, value, tags), // If using Datadog
-      this.sendToGrafana(name, value, tags)  // If using Grafana
+      this.sendToGrafana(name, value, tags), // If using Grafana
     ]);
   }
-  
+
   static async checkServiceHealth() {
     const checks = await Promise.allSettled([
       this.checkDatabase(),
       this.checkCache(),
       this.checkExternalAPIs(),
-      this.checkStorageService()
+      this.checkStorageService(),
     ]);
-    
+
     const healthStatus = {
-      overall: checks.every(c => c.status === 'fulfilled') ? 'healthy' : 'degraded',
+      overall: checks.every((c) => c.status === "fulfilled")
+        ? "healthy"
+        : "degraded",
       services: this.parseHealthChecks(checks),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    
-    await this.reportMetric('service_health', healthStatus.overall === 'healthy' ? 1 : 0);
+
+    await this.reportMetric(
+      "service_health",
+      healthStatus.overall === "healthy" ? 1 : 0,
+    );
     return healthStatus;
   }
 }
@@ -220,6 +235,7 @@ export class MonitoringService {
 ### Regular Maintenance Tasks
 
 #### Daily Tasks (Automated)
+
 ```bash
 #!/bin/bash
 # daily-maintenance.sh
@@ -249,6 +265,7 @@ echo "Daily maintenance completed"
 ```
 
 #### Weekly Tasks (Semi-automated)
+
 ```bash
 #!/bin/bash
 # weekly-maintenance.sh
@@ -280,8 +297,9 @@ echo "Weekly maintenance completed"
 ```
 
 #### Monthly Tasks (Manual Review Required)
+
 ```bash
-#!/bin/bash 
+#!/bin/bash
 # monthly-maintenance.sh
 
 echo "=== Monthly Maintenance - $(date) ==="
@@ -316,11 +334,12 @@ echo "Monthly maintenance completed - Review required"
 ### Database Maintenance
 
 #### PlanetScale Maintenance
+
 ```sql
 -- Database performance monitoring queries
-SELECT 
+SELECT
   query_time,
-  lock_time, 
+  lock_time,
   rows_sent,
   rows_examined,
   sql_text
@@ -330,7 +349,7 @@ ORDER BY query_time DESC
 LIMIT 10;
 
 -- Check for blocking queries
-SELECT 
+SELECT
   r.trx_id,
   r.trx_mysql_thread_id,
   r.trx_query,
@@ -341,45 +360,46 @@ JOIN information_schema.innodb_trx b ON b.trx_id = w.blocking_trx_id
 JOIN information_schema.innodb_trx r ON r.trx_id = w.requesting_trx_id;
 
 -- Table size monitoring
-SELECT 
+SELECT
   table_name,
   ROUND(((data_length + index_length) / 1024 / 1024), 2) AS 'size_mb'
-FROM information_schema.tables 
+FROM information_schema.tables
 WHERE table_schema = 'daydii_production'
 ORDER BY size_mb DESC;
 ```
 
 #### Mobile SQLite Maintenance
+
 ```typescript
 // Mobile database maintenance
 export class MobileDatabaseMaintenance {
   static async performMaintenance() {
-    console.log('Starting mobile database maintenance...');
-    
+    console.log("Starting mobile database maintenance...");
+
     // Vacuum database to reclaim space
     await db.run(sql`VACUUM`);
-    
+
     // Analyze tables for query optimization
     await db.run(sql`ANALYZE`);
-    
+
     // Check database integrity
     const integrityCheck = await db.all(sql`PRAGMA integrity_check`);
-    if (integrityCheck[0]?.integrity_check !== 'ok') {
-      console.error('Database integrity issues found:', integrityCheck);
+    if (integrityCheck[0]?.integrity_check !== "ok") {
+      console.error("Database integrity issues found:", integrityCheck);
     }
-    
+
     // Clean up old sync logs
     await db.run(sql`
       DELETE FROM sync_log 
       WHERE created_at < datetime('now', '-30 days')
     `);
-    
+
     // Update table statistics
     await db.run(sql`PRAGMA optimize`);
-    
-    console.log('Mobile database maintenance completed');
+
+    console.log("Mobile database maintenance completed");
   }
-  
+
   static async getDatabaseStats() {
     const stats = await db.all(sql`
       SELECT 
@@ -389,14 +409,14 @@ export class MobileDatabaseMaintenance {
       FROM sqlite_master 
       WHERE type = 'table'
     `);
-    
+
     const size = await db.get(sql`PRAGMA page_count`);
     const pageSize = await db.get(sql`PRAGMA page_size`);
-    
+
     return {
       tables: stats,
       totalSize: (size.page_count * pageSize.page_size) / (1024 * 1024), // MB
-      lastVacuum: await db.get(sql`PRAGMA user_version`)
+      lastVacuum: await db.get(sql`PRAGMA user_version`),
     };
   }
 }
@@ -407,16 +427,18 @@ export class MobileDatabaseMaintenance {
 ### Incident Classification
 
 #### Severity Levels
-| Level | Impact | Response Time | Examples |
-|-------|--------|---------------|----------|
-| **P0 - Critical** | Complete service outage | 15 minutes | API down, database corruption, security breach |
-| **P1 - High** | Major feature broken | 1 hour | Authentication failing, core feature unusable |
-| **P2 - Medium** | Feature degraded | 4 hours | Slow performance, minor feature issues |
-| **P3 - Low** | Minor issue | 24 hours | UI glitches, non-critical features |
+
+| Level             | Impact                  | Response Time | Examples                                       |
+| ----------------- | ----------------------- | ------------- | ---------------------------------------------- |
+| **P0 - Critical** | Complete service outage | 15 minutes    | API down, database corruption, security breach |
+| **P1 - High**     | Major feature broken    | 1 hour        | Authentication failing, core feature unusable  |
+| **P2 - Medium**   | Feature degraded        | 4 hours       | Slow performance, minor feature issues         |
+| **P3 - Low**      | Minor issue             | 24 hours      | UI glitches, non-critical features             |
 
 ### Incident Response Playbook
 
 #### P0 - Critical Incident Response
+
 ```bash
 # 1. Immediate Assessment (0-5 minutes)
 echo "INCIDENT: P0 Critical - $(date)"
@@ -459,10 +481,11 @@ git revert HEAD  # Revert problematic commit
 ```
 
 #### Database Emergency Procedures
+
 ```sql
 -- Emergency database diagnostics
 -- Check for blocking transactions
-SELECT 
+SELECT
   id, user, host, db, command, time, state, info
 FROM information_schema.processlist
 WHERE time > 60 AND command != 'Sleep';
@@ -480,45 +503,54 @@ SHOW SLAVE STATUS\G
 ### Post-Incident Procedures
 
 #### Incident Post-Mortem Template
+
 ```markdown
 # Incident Post-Mortem: [Incident Title]
 
 **Date:** [YYYY-MM-DD]
-**Duration:** [Start time - End time] 
+**Duration:** [Start time - End time]
 **Severity:** P[0-3]
 **Status:** [Resolved/Ongoing]
 
 ## Summary
+
 Brief description of what happened and impact.
 
 ## Timeline
+
 - [Time] - Issue detected
 - [Time] - Initial response started
-- [Time] - Root cause identified  
+- [Time] - Root cause identified
 - [Time] - Mitigation deployed
 - [Time] - Service restored
 - [Time] - Post-mortem completed
 
 ## Root Cause
+
 Detailed analysis of what caused the incident.
 
 ## Impact
+
 - Users affected: [Number/percentage]
 - Duration of impact: [Time]
 - Services affected: [List]
 - Business impact: [Revenue, reputation, etc.]
 
 ## Resolution
+
 Actions taken to resolve the incident.
 
 ## Lessons Learned
+
 What we learned from this incident.
 
 ## Action Items
+
 - [ ] [Action item 1] - Owner: [Name] - Due: [Date]
 - [ ] [Action item 2] - Owner: [Name] - Due: [Date]
 
 ## Prevention
+
 How we'll prevent this from happening again.
 ```
 
@@ -527,29 +559,30 @@ How we'll prevent this from happening again.
 ### Performance Monitoring
 
 #### Mobile App Performance
+
 ```typescript
 // Performance monitoring in mobile app
 export class MobilePerformanceMonitor {
   private static startTime = Date.now();
   private static metrics: Map<string, number[]> = new Map();
-  
+
   static trackOperation(name: string, duration: number) {
     if (!this.metrics.has(name)) {
       this.metrics.set(name, []);
     }
     this.metrics.get(name)!.push(duration);
-    
+
     // Report to analytics
-    analytics.track('performance_metric', {
+    analytics.track("performance_metric", {
       operation: name,
       duration,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
-  
+
   static async trackDatabaseQuery<T>(
-    name: string, 
-    queryFn: () => Promise<T>
+    name: string,
+    queryFn: () => Promise<T>,
   ): Promise<T> {
     const start = performance.now();
     try {
@@ -561,10 +594,10 @@ export class MobilePerformanceMonitor {
       throw error;
     }
   }
-  
+
   static getPerformanceReport() {
     const report: Record<string, any> = {};
-    
+
     this.metrics.forEach((values, name) => {
       const sorted = values.sort((a, b) => a - b);
       report[name] = {
@@ -572,59 +605,60 @@ export class MobilePerformanceMonitor {
         avg: values.reduce((a, b) => a + b, 0) / values.length,
         p50: sorted[Math.floor(sorted.length * 0.5)],
         p95: sorted[Math.floor(sorted.length * 0.95)],
-        p99: sorted[Math.floor(sorted.length * 0.99)]
+        p99: sorted[Math.floor(sorted.length * 0.99)],
       };
     });
-    
+
     return report;
   }
 }
 ```
 
 #### Backend Performance
+
 ```typescript
 // Backend performance monitoring
 export class BackendPerformanceMonitor {
   static setupMiddleware(app: Hono) {
-    app.use('*', async (c, next) => {
+    app.use("*", async (c, next) => {
       const start = Date.now();
       const path = c.req.path;
       const method = c.req.method;
-      
+
       await next();
-      
+
       const duration = Date.now() - start;
       const status = c.res.status;
-      
+
       // Log slow requests
       if (duration > 1000) {
         console.warn(`Slow request: ${method} ${path} - ${duration}ms`);
       }
-      
+
       // Track metrics
-      await this.recordMetric('api_request_duration', duration, {
+      await this.recordMetric("api_request_duration", duration, {
         path,
         method,
-        status: status.toString()
+        status: status.toString(),
       });
     });
   }
-  
+
   static async recordMetric(
-    name: string, 
-    value: number, 
-    tags: Record<string, string> = {}
+    name: string,
+    value: number,
+    tags: Record<string, string> = {},
   ) {
     // Send to monitoring service
-    await fetch('https://monitoring-service.com/metrics', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    await fetch("https://monitoring-service.com/metrics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         metric: name,
         value,
         tags,
-        timestamp: Date.now()
-      })
+        timestamp: Date.now(),
+      }),
     });
   }
 }
@@ -633,9 +667,10 @@ export class BackendPerformanceMonitor {
 ### Performance Optimization
 
 #### Query Optimization
+
 ```sql
 -- Identify slow queries
-SELECT 
+SELECT
   query_time,
   lock_time,
   rows_sent,
@@ -652,30 +687,31 @@ CREATE INDEX idx_sync_status ON sleep_profiles(sync_status);
 ```
 
 #### Mobile App Optimization
+
 ```typescript
 // Performance optimizations for mobile app
 export const performanceOptimizations = {
   // Lazy load components
   lazyLoadScreens: () => {
-    const SleepScreen = lazy(() => import('@/screens/Sleep.screen'));
-    const HabitScreen = lazy(() => import('@/screens/Habit.screen'));
+    const SleepScreen = lazy(() => import("@/screens/Sleep.screen"));
+    const HabitScreen = lazy(() => import("@/screens/Habit.screen"));
     return { SleepScreen, HabitScreen };
   },
-  
+
   // Optimize image loading
   optimizeImages: {
-    placeholder: require('@/assets/placeholder.png'),
-    cachePolicy: 'memory-disk',
-    priority: 'high'
+    placeholder: require("@/assets/placeholder.png"),
+    cachePolicy: "memory-disk",
+    priority: "high",
   },
-  
+
   // Database query optimization
   optimizeQueries: {
     usePagination: true,
     batchSize: 50,
     useIndexes: true,
-    cacheResults: true
-  }
+    cacheResults: true,
+  },
 };
 ```
 
@@ -684,33 +720,35 @@ export const performanceOptimizations = {
 ### Security Monitoring
 
 #### Security Metrics
+
 ```typescript
 // Security monitoring metrics
 const securityMetrics = {
   authentication: {
-    failed_login_attempts: 'Count per hour',
-    suspicious_login_patterns: 'Geographic anomalies',
-    token_validation_failures: 'Invalid tokens per hour',
-    account_lockouts: 'Count per day'
+    failed_login_attempts: "Count per hour",
+    suspicious_login_patterns: "Geographic anomalies",
+    token_validation_failures: "Invalid tokens per hour",
+    account_lockouts: "Count per day",
   },
-  
+
   api_security: {
-    rate_limit_violations: 'Count per hour',
-    invalid_api_requests: 'Malformed requests',
-    unauthorized_access_attempts: 'Count per hour',
-    sql_injection_attempts: 'Pattern detection'
+    rate_limit_violations: "Count per hour",
+    invalid_api_requests: "Malformed requests",
+    unauthorized_access_attempts: "Count per hour",
+    sql_injection_attempts: "Pattern detection",
   },
-  
+
   data_protection: {
-    sensitive_data_access: 'PII access patterns',
-    encryption_failures: 'Count per hour',
-    backup_integrity: 'Daily verification',
-    data_export_requests: 'GDPR requests'
-  }
+    sensitive_data_access: "PII access patterns",
+    encryption_failures: "Count per hour",
+    backup_integrity: "Daily verification",
+    data_export_requests: "GDPR requests",
+  },
 };
 ```
 
 #### Security Incident Response
+
 ```bash
 #!/bin/bash
 # security-incident-response.sh
@@ -729,7 +767,7 @@ echo "Step 2: Evidence Collection"
 # Take system snapshots
 # Document timeline
 
-# 3. Impact assessment  
+# 3. Impact assessment
 echo "Step 3: Impact Assessment"
 # Identify affected data
 # Assess breach scope
@@ -751,6 +789,7 @@ echo "Step 5: Post-Incident"
 ### Regular Security Tasks
 
 #### Daily Security Checks
+
 ```bash
 # Check for suspicious login patterns
 grep "authentication_failed" /var/log/auth.log | tail -100
@@ -766,6 +805,7 @@ clamscan -r /var/www --exclude-dir=/proc --exclude-dir=/sys
 ```
 
 #### Weekly Security Reviews
+
 ```bash
 # Review access logs for anomalies
 awk '{print $1}' /var/log/access.log | sort | uniq -c | sort -nr | head -20
@@ -789,44 +829,45 @@ yum update -y  # RHEL/CentOS
 ### Backup Procedures
 
 #### Mobile App Data Backup
+
 ```typescript
 // Mobile app data backup
 export class MobileBackupService {
   static async createBackup(): Promise<string> {
     const backupData = {
       metadata: {
-        version: '1.0',
+        version: "1.0",
         timestamp: new Date().toISOString(),
-        userId: await getUserId()
+        userId: await getUserId(),
       },
       data: {
         sleepProfiles: await getAllSleepProfiles(),
         smartAlarms: await getAllSmartAlarms(),
         habits: await getAllHabits(),
         sleepSessions: await getAllSleepSessions(),
-        userPreferences: await getUserPreferences()
-      }
+        userPreferences: await getUserPreferences(),
+      },
     };
-    
+
     const backup = JSON.stringify(backupData);
     const compressed = await compress(backup);
-    
+
     // Store locally and in cloud
     await AsyncStorage.setItem(`backup_${Date.now()}`, compressed);
     await uploadToCloudStorage(compressed);
-    
+
     return compressed;
   }
-  
+
   static async restoreFromBackup(backupData: string): Promise<void> {
     const decompressed = await decompress(backupData);
     const data = JSON.parse(decompressed);
-    
+
     // Validate backup integrity
     if (!this.validateBackup(data)) {
-      throw new Error('Invalid backup data');
+      throw new Error("Invalid backup data");
     }
-    
+
     // Restore data with transaction
     await db.transaction(async (tx) => {
       await this.restoreSleepProfiles(tx, data.data.sleepProfiles);
@@ -839,6 +880,7 @@ export class MobileBackupService {
 ```
 
 #### Backend Data Backup
+
 ```bash
 #!/bin/bash
 # database-backup.sh
@@ -871,17 +913,18 @@ echo "Database backup completed - $(date)"
 ### Data Retention
 
 #### Automated Data Cleanup
+
 ```sql
 -- Data retention queries
 -- Clean up old sync logs (keep 30 days)
 DELETE FROM sync_log WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 
 -- Archive old sleep sessions (keep 2 years, archive older)
-INSERT INTO sleep_sessions_archive 
-SELECT * FROM sleep_sessions 
+INSERT INTO sleep_sessions_archive
+SELECT * FROM sleep_sessions
 WHERE sleep_date < DATE_SUB(NOW(), INTERVAL 2 YEAR);
 
-DELETE FROM sleep_sessions 
+DELETE FROM sleep_sessions
 WHERE sleep_date < DATE_SUB(NOW(), INTERVAL 2 YEAR);
 
 -- Clean up expired tokens
@@ -896,6 +939,7 @@ DELETE FROM notification_log WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)
 ### Deployment Checklist
 
 #### Pre-Deployment
+
 ```bash
 #!/bin/bash
 # pre-deployment-checklist.sh
@@ -931,6 +975,7 @@ echo "Pre-deployment checklist completed"
 ```
 
 #### Post-Deployment
+
 ```bash
 #!/bin/bash
 # post-deployment-verification.sh
@@ -970,6 +1015,7 @@ echo "Post-deployment verification completed"
 ### Rollback Procedures
 
 #### Emergency Rollback
+
 ```bash
 #!/bin/bash
 # emergency-rollback.sh
@@ -1008,21 +1054,24 @@ echo "Emergency rollback completed"
 ## Contact Information
 
 ### On-Call Rotation
+
 - **Primary**: [On-call engineer]
-- **Secondary**: [Backup engineer]  
+- **Secondary**: [Backup engineer]
 - **Escalation**: [Technical Lead]
 
 ### External Contacts
+
 - **PlanetScale Support**: [Support contact]
 - **Clerk Support**: [Support contact]
 - **Expo Support**: [Support contact]
 
 ### Communication Channels
+
 - **Incidents**: #incidents (Slack)
 - **Alerts**: #alerts (Slack)
 - **General**: #engineering (Slack)
 
 ---
 
-*Last Updated: [Current Date]*  
-*Next Review: [Review Date]*
+_Last Updated: [Current Date]_  
+_Next Review: [Review Date]_

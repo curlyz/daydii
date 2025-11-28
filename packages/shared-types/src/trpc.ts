@@ -1,6 +1,6 @@
 /**
  * Shared tRPC Types for Backend and Mobile App
- * 
+ *
  * This file provides TypeScript type definitions for tRPC router.
  * The AppRouter type is defined as a flexible interface that can accommodate
  * the actual backend router structure.
@@ -13,7 +13,7 @@ export interface AppRouter {
 }
 
 // Re-export tRPC utilities for type inference
-export type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
+export type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 // Common types used across both backend and mobile
 export interface SyncStatus {

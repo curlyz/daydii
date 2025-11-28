@@ -1,7 +1,7 @@
 name: 🐛 Bug Report
 description: Report a bug to help us improve Daydii
 title: "🐛 [BUG]: "
-labels: 
+labels:
   - "bug"
   - "needs-triage"
 
@@ -10,9 +10,9 @@ body:
     attributes:
       value: |
         ## 🐛 Bug Report
-        
+
         Thank you for taking the time to report a bug! Please fill out this form to help us understand and reproduce the issue.
-        
+
         **Before submitting:**
         - [ ] Search existing issues to avoid duplicates
         - [ ] Test on the latest version

@@ -1,7 +1,7 @@
 name: ✨ Feature Request
 description: Suggest a new feature or enhancement for Daydii
 title: "✨ [FEATURE]: "
-labels: 
+labels:
   - "enhancement"
   - "needs-triage"
 
@@ -10,9 +10,9 @@ body:
     attributes:
       value: |
         ## ✨ Feature Request
-        
+
         Thank you for suggesting a new feature! Please provide detailed information to help us understand your request.
-        
+
         **Before submitting:**
         - [ ] Search existing issues to avoid duplicates
         - [ ] Consider if this aligns with Daydii's wellness focus

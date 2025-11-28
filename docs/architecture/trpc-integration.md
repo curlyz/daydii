@@ -3,6 +3,7 @@
 **Complete guide for proper tRPC TypeScript integration in monorepo architecture**
 
 ## Table of Contents
+
 - [Overview](#overview)
 - [Monorepo Type Sharing](#monorepo-type-sharing)
 - [Backend Setup](#backend-setup)
@@ -16,6 +17,7 @@
 This document outlines the **correct** way to implement tRPC type safety in Daydii's monorepo structure, eliminating the need for `@ts-ignore` hacks and ensuring end-to-end type safety.
 
 ### Current Architecture
+
 ```
 daydii/
 ├── apps/
@@ -26,6 +28,7 @@ daydii/
 ```
 
 ### Simple Feature Classification
+
 - **📱 Offline-First (SQLite)**: Sleep, habits, alarms, settings
 - **🌐 Online-Only (tRPC)**: Sports community, AI insights, social features
 - **🚫 No Hybrid States**: Clear separation, no complex sync
@@ -35,15 +38,17 @@ daydii/
 ### The Correct Pattern
 
 **✅ DO THIS:**
+
 ```typescript
 // Backend: export the AppRouter type
 export type AppRouter = typeof appRouter;
 
 // Frontend: import the type only
-import type { AppRouter } from '@daydii/shared-types';
+import type { AppRouter } from "@daydii/shared-types";
 ```
 
 **❌ NEVER DO THIS:**
+
 ```typescript
 // @ts-ignore - Temporary fix for tRPC router naming conflicts
 export const trpc = createTRPCReact<AppRouter>();
@@ -59,13 +64,14 @@ export const trpc = createTRPCReact<AppRouter>();
 ## Backend Setup
 
 ### 1. Router Definition
+
 ```typescript
 // apps/backend/src/trpc/router.ts
-import { router } from './index';
-import { userRouter } from './routers/user';
-import { sportsRouter } from './routers/sports';
-import { sleepRouter } from './routers/sleep';
-import { habitsRouter } from './routers/habits';
+import { router } from "./index";
+import { userRouter } from "./routers/user";
+import { sportsRouter } from "./routers/sports";
+import { sleepRouter } from "./routers/sleep";
+import { habitsRouter } from "./routers/habits";
 
 export const appRouter = router({
   user: userRouter,
@@ -79,11 +85,12 @@ export type AppRouter = typeof appRouter;
 ```
 
 ### 2. Actual Shared Types Package
+
 ```typescript
 // packages/shared-types/src/trpc.ts - Current implementation
 /**
  * Shared tRPC Types for Backend and Mobile App
- * 
+ *
  * This file provides TypeScript type definitions for tRPC router.
  * The AppRouter type is defined as a flexible interface that can accommodate
  * the actual backend router structure.
@@ -96,7 +103,7 @@ export interface AppRouter {
 }
 
 // Re-export tRPC utilities for type inference
-export type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
+export type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 // Common types used across both backend and mobile
 export interface SyncStatus {
@@ -121,13 +128,14 @@ export interface ConnectionState {
 ```
 
 ### Actual Backend Router Structure
+
 ```typescript
 // apps/backend/src/trpc/index.ts - Current implementation
-import { router, publicProcedure, TRPCError } from './setup.js';
-import { habitsRouter } from './routers/habits.js';
-import { userRouter } from './routers/user.js';
-import { sportsRouter } from './routers/sports.js';
-import { sleepRouter } from './routers/sleep.js';
+import { router, publicProcedure, TRPCError } from "./setup.js";
+import { habitsRouter } from "./routers/habits.js";
+import { userRouter } from "./routers/user.js";
+import { sportsRouter } from "./routers/sports.js";
+import { sleepRouter } from "./routers/sleep.js";
 
 // Main application router
 export const appRouter = router({
@@ -139,9 +147,9 @@ export const appRouter = router({
   // Health check procedure
   health: publicProcedure.query(async ({ ctx }) => {
     return {
-      status: 'healthy',
+      status: "healthy",
       timestamp: new Date().toISOString(),
-      database: { status: 'connected' },
+      database: { status: "connected" },
       requestId: ctx.requestId,
     };
   }),
@@ -151,21 +159,23 @@ export type AppRouter = typeof appRouter;
 ```
 
 ### 3. Index Export
+
 ```typescript
 // packages/shared-types/index.ts
-export * from './src/trpc';
+export * from "./src/trpc";
 ```
 
 ## Frontend Setup
 
 ### 1. tRPC Client Configuration
+
 ```typescript
 // apps/mobile/src/lib/trpc.ts
-import { createTRPCReact } from '@trpc/react-query';
-import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
-import { QueryClient } from '@tanstack/react-query';
-import superjson from 'superjson';
-import type { AppRouter } from '@daydii/shared-types';
+import { createTRPCReact } from "@trpc/react-query";
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
+import { QueryClient } from "@tanstack/react-query";
+import superjson from "superjson";
+import type { AppRouter } from "@daydii/shared-types";
 
 // Create React hooks (NO @ts-ignore needed)
 export const trpc = createTRPCReact<AppRouter>();
@@ -183,7 +193,7 @@ export const queryClient = new QueryClient({
 // Create tRPC client
 export function useTRPCClient() {
   const { getToken } = useAuth();
-  
+
   return trpc.createClient({
     transformer: superjson,
     links: [
@@ -216,6 +226,7 @@ export async function createServerClient() {
 ```
 
 ### 2. Provider Setup
+
 ```typescript
 // apps/mobile/src/providers/TRPCProvider.tsx
 import React, { ReactNode, useEffect } from 'react';
@@ -240,7 +251,7 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
       console.error('🚨 Global tRPC error:', error);
 
       const trpcError = error as TRPCClientError<AppRouter>;
-      
+
       if (trpcError?.data) {
         analytics.track('trpc_error', {
           error: trpcError.message || 'Unknown error',
@@ -275,10 +286,11 @@ export function TRPCProvider({ children }: TRPCProviderProps) {
 ```
 
 ### 3. Simple API Service (Fixed)
+
 ```typescript
 // apps/mobile/src/services/api/SimpleAPI.service.ts
-import { trpc } from '@/lib/trpc';
-import { analytics } from '@/services/analytics';
+import { trpc } from "@/lib/trpc";
+import { analytics } from "@/services/analytics";
 
 // Simple hook for sports clubs (online-only feature)
 export function useSportsClubs() {
@@ -286,7 +298,7 @@ export function useSportsClubs() {
     limit: 20,
     offset: 0,
   });
-  
+
   const joinClubMutation = trpc.sports.clubs.join.useMutation();
 
   return {
@@ -294,17 +306,17 @@ export function useSportsClubs() {
     isLoading: clubsQuery.isLoading,
     error: clubsQuery.error,
     joinClub: (clubId: string, membershipData = {}) => {
-      analytics.track('club_join_attempt', { clubId });
-      return joinClubMutation.mutate({ 
-        clubId, 
+      analytics.track("club_join_attempt", { clubId });
+      return joinClubMutation.mutate({
+        clubId,
         membershipData: {
-          introduction: '',
-          skillLevel: 'beginner' as const,
+          introduction: "",
+          skillLevel: "beginner" as const,
           availability: [],
-          goals: '',
-          experience: '',
-          ...membershipData
-        }
+          goals: "",
+          experience: "",
+          ...membershipData,
+        },
       });
     },
   };
@@ -313,11 +325,11 @@ export function useSportsClubs() {
 // Simple hook for creating clubs (online-only)
 export function useCreateClub() {
   return trpc.sports.clubs.create.useMutation({
-    onSuccess: data => {
-      analytics.track('club_created', { clubId: data.data?.club?.id });
+    onSuccess: (data) => {
+      analytics.track("club_created", { clubId: data.data?.club?.id });
     },
-    onError: error => {
-      analytics.track('club_create_error', { error: error.message });
+    onError: (error) => {
+      analytics.track("club_create_error", { error: error.message });
     },
   });
 }
@@ -329,6 +341,7 @@ export function useCreateClub() {
 
 **Cause**: Package not properly referenced in workspace
 **Solution**:
+
 ```json
 // apps/mobile/package.json
 {
@@ -342,18 +355,20 @@ export function useCreateClub() {
 
 **Cause**: Circular dependency or path alias issues
 **Solution**:
+
 ```typescript
 // Use relative imports, not path aliases for cross-package imports
-import type { AppRouter } from '../../../backend/src/trpc/router';
+import type { AppRouter } from "../../../backend/src/trpc/router";
 
 // OR use properly configured workspace packages
-import type { AppRouter } from '@daydii/shared-types';
+import type { AppRouter } from "@daydii/shared-types";
 ```
 
 ### Issue 3: TypeScript can't find type definitions
 
 **Cause**: Missing project references
 **Solution**:
+
 ```json
 // apps/mobile/tsconfig.json
 {
@@ -377,20 +392,22 @@ import type { AppRouter } from '@daydii/shared-types';
 ## Type Inference Patterns
 
 ### Extract Input/Output Types
+
 ```typescript
-import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
-import type { AppRouter } from '@daydii/shared-types';
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@daydii/shared-types";
 
 type RouterInput = inferRouterInputs<AppRouter>;
 type RouterOutput = inferRouterOutputs<AppRouter>;
 
 // Extract specific route types
-type SportsClubInput = RouterInput['sports']['clubs']['create'];
-type SportsClubOutput = RouterOutput['sports']['clubs']['search'];
-type UserProfile = RouterOutput['user']['profile'];
+type SportsClubInput = RouterInput["sports"]["clubs"]["create"];
+type SportsClubOutput = RouterOutput["sports"]["clubs"]["search"];
+type UserProfile = RouterOutput["user"]["profile"];
 ```
 
 ### Component Type Safety
+
 ```typescript
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '@daydii/shared-types';
@@ -419,15 +436,17 @@ export function ClubCard({ club, onJoin }: ClubCardProps) {
 ## Best Practices
 
 ### 1. Import Types Only
+
 ```typescript
 // ✅ Correct - imports only types
-import type { AppRouter } from '@daydii/shared-types';
+import type { AppRouter } from "@daydii/shared-types";
 
 // ❌ Wrong - imports implementation
-import { AppRouter } from '@daydii/shared-types';
+import { AppRouter } from "@daydii/shared-types";
 ```
 
 ### 2. Single Source of Truth
+
 ```typescript
 // ✅ Router defined once in backend
 export const appRouter = router({ ... });
@@ -438,6 +457,7 @@ export type { AppRouter } from '../../apps/backend/src/trpc/router';
 ```
 
 ### 3. No @ts-ignore for Types
+
 ```typescript
 // ✅ Correct - proper type import
 export const trpc = createTRPCReact<AppRouter>();
@@ -448,13 +468,11 @@ export const trpc = createTRPCReact<AppRouter>();
 ```
 
 ### 4. Workspace Package Configuration
+
 ```json
 // Root package.json
 {
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ]
+  "workspaces": ["apps/*", "packages/*"]
 }
 ```
 
@@ -475,6 +493,7 @@ export const trpc = createTRPCReact<AppRouter>();
 ```
 
 ### 5. Error Handling Patterns
+
 ```typescript
 // Type-safe error handling
 const { data, error, isLoading } = trpc.sports.clubs.search.useQuery();

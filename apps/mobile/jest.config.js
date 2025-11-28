@@ -30,6 +30,9 @@ export default {
     '^@/utils/(.*)$': '<rootDir>/src/utils/$1',
     '^@/assets/(.*)$': '<rootDir>/src/assets/$1',
     '^@/db/(.*)$': '<rootDir>/src/db/$1',
+    // Mock binary assets (audio, images, videos) - return string path
+    '\\.(wav|mp3|mp4|avi|mov|m4a|aac|ogg|flac|png|jpg|jpeg|gif|svg|bmp|webp)$':
+      '<rootDir>/src/__mocks__/mockAsset.js',
   },
 
   // Setup files

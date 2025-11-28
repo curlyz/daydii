@@ -480,6 +480,68 @@ jest.mock('expo-notifications', () => ({
   addNotificationResponseReceivedListener: jest.fn(() => ({
     remove: jest.fn(),
   })),
+  setNotificationCategoryAsync: jest.fn(() => Promise.resolve()),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
+  AndroidImportance: {
+    DEFAULT: 3,
+    HIGH: 4,
+    LOW: 2,
+    MAX: 5,
+    MIN: 1,
+  },
+  AndroidNotificationPriority: {
+    DEFAULT: 0,
+    HIGH: 1,
+    LOW: -1,
+    MAX: 2,
+    MIN: -2,
+  },
+}));
+
+// Mock Expo Task Manager
+jest.mock('expo-task-manager', () => ({
+  defineTask: jest.fn(),
+  isTaskDefined: jest.fn(() => false),
+  unregisterTaskAsync: jest.fn(() => Promise.resolve()),
+  getRegisteredTasksAsync: jest.fn(() => Promise.resolve([])),
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+  getTaskOptionsAsync: jest.fn(() => Promise.resolve({})),
+}));
+
+// Mock Expo File System
+jest.mock('expo-file-system', () => ({
+  documentDirectory: 'file:///mock/document/',
+  cacheDirectory: 'file:///mock/cache/',
+  bundleDirectory: 'file:///mock/bundle/',
+  getInfoAsync: jest.fn(() =>
+    Promise.resolve({ exists: true, isDirectory: false, size: 1024 })
+  ),
+  readAsStringAsync: jest.fn(() => Promise.resolve('mock file content')),
+  writeAsStringAsync: jest.fn(() => Promise.resolve()),
+  deleteAsync: jest.fn(() => Promise.resolve()),
+  moveAsync: jest.fn(() => Promise.resolve()),
+  copyAsync: jest.fn(() => Promise.resolve()),
+  makeDirectoryAsync: jest.fn(() => Promise.resolve()),
+  readDirectoryAsync: jest.fn(() => Promise.resolve([])),
+  downloadAsync: jest.fn(() =>
+    Promise.resolve({
+      uri: 'file:///mock/downloaded',
+      status: 200,
+      headers: {},
+    })
+  ),
+  createDownloadResumable: jest.fn(() => ({
+    downloadAsync: jest.fn(() =>
+      Promise.resolve({
+        uri: 'file:///mock/downloaded',
+        status: 200,
+        headers: {},
+      })
+    ),
+    pauseAsync: jest.fn(() => Promise.resolve()),
+    resumeAsync: jest.fn(() => Promise.resolve()),
+    savable: jest.fn(() => ({})),
+  })),
 }));
 
 // Mock React Native DateTimePicker

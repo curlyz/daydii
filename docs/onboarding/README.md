@@ -19,6 +19,7 @@ Welcome to the Daydii development team! This guide will help you get set up and 
 ### What is Daydii?
 
 Daydii is a comprehensive wellness platform that combines:
+
 - **Smart Sleep Tracking** with AI-powered alarms
 - **Habit Building** with streak tracking and analytics
 - **Focus Sessions** with customizable timers and ambient sounds
@@ -36,21 +37,21 @@ graph TB
         Reanimated[React Native Reanimated 3.x]
         SQLite[SQLite + Drizzle ORM]
     end
-    
+
     subgraph "Backend"
         Hono[Hono Framework]
         tRPC[tRPC API Layer]
         PlanetScale[PlanetScale MySQL]
         Redis[Upstash Redis]
     end
-    
+
     subgraph "Services"
         Clerk[Clerk Auth]
         PostHog[PostHog Analytics]
         Pusher[Pusher Realtime]
         R2[Cloudflare R2 Storage]
     end
-    
+
     RN --> Hono
     Hono --> PlanetScale
     Hono --> Redis
@@ -71,6 +72,7 @@ graph TB
 ### Required Software
 
 #### Node.js & Package Manager
+
 ```bash
 # Install Node.js 20.x LTS
 curl -fsSL https://fnm.vercel.app/install | bash
@@ -87,6 +89,7 @@ yarn --version  # Should be 1.22.22
 ```
 
 #### Mobile Development Tools
+
 ```bash
 # Install Expo CLI
 npm install -g @expo/cli@latest
@@ -109,6 +112,7 @@ export PATH=$PATH:$ANDROID_HOME/platform-tools
 ```
 
 #### Development Environment
+
 ```bash
 # Install VSCode (recommended)
 # Download from https://code.visualstudio.com/
@@ -130,7 +134,7 @@ Install these VSCode extensions for the best development experience:
   "recommendations": [
     "ms-vscode.vscode-typescript-next",
     "bradlc.vscode-tailwindcss",
-    "esbenp.prettier-vscode", 
+    "esbenp.prettier-vscode",
     "dbaeumer.vscode-eslint",
     "ms-vscode.vscode-json",
     "expo.vscode-expo-tools",
@@ -144,6 +148,7 @@ Install these VSCode extensions for the best development experience:
 ### Accounts & Access
 
 You'll need access to:
+
 - **GitHub**: Daydii repository access
 - **Clerk**: Authentication service (development environment)
 - **PostHog**: Analytics dashboard (read access)
@@ -181,6 +186,7 @@ yarn type-check
 ### 3. Environment Configuration
 
 #### Mobile App Environment
+
 ```bash
 cd apps/mobile
 
@@ -192,6 +198,7 @@ nano .env.local
 ```
 
 Required environment variables:
+
 ```bash
 # .env.local
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_clerk_key
@@ -201,10 +208,11 @@ EXPO_PUBLIC_ENVIRONMENT=development
 ```
 
 #### Backend Environment (if running locally)
+
 ```bash
 cd apps/backend
 
-# Copy environment template  
+# Copy environment template
 cp .env.example .env.local
 
 # Edit with your values
@@ -214,6 +222,7 @@ nano .env.local
 ### 4. Start Development Servers
 
 #### Terminal 1: Mobile App
+
 ```bash
 cd apps/mobile
 yarn start
@@ -223,6 +232,7 @@ yarn start
 ```
 
 #### Terminal 2: Backend (Optional - for local development)
+
 ```bash
 cd apps/backend
 yarn dev
@@ -233,13 +243,14 @@ yarn dev
 ### 5. Verify Setup
 
 #### Health Checks
+
 ```bash
 # Mobile app health check
 cd apps/mobile
 yarn quality-check  # Should pass all checks
 
 # Backend health check (if running locally)
-cd apps/backend  
+cd apps/backend
 yarn lint && yarn type-check  # Should pass
 
 # Full project health check
@@ -247,6 +258,7 @@ yarn build  # Should build successfully
 ```
 
 #### Test Mobile App
+
 1. Open Expo Go app on your phone
 2. Scan QR code from terminal
 3. App should load with auth screen
@@ -290,6 +302,7 @@ daydii/
 ### Key Architecture Patterns
 
 #### 1. Glass Morphism Design System
+
 All UI components follow the Glass design pattern:
 
 ```typescript
@@ -306,17 +319,18 @@ import { GlassButton } from '@/components';
 ```
 
 #### 2. Offline-First Data Architecture
+
 ```typescript
 // Database operations are local-first
-import { useAlarms } from '@/db/hooks/useAlarms';
+import { useAlarms } from "@/db/hooks/useAlarms";
 
 function AlarmScreen() {
   const { alarms, createAlarm, loading } = useAlarms(userId);
-  
+
   const handleCreateAlarm = async (alarmData) => {
     // Immediately updates local SQLite database
     const newAlarm = await createAlarm(alarmData);
-    
+
     // Background sync handles server synchronization
     // User doesn't wait for network requests
   };
@@ -324,17 +338,18 @@ function AlarmScreen() {
 ```
 
 #### 3. Type-Safe API Layer
+
 ```typescript
 // tRPC provides end-to-end type safety
-import { trpc } from '@/lib/trpc';
+import { trpc } from "@/lib/trpc";
 
 function SportsScreen() {
   const { data: clubs, isLoading } = trpc.sports.getNearbyClubs.useQuery({
     lat: userLocation.lat,
     lng: userLocation.lng,
-    radius: 10
+    radius: 10,
   });
-  
+
   // TypeScript knows exact shape of 'clubs' data
   // No manual type definitions needed
 }
@@ -343,33 +358,39 @@ function SportsScreen() {
 ### Development Principles
 
 #### 1. Animation-First Development
+
 ```typescript
 // ✅ CORRECT: Use React Native Reanimated
-import { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 
 const scale = useSharedValue(1);
 
 const animatedStyle = useAnimatedStyle(() => ({
-  transform: [{ scale: scale.value }]
+  transform: [{ scale: scale.value }],
 }));
 
 // ❌ WRONG: Legacy Animated API is banned
-import { Animated } from 'react-native'; // ESLint error
+import { Animated } from "react-native"; // ESLint error
 ```
 
 #### 2. Context-Driven State Management
+
 ```typescript
 // Most app state is managed through React contexts
-import { useBackground } from '@/contexts/Background.context';
-import { useNavigation } from '@/contexts/NavigationPreferences.context';
+import { useBackground } from "@/contexts/Background.context";
+import { useNavigation } from "@/contexts/NavigationPreferences.context";
 
 function Screen() {
   const { setGradient } = useBackground();
   const { setCurrentScreen } = useNavigation();
-  
+
   useEffect(() => {
-    setGradient('sleep'); // Updates living gradient background
-    setCurrentScreen('sleep'); // Updates navigation state
+    setGradient("sleep"); // Updates living gradient background
+    setCurrentScreen("sleep"); // Updates navigation state
   }, []);
 }
 ```
@@ -379,6 +400,7 @@ function Screen() {
 ### 1. Git Workflow
 
 #### Branch Naming Convention
+
 ```bash
 # Feature branches
 git checkout -b feature/sleep-analytics-dashboard
@@ -393,6 +415,7 @@ git checkout -b docs/api-documentation-update
 ```
 
 #### Commit Message Format
+
 ```bash
 # Use conventional commit format
 git commit -m "feat(sleep): add smart alarm calculation logic"
@@ -404,6 +427,7 @@ git commit -m "refactor(database): optimize query performance"
 ### 2. Development Process
 
 #### Daily Development Cycle
+
 ```bash
 # 1. Start your day
 git checkout main
@@ -429,6 +453,7 @@ git push origin feature/your-feature-name
 ```
 
 #### Pre-Commit Checklist
+
 ```bash
 # Always run before committing
 cd apps/mobile
@@ -446,14 +471,16 @@ yarn start
 ### 3. Code Review Process
 
 #### PR Requirements
+
 - [ ] All quality checks pass (`yarn quality-check`)
 - [ ] No TypeScript errors
-- [ ] No ESLint violations  
+- [ ] No ESLint violations
 - [ ] Animation performance verified (60fps)
 - [ ] Offline functionality tested
 - [ ] Documentation updated if needed
 
 #### Review Checklist
+
 - **Functionality**: Does the code work as intended?
 - **Performance**: Are animations smooth? Queries optimized?
 - **Security**: No sensitive data exposed? Input validation?
@@ -465,6 +492,7 @@ yarn start
 ### TypeScript Standards
 
 #### Type Safety Requirements
+
 ```typescript
 // ✅ GOOD: Explicit types for props
 interface AlarmCardProps {
@@ -474,35 +502,40 @@ interface AlarmCardProps {
 }
 
 // ✅ GOOD: Type-safe database operations
-const createAlarm = async (data: CreateSmartAlarmInput): Promise<SmartAlarm> => {
+const createAlarm = async (
+  data: CreateSmartAlarmInput,
+): Promise<SmartAlarm> => {
   return db.insert(smartAlarms).values(data).returning();
 };
 
 // ❌ BAD: Using 'any' type
-const handleData = (data: any) => { // ESLint error
+const handleData = (data: any) => {
+  // ESLint error
   // ...
 };
 ```
 
 #### Import Organization
+
 ```typescript
 // 1. React and React Native imports
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet } from "react-native";
 
 // 2. Third-party libraries
-import { useSharedValue, withSpring } from 'react-native-reanimated';
-import { useAuth } from '@clerk/clerk-expo';
+import { useSharedValue, withSpring } from "react-native-reanimated";
+import { useAuth } from "@clerk/clerk-expo";
 
 // 3. Internal imports (using path mapping)
-import { useBackground } from '@/contexts/Background.context';
-import { GlassButton, GlassCard } from '@/components';
-import { analytics } from '@/services/analytics';
+import { useBackground } from "@/contexts/Background.context";
+import { GlassButton, GlassCard } from "@/components";
+import { analytics } from "@/services/analytics";
 ```
 
 ### Component Standards
 
 #### Glass Component Pattern
+
 ```typescript
 // All UI components should follow Glass design system
 import React from 'react';
@@ -517,7 +550,7 @@ interface GlassCardProps {
 
 export default function GlassCard({ children, style, blur = true }: GlassCardProps) {
   const colors = useUIColors();
-  
+
   return (
     <View style={[styles.container, { backgroundColor: colors.glass }, style]}>
       {children}
@@ -536,10 +569,11 @@ const styles = StyleSheet.create({
 ```
 
 #### Hook Pattern
+
 ```typescript
 // Custom hooks for business logic
-import { useState, useEffect, useCallback } from 'react';
-import { getUserAlarms, createAlarm } from '@/db/services/Alarm.service';
+import { useState, useEffect, useCallback } from "react";
+import { getUserAlarms, createAlarm } from "@/db/services/Alarm.service";
 
 export function useAlarms(userId: string) {
   const [alarms, setAlarms] = useState<SmartAlarm[]>([]);
@@ -553,7 +587,7 @@ export function useAlarms(userId: string) {
       const result = await getUserAlarms(userId);
       setAlarms(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setLoading(false);
     }
@@ -561,7 +595,7 @@ export function useAlarms(userId: string) {
 
   const createNewAlarm = useCallback(async (alarmData: CreateAlarmInput) => {
     const newAlarm = await createAlarm(alarmData);
-    setAlarms(prev => [newAlarm, ...prev]);
+    setAlarms((prev) => [newAlarm, ...prev]);
     return newAlarm;
   }, []);
 
@@ -574,7 +608,7 @@ export function useAlarms(userId: string) {
     loading,
     error,
     createAlarm: createNewAlarm,
-    refresh: loadAlarms
+    refresh: loadAlarms,
   };
 }
 ```
@@ -582,20 +616,30 @@ export function useAlarms(userId: string) {
 ### Database Standards
 
 #### Drizzle ORM Patterns
+
 ```typescript
 // Schema definition
-export const smartAlarms = sqliteTable('smart_alarms', {
-  id: text('id').primaryKey().$defaultFn(() => nanoid()),
-  userId: text('user_id').notNull(),
-  targetWakeTime: text('target_wake_time').notNull(),
-  isActive: integer('is_active', { mode: 'boolean' }).default(true),
-  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+export const smartAlarms = sqliteTable("smart_alarms", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  userId: text("user_id").notNull(),
+  targetWakeTime: text("target_wake_time").notNull(),
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
 });
 
 // Service layer
-export async function getUserSmartAlarms(userId: string): Promise<SmartAlarm[]> {
-  return db.select()
+export async function getUserSmartAlarms(
+  userId: string,
+): Promise<SmartAlarm[]> {
+  return db
+    .select()
     .from(smartAlarms)
     .where(eq(smartAlarms.userId, userId))
     .orderBy(desc(smartAlarms.createdAt));
@@ -604,12 +648,12 @@ export async function getUserSmartAlarms(userId: string): Promise<SmartAlarm[]> 
 // Hook usage
 export function useSmartAlarms(userId: string) {
   const [alarms, setAlarms] = useState<SmartAlarm[]>([]);
-  
+
   const loadAlarms = useCallback(async () => {
     const result = await getUserSmartAlarms(userId);
     setAlarms(result);
   }, [userId]);
-  
+
   // ... rest of hook implementation
 }
 ```
@@ -617,8 +661,9 @@ export function useSmartAlarms(userId: string) {
 ## Testing Strategy
 
 ### Testing Philosophy
+
 - **Unit Tests**: Critical business logic and utilities
-- **Integration Tests**: Database operations and API integrations  
+- **Integration Tests**: Database operations and API integrations
 - **E2E Tests**: Critical user journeys
 - **Manual Testing**: UI/UX and platform-specific behavior
 
@@ -642,6 +687,7 @@ yarn start
 ### Testing Checklist
 
 #### Before Committing
+
 - [ ] App starts without errors
 - [ ] Authentication works
 - [ ] Core features functional
@@ -651,11 +697,12 @@ yarn start
 - [ ] Type checking passes
 
 #### Device Testing
+
 ```bash
 # iOS Simulator
 yarn ios
 
-# Android Emulator  
+# Android Emulator
 yarn android
 
 # Physical Device (recommended)
@@ -667,6 +714,7 @@ yarn android
 ### Development Builds
 
 #### EAS Development Builds
+
 ```bash
 # Build development version for testing
 cd apps/mobile
@@ -674,7 +722,7 @@ cd apps/mobile
 # iOS development build
 eas build --platform ios --profile development
 
-# Android development build  
+# Android development build
 eas build --platform android --profile development
 
 # Build for both platforms
@@ -682,6 +730,7 @@ eas build --platform all --profile development
 ```
 
 #### Local Development Builds
+
 ```bash
 # Local iOS build (requires Xcode)
 eas build --platform ios --profile development --local
@@ -704,6 +753,7 @@ Production deployments are handled by the CI/CD pipeline:
 ### Deployment Checklist
 
 #### Pre-Deployment
+
 - [ ] All tests pass
 - [ ] Performance benchmarks met
 - [ ] Security scans clean
@@ -711,6 +761,7 @@ Production deployments are handled by the CI/CD pipeline:
 - [ ] Database migrations tested
 
 #### Post-Deployment
+
 - [ ] Health checks pass
 - [ ] Error rates normal
 - [ ] Performance metrics stable
@@ -721,6 +772,7 @@ Production deployments are handled by the CI/CD pipeline:
 ### Documentation
 
 #### Internal Documentation
+
 - [Project Overview](../../README.md)
 - [Architecture Guide](../architecture/README.md)
 - [API Documentation](../api/README.md)
@@ -728,6 +780,7 @@ Production deployments are handled by the CI/CD pipeline:
 - [Operations Guide](../operations/README.md)
 
 #### External Resources
+
 - [React Native Documentation](https://reactnative.dev/docs/getting-started)
 - [Expo Documentation](https://docs.expo.dev/)
 - [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/)
@@ -738,12 +791,14 @@ Production deployments are handled by the CI/CD pipeline:
 ### Team Contacts
 
 #### Development Team
+
 - **Technical Lead**: [Name] - [email]
 - **Senior Developer**: [Name] - [email]
 - **Mobile Developer**: [Name] - [email]
 - **Backend Developer**: [Name] - [email]
 
 #### Support Channels
+
 - **General Questions**: #engineering (Slack)
 - **Technical Issues**: #tech-support (Slack)
 - **Code Reviews**: GitHub PR reviews
@@ -752,6 +807,7 @@ Production deployments are handled by the CI/CD pipeline:
 ### Learning Path
 
 #### Week 1: Setup & Basics
+
 - [ ] Complete environment setup
 - [ ] Read architecture documentation
 - [ ] Run app locally and explore features
@@ -759,6 +815,7 @@ Production deployments are handled by the CI/CD pipeline:
 - [ ] Complete first code review
 
 #### Week 2: Core Features
+
 - [ ] Study database schema and services
 - [ ] Implement a simple CRUD feature
 - [ ] Learn animation patterns
@@ -766,6 +823,7 @@ Production deployments are handled by the CI/CD pipeline:
 - [ ] Write your first comprehensive feature
 
 #### Week 3: Advanced Topics
+
 - [ ] Study backend integration patterns
 - [ ] Learn performance optimization techniques
 - [ ] Understand security patterns
@@ -773,8 +831,9 @@ Production deployments are handled by the CI/CD pipeline:
 - [ ] Mentor newer team members
 
 #### Month 1 Goals
+
 - [ ] Independent feature development
-- [ ] Code review participation  
+- [ ] Code review participation
 - [ ] Architecture decision contributions
 - [ ] Process improvement suggestions
 
@@ -795,5 +854,5 @@ You're now equipped with everything you need to be productive on the Daydii deve
 
 ---
 
-*Last Updated: [Current Date]*  
-*Next Review: [Review Date]*
+_Last Updated: [Current Date]_  
+_Next Review: [Review Date]_

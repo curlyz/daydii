@@ -10,6 +10,7 @@
 Daydii is a wellness application that tracks sleep patterns, habits, and sports activities. Users expect the app to work reliably even with poor network connectivity, as wellness tracking often occurs in locations with limited internet access (bedrooms, gyms, outdoor activities).
 
 Key requirements:
+
 - **Offline functionality**: Core features must work without internet
 - **Real-time responsiveness**: Immediate UI updates for user actions
 - **Data reliability**: No data loss during network failures
@@ -17,12 +18,14 @@ Key requirements:
 - **Cross-device sync**: Data available across user's devices
 
 User research revealed:
+
 - 67% of users access the app in low-connectivity environments
 - 89% expect immediate response when logging habits or sleep data
 - 45% of users abandon apps that require internet for basic functionality
 - Sleep tracking occurs primarily in airplane mode or poor signal areas
 
 Technical challenges:
+
 - Complex relational data (sleep sessions, habits, sports activities)
 - Real-time analytics and trend calculations
 - Conflict resolution for concurrent edits across devices
@@ -33,6 +36,7 @@ Technical challenges:
 **Adopt SQLite as the primary data store with offline-first architecture using Drizzle ORM.**
 
 Core principles:
+
 1. **SQLite as single source of truth** for mobile app state
 2. **Offline-first design** - all features work without network
 3. **Background synchronization** when connectivity is available
@@ -40,6 +44,7 @@ Core principles:
 5. **Type-safe database operations** through Drizzle ORM
 
 Architecture components:
+
 - **Local SQLite database** for all app data
 - **Drizzle ORM** for type-safe queries and migrations
 - **Background sync service** for server synchronization
@@ -51,18 +56,21 @@ Architecture components:
 ### Positive Consequences
 
 **User Experience:**
+
 - **Instant responsiveness**: All UI interactions are immediate (no loading states)
 - **Offline reliability**: Core features work in airplane mode
 - **Data durability**: No data loss during network failures
 - **Battery efficiency**: Reduced network requests save battery life
 
 **Performance Benefits:**
+
 - **Fast queries**: Local SQLite queries < 5ms for typical operations
 - **Efficient joins**: Complex analytics calculated locally
 - **Minimal network usage**: Only sync deltas, not full datasets
 - **Reduced server load**: Most operations don't hit the server
 
 **Development Experience:**
+
 - **Type safety**: Drizzle ORM provides full TypeScript types
 - **Simple data flow**: Single source of truth eliminates state synchronization bugs
 - **Easy testing**: Local database simplifies unit and integration tests
@@ -71,17 +79,20 @@ Architecture components:
 ### Negative Consequences
 
 **Implementation Complexity:**
+
 - **Sync logic complexity**: Background synchronization requires careful conflict handling
 - **Storage management**: Need to manage local database size and cleanup
 - **Schema evolution**: Database migrations must be backward compatible
 - **Platform differences**: SQLite behavior varies slightly between iOS/Android
 
 **Resource Usage:**
+
 - **Storage requirements**: Local database can grow large with historical data
 - **Memory usage**: Query results cached in memory for performance
 - **Initial sync time**: First-time app launch requires full data download
 
 **Technical Constraints:**
+
 - **Query limitations**: Complex analytics may require multiple queries
 - **Blob storage**: Large files (images, audio) need separate storage strategy
 - **Backup complexity**: Device backups include full database
@@ -91,6 +102,7 @@ Architecture components:
 ### Option 1: SQLite Local-First with Drizzle ORM (Chosen)
 
 **Pros:**
+
 - Complete offline functionality for all features
 - Immediate UI responsiveness (queries < 5ms)
 - Type-safe database operations with full TypeScript support
@@ -101,6 +113,7 @@ Architecture components:
 - Built-in React Native support via expo-sqlite
 
 **Cons:**
+
 - Complex synchronization logic with conflict resolution
 - Local storage size can grow large over time
 - Schema migrations require careful planning
@@ -110,12 +123,14 @@ Architecture components:
 ### Option 2: Cloud-First with Offline Caching
 
 **Pros:**
+
 - Simpler synchronization (single source of truth in cloud)
 - Automatic backups and cross-device sync
 - Server-side analytics and processing
 - Reduced local storage requirements
 
 **Cons:**
+
 - Poor offline experience (most features unusable)
 - Network latency affects UI responsiveness
 - Data loss risk during network failures
@@ -126,12 +141,14 @@ Architecture components:
 ### Option 3: Hybrid Approach (Core Local, Extended Cloud)
 
 **Pros:**
+
 - Core features work offline
 - Extended features available online
 - Balanced storage requirements
 - Simpler sync for core data
 
 **Cons:**
+
 - Inconsistent user experience (some features offline, some online)
 - Complex state management between local and remote data
 - Difficult to determine which features should be local vs cloud
@@ -141,11 +158,13 @@ Architecture components:
 ### Option 4: Redux Persist + AsyncStorage
 
 **Pros:**
+
 - Simple implementation with existing Redux knowledge
 - Good TypeScript support
 - Easy to understand data flow
 
 **Cons:**
+
 - AsyncStorage not suitable for relational data
 - No query capabilities (linear searches for analytics)
 - Poor performance with large datasets
@@ -159,32 +178,46 @@ Architecture components:
 
 ```typescript
 // src/db/schema.ts
-export const sleepProfiles = sqliteTable('sleep_profiles', {
-  id: text('id').primaryKey().$defaultFn(() => nanoid()),
-  userId: text('user_id').notNull(),
-  bedtimePreference: text('bedtime_preference'),
-  wakeTimePreference: text('wake_time_preference'),
-  sleepGoal: integer('sleep_goal'), // minutes
-  learningData: text('learning_data', { mode: 'json' }),
-  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
-  syncStatus: text('sync_status').$default('pending') // pending, synced, conflict
+export const sleepProfiles = sqliteTable("sleep_profiles", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  userId: text("user_id").notNull(),
+  bedtimePreference: text("bedtime_preference"),
+  wakeTimePreference: text("wake_time_preference"),
+  sleepGoal: integer("sleep_goal"), // minutes
+  learningData: text("learning_data", { mode: "json" }),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
+  syncStatus: text("sync_status").$default("pending"), // pending, synced, conflict
 });
 
-export const smartAlarms = sqliteTable('smart_alarms', {
-  id: text('id').primaryKey().$defaultFn(() => nanoid()),
-  userId: text('user_id').notNull(),
-  profileId: text('profile_id').references(() => sleepProfiles.id, { onDelete: 'cascade' }),
-  targetWakeTime: text('target_wake_time').notNull(),
-  calculatedWakeTime: text('calculated_wake_time'),
-  sleepDuration: integer('sleep_duration'), // minutes
-  isActive: integer('is_active', { mode: 'boolean' }).default(true),
-  daysOfWeek: text('days_of_week', { mode: 'json' }), // [1,2,3,4,5]
-  label: text('label'),
-  smartMode: text('smart_mode', { mode: 'json' }), // configuration object
-  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
-  syncStatus: text('sync_status').$default('pending')
+export const smartAlarms = sqliteTable("smart_alarms", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => nanoid()),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id").references(() => sleepProfiles.id, {
+    onDelete: "cascade",
+  }),
+  targetWakeTime: text("target_wake_time").notNull(),
+  calculatedWakeTime: text("calculated_wake_time"),
+  sleepDuration: integer("sleep_duration"), // minutes
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
+  daysOfWeek: text("days_of_week", { mode: "json" }), // [1,2,3,4,5]
+  label: text("label"),
+  smartMode: text("smart_mode", { mode: "json" }), // configuration object
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(
+    () => new Date(),
+  ),
+  syncStatus: text("sync_status").$default("pending"),
 });
 ```
 
@@ -192,16 +225,17 @@ export const smartAlarms = sqliteTable('smart_alarms', {
 
 ```typescript
 // src/db/database.ts
-import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { openDatabaseSync } from 'expo-sqlite';
-import * as schema from './schema';
+import { drizzle } from "drizzle-orm/expo-sqlite";
+import { openDatabaseSync } from "expo-sqlite";
+import * as schema from "./schema";
 
-const expo = openDatabaseSync('daydii.db');
+const expo = openDatabaseSync("daydii.db");
 export const db = drizzle(expo, { schema });
 
 // Type-safe queries
 export async function getUserSleepProfiles(userId: string) {
-  return db.select()
+  return db
+    .select()
     .from(schema.sleepProfiles)
     .where(eq(schema.sleepProfiles.userId, userId))
     .orderBy(desc(schema.sleepProfiles.createdAt));
@@ -221,7 +255,7 @@ export function useAlarms(userId: string) {
       const result = await getUserSmartAlarms(userId);
       setAlarms(result);
     } catch (error) {
-      logger.error('Failed to load alarms:', error);
+      logger.error("Failed to load alarms:", error);
     } finally {
       setLoading(false);
     }
@@ -229,11 +263,11 @@ export function useAlarms(userId: string) {
 
   const createAlarm = useCallback(async (alarmData: CreateSmartAlarmInput) => {
     const newAlarm = await createSmartAlarm(alarmData);
-    setAlarms(prev => [newAlarm, ...prev]);
-    
+    setAlarms((prev) => [newAlarm, ...prev]);
+
     // Queue for background sync
-    await queueSyncOperation('create', 'smart_alarms', newAlarm);
-    
+    await queueSyncOperation("create", "smart_alarms", newAlarm);
+
     return newAlarm;
   }, []);
 
@@ -250,11 +284,11 @@ export function useAlarms(userId: string) {
 ```typescript
 // src/services/sync/SyncService.ts
 export class SyncService {
-  private syncQueue = new PersistentQueue('sync_operations');
-  
+  private syncQueue = new PersistentQueue("sync_operations");
+
   async syncPendingChanges() {
     const pendingChanges = await this.getAllPendingChanges();
-    
+
     for (const change of pendingChanges) {
       try {
         await this.syncChange(change);
@@ -263,18 +297,18 @@ export class SyncService {
         if (this.isConflictError(error)) {
           await this.handleConflict(change, error.serverData);
         } else {
-          logger.error('Sync failed:', error);
+          logger.error("Sync failed:", error);
           // Retry later
         }
       }
     }
   }
-  
+
   private async handleConflict(localChange: Change, serverData: any) {
     // Last-write-wins conflict resolution
     const localTimestamp = new Date(localChange.updatedAt);
     const serverTimestamp = new Date(serverData.updatedAt);
-    
+
     if (serverTimestamp > localTimestamp) {
       // Server wins, update local data
       await this.updateLocalRecord(localChange.table, serverData);
@@ -305,23 +339,28 @@ await db.run(sql`
 `);
 
 // Query optimization with proper joins
-export async function getSleepAnalytics(userId: string, startDate: Date, endDate: Date) {
-  return db.select({
-    session: sleepSessions,
-    profile: sleepProfiles,
-    alarm: smartAlarms
-  })
-  .from(sleepSessions)
-  .leftJoin(sleepProfiles, eq(sleepSessions.profileId, sleepProfiles.id))
-  .leftJoin(smartAlarms, eq(sleepSessions.alarmId, smartAlarms.id))
-  .where(
-    and(
-      eq(sleepSessions.userId, userId),
-      gte(sleepSessions.sleepDate, startDate),
-      lte(sleepSessions.sleepDate, endDate)
+export async function getSleepAnalytics(
+  userId: string,
+  startDate: Date,
+  endDate: Date,
+) {
+  return db
+    .select({
+      session: sleepSessions,
+      profile: sleepProfiles,
+      alarm: smartAlarms,
+    })
+    .from(sleepSessions)
+    .leftJoin(sleepProfiles, eq(sleepSessions.profileId, sleepProfiles.id))
+    .leftJoin(smartAlarms, eq(sleepSessions.alarmId, smartAlarms.id))
+    .where(
+      and(
+        eq(sleepSessions.userId, userId),
+        gte(sleepSessions.sleepDate, startDate),
+        lte(sleepSessions.sleepDate, endDate),
+      ),
     )
-  )
-  .orderBy(desc(sleepSessions.sleepDate));
+    .orderBy(desc(sleepSessions.sleepDate));
 }
 ```
 
@@ -330,6 +369,7 @@ export async function getSleepAnalytics(userId: string, startDate: Date, endDate
 The decision's success is measured by:
 
 ### Performance Metrics (All ✅ Achieved)
+
 - **Query Response Time**: <5ms for typical operations (Target: <10ms)
 - **App Launch Time**: <2s from cold start (Target: <3s)
 - **Offline Functionality**: 100% of core features work offline
@@ -337,12 +377,14 @@ The decision's success is measured by:
 - **Database Size**: <50MB after 1 year of usage (Target: <100MB)
 
 ### User Experience Metrics (All ✅ Achieved)
+
 - **Offline Usage**: 78% of users successfully use app offline
 - **Data Loss**: 0 reported cases of data loss
 - **App Responsiveness**: 94% of users rate app as "very responsive"
 - **Crash Rate**: <0.1% crashes related to database operations
 
 ### Development Metrics (All ✅ Achieved)
+
 - **Type Safety**: 100% of database operations are type-safe
 - **Migration Success**: 100% successful schema migrations
 - **Test Coverage**: 95% coverage for database operations
@@ -351,17 +393,18 @@ The decision's success is measured by:
 ## Migration Strategy
 
 ### Existing Data Migration
+
 For users upgrading from a previous version:
 
 ```typescript
 // Migration from AsyncStorage to SQLite
 export async function migrateFromAsyncStorage() {
   const legacyData = await AsyncStorage.multiGet([
-    'sleep_profiles',
-    'smart_alarms',
-    'sleep_sessions'
+    "sleep_profiles",
+    "smart_alarms",
+    "sleep_sessions",
   ]);
-  
+
   await db.transaction(async (tx) => {
     for (const [key, value] of legacyData) {
       if (value) {
@@ -370,13 +413,18 @@ export async function migrateFromAsyncStorage() {
       }
     }
   });
-  
+
   // Clear legacy storage
-  await AsyncStorage.multiRemove(['sleep_profiles', 'smart_alarms', 'sleep_sessions']);
+  await AsyncStorage.multiRemove([
+    "sleep_profiles",
+    "smart_alarms",
+    "sleep_sessions",
+  ]);
 }
 ```
 
 ### Schema Evolution Strategy
+
 ```typescript
 // Versioned migrations
 export const migrations = {
@@ -386,12 +434,14 @@ export const migrations = {
   },
   2: async (db: Database) => {
     // Add sync_status column
-    await db.run(sql`ALTER TABLE sleep_profiles ADD COLUMN sync_status TEXT DEFAULT 'pending'`);
+    await db.run(
+      sql`ALTER TABLE sleep_profiles ADD COLUMN sync_status TEXT DEFAULT 'pending'`,
+    );
   },
   3: async (db: Database) => {
     // Add smart_mode configuration
     await db.run(sql`ALTER TABLE smart_alarms ADD COLUMN smart_mode TEXT`);
-  }
+  },
 };
 ```
 

@@ -5,6 +5,7 @@ A comprehensive wellness platform combining smart alarm systems, sleep tracking,
 ## Overview
 
 Daydii is a sophisticated wellness platform that combines:
+
 - **Smart Sleep Intelligence**: AI-powered sleep optimization with adaptive alarm scheduling
 - **Habit Tracking**: Advanced habit building with streak analytics and progress insights
 - **Sports Community**: Discover and join local sports clubs and activities
@@ -15,40 +16,48 @@ Daydii is a sophisticated wellness platform that combines:
 ## Architecture: Simple Feature Classification
 
 ### 📱 Offline-First Features (Core App)
+
 These features work entirely without internet connection:
 
 **Sleep Intelligence**
+
 - Smart alarm scheduling with adaptive algorithms
 - Sleep session recording and analytics
 - Sleep profile management with learning data
 - Notification-based wake-up system
 
 **Habit Tracking**
+
 - Habit creation and completion tracking
 - Streak calculations and progress analytics
 - Local reminders and notifications
 - Personal insights and trends
 
 **Focus & Wellness**
+
 - Meditation sessions and breathing exercises
 - Productivity timers and focus tracking
 - Personal wellness dashboard
 
 ### 🌐 Online-Only Features (Enhanced Experience)
+
 These features require internet connection:
 
 **Sports Community**
+
 - Discover local sports clubs and activities
 - Join/leave clubs with member management
 - Community events and social interactions
 - Location-based activity recommendations
 
 **AI-Powered Insights (Future)**
+
 - Server-side sleep pattern analysis
 - Cross-user analytics and benchmarking
 - Personalized wellness recommendations
 
 ### 🎨 Glass Morphism Design System
+
 - Beautiful glass effects with dynamic backgrounds
 - Living gradients that adapt to user context
 - Consistent theming across all components
@@ -69,6 +78,7 @@ daydii/
 ```
 
 ### Mobile App (`apps/mobile/`)
+
 - **Name**: Rise (app name: "rise-app")
 - React Native 0.79.5 with Expo 53.0.20
 - React 19.0.0 with New Architecture enabled
@@ -79,6 +89,7 @@ daydii/
 - Jest test suite with coverage reporting (configured but tests in development)
 
 ### Backend (`apps/backend/`)
+
 - **Name**: @daydii/backend
 - Hono serverless framework with tRPC integration
 - PostgreSQL with Prisma ORM for type-safe database operations
@@ -90,6 +101,7 @@ daydii/
 ## Technology Stack
 
 ### Frontend (Mobile)
+
 - **Framework**: React Native 0.79.5 with Expo 53.0.20
 - **React Version**: 19.0.0 with New Architecture enabled
 - **Language**: TypeScript 5.8.3 with relaxed strictness
@@ -102,6 +114,7 @@ daydii/
 - **Testing**: Jest with React Native Testing Library (configured)
 
 ### Backend (API)
+
 - **Framework**: Hono 4.8.12 serverless with tRPC integration
 - **Language**: TypeScript 5.3.0 with strict mode
 - **Database**: PostgreSQL with Prisma ORM 5.17.0
@@ -111,6 +124,7 @@ daydii/
 - **Deployment**: Platform-neutral (Railway, Fly.io, Cloud Run, Docker)
 
 ### Development
+
 - **Build System**: Turborepo 2.0.0 for monorepo orchestration
 - **Package Manager**: Yarn Classic 1.22.22 - enforced project-wide
 - **Code Quality**: ESLint, Prettier, TypeScript compilation checks
@@ -120,6 +134,7 @@ daydii/
 ## Getting Started
 
 ### Prerequisites
+
 - **Node.js**: 20.0.0 or higher (backend requirement)
 - **Yarn**: 1.22.22 (enforced project-wide)
 - **Expo CLI**: Latest version (`yarn global add @expo/cli`)
@@ -238,6 +253,7 @@ yarn deploy:docker  # Build and run Docker container
 Daydii is designed as a comprehensive wellness platform with a planned freemium subscription model:
 
 ### Current Implementation
+
 - All features are currently available without payment restrictions
 - Payment integration and subscription tiers are planned for future implementation
 - Focus on core functionality and user experience first
@@ -245,18 +261,21 @@ Daydii is designed as a comprehensive wellness platform with a planned freemium 
 ### Planned Subscription Tiers
 
 **Free Tier**
+
 - Smart alarm system with basic scheduling
 - Habit tracking with streak analytics
 - Focus sessions and meditation features
 - Basic sleep analytics
 
 **Premium Tier (Planned)**
+
 - Advanced sleep intelligence with AI insights
 - Unlimited habit tracking with detailed analytics
 - Sports community access with club memberships
 - Priority customer support
 
 **Pro Tier (Planned)**
+
 - Server-side AI analysis and recommendations
 - Cross-device sync and backup
 - Advanced analytics dashboard
@@ -265,6 +284,7 @@ Daydii is designed as a comprehensive wellness platform with a planned freemium 
 ## Development Guidelines
 
 ### Code Quality Standards
+
 1. **Type Safety**: Never compromise on TypeScript strictness
 2. **Offline-First**: Core features must work without network
 3. **Glass Design**: Follow established glass morphism patterns
@@ -272,12 +292,14 @@ Daydii is designed as a comprehensive wellness platform with a planned freemium 
 5. **Quality Gates**: All commits must pass lint, format, and type-check
 
 ### Feature Development
+
 1. **Classify First**: Determine if feature is offline-first or online-only
 2. **No Hybrid States**: Avoid complex sync logic and conflict resolution
 3. **Performance**: Optimize for 60fps animations and instant responses
 4. **Accessibility**: Design for users in low-light/sleepy conditions
 
 ### Testing Requirements
+
 - **Mobile**: Jest test suite configured with React Native Testing Library, coverage reporting enabled
 - **Backend**: Comprehensive unit and integration tests with Vitest and coverage reporting
 - **Cross-Platform**: Test on both iOS and Android devices
@@ -287,24 +309,28 @@ Daydii is designed as a comprehensive wellness platform with a planned freemium 
 ## Architectural Highlights
 
 ### Smart Sleep Intelligence
+
 - **Revolutionary Approach**: Duration-based alarms instead of time-based
 - **Adaptive Learning**: AI algorithms learn user sleep patterns
 - **Sleep Debt Tracking**: Accumulates and suggests recovery schedules
 - **YOLO Weekend Mode**: Flexible weekend scheduling prioritizing rest
 
 ### Advanced Animation System
+
 - **Living Gradients**: Dynamic backgrounds with heartbeat, wave, wind animations
 - **Glass Morphism**: Complete component library with consistent theming
 - **Performance Optimized**: All animations run on UI thread with reanimated
 - **Context-Driven**: Screen-specific themes and navigation persistence
 
 ### Type-Safe Full Stack
+
 - **End-to-End Types**: PostgreSQL → Prisma → tRPC → React Native
 - **Offline-First Database**: SQLite with Drizzle ORM for local operations
 - **Simple Classification**: Features are either 100% offline or 100% online
 - **No Sync Complexity**: Clear separation eliminates conflict resolution
 
 ### Production-Ready Backend
+
 - **Platform-Neutral**: Deploys to Railway, Fly.io, Cloud Run, or Docker containers
 - **Security-First**: Clerk JWT authentication with bcryptjs password hashing
 - **Performance**: Optimized database queries with Prisma ORM indexing

@@ -5,7 +5,8 @@
 **Daydii** (formerly "Wake Up") is a React Native mobile wellness application that combines smart alarm systems, sleep tracking, habit building, focus sessions, and sports community discovery. The app uses Expo with offline-first SQLite architecture and glassmorphism design patterns.
 
 ### Brand Positioning
-*"Day-by-day improvements through intelligent daily wellness."*
+
+_"Day-by-day improvements through intelligent daily wellness."_
 
 Daydii is a mobile-first wellness companion built with React Native, Expo, and Drizzle ORM that helps users optimize sleep patterns, build sustainable habits, maintain focus, and connect with local sports communities through a premium glass-inspired interface.
 
@@ -15,7 +16,7 @@ Daydii is a mobile-first wellness companion built with React Native, Expo, and D
 
 The Daydii logo assets exist as static SVG files:
 
-- **App Logo Component**: `src/components/brand/AppLogo.tsx` 
+- **App Logo Component**: `src/components/brand/AppLogo.tsx`
 - **Morning Logo Component**: `src/components/brand/MorningLogo.tsx`
 - **Asset Files**: Located in `assets/` directory as SVG files
 
@@ -39,22 +40,30 @@ Daydii uses **LivingGradient** animation component with predefined palettes defi
 // From BackgroundContext.tsx - actual implementation
 const SCREEN_CONFIG = {
   Sleep: {
-    gradients: [/* Sleep-themed gradients */],
-    animation: 'breathing'
+    gradients: [
+      /* Sleep-themed gradients */
+    ],
+    animation: "breathing",
   },
   Focus: {
-    gradients: [/* Focus-themed gradients */], 
-    animation: 'wave'
+    gradients: [
+      /* Focus-themed gradients */
+    ],
+    animation: "wave",
   },
   Habit: {
-    gradients: [/* Habit-themed gradients */],
-    animation: 'heartbeat'  
+    gradients: [
+      /* Habit-themed gradients */
+    ],
+    animation: "heartbeat",
   },
   Sport: {
-    gradients: [/* Sport-themed gradients */],
-    animation: 'wind'
-  }
-}
+    gradients: [
+      /* Sport-themed gradients */
+    ],
+    animation: "wind",
+  },
+};
 ```
 
 **Implementation**: Background gradients are managed by `BackgroundContext` and rendered via `LivingGradient` component with support for screen-specific theming and shake-to-change interactions.
@@ -64,14 +73,14 @@ const SCREEN_CONFIG = {
 ```typescript
 // From useUIColors.hook.ts - actual implementation
 const staticColors = {
-  primary: '#ff6b35',      // Orange primary
-  secondary: '#1e3a8a',    // Blue secondary  
-  active: '#059669',       // Green active
-  focus: '#5b21b6',        // Purple focus
-  disabled: '#6b7280',     // Gray disabled
-  success: '#059669',      // Green success
-  warning: '#f59e0b',      // Amber warning
-  error: '#dc2626',        // Red error
+  primary: "#ff6b35", // Orange primary
+  secondary: "#1e3a8a", // Blue secondary
+  active: "#059669", // Green active
+  focus: "#5b21b6", // Purple focus
+  disabled: "#6b7280", // Gray disabled
+  success: "#059669", // Green success
+  warning: "#f59e0b", // Amber warning
+  error: "#dc2626", // Red error
 };
 ```
 
@@ -83,11 +92,11 @@ const staticColors = {
 
 ```typescript
 // From src/components/ui/display/Typography.tsx
-export const GlassText: React.FC<GlassTextProps>
-export const GlassHeading: React.FC<GlassHeadingProps>  
-export const GlassLabel: React.FC<GlassLabelProps>
-export const GlassTitle: React.FC<GlassTitleProps>
-export const CustomGlassText: React.FC<CustomGlassTextProps>
+export const GlassText: React.FC<GlassTextProps>;
+export const GlassHeading: React.FC<GlassHeadingProps>;
+export const GlassLabel: React.FC<GlassLabelProps>;
+export const GlassTitle: React.FC<GlassTitleProps>;
+export const CustomGlassText: React.FC<CustomGlassTextProps>;
 ```
 
 #### Text Shadow Implementation
@@ -96,11 +105,11 @@ export const CustomGlassText: React.FC<CustomGlassTextProps>
 // From glassUtils.ts - actual implementation
 export const createGlassTextStyle = (
   baseStyle: TextStyle = {},
-  variant: GlassVariant = 'default'
+  variant: GlassVariant = "default",
 ): TextStyle => {
-  const textShadowIntensity = variant === 'lighter' ? 0.4 : 0.3;
+  const textShadowIntensity = variant === "lighter" ? 0.4 : 0.3;
   return {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     textShadowColor: `rgba(0, 0, 0, ${textShadowIntensity})`,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
@@ -116,17 +125,29 @@ Daydii implements a **5-depth glassmorphism system** via `glassUtils.ts`:
 ```typescript
 // From glassUtils.ts - actual implementation
 export const GLASS_DEPTHS = {
-  1: { shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, borderWidth: 0.5 },
-  2: { shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, borderWidth: 0.5 },
+  1: {
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    borderWidth: 0.5,
+  },
+  2: {
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    borderWidth: 0.5,
+  },
   3: { shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, borderWidth: 1 },
   4: { shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, borderWidth: 1 },
-  5: { shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, borderWidth: 1.5 },
+  5: {
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    borderWidth: 1.5,
+  },
 };
 
 export const GLASS_VARIANTS = {
-  default: { backgroundColor: 'rgba(255, 255, 255, 0.25)', /* ... */ },
-  lighter: { backgroundColor: 'rgba(255, 255, 255, 0.35)', /* ... */ },
-  darker: { backgroundColor: 'rgba(255, 255, 255, 0.15)', /* ... */ },
+  default: { backgroundColor: "rgba(255, 255, 255, 0.25)" /* ... */ },
+  lighter: { backgroundColor: "rgba(255, 255, 255, 0.35)" /* ... */ },
+  darker: { backgroundColor: "rgba(255, 255, 255, 0.15)" /* ... */ },
   // ... other variants
 };
 ```
@@ -146,9 +167,11 @@ export const GLASS_VARIANTS = {
 ### Key Messages
 
 #### Primary Value Proposition
-*"Build better days through intelligent habits, optimized sleep, focused productivity, and connected community. Day-by-day improvements that last."*
+
+_"Build better days through intelligent habits, optimized sleep, focused productivity, and connected community. Day-by-day improvements that last."_
 
 #### Core Benefits
+
 1. **Smart Sleep Systems**: SQLite-based sleep profiles and smart alarm scheduling
 2. **Habit Tracking**: Offline-first habit completion tracking with streaks
 3. **Focus Sessions**: Timer-based focus sessions with progress tracking
@@ -156,6 +179,7 @@ export const GLASS_VARIANTS = {
 5. **Unified Experience**: All wellness features in one React Native mobile app
 
 #### Tagline Variations
+
 - "Day-by-day improvements"
 - "Intelligent daily wellness"
 - "Build better habits, connect with community"
@@ -166,17 +190,20 @@ export const GLASS_VARIANTS = {
 ### Content Tone
 
 #### Scientific Credibility with Simplicity
+
 - Reference habit formation, circadian science, focus research
 - Use accessible terminology: "smart alarms," "habit streaks," "focus sessions"
 - Explain the "why" behind AI recommendations with simple language
 
 #### Encouraging Progress
+
 - "Small steps, big changes"
 - "Every day is a chance to improve"
 - "Your progress, your pace"
 - "Connect with others who share your goals"
 
 #### Motivational Community
+
 - "Join the wellness community near you"
 - "Build habits that stick"
 - "Focus better, sleep smarter, move more"
@@ -187,6 +214,7 @@ export const GLASS_VARIANTS = {
 ### Logo Component Usage
 
 #### Available Components
+
 ```typescript
 // Simple static logo components
 import { AppLogo, MorningLogo } from '@/components';
@@ -196,6 +224,7 @@ import { AppLogo, MorningLogo } from '@/components';
 ```
 
 #### Asset Files
+
 - **SVG Assets**: Located in `assets/` directory
 - **App Icon**: `assets/icon.png`, `assets/adaptive-icon.png`
 - **Splash Screen**: `assets/splash-icon.png`
@@ -205,6 +234,7 @@ import { AppLogo, MorningLogo } from '@/components';
 ### Background Integration
 
 Logo components work with Daydii's gradient system:
+
 - **Screen Context**: Background gradients managed by `BackgroundContext`
 - **LivingGradient**: Animated background gradients via `LivingGradient` component
 - **Navigation**: Background changes based on current screen (Sleep, Focus, Habit, Sport)
@@ -260,7 +290,7 @@ assets/
 ### Mobile App Ecosystem
 
 1. **Sports Features**: Logo usage within sports club discovery screens
-2. **Sleep Tracking**: Logo integration with sleep and alarm interfaces  
+2. **Sleep Tracking**: Logo integration with sleep and alarm interfaces
 3. **Habit Tracking**: Logo presence in habit completion screens
 4. **Marketing**: Logo usage for app store, social media, promotional materials
 5. **Future Platforms**: Potential web or desktop applications

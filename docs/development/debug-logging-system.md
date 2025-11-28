@@ -5,6 +5,7 @@
 The Daydii debug logging system is a comprehensive, centralized logging solution that captures all events, triggers, actions, and system state changes for debugging purposes. It integrates with PostHog for local-only analytics and provides structured console output.
 
 **Key Benefits:**
+
 - ✅ **Immediate problem detection** (would have caught background crashes instantly)
 - ✅ **Full debugging context** with component names, timing, stack traces
 - ✅ **PostHog integration** for visual dashboards and analytics
@@ -23,26 +24,26 @@ The Daydii debug logging system is a comprehensive, centralized logging solution
 ### Event Categories
 
 ```typescript
-type EventCategory = 
-  | 'navigation'           // Screen changes, routing
-  | 'background'          // Background state changes  
-  | 'user_interaction'    // Button presses, form submissions
-  | 'shake_detection'     // Device shake events
-  | 'context_update'      // React context state changes
-  | 'component_lifecycle' // Mount, unmount, render
-  | 'api_call'           // Network requests
-  | 'database'           // Local database operations
-  | 'audio'              // Audio playback, music
-  | 'animation'          // UI animations, transitions
-  | 'error'              // Error conditions
-  | 'performance'        // Timing, performance metrics
-  | 'system';            // App lifecycle, crashes
+type EventCategory =
+  | "navigation" // Screen changes, routing
+  | "background" // Background state changes
+  | "user_interaction" // Button presses, form submissions
+  | "shake_detection" // Device shake events
+  | "context_update" // React context state changes
+  | "component_lifecycle" // Mount, unmount, render
+  | "api_call" // Network requests
+  | "database" // Local database operations
+  | "audio" // Audio playback, music
+  | "animation" // UI animations, transitions
+  | "error" // Error conditions
+  | "performance" // Timing, performance metrics
+  | "system"; // App lifecycle, crashes
 ```
 
 ### Log Levels
 
 ```typescript
-type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'critical';
+type LogLevel = "debug" | "info" | "warn" | "error" | "critical";
 ```
 
 ## Quick Start
@@ -54,7 +55,7 @@ import { useDebugLogger } from '@/hooks/useDebugLogger.hook';
 
 const MyComponent: React.FC = () => {
   // Initialize logger with component name
-  const logger = useDebugLogger({ 
+  const logger = useDebugLogger({
     componentName: 'MyComponent',
     enableLifecycleLogging: true  // Optional: auto-track mount/unmount
   });
@@ -81,15 +82,18 @@ const MyComponent: React.FC = () => {
 // In SwipeNavigator or any navigation component
 const onPageSelected = (event) => {
   const index = event.nativeEvent.position;
-  
-  logger.logNavigation('page_selected', 
-    SCREEN_TITLES[currentIndex], 
-    SCREEN_TITLES[index], {
+
+  logger.logNavigation(
+    "page_selected",
+    SCREEN_TITLES[currentIndex],
+    SCREEN_TITLES[index],
+    {
       oldIndex: currentIndex,
       newIndex: index,
-      method: 'swipe',
+      method: "swipe",
       duration: Date.now() - navigationStartTime,
-    });
+    },
+  );
 };
 ```
 
@@ -99,13 +103,17 @@ const onPageSelected = (event) => {
 try {
   await riskyOperation();
 } catch (error) {
-  logger.critical('api_call', 'operation_failed', 
-    `Critical operation failed: ${error.message}`, {
-      operation: 'riskyOperation',
+  logger.critical(
+    "api_call",
+    "operation_failed",
+    `Critical operation failed: ${error.message}`,
+    {
+      operation: "riskyOperation",
       error: error.message,
       stackTrace: error.stack,
       userId: user?.id,
-    });
+    },
+  );
 }
 ```
 
@@ -148,7 +156,7 @@ logger.logUserInteraction(event, action, metadata?);
 // State changes
 logger.logStateChange(stateName, oldValue, newValue, metadata?);
 
-// Component lifecycle  
+// Component lifecycle
 logger.logComponentLifecycle(lifecycle, metadata?);
 
 // Performance monitoring
@@ -161,23 +169,23 @@ logger.logEffect(effectName, action, metadata?);
 ### Direct Service Usage
 
 ```typescript
-import { debugLogger } from '@/services/debug/DebugLogger.service';
+import { debugLogger } from "@/services/debug/DebugLogger.service";
 
 // Log without component context
-debugLogger.info('system', 'app_started', 'Application initialized', {
-  version: '1.0.0',
-  platform: 'ios',
+debugLogger.info("system", "app_started", "Application initialized", {
+  version: "1.0.0",
+  platform: "ios",
 });
 
 // Specialized logging
-debugLogger.logShakeDetection('HabitScreen', 'background_change', {
+debugLogger.logShakeDetection("HabitScreen", "background_change", {
   threshold: 1.4,
-  targetBackground: 'habit',
+  targetBackground: "habit",
 });
 
-debugLogger.logBackgroundOperation('setBackground', false, {
-  error: 'Native crash detected',
-  targetBackground: 'sleep',
+debugLogger.logBackgroundOperation("setBackground", false, {
+  error: "Native crash detected",
+  targetBackground: "sleep",
 });
 ```
 
@@ -193,8 +201,8 @@ debugLogger.logBackgroundOperation('setBackground', false, {
   { operation: 'setBackground', duration: 850, threshold: 100 }
 
 [14:23:46] [CRITICAL] [background] background_change_error: CRITICAL: setBackground crashed
-  { 
-    targetBackground: 'sleep', 
+  {
+    targetBackground: 'sleep',
     source: 'SwipeNavigator.onPageSelected',
     error: 'ReferenceError: Native module crashed',
     stackTrace: '...',
@@ -205,7 +213,7 @@ debugLogger.logBackgroundOperation('setBackground', false, {
 ### Color Coding
 
 - 🔍 **DEBUG**: Detailed development information
-- ℹ️ **INFO**: General app events and state changes  
+- ℹ️ **INFO**: General app events and state changes
 - ⚠️ **WARN**: Potential issues, slow operations
 - ❌ **ERROR**: Recoverable errors, failed operations
 - 🚨 **CRITICAL**: App-breaking issues, crashes
@@ -220,7 +228,7 @@ debugLogger.logBackgroundOperation('setBackground', false, {
   "event": "debug_log_entry",
   "properties": {
     "level": "error",
-    "category": "background", 
+    "category": "background",
     "event": "background_change_error",
     "message": "setBackground crashed",
     "componentName": "SwipeNavigator",
@@ -247,70 +255,89 @@ debugLogger.logBackgroundOperation('setBackground', false, {
 ### 1. Background Crash Detection (Actual Bug)
 
 **Before Debug Logger (What Happened):**
+
 ```typescript
 // HabitScreen.tsx - Silent crash
 useShakeDetection({
   onShake: () => {
-    console.log('📈 SHAKE in HabitScreen! New progress colors...');
-    setBackground('habit'); // ❌ CRASHED SILENTLY
+    console.log("📈 SHAKE in HabitScreen! New progress colors...");
+    setBackground("habit"); // ❌ CRASHED SILENTLY
   },
 });
 ```
+
 **Result**: 3+ hours of debugging to identify root cause.
 
 **With Debug Logger (Would Have Caught):**
+
 ```typescript
-const logger = useDebugLogger({ componentName: 'HabitScreen' });
+const logger = useDebugLogger({ componentName: "HabitScreen" });
 
 useShakeDetection({
   onShake: () => {
-    logger.logShakeDetection('shake_detected', 'habit_background_change', {
+    logger.logShakeDetection("shake_detected", "habit_background_change", {
       threshold: 1.4,
-      targetBackground: 'habit',
+      targetBackground: "habit",
     });
-    
+
     try {
-      setBackground('habit');
-      logger.info('background', 'background_change_success', 'Background changed to habit');
+      setBackground("habit");
+      logger.info(
+        "background",
+        "background_change_success",
+        "Background changed to habit",
+      );
     } catch (error) {
       // ✅ IMMEDIATE CRASH DETECTION
-      logger.critical('background', 'background_change_error', 
-        `CRITICAL: setBackground crashed - ${error}`, {
-          targetBackground: 'habit',
-          source: 'HabitScreen.shake',
+      logger.critical(
+        "background",
+        "background_change_error",
+        `CRITICAL: setBackground crashed - ${error}`,
+        {
+          targetBackground: "habit",
+          source: "HabitScreen.shake",
           stackTrace: error.stack,
-        });
+        },
+      );
     }
   },
 });
 ```
+
 **Result**: Immediate crash identification with full debugging context.
 
 ### 2. Navigation Flow Tracking
 
 ```typescript
 // SwipeNavigator.tsx
-const logger = useDebugLogger({ componentName: 'SwipeNavigator' });
+const logger = useDebugLogger({ componentName: "SwipeNavigator" });
 
 const onPageSelected = (event) => {
   const index = event.nativeEvent.position;
   const startTime = Date.now();
-  
-  logger.logNavigation('page_selected', 
-    SCREEN_TITLES[currentIndex], 
-    SCREEN_TITLES[index], {
+
+  logger.logNavigation(
+    "page_selected",
+    SCREEN_TITLES[currentIndex],
+    SCREEN_TITLES[index],
+    {
       oldIndex: currentIndex,
       newIndex: index,
-      trigger: 'user_swipe',
-    });
-  
+      trigger: "user_swipe",
+    },
+  );
+
   setCurrentIndex(index);
-  
+
   // Performance tracking
   const duration = Date.now() - startTime;
   if (duration > 100) {
-    logger.warn('performance', 'slow_navigation', 
-      `Navigation took ${duration}ms`, { duration });
+    logger.warn(
+      "performance",
+      "slow_navigation",
+      `Navigation took ${duration}ms`,
+      { duration },
+    );
   }
 };
 ```
@@ -319,35 +346,47 @@ const onPageSelected = (event) => {
 
 ```typescript
 const fetchHabits = async () => {
-  logger.info('api_call', 'habits_fetch_start', 'Fetching user habits', {
-    endpoint: '/api/habits',
+  logger.info("api_call", "habits_fetch_start", "Fetching user habits", {
+    endpoint: "/api/habits",
     userId: user?.id,
   });
-  
+
   const startTime = Date.now();
-  
+
   try {
     const habits = await api.getHabits();
     const duration = Date.now() - startTime;
-    
-    logger.info('api_call', 'habits_fetch_success', 
-      `Fetched ${habits.length} habits`, {
+
+    logger.info(
+      "api_call",
+      "habits_fetch_success",
+      `Fetched ${habits.length} habits`,
+      {
         count: habits.length,
         duration,
-      });
-    
+      },
+    );
+
     if (duration > 2000) {
-      logger.warn('performance', 'slow_api_call', 
-        `API call took ${duration}ms`, { endpoint: '/api/habits' });
+      logger.warn(
+        "performance",
+        "slow_api_call",
+        `API call took ${duration}ms`,
+        { endpoint: "/api/habits" },
+      );
     }
-    
+
     return habits;
   } catch (error) {
-    logger.error('api_call', 'habits_fetch_error', 
-      `Failed to fetch habits: ${error.message}`, {
+    logger.error(
+      "api_call",
+      "habits_fetch_error",
+      `Failed to fetch habits: ${error.message}`,
+      {
         error: error.message,
         duration: Date.now() - startTime,
-      });
+      },
+    );
     throw error;
   }
 };
@@ -357,29 +396,29 @@ const fetchHabits = async () => {
 
 ```typescript
 const ComplexComponent: React.FC = ({ userId, settings }) => {
-  const logger = useDebugLogger({ 
-    componentName: 'ComplexComponent',
-    enableLifecycleLogging: true,  // Auto-track mount/unmount
-    logPropsChanges: true,         // Track prop changes
+  const logger = useDebugLogger({
+    componentName: "ComplexComponent",
+    enableLifecycleLogging: true, // Auto-track mount/unmount
+    logPropsChanges: true, // Track prop changes
   });
-  
+
   // Automatic lifecycle logging:
   // [INFO] [component_lifecycle] component_mount: ComplexComponent mount
   // [INFO] [component_lifecycle] props_change: ComplexComponent props changed
   // [INFO] [component_lifecycle] component_unmount: ComplexComponent unmount
-  
+
   useEffect(() => {
-    logger.logEffect('user_data_fetch', 'run', { userId });
-    
+    logger.logEffect("user_data_fetch", "run", { userId });
+
     fetchUserData(userId);
-    
+
     return () => {
-      logger.logEffect('user_data_fetch', 'cleanup');
+      logger.logEffect("user_data_fetch", "cleanup");
     };
   }, [userId]);
-  
+
   const handleAction = () => {
-    logger.logUserInteraction('button_press', 'save_settings', {
+    logger.logUserInteraction("button_press", "save_settings", {
       settings,
       userId,
       timestamp: Date.now(),
@@ -411,8 +450,8 @@ const logs = debugLogger.exportLogs(); // JSON string
 console.log(logs);
 
 // Filter logs
-const errors = debugLogger.dumpLogs(undefined, 'error');
-const navigationLogs = debugLogger.dumpLogs('navigation');
+const errors = debugLogger.dumpLogs(undefined, "error");
+const navigationLogs = debugLogger.dumpLogs("navigation");
 
 // Clear buffer
 debugLogger.clearBuffer();
@@ -421,7 +460,7 @@ debugLogger.clearBuffer();
 ### Background Operation Debugging
 
 ```typescript
-import { backgroundDebugWrapper } from '@/services/debug/BackgroundDebugWrapper.service';
+import { backgroundDebugWrapper } from "@/services/debug/BackgroundDebugWrapper.service";
 
 // Get background operation history
 const summary = backgroundDebugWrapper.getDebugSummary();
@@ -472,73 +511,83 @@ private performanceThreshold = 100;  // Warn if operation >100ms
 ### 1. Component Integration
 
 **Do:**
+
 ```typescript
 // ✅ Use descriptive component names
-const logger = useDebugLogger({ componentName: 'HabitCreationModal' });
+const logger = useDebugLogger({ componentName: "HabitCreationModal" });
 
 // ✅ Include relevant metadata
-logger.logUserInteraction('form_submit', 'create_habit', {
-  habitName: 'Exercise',
-  category: 'health',
+logger.logUserInteraction("form_submit", "create_habit", {
+  habitName: "Exercise",
+  category: "health",
   userId: user.id,
 });
 ```
 
 **Don't:**
+
 ```typescript
 // ❌ Generic component names
-const logger = useDebugLogger({ componentName: 'Component' });
+const logger = useDebugLogger({ componentName: "Component" });
 
 // ❌ Missing context
-logger.info('user_interaction', 'button_press', 'Button pressed');
+logger.info("user_interaction", "button_press", "Button pressed");
 ```
 
 ### 2. Error Handling
 
 **Do:**
+
 ```typescript
 // ✅ Use appropriate log levels
 try {
   await criticalOperation();
 } catch (error) {
-  logger.critical('system', 'critical_failure', 
-    `System failure: ${error.message}`, {
-      operation: 'criticalOperation',
+  logger.critical(
+    "system",
+    "critical_failure",
+    `System failure: ${error.message}`,
+    {
+      operation: "criticalOperation",
       stackTrace: error.stack,
       userId: user?.id,
-    });
+    },
+  );
 }
 ```
 
 **Don't:**
+
 ```typescript
 // ❌ Wrong log level for severity
 try {
   await criticalOperation();
 } catch (error) {
-  logger.debug('system', 'failure', 'Something failed');
+  logger.debug("system", "failure", "Something failed");
 }
 ```
 
 ### 3. Performance Logging
 
 **Do:**
+
 ```typescript
 // ✅ Track meaningful operations
 const startTime = Date.now();
 await expensiveOperation();
-logger.logPerformance('data_processing', startTime, {
+logger.logPerformance("data_processing", startTime, {
   recordCount: 1000,
-  operation: 'batch_update',
+  operation: "batch_update",
 });
 ```
 
 **Don't:**
+
 ```typescript
 // ❌ Track trivial operations
 const startTime = Date.now();
 const x = 1 + 1;
-logger.logPerformance('addition', startTime);
+logger.logPerformance("addition", startTime);
 ```
 
 ## Troubleshooting
@@ -546,21 +595,25 @@ logger.logPerformance('addition', startTime);
 ### Common Issues
 
 **1. PostHog Events Not Appearing**
+
 - Check `__DEV__` flag is true
 - Verify PostHog initialization in analytics service
 - Check browser console for PostHog errors
 
 **2. Too Many Logs**
+
 - Adjust `maxBufferSize` in DebugLogger.service.ts
 - Use appropriate log levels (avoid excessive debug logs)
 - Clear buffer periodically: `debugLogger.clearBuffer()`
 
 **3. Performance Impact**
+
 - Logging is development-only (`__DEV__` check)
 - Reduce metadata complexity for high-frequency events
 - Use `logPerformance` sparingly for critical operations only
 
 **4. Missing Stack Traces**
+
 - Stack traces only captured for `error` and `critical` levels
 - Ensure error objects are properly passed to logging methods
 
@@ -568,13 +621,13 @@ logger.logPerformance('addition', startTime);
 
 ```typescript
 // Check if logger is enabled
-console.log('Debug logger enabled:', debugLogger.isEnabled);
+console.log("Debug logger enabled:", debugLogger.isEnabled);
 
 // Check session info
-console.log('Session info:', debugLogger.getSessionSummary());
+console.log("Session info:", debugLogger.getSessionSummary());
 
 // Test basic logging
-debugLogger.info('system', 'test', 'Test message', { test: true });
+debugLogger.info("system", "test", "Test message", { test: true });
 ```
 
 ## Migration Guide
@@ -582,39 +635,42 @@ debugLogger.info('system', 'test', 'Test message', { test: true });
 ### Adding to Existing Components
 
 1. **Import the hook:**
+
 ```typescript
-import { useDebugLogger } from '@/hooks/useDebugLogger.hook';
+import { useDebugLogger } from "@/hooks/useDebugLogger.hook";
 ```
 
 2. **Initialize in component:**
+
 ```typescript
-const logger = useDebugLogger({ componentName: 'YourComponent' });
+const logger = useDebugLogger({ componentName: "YourComponent" });
 ```
 
 3. **Add logging to key events:**
+
 ```typescript
 // User interactions
 const handlePress = () => {
-  logger.logUserInteraction('button_press', 'action_name');
+  logger.logUserInteraction("button_press", "action_name");
   // existing logic...
 };
 
 // State changes
 const [state, setState] = useState(initial);
 const updateState = (newValue) => {
-  logger.logStateChange('stateName', state, newValue);
+  logger.logStateChange("stateName", state, newValue);
   setState(newValue);
 };
 
 // API calls
 const fetchData = async () => {
-  logger.info('api_call', 'fetch_start', 'Fetching data');
+  logger.info("api_call", "fetch_start", "Fetching data");
   try {
     const result = await api.getData();
-    logger.info('api_call', 'fetch_success', 'Data fetched');
+    logger.info("api_call", "fetch_success", "Data fetched");
     return result;
   } catch (error) {
-    logger.error('api_call', 'fetch_error', `Fetch failed: ${error}`);
+    logger.error("api_call", "fetch_error", `Fetch failed: ${error}`);
     throw error;
   }
 };
@@ -623,7 +679,7 @@ const fetchData = async () => {
 ### Gradual Rollout Strategy
 
 1. **Phase 1**: Add to critical components (navigation, auth, payment)
-2. **Phase 2**: Add to user-facing components (forms, lists, modals)  
+2. **Phase 2**: Add to user-facing components (forms, lists, modals)
 3. **Phase 3**: Add to utility components and services
 4. **Phase 4**: Full coverage with automated testing integration
 
@@ -642,6 +698,7 @@ The Daydii debug logging system provides comprehensive visibility into applicati
 This system transforms debugging from reactive troubleshooting to proactive monitoring, significantly reducing development time and improving application stability.
 
 **Key Files:**
+
 - `/src/services/debug/DebugLogger.service.ts` - Core service
 - `/src/hooks/useDebugLogger.hook.ts` - React integration
 - `/src/services/debug/BackgroundDebugWrapper.service.ts` - Background operations

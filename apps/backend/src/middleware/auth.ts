@@ -125,7 +125,7 @@ export const authMiddleware = createMiddleware<{ Variables: AppVariables }>(
       if (features.clerk) {
         try {
           userContext = verifyClerkToken(token);
-        } catch (clerkError) {
+        } catch {
           // Fallback to JWT if Clerk fails
           const payload = verifyJWTToken(token);
           userContext = {
@@ -341,7 +341,7 @@ export function refreshJWTToken(currentToken: string): string {
       role: payload.role ?? undefined,
       permissions: payload.permissions ?? undefined,
     });
-  } catch (error) {
+  } catch {
     throw new Error('Invalid token for refresh');
   }
 }

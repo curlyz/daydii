@@ -29,17 +29,23 @@ What becomes easier or more difficult to do and any risks introduced by this cha
 ## Options Considered
 
 ### Option 1: [Title]
+
 **Pros:**
+
 - [List advantages]
 
 **Cons:**
+
 - [List disadvantages]
 
 ### Option 2: [Title]
+
 **Pros:**
+
 - [List advantages]
 
 **Cons:**
+
 - [List disadvantages]
 
 ## Implementation
@@ -53,18 +59,18 @@ How will this decision be implemented?
 
 ## Current ADRs
 
-| ADR | Title | Status | Date |
-|-----|-------|--------|------|
+| ADR                                                         | Title                             | Status   | Date       |
+| ----------------------------------------------------------- | --------------------------------- | -------- | ---------- |
 | [ADR-0001](./ADR-0001-react-native-reanimated-mandatory.md) | React Native Reanimated Mandatory | Accepted | 2025-01-15 |
-| [ADR-0002](./ADR-0002-sqlite-local-first-architecture.md) | SQLite Local-First Architecture | Accepted | 2025-01-10 |
-| [ADR-0003](./ADR-0003-glass-morphism-design-system.md) | Glass Morphism Design System | Accepted | 2025-01-08 |
-| [ADR-0004](./ADR-0004-clerk-authentication-provider.md) | Clerk Authentication Provider | Accepted | 2025-01-05 |
-| [ADR-0005](./ADR-0005-turborepo-monorepo-structure.md) | Turborepo Monorepo Structure | Accepted | 2025-01-03 |
-| [ADR-0006](./ADR-0006-trpc-api-layer.md) | tRPC API Layer | Accepted | 2024-12-28 |
-| [ADR-0007](./ADR-0007-drizzle-orm-database-layer.md) | Drizzle ORM Database Layer | Accepted | 2024-12-25 |
-| [ADR-0008](./ADR-0008-posthog-analytics-platform.md) | PostHog Analytics Platform | Accepted | 2024-12-20 |
-| [ADR-0009](./ADR-0009-expo-react-native-framework.md) | Expo React Native Framework | Accepted | 2024-12-15 |
-| [ADR-0010](./ADR-0010-swipe-based-navigation.md) | Custom Swipe-Based Navigation | Accepted | 2024-12-10 |
+| [ADR-0002](./ADR-0002-sqlite-local-first-architecture.md)   | SQLite Local-First Architecture   | Accepted | 2025-01-10 |
+| [ADR-0003](./ADR-0003-glass-morphism-design-system.md)      | Glass Morphism Design System      | Accepted | 2025-01-08 |
+| [ADR-0004](./ADR-0004-clerk-authentication-provider.md)     | Clerk Authentication Provider     | Accepted | 2025-01-05 |
+| [ADR-0005](./ADR-0005-turborepo-monorepo-structure.md)      | Turborepo Monorepo Structure      | Accepted | 2025-01-03 |
+| [ADR-0006](./ADR-0006-trpc-api-layer.md)                    | tRPC API Layer                    | Accepted | 2024-12-28 |
+| [ADR-0007](./ADR-0007-drizzle-orm-database-layer.md)        | Drizzle ORM Database Layer        | Accepted | 2024-12-25 |
+| [ADR-0008](./ADR-0008-posthog-analytics-platform.md)        | PostHog Analytics Platform        | Accepted | 2024-12-20 |
+| [ADR-0009](./ADR-0009-expo-react-native-framework.md)       | Expo React Native Framework       | Accepted | 2024-12-15 |
+| [ADR-0010](./ADR-0010-swipe-based-navigation.md)            | Custom Swipe-Based Navigation     | Accepted | 2024-12-10 |
 
 ## ADR Process
 
@@ -87,6 +93,7 @@ How will this decision be implemented?
 ### When to Create an ADR
 
 Create an ADR for decisions that:
+
 - Have long-term impact on the system architecture
 - Are expensive to reverse (high cost of change)
 - Affect multiple teams or components

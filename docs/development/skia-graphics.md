@@ -1,17 +1,20 @@
 # Skia Graphics Integration Implementation Plan
 
 ## 🎯 Overview
+
 Implementation plan for UX-focused **React Native Skia** components in the Rise Wake Up app. Focus is on **visual appeal, smooth animations, and native performance** with seamless glass design integration.
 
 ## 🔥 Why Skia is Perfect for This Project
 
 **Native Performance:**
+
 - ✅ **60fps guaranteed** - GPU accelerated rendering
 - ✅ **Works with React Native 0.79.5** - Your current setup
 - ✅ **Smaller bundle size** - No web dependencies
 - ✅ **Battery efficient** - Hardware acceleration
 
 **Perfect Glass Integration:**
+
 - ✅ **Blur effects** - Native backdrop filters
 - ✅ **Gradient support** - Smooth color transitions
 - ✅ **Transparency** - True alpha blending
@@ -20,6 +23,7 @@ Implementation plan for UX-focused **React Native Skia** components in the Rise 
 ## 📦 Current Codebase Analysis
 
 ### ✅ Existing Infrastructure
+
 - **Glass Design System**: Complete glassmorphism components in `src/components/`
 - **Screen Structure**: 4 main screens (Home, Habit, Healing, Alarm)
 - **Background System**: `LivingGradient` with context management
@@ -27,6 +31,7 @@ Implementation plan for UX-focused **React Native Skia** components in the Rise 
 - **Gesture Handler**: Already installed (enables Reanimated)
 
 ### ❌ Missing Components
+
 - No Skia dependencies installed
 - No animated graphics components
 - No Skia-Glass integration wrapper
@@ -34,12 +39,14 @@ Implementation plan for UX-focused **React Native Skia** components in the Rise 
 ## 🚀 Implementation Plan
 
 ### Phase 1: Dependencies & Setup
+
 ```bash
 npm install @shopify/react-native-skia
 # Reanimated already available via gesture handler
 ```
 
 **Platform Setup:**
+
 - iOS: Auto-linking (no additional setup)
 - Android: Auto-linking (no additional setup)
 - Compatible with Expo development build
@@ -47,9 +54,11 @@ npm install @shopify/react-native-skia
 ### Phase 2: Core Skia Components
 
 #### 2.1 GlassCanvas Wrapper (`src/components/GlassCanvas.tsx`)
+
 **Purpose**: Core wrapper that integrates Skia Canvas with the glass design system
 
 **Features**:
+
 - Glass container with Skia Canvas inside
 - Loading states with glass styling
 - Touch interaction handling
@@ -57,11 +66,12 @@ npm install @shopify/react-native-skia
 - TypeScript interfaces for all interactions
 
 **Props**:
+
 ```typescript
 interface GlassCanvasProps {
-  children: React.ReactNode;   // Skia drawing commands
-  variant?: GlassVariant;      // Glass styling variant
-  depth?: GlassDepth;          // Glass depth effect
+  children: React.ReactNode; // Skia drawing commands
+  variant?: GlassVariant; // Glass styling variant
+  depth?: GlassDepth; // Glass depth effect
   style?: ViewStyle;
   onTouch?: (x: number, y: number) => void;
   enableInteraction?: boolean;
@@ -69,6 +79,7 @@ interface GlassCanvasProps {
 ```
 
 **Implementation Pattern**:
+
 ```typescript
 import { Canvas, Circle, Group } from '@shopify/react-native-skia';
 import { useSharedValue } from 'react-native-reanimated';
@@ -86,15 +97,18 @@ const GlassCanvas = ({ children, variant, depth, style, onTouch }) => {
 ```
 
 #### 2.2 Smart Snooze Alarm (`src/components/SmartSnoozeAlarm.tsx`)
+
 **Purpose**: Animated alarm clock with progressive snooze difficulty
 
 **UX Features**:
+
 - **Visual Clock**: Animated clock hands showing current time
 - **Progressive Difficulty**: Snooze button shrinks/moves with each attempt
 - **Pulse Animation**: Urgent pulsing effect as alarm continues
 - **Touch Feedback**: Button responds to touch with scale/color changes
 
 **Skia Elements**:
+
 ```typescript
 // Clock face with hands
 <Circle cx={150} cy={150} r={120} color="rgba(255,255,255,0.1)" />
@@ -102,15 +116,16 @@ const GlassCanvas = ({ children, variant, depth, style, onTouch }) => {
 <Path path={minuteHandPath} color="#FFFFFF" strokeWidth={2} />
 
 // Snooze button (gets smaller each time)
-<Circle 
-  cx={150} 
-  cy={300} 
-  r={snoozeSize} 
+<Circle
+  cx={150}
+  cy={300}
+  r={snoozeSize}
   color="rgba(255,100,100,0.8)"
 />
 ```
 
 **Animations**:
+
 ```typescript
 const snoozeCount = useSharedValue(0);
 const buttonSize = useSharedValue(50);
@@ -119,29 +134,33 @@ const pulseScale = useSharedValue(1);
 // Progressive difficulty
 const handleSnooze = () => {
   snoozeCount.value += 1;
-  buttonSize.value = Math.max(30, 50 - (snoozeCount.value * 5));
-  
+  buttonSize.value = Math.max(30, 50 - snoozeCount.value * 5);
+
   // Pulse animation
   pulseScale.value = withRepeat(
     withSequence(
       withTiming(1.2, { duration: 200 }),
-      withTiming(1, { duration: 200 })
+      withTiming(1, { duration: 200 }),
     ),
-    3, false
+    3,
+    false,
   );
 };
 ```
 
 #### 2.3 Habit Progress Rings (`src/components/HabitProgressRings.tsx`)
+
 **Purpose**: Animated ring stack showing habit completion progress
 
 **UX Features**:
+
 - **Stacked Rings**: 5 rings stacked vertically, each representing a habit
 - **Fill Animation**: Rings fill up with smooth color gradients
 - **Completion Burst**: Particle explosion when habit completes
 - **Touch Interaction**: Tap ring to see habit details
 
 **Skia Elements**:
+
 ```typescript
 // Habit ring with gradient fill
 <Circle
@@ -188,6 +207,7 @@ const handleSnooze = () => {
 ```
 
 **Animations**:
+
 ```typescript
 const ringProgress = useSharedValue(0);
 const particles = useSharedValue([]);
@@ -195,7 +215,7 @@ const particles = useSharedValue([]);
 const completeHabit = (habitId: string) => {
   // Ring fill animation
   ringProgress.value = withTiming(1, { duration: 1000 });
-  
+
   // Particle burst
   const newParticles = Array.from({ length: 20 }, (_, i) => ({
     id: i,
@@ -203,29 +223,32 @@ const completeHabit = (habitId: string) => {
     y: 150 + Math.random() * 100 - 50,
     size: Math.random() * 5 + 2,
     color: `hsl(${Math.random() * 360}, 70%, 60%)`,
-    opacity: 1
+    opacity: 1,
   }));
-  
+
   particles.value = newParticles;
-  
+
   // Fade out particles
-  particles.value = particles.value.map(p => ({
+  particles.value = particles.value.map((p) => ({
     ...p,
-    opacity: withTiming(0, { duration: 2000 })
+    opacity: withTiming(0, { duration: 2000 }),
   }));
 };
 ```
 
 #### 2.4 Breathing Meditation Sphere (`src/components/BreathingMeditationSphere.tsx`)
+
 **Purpose**: Animated sphere that guides breathing exercises
 
 **UX Features**:
+
 - **Breathing Rhythm**: Sphere expands/contracts for inhale/exhale
 - **Color Transitions**: Calming colors that shift during breathing phases
 - **Progress Ring**: Visual progress around the meditation sphere
 - **Phase Indicators**: Text showing "Inhale", "Hold", "Exhale"
 
 **Skia Elements**:
+
 ```typescript
 // Main breathing sphere
 <Circle
@@ -275,54 +298,60 @@ const completeHabit = (habitId: string) => {
 ```
 
 **Animations**:
+
 ```typescript
-const breathingPhase = useSharedValue<'inhale' | 'hold' | 'exhale' | 'pause'>('inhale');
+const breathingPhase = useSharedValue<"inhale" | "hold" | "exhale" | "pause">(
+  "inhale",
+);
 const sphereRadius = useSharedValue(60);
-const breathingColors = useSharedValue(['#4FC3F7', '#81C784']);
+const breathingColors = useSharedValue(["#4FC3F7", "#81C784"]);
 
 const startBreathingCycle = () => {
   const cycle = () => {
     // Inhale phase
-    breathingPhase.value = 'inhale';
+    breathingPhase.value = "inhale";
     sphereRadius.value = withTiming(90, { duration: 4000 });
-    breathingColors.value = ['#4FC3F7', '#81C784'];
-    
+    breathingColors.value = ["#4FC3F7", "#81C784"];
+
     setTimeout(() => {
       // Hold phase
-      breathingPhase.value = 'hold';
+      breathingPhase.value = "hold";
       // Keep radius, change colors
-      breathingColors.value = ['#81C784', '#4FC3F7'];
+      breathingColors.value = ["#81C784", "#4FC3F7"];
     }, 4000);
-    
+
     setTimeout(() => {
       // Exhale phase
-      breathingPhase.value = 'exhale';
+      breathingPhase.value = "exhale";
       sphereRadius.value = withTiming(60, { duration: 6000 });
-      breathingColors.value = ['#FFB74D', '#FF8A65'];
+      breathingColors.value = ["#FFB74D", "#FF8A65"];
     }, 6000);
-    
+
     setTimeout(() => {
       // Pause phase
-      breathingPhase.value = 'pause';
+      breathingPhase.value = "pause";
       // Brief pause before next cycle
       setTimeout(cycle, 1000);
     }, 12000);
   };
-  
+
   cycle();
 };
 ```
 
 #### 2.5 Morning Sunrise Wake-Up (`src/components/MorningSunriseWakeUp.tsx`)
+
 **Purpose**: Animated sunrise simulation for natural wake-up
 
 **UX Features**:
+
 - **Gradient Progression**: Background transitions from dark to bright
 - **Sun Animation**: Sun rises from horizon with realistic movement
 - **Cloud Movement**: Subtle cloud animations across the sky
 - **Interactive Control**: Tap to speed up or slow down sunrise
 
 **Skia Elements**:
+
 ```typescript
 // Sky gradient background
 <Rect x={0} y={0} width={400} height={300}>
@@ -356,37 +385,39 @@ const startBreathingCycle = () => {
 ```
 
 **Animations**:
+
 ```typescript
 const sunProgress = useSharedValue(0);
 const sunX = useSharedValue(50);
 const sunY = useSharedValue(250);
-const skyColors = useSharedValue(['#0D1B2A', '#1B263B', '#415A77']);
+const skyColors = useSharedValue(["#0D1B2A", "#1B263B", "#415A77"]);
 
 const startSunrise = () => {
   // 15-minute sunrise sequence
   sunProgress.value = withTiming(1, { duration: 15 * 60 * 1000 });
-  
+
   // Sun movement arc
   sunX.value = withTiming(350, { duration: 15 * 60 * 1000 });
-  sunY.value = withTiming(100, { 
+  sunY.value = withTiming(100, {
     duration: 15 * 60 * 1000,
-    easing: Easing.out(Easing.quad)
+    easing: Easing.out(Easing.quad),
   });
-  
+
   // Sky color transition
-  skyColors.value = withTiming(
-    ['#FFB74D', '#FFC107', '#FFEB3B'], 
-    { duration: 15 * 60 * 1000 }
-  );
+  skyColors.value = withTiming(["#FFB74D", "#FFC107", "#FFEB3B"], {
+    duration: 15 * 60 * 1000,
+  });
 };
 ```
 
 ### Phase 3: Screen Integration
 
 #### 3.1 Alarm Screen Integration
+
 **File**: `src/screens/AlarmScreen.tsx`
 
 Replace existing content with:
+
 ```typescript
 import SmartSnoozeAlarm from '../components/SmartSnoozeAlarm';
 import MorningSunriseWakeUp from '../components/MorningSunriseWakeUp';
@@ -394,17 +425,17 @@ import MorningSunriseWakeUp from '../components/MorningSunriseWakeUp';
 const AlarmScreen = () => {
   const [isAlarmActive, setIsAlarmActive] = useState(false);
   const [snoozeCount, setSnoozeCount] = useState(0);
-  
+
   return (
     <View style={styles.container}>
       <LivingGradient gradient={currentGradient} style={styles.background} />
-      
+
       {/* Background sunrise animation */}
-      <MorningSunriseWakeUp 
+      <MorningSunriseWakeUp
         isActive={isAlarmActive}
         onSunriseComplete={() => setIsAlarmActive(true)}
       />
-      
+
       {/* Main alarm interface */}
       <SmartSnoozeAlarm
         isActive={isAlarmActive}
@@ -418,9 +449,11 @@ const AlarmScreen = () => {
 ```
 
 #### 3.2 Habit Screen Integration
+
 **File**: `src/screens/HabitScreen.tsx`
 
 Add to existing layout:
+
 ```typescript
 import HabitProgressRings from '../components/HabitProgressRings';
 
@@ -436,17 +469,17 @@ const HabitScreen = () => {
   return (
     <View style={styles.container}>
       <LivingGradient gradient={currentGradient} style={styles.background} />
-      
+
       {/* Add Skia habit rings */}
       <HabitProgressRings
         habits={habits}
         onHabitComplete={(habitId) => {
-          setHabits(prev => prev.map(h => 
+          setHabits(prev => prev.map(h =>
             h.id === habitId ? { ...h, completed: true, progress: 1.0 } : h
           ));
         }}
       />
-      
+
       {/* Keep existing glass cards below */}
       <ScrollView>
         {/* Existing habit cards */}
@@ -457,20 +490,22 @@ const HabitScreen = () => {
 ```
 
 #### 3.3 Healing Screen Integration
+
 **File**: `src/screens/HealingScreen.tsx`
 
 Add to existing mindfulness content:
+
 ```typescript
 import BreathingMeditationSphere from '../components/BreathingMeditationSphere';
 
 const HealingScreen = () => {
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [sessionDuration, setSessionDuration] = useState(300); // 5 minutes
-  
+
   return (
     <View style={styles.container}>
       <LivingGradient gradient={currentGradient} style={styles.background} />
-      
+
       <ScrollView>
         {/* Add breathing meditation sphere */}
         <BreathingMeditationSphere
@@ -479,7 +514,7 @@ const HealingScreen = () => {
           onSessionStart={() => setIsSessionActive(true)}
           onSessionComplete={() => setIsSessionActive(false)}
         />
-        
+
         {/* Keep existing mindfulness cards */}
         <GlassCard>
           <Text>Today's Healing Intention</Text>
@@ -493,13 +528,14 @@ const HealingScreen = () => {
 ### Phase 4: State Management Integration
 
 #### 4.1 Alarm Context (`src/contexts/AlarmContext.tsx`)
+
 ```typescript
 interface AlarmState {
   isActive: boolean;
   snoozeCount: number;
   sunriseProgress: number;
   nextAlarmTime: Date;
-  alarmSound: 'gentle' | 'nature' | 'classical';
+  alarmSound: "gentle" | "nature" | "classical";
 }
 
 const AlarmContext = createContext<{
@@ -514,6 +550,7 @@ const AlarmContext = createContext<{
 ```
 
 #### 4.2 Habit Context (`src/contexts/HabitContext.tsx`)
+
 ```typescript
 interface HabitState {
   habits: Habit[];
@@ -534,12 +571,13 @@ const HabitContext = createContext<{
 ```
 
 #### 4.3 Meditation Context (`src/contexts/MeditationContext.tsx`)
+
 ```typescript
 interface MeditationState {
   isActive: boolean;
-  sessionType: 'breathing' | 'mindfulness' | 'body-scan';
+  sessionType: "breathing" | "mindfulness" | "body-scan";
   duration: number;
-  breathingPhase: 'inhale' | 'hold' | 'exhale' | 'pause';
+  breathingPhase: "inhale" | "hold" | "exhale" | "pause";
   totalSessions: number;
   totalMinutes: number;
 }
@@ -558,6 +596,7 @@ const MeditationContext = createContext<{
 ## 🎨 Design Integration with Glass System
 
 ### Skia + Glass Perfect Combination:
+
 ```typescript
 // Glass card with Skia canvas inside
 <GlassCard variant="lighter" depth={3} style={styles.card}>
@@ -575,21 +614,23 @@ const MeditationContext = createContext<{
 ```
 
 ### Color Palette Integration:
+
 ```typescript
 // Use your existing glass design tokens
 const glassColors = {
-  primary: 'rgba(255,255,255,0.15)',
-  secondary: 'rgba(255,255,255,0.08)',
-  accent: '#4FC3F7',
-  success: '#81C784',
-  warning: '#FFB74D',
-  danger: '#FF8A65',
+  primary: "rgba(255,255,255,0.15)",
+  secondary: "rgba(255,255,255,0.08)",
+  accent: "#4FC3F7",
+  success: "#81C784",
+  warning: "#FFB74D",
+  danger: "#FF8A65",
 };
 ```
 
 ## 🔧 Technical Implementation
 
 ### Component Architecture:
+
 ```
 src/components/
 ├── skia/
@@ -605,35 +646,42 @@ src/components/
 ```
 
 ### Export Integration (`src/components/index.ts`):
+
 ```typescript
 // Skia Components
-export { default as GlassCanvas } from './skia/GlassCanvas';
-export { default as SmartSnoozeAlarm } from './skia/SmartSnoozeAlarm';
-export { default as HabitProgressRings } from './skia/HabitProgressRings';
-export { default as BreathingMeditationSphere } from './skia/BreathingMeditationSphere';
-export { default as MorningSunriseWakeUp } from './skia/MorningSunriseWakeUp';
+export { default as GlassCanvas } from "./skia/GlassCanvas";
+export { default as SmartSnoozeAlarm } from "./skia/SmartSnoozeAlarm";
+export { default as HabitProgressRings } from "./skia/HabitProgressRings";
+export { default as BreathingMeditationSphere } from "./skia/BreathingMeditationSphere";
+export { default as MorningSunriseWakeUp } from "./skia/MorningSunriseWakeUp";
 
 // Context Providers
-export { AlarmProvider, useAlarm } from './contexts/AlarmContext';
-export { HabitProvider, useHabit } from './contexts/HabitContext';
-export { MeditationProvider, useMeditation } from './contexts/MeditationContext';
+export { AlarmProvider, useAlarm } from "./contexts/AlarmContext";
+export { HabitProvider, useHabit } from "./contexts/HabitContext";
+export {
+  MeditationProvider,
+  useMeditation,
+} from "./contexts/MeditationContext";
 ```
 
 ## 🎯 Success Criteria
 
 ### Visual Goals:
+
 - ✅ Smooth 60fps animations on all devices
 - ✅ Seamless integration with existing glass design
 - ✅ Interactive elements respond naturally to touch
 - ✅ Loading states maintain glass aesthetic
 
 ### UX Goals:
+
 - ✅ **Alarm**: Progressively harder to snooze, beautiful sunrise wake-up
 - ✅ **Habits**: Satisfying completion animations, visual progress tracking
 - ✅ **Meditation**: Calming breathing guidance, immersive experience
 - ✅ **Overall**: Enhanced app experience with smooth graphics
 
 ### Technical Goals:
+
 - ✅ TypeScript types for all Skia interactions
 - ✅ Reanimated integration for state-driven animations
 - ✅ Context providers for state management
@@ -656,4 +704,4 @@ export { MeditationProvider, useMeditation } from './contexts/MeditationContext'
 
 **Ready to build beautiful, performant graphics with Skia!** 🎨⚡
 
-*This will give you everything Spline promised, but actually working in React Native with native performance!*
+_This will give you everything Spline promised, but actually working in React Native with native performance!_
